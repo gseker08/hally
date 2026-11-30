@@ -132,4 +132,27 @@ void main() {
     expect(briefing.value, '07:30');
     expect(find.text('INVITE'), findsOneWidget);
   });
+
+  for (final hasCaregiver in [false, true]) {
+    testWidgets('"Devir teslim" shortcut ${hasCaregiver ? 'shows with' : 'hides without'} a caregiver', (tester) async {
+      await tester.pumpWidget(ProviderScope(
+        overrides: [familyHasCaregiverProvider.overrideWithValue(hasCaregiver)],
+        child: MaterialApp(
+          theme: buildHallyTheme(Brightness.light),
+          locale: const Locale('tr'),
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(body: FocusShortcutRow(areas: [FocusArea.teamwork], familyId: 'f1')),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('focus.shortcut.balance')), findsOneWidget);
+      expect(find.byKey(const Key('focus.shortcut.handoffs')), hasCaregiver ? findsOneWidget : findsNothing);
+    });
+  }
 }

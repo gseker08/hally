@@ -458,7 +458,7 @@ class _AreaTile extends StatelessWidget {
   }
 }
 
-class _PreviewStep extends StatelessWidget {
+class _PreviewStep extends ConsumerWidget {
   const _PreviewStep({required this.areas, required this.morning, required this.onMorning});
 
   final List<FocusArea> areas;
@@ -466,7 +466,7 @@ class _PreviewStep extends StatelessWidget {
   final ValueChanged<bool> onMorning;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return ListView(
@@ -486,7 +486,7 @@ class _PreviewStep extends StatelessWidget {
                   ListTile(
                     leading: FocusAreaIcon(area: a, size: 22),
                     title: Text(a.label(l10n)),
-                    subtitle: Text(a.shortcuts.map((s) => shortcutLabel(l10n, s.key)).join(' · ')),
+                    subtitle: Text(a.shortcutsFor(hasCaregiver: ref.watch(familyHasCaregiverProvider)).map((s) => shortcutLabel(l10n, s.key)).join(' · ')),
                   ),
               ],
             ),
@@ -510,18 +510,19 @@ class _PreviewStep extends StatelessWidget {
 }
 
 /// "Senin kısayolların": the chosen areas' screens as pastel buttons. [familyId] null = preview (not tappable).
-class FocusShortcutRow extends StatelessWidget {
+class FocusShortcutRow extends ConsumerWidget {
   const FocusShortcutRow({super.key, required this.areas, required this.familyId});
 
   final List<FocusArea> areas;
   final String? familyId;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final brightness = theme.brightness;
-    final items = [for (final a in areas) for (final s in a.shortcuts) (a, s)];
+    final hasCaregiver = ref.watch(familyHasCaregiverProvider);
+    final items = [for (final a in areas) for (final s in a.shortcutsFor(hasCaregiver: hasCaregiver)) (a, s)];
     return SizedBox(
       height: 72,
       child: ListView.separated(

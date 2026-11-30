@@ -69,6 +69,10 @@ enum FocusArea {
 
   static FocusArea? byId(String id) => values.where((a) => a.id == id).firstOrNull;
 
+  /// The shortcuts that make sense for this family: "Devir teslim" only when someone hands the day over.
+  List<FocusShortcut> shortcutsFor({required bool hasCaregiver}) =>
+      hasCaregiver ? shortcuts : shortcuts.where((s) => s.key != 'handoffs').toList();
+
   String label(AppLocalizations l10n) => switch (this) {
         school => l10n.focusSchool,
         tasks => l10n.focusTasks,

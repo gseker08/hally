@@ -292,6 +292,15 @@ final isCaregiverProvider = Provider<bool>((ref) => ref.watch(meProvider).valueO
 /// True when the signed-in person is a relative (a caregiver with a kinship): only labels differ.
 final isRelativeProvider = Provider<bool>((ref) => ref.watch(meProvider).valueOrNull?.primaryFamily?.isRelative ?? false);
 
+/// Whether the family has someone who hands the day over (a caregiver or a family member such as a grandmother).
+/// Without one, "Devir teslim" is hidden. A caregiver themselves always has one: themselves.
+final familyHasCaregiverProvider = Provider<bool>((ref) {
+  final family = ref.watch(meProvider).valueOrNull?.primaryFamily;
+  if (family == null) return false;
+  if (family.isCaregiver) return true;
+  return ref.watch(familyProvider(family.id)).valueOrNull?.members.any((m) => m.isCaregiver) ?? false;
+});
+
 /// Whether the signed-in person may read the health card: parents always, caregivers when a parent allowed it.
 final canSeeHealthProvider = Provider<bool>((ref) {
   final me = ref.watch(meProvider).valueOrNull;
