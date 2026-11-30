@@ -19,7 +19,7 @@ class Me {
         locale: json['locale'] as String,
         families: [
           for (final f in json['families'] as List)
-            FamilyRef(id: f['id'] as String, name: f['name'] as String, role: f['role'] as String? ?? 'Adult'),
+            FamilyRef(id: f['id'] as String, name: f['name'] as String, role: f['role'] as String? ?? 'Adult', kinship: f['kinship'] as String?),
         ],
       );
 
@@ -32,7 +32,7 @@ class Me {
 }
 
 class FamilyRef {
-  const FamilyRef({required this.id, required this.name, this.role = 'Adult'});
+  const FamilyRef({required this.id, required this.name, this.role = 'Adult', this.kinship});
 
   final String id;
   final String name;
@@ -40,7 +40,12 @@ class FamilyRef {
   /// Owner, Adult (both parents with equal rights) or Caregiver.
   final String role;
 
+  /// Set when this member is a family elder ("Babaanne"…); they have a caregiver's rights.
+  final String? kinship;
+
   bool get isCaregiver => role == 'Caregiver';
+
+  bool get isRelative => isCaregiver && kinship != null;
 }
 
 /// Talks to /api/v1/auth and /api/v1/me. Native sign-in SDKs only produce an ID token;

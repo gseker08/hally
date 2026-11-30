@@ -149,6 +149,7 @@
   "handoff.updated.title": "{name} 更新了今天的报告",
   "invite.caregiver": "{name} 邀请你作为看护人加入 {app}，帮忙照看孩子们的一天。点此加入：{url}",
   "invite.parent": "{name} 邀请你在 {app} 上一起安排家庭计划。点此加入：{url}",
+  "invite.relative": "{name} 邀请你以家中长辈的身份加入 {app}，一起关注孩子们的一天。点此加入：{url}",
   "list.and": "和",
   "medication.due.body": "上次是 {time}。给药后请在应用中标记。",
   "medication.due.title": "{child}：该吃{medication}了",

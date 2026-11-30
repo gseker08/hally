@@ -149,6 +149,7 @@
   "handoff.updated.title": "{name} atualizou o relatório do dia",
   "invite.caregiver": "{name} convidou você para o {app} como cuidador(a), para ajudar no dia das crianças. Entre aqui: {url}",
   "invite.parent": "{name} convidou você para planejar a família junto no {app}. Entre aqui: {url}",
+  "invite.relative": "{name} convidou você para o {app} como familiar (avós e outros), para acompanhar juntos o dia das crianças. Entre aqui: {url}",
   "list.and": " e ",
   "medication.due.body": "A última dose foi às {time}. Marque no app depois de dar.",
   "medication.due.title": "{child}: hora de {medication}",

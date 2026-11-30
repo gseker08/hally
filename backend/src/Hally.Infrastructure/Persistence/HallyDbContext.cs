@@ -137,6 +137,7 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
         b.Entity<FamilyMember>(e =>
         {
             e.Property(x => x.Role).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Kinship).HasConversion<string>().HasMaxLength(24);
             e.Property(x => x.ChildIds).HasDefaultValueSql("'{}'::uuid[]");
             e.Property(x => x.FocusAreas).HasDefaultValueSql("'{}'::text[]");
             e.HasIndex(x => new { x.FamilyId, x.UserId }).IsUnique();
@@ -156,6 +157,7 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
         {
             e.Property(x => x.TokenHash).HasMaxLength(64).IsRequired();
             e.Property(x => x.Role).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Kinship).HasConversion<string>().HasMaxLength(24);
             e.Property(x => x.ChildIds).HasDefaultValueSql("'{}'::uuid[]");
             e.HasIndex(x => x.TokenHash).IsUnique();
             e.HasOne(x => x.Family).WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);

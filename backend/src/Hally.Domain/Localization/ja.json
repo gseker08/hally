@@ -149,6 +149,7 @@
   "handoff.updated.title": "{name}が今日の報告を更新しました",
   "invite.caregiver": "{name}さんが、子どもたちの1日を手伝うシッターとしてあなたを{app}に招待しました。こちらから参加できます：{url}",
   "invite.parent": "{name}さんが、{app}で家族の予定を一緒に管理するためにあなたを招待しました。こちらから参加できます：{url}",
+  "invite.relative": "{name}さんが、家族（祖父母など）として子どもたちの1日を一緒に見守るため、あなたを{app}に招待しました。こちらから参加できます：{url}",
   "list.and": "、",
   "medication.due.body": "前回は{time}でした。飲ませたらアプリで記録してください。",
   "medication.due.title": "{child}：{medication}の時間です",

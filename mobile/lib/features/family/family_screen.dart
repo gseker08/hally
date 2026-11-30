@@ -11,6 +11,7 @@ import '../profile/profile_screen.dart';
 import '../messages/chats_screen.dart';
 import 'family_repository.dart';
 import 'invite_partner_screen.dart';
+import 'kinship.dart';
 
 class FamilyScreen extends ConsumerWidget {
   const FamilyScreen({super.key});
@@ -88,8 +89,8 @@ class FamilyScreen extends ConsumerWidget {
                               ),
                             ),
                             HallyPill(
-                              label: m.isCaregiver ? l10n.roleCaregiver : l10n.roleParent,
-                              color: m.isCaregiver ? HallyColors.mist : HallyColors.powder,
+                              label: memberRoleLabel(l10n, m),
+                              color: memberRoleColor(m),
                             ),
                             if (m.isCaregiver) const Icon(Icons.chevron_right_rounded),
                           ],

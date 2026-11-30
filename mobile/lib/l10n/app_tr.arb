@@ -1595,7 +1595,7 @@
   "roleCaregiver": "Bakıcı",
   "inviteWhoTitle": "Kimi davet ediyorsun?",
   "inviteRoleParentBody": "Eşin ya da diğer ebeveyn. Seninle aynı yetkiler.",
-  "inviteRoleCaregiverBody": "Dadı, büyükanne, yardımcı. Günü görür; ilaç, uyku, beslenme ve görevleri işaretler.",
+  "inviteRoleCaregiverBody": "Dadı, yardımcı. Günü görür; ilaç, uyku, beslenme ve görevleri işaretler.",
   "inviteCaregiverChildren": "Hangi çocuklara bakacak?",
   "inviteCaregiverDuration": "Erişim ne kadar sürsün?",
   "durationForever": "Süresiz",
@@ -3450,5 +3450,29 @@
   },
   "calSyncOnlyYou": "Sadece sen",
   "calSyncFamilySees": "Aile görüyor",
-  "privacyPointCalendar": "Takvim bağlantısı isteğe bağlıdır. \"Sadece ben\" seçtiğin telefon takvimleri telefonunda kalır, bize gönderilmez. \"Ailem\" seçtiklerin ailenin diğer yetişkinleri görsün diye sunucuya kopyalanır (istersen sadece \"meşgul\" olarak) ve bağlantıyı kaldırınca silinir. Bilgisayar için oluşturduğun takvim bağlantısı gizlidir, istediğin an yenilenebilir."
+  "privacyPointCalendar": "Takvim bağlantısı isteğe bağlıdır. \"Sadece ben\" seçtiğin telefon takvimleri telefonunda kalır, bize gönderilmez. \"Ailem\" seçtiklerin ailenin diğer yetişkinleri görsün diye sunucuya kopyalanır (istersen sadece \"meşgul\" olarak) ve bağlantıyı kaldırınca silinir. Bilgisayar için oluşturduğun takvim bağlantısı gizlidir, istediğin an yenilenebilir.",
+  "kinshipPaternalGrandmother": "Babaanne",
+  "kinshipMaternalGrandmother": "Anneanne",
+  "kinshipGrandfather": "Dede",
+  "kinshipMaternalAunt": "Teyze",
+  "kinshipPaternalAunt": "Hala",
+  "kinshipPaternalUncle": "Amca",
+  "kinshipMaternalUncle": "Dayı",
+  "kinshipOther": "Diğer",
+  "roleRelative": "Aile büyüğü",
+  "inviteRoleRelativeBody": "Babaanne, anneanne, dede. Günü görür, bakım kayıtlarını işaretler.",
+  "inviteRelativeKinship": "Çocukların neyi oluyor?",
+  "inviteRelativeChildren": "Hangi çocukları görsün?",
+  "relativeKinshipTitle": "Yakınlık",
+  "relativeBanner": "Aile büyüğü olarak görüyorsun: {names}",
+  "joinAsRelative": "Aile büyüğü olarak katılacaksın: günü görür, bakım kayıtlarını işaretlersin.",
+  "relativeRemove": "Aileden çıkar",
+  "relativeRemoved": "Aileden çıkarıldı.",
+  "@relativeBanner": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  }
 }

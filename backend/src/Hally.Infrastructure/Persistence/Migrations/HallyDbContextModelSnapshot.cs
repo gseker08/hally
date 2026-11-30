@@ -1571,6 +1571,11 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnName("focus_areas")
                         .HasDefaultValueSql("'{}'::text[]");
 
+                    b.Property<string>("Kinship")
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("kinship");
+
                     b.Property<string>("Role")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -1658,6 +1663,11 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("InvitedByUserId")
                         .HasColumnType("uuid")
                         .HasColumnName("invited_by_user_id");
+
+                    b.Property<string>("Kinship")
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("kinship");
 
                     b.Property<DateTimeOffset?>("RevokedAt")
                         .HasColumnType("timestamp with time zone")

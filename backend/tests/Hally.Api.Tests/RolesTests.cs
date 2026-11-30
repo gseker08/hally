@@ -13,6 +13,8 @@ namespace Hally.Api.Tests;
 public record RoleInvitationBody(Guid Id, string Token, string Url, string ShareText, string Role);
 public record AccessMemberBody(Guid UserId, string DisplayName, string Role, DateTimeOffset? AccessUntil, List<Guid> ChildIds, bool CanSeeHealth);
 public record ScopedFamilyBody(Guid Id, List<AccessMemberBody> Members, List<ChildBody> Children);
+public record KinshipMemberBody(Guid UserId, string DisplayName, string Role, string? Kinship, bool CanSeeHealth, DateTimeOffset? AccessUntil);
+public record KinshipFamilyBody(Guid Id, List<KinshipMemberBody> Members);
 
 [Collection(ApiCollection.Name)]
 public class RolesTests(HallyApiFactory api)
@@ -211,5 +213,44 @@ public class RolesTests(HallyApiFactory api)
         (await parent2.DeleteAsync($"/api/v1/families/{family2.Id}/members/{parentId}")).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         (await parent2.DeleteAsync($"/api/v1/families/{family2.Id}/members/{caregiverId}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await caregiver2.GetAsync($"/api/v1/families/{family2.Id}")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Family_elder_joins_as_a_caregiver_with_a_kinship()
+    {
+        var parent = await api.SignInAsync(Email(), "Güler");
+        var family = (await (await parent.PostIdempotentAsync("/api/v1/families", new { name = "Şeker" })).Content.ReadFromJsonAsync<FamilyBody>())!;
+        var f = $"/api/v1/families/{family.Id}";
+        var res = await parent.PostIdempotentAsync($"{f}/invitations", new { role = "relative", kinship = "PaternalGrandmother" });
+        res.StatusCode.Should().Be(HttpStatusCode.Created);
+        var invite = (await res.Content.ReadFromJsonAsync<RoleInvitationBody>())!;
+        invite.Role.Should().Be("caregiver");
+        invite.ShareText.Should().Contain("aile büyüğü");
+        var preview = await api.CreateClient().GetFromJsonAsync<Dictionary<string, object>>($"/api/v1/invitations/{invite.Token}");
+        preview!["kinship"].ToString().Should().Be("PaternalGrandmother");
+
+        var elder = await api.SignInAsync(Email(), "Fatma");
+        (await elder.PostIdempotentAsync($"/api/v1/invitations/{invite.Token}/accept", null)).StatusCode.Should().Be(HttpStatusCode.OK);
+        var fatma = (await parent.GetFromJsonAsync<KinshipFamilyBody>(f))!.Members.Single(m => m.DisplayName == "Fatma");
+        fatma.Role.Should().Be("Caregiver");
+        fatma.Kinship.Should().Be("PaternalGrandmother");
+        fatma.CanSeeHealth.Should().BeFalse();
+        fatma.AccessUntil.Should().BeNull();
+
+        // Same rights as a caregiver.
+        (await elder.GetAsync($"{f}/today")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await elder.PostIdempotentAsync($"{f}/invitations", null)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        // A parent changes the kinship; leaving it out keeps it; "None" makes them a hired caregiver; unknown is 422.
+        (await parent.PutAsJsonAsync($"{f}/members/{fatma.UserId}/access", new { canSeeHealth = true, kinship = "Grandfather" })).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await parent.PutAsJsonAsync($"{f}/members/{fatma.UserId}/access", new { canSeeHealth = true })).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await parent.GetFromJsonAsync<KinshipFamilyBody>(f))!.Members.Single(m => m.UserId == fatma.UserId).Kinship.Should().Be("Grandfather");
+        (await parent.PutAsJsonAsync($"{f}/members/{fatma.UserId}/access", new { canSeeHealth = true, kinship = "Neighbour" })).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await parent.PutAsJsonAsync($"{f}/members/{fatma.UserId}/access", new { canSeeHealth = true, kinship = "None" })).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await parent.GetFromJsonAsync<KinshipFamilyBody>(f))!.Members.Single(m => m.UserId == fatma.UserId).Kinship.Should().BeNull();
+
+        // A relative invitation without a kinship becomes "Other".
+        var other = (await (await parent.PostIdempotentAsync($"{f}/invitations", new { role = "relative" })).Content.ReadFromJsonAsync<RoleInvitationBody>())!;
+        (await api.CreateClient().GetFromJsonAsync<Dictionary<string, object>>($"/api/v1/invitations/{other.Token}"))!["kinship"].ToString().Should().Be("Other");
     }
 }

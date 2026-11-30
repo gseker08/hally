@@ -7,7 +7,8 @@ public class Family : Entity
     /// <summary>Parents (mother, father or another parent figure). Caregivers are counted separately.</summary>
     public const int MaxAdults = 6;
 
-    public const int MaxCaregivers = 4;
+    /// <summary>Caregivers and family elders (grandparents, aunts…) together.</summary>
+    public const int MaxCaregivers = 8;
 
     private readonly List<FamilyMember> _members = [];
     private readonly List<Child> _children = [];
@@ -168,6 +169,34 @@ public class Family : Entity
 /// <summary>A member's role. <see cref="Owner"/> and <see cref="Adult"/> are both parents with equal rights (the owner
 /// is only who created the family). A <see cref="Caregiver"/> (nanny, grandparent) helps with the day-to-day but
 /// cannot manage the family, billing, expenses or health records.</summary>
+/// <summary>How a family elder is related to the children. Shown instead of "Bakıcı".</summary>
+public enum Kinship
+{
+    /// <summary>Babaanne (father's mother).</summary>
+    PaternalGrandmother = 1,
+
+    /// <summary>Anneanne (mother's mother).</summary>
+    MaternalGrandmother = 2,
+
+    /// <summary>Dede.</summary>
+    Grandfather = 3,
+
+    /// <summary>Teyze (mother's sister).</summary>
+    MaternalAunt = 4,
+
+    /// <summary>Hala (father's sister).</summary>
+    PaternalAunt = 5,
+
+    /// <summary>Amca (father's brother).</summary>
+    PaternalUncle = 6,
+
+    /// <summary>Dayı (mother's brother).</summary>
+    MaternalUncle = 7,
+
+    /// <summary>Another relative or family friend.</summary>
+    Other = 99,
+}
+
 public enum FamilyRole
 {
     Owner = 1,
@@ -202,6 +231,12 @@ public class FamilyMember : Entity
     /// personal data under KVKK, so this is off unless a parent turns it on.</summary>
     public bool CanSeeHealth { get; private set; }
 
+    /// <summary>Caregivers only: set for a family elder ("Aile büyüğü": babaanne, dede…), null for a hired caregiver.
+    /// Elders have the same rights as caregivers; apps show the kinship instead of "Bakıcı" and skip the departure flow.</summary>
+    public Kinship? Kinship { get; private set; }
+
+    public bool IsRelative => Role == FamilyRole.Caregiver && Kinship is not null;
+
     public bool HasAccess(DateTimeOffset now) => AccessUntil is not { } until || until > now;
 
     /// <summary>Sets what a caregiver can reach. Parents always see everything.</summary>
@@ -215,6 +250,7 @@ public class FamilyMember : Entity
         AccessUntil = access.Until;
         ChildIds = access.ChildIds.Distinct().ToList();
         CanSeeHealth = access.CanSeeHealth;
+        Kinship = access.Kinship;
     }
 
     internal void Promote() => Role = FamilyRole.Owner;
@@ -329,7 +365,8 @@ public class FamilyMember : Entity
 }
 
 /// <summary>What a caregiver can reach: until when, which children (empty = all), and whether the health card.</summary>
-public record CaregiverAccess(DateTimeOffset? Until, IReadOnlyList<Guid> ChildIds, bool CanSeeHealth)
+/// <param name="Kinship">Set for a family elder, null for a hired caregiver.</param>
+public record CaregiverAccess(DateTimeOffset? Until, IReadOnlyList<Guid> ChildIds, bool CanSeeHealth, Kinship? Kinship = null)
 {
     public static readonly CaregiverAccess Default = new(null, [], false);
 
@@ -338,6 +375,11 @@ public record CaregiverAccess(DateTimeOffset? Until, IReadOnlyList<Guid> ChildId
         if (Until is { } until && until <= now)
         {
             throw new DomainException("caregiver.until_invalid", "Access must end in the future.");
+        }
+
+        if (Kinship is { } k && !Enum.IsDefined(k))
+        {
+            throw new DomainException("caregiver.kinship_invalid", "Unknown kinship.");
         }
 
         if (ChildIds.Any(id => family.Children.All(c => c.Id != id)))

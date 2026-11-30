@@ -11,11 +11,12 @@ import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../billing/paywall_screen.dart';
 import 'family_repository.dart';
+import 'kinship.dart';
 
 /// How long a caregiver's access lasts, picked with chips.
 enum AccessPeriod { forever, oneMonth, threeMonths, custom }
 
-/// Invite a parent (same rights) or a caregiver (limited to some children, an end date and, if allowed, health info).
+/// Invite a parent (same rights), a family elder (babaanne, dede…: caregiver rights, no end date) or a caregiver (limited to some children, an end date and, if allowed, health info).
 class InvitePartnerScreen extends ConsumerStatefulWidget {
   const InvitePartnerScreen({super.key, required this.familyId});
 
@@ -28,7 +29,8 @@ class InvitePartnerScreen extends ConsumerStatefulWidget {
 class _InvitePartnerScreenState extends ConsumerState<InvitePartnerScreen> {
   Invitation? _invitation;
   bool _busy = false;
-  bool _caregiver = false;
+  _Role _role = _Role.parent;
+  String _kinship = kinships.first;
   final Set<String> _children = {};
   AccessPeriod _period = AccessPeriod.threeMonths;
   DateTime? _customUntil;
@@ -48,14 +50,20 @@ class _InvitePartnerScreenState extends ConsumerState<InvitePartnerScreen> {
       AccessPeriod.threeMonths => DateTime(now.year, now.month + 3, now.day, 23, 59),
       AccessPeriod.custom => _customUntil,
     };
-    return CaregiverAccess(until: until, childIds: _children.toList(), canSeeHealth: _health);
+    final relative = _role == _Role.relative;
+    return CaregiverAccess(
+      until: relative ? null : until,
+      childIds: _children.toList(),
+      canSeeHealth: _health,
+      kinship: relative ? _kinship : null,
+    );
   }
 
   Future<Invitation?> _ensureInvitation() async {
     if (_invitation != null) return _invitation;
     setState(() => _busy = true);
     try {
-      final inv = await ref.read(familyRepositoryProvider).invite(widget.familyId, caregiver: _caregiver ? _access() : null);
+      final inv = await ref.read(familyRepositoryProvider).invite(widget.familyId, caregiver: _role == _Role.parent ? null : _access());
       setState(() => _invitation = inv);
       return inv;
     } catch (e) {
@@ -71,7 +79,7 @@ class _InvitePartnerScreenState extends ConsumerState<InvitePartnerScreen> {
   Future<void> _shareWhatsApp() async {
     final inv = await _ensureInvitation();
     if (inv == null) return;
-    ref.read(analyticsProvider).track(AnalyticsEvent.invitationShared, {'channel': 'whatsapp', 'role': _caregiver ? 'caregiver' : 'parent'});
+    ref.read(analyticsProvider).track(AnalyticsEvent.invitationShared, {'channel': 'whatsapp', 'role': _role.name});
     await launchUrl(Uri.parse(inv.whatsAppUrl), mode: LaunchMode.externalApplication);
   }
 
@@ -80,7 +88,7 @@ class _InvitePartnerScreenState extends ConsumerState<InvitePartnerScreen> {
     if (inv == null || !mounted) return;
     final l10n = AppLocalizations.of(context);
     await Clipboard.setData(ClipboardData(text: inv.shareText));
-    ref.read(analyticsProvider).track(AnalyticsEvent.invitationShared, {'channel': 'copy', 'role': _caregiver ? 'caregiver' : 'parent'});
+    ref.read(analyticsProvider).track(AnalyticsEvent.invitationShared, {'channel': 'copy', 'role': _role.name});
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.inviteCopied)));
   }
 
@@ -133,8 +141,18 @@ class _InvitePartnerScreenState extends ConsumerState<InvitePartnerScreen> {
             color: HallyColors.powder,
             title: l10n.roleParent,
             body: l10n.inviteRoleParentBody,
-            selected: !_caregiver,
-            onTap: () => _change(() => _caregiver = false),
+            selected: _role == _Role.parent,
+            onTap: () => _change(() => _role = _Role.parent),
+          ),
+          const SizedBox(height: HallySpace.sm),
+          _RoleCard(
+            key: const Key('invite.role.relative'),
+            icon: Icons.elderly_woman_rounded,
+            color: HallyColors.butter,
+            title: l10n.roleRelative,
+            body: l10n.inviteRoleRelativeBody,
+            selected: _role == _Role.relative,
+            onTap: () => _change(() => _role = _Role.relative),
           ),
           const SizedBox(height: HallySpace.sm),
           _RoleCard(
@@ -143,13 +161,19 @@ class _InvitePartnerScreenState extends ConsumerState<InvitePartnerScreen> {
             color: HallyColors.mist,
             title: l10n.roleCaregiver,
             body: l10n.inviteRoleCaregiverBody,
-            selected: _caregiver,
-            onTap: () => _change(() => _caregiver = true),
+            selected: _role == _Role.caregiver,
+            onTap: () => _change(() => _role = _Role.caregiver),
           ),
-          if (_caregiver) ...[
+          if (_role != _Role.parent) ...[
+            if (_role == _Role.relative) ...[
+              const SizedBox(height: HallySpace.lg),
+              Text(l10n.inviteRelativeKinship, style: theme.textTheme.titleSmall),
+              const SizedBox(height: HallySpace.sm),
+              KinshipChips(value: _kinship, onChanged: (k) => _change(() => _kinship = k)),
+            ],
             if (children.isNotEmpty) ...[
               const SizedBox(height: HallySpace.lg),
-              Text(l10n.inviteCaregiverChildren, style: theme.textTheme.titleSmall),
+              Text(_role == _Role.relative ? l10n.inviteRelativeChildren : l10n.inviteCaregiverChildren, style: theme.textTheme.titleSmall),
               const SizedBox(height: HallySpace.sm),
               Wrap(
                 spacing: HallySpace.sm,
@@ -170,15 +194,18 @@ class _InvitePartnerScreenState extends ConsumerState<InvitePartnerScreen> {
                 ],
               ),
             ],
-            const SizedBox(height: HallySpace.lg),
-            Text(l10n.inviteCaregiverDuration, style: theme.textTheme.titleSmall),
-            const SizedBox(height: HallySpace.sm),
-            AccessPeriodChips(
-              period: _period,
-              customUntil: _customUntil,
-              onChanged: (p) => _change(() => _period = p),
-              onPickDate: _pickDate,
-            ),
+            // Family elders have no end date.
+            if (_role == _Role.caregiver) ...[
+              const SizedBox(height: HallySpace.lg),
+              Text(l10n.inviteCaregiverDuration, style: theme.textTheme.titleSmall),
+              const SizedBox(height: HallySpace.sm),
+              AccessPeriodChips(
+                period: _period,
+                customUntil: _customUntil,
+                onChanged: (p) => _change(() => _period = p),
+                onPickDate: _pickDate,
+              ),
+            ],
             const SizedBox(height: HallySpace.md),
             SwitchListTile(
               key: const Key('invite.health'),
@@ -198,6 +225,34 @@ class _InvitePartnerScreenState extends ConsumerState<InvitePartnerScreen> {
           ],
         ],
       ),
+    );
+  }
+}
+
+enum _Role { parent, relative, caregiver }
+
+/// Babaanne / Anneanne / Dede / … / Diğer, one picked.
+class KinshipChips extends StatelessWidget {
+  const KinshipChips({super.key, required this.value, required this.onChanged});
+
+  final String? value;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Wrap(
+      spacing: HallySpace.sm,
+      runSpacing: HallySpace.sm,
+      children: [
+        for (final k in kinships)
+          ChoiceChip(
+            key: Key('kinship.$k'),
+            label: Text(kinshipLabel(l10n, k)),
+            selected: value == k,
+            onSelected: (_) => onChanged(k),
+          ),
+      ],
     );
   }
 }
