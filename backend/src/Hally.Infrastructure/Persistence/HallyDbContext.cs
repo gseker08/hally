@@ -76,6 +76,7 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
     public DbSet<StudySession> StudySessions => Set<StudySession>();
     public DbSet<Hally.Domain.School.Exam> Exams => Set<Hally.Domain.School.Exam>();
     public DbSet<SpecialDay> SpecialDays => Set<SpecialDay>();
+    public DbSet<EventRide> EventRides => Set<EventRide>();
     public DbSet<Hally.Domain.School.SchoolPlan> SchoolPlans => Set<Hally.Domain.School.SchoolPlan>();
     public DbSet<Hally.Domain.School.SchoolBreak> SchoolBreaks => Set<Hally.Domain.School.SchoolBreak>();
     public DbSet<Hally.Domain.School.Lesson> Lessons => Set<Hally.Domain.School.Lesson>();
@@ -208,6 +209,7 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.Property(x => x.Location).HasMaxLength(200);
             e.Ignore(x => x.EffectiveEnd);
             e.Ignore(x => x.SeriesStartsAt);
+            e.Ignore(x => x.NeedsRides);
             e.Property(x => x.Repeat).HasConversion<string>().HasMaxLength(16);
             e.Property(x => x.ChildIds).HasDefaultValueSql("'{}'::uuid[]");
             e.HasIndex(x => new { x.FamilyId, x.StartsAt });
@@ -749,6 +751,17 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<User>().WithMany().HasForeignKey(x => x.ReadyByUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<EventRide>(e =>
+        {
+            e.Property(x => x.Leg).HasConversion<string>().HasMaxLength(10);
+            e.HasIndex(x => new { x.EventId, x.Day, x.Leg }).IsUnique();
+            e.HasIndex(x => new { x.FamilyId, x.Day });
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<CalendarEvent>().WithMany().HasForeignKey(x => x.EventId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.AssignedByUserId).OnDelete(DeleteBehavior.SetNull);
         });
 
         b.Entity<SpecialDay>(e =>
