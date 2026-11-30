@@ -20,6 +20,8 @@ public static class JobScheduling
         services.AddScoped<Asks.AskService>();
         services.AddScoped<Allowance.AllowanceService>();
         services.AddScoped<Exams.ExamService>();
+        services.AddScoped<Calls.CallService>();
+        services.AddSingleton<Calls.LiveKitTokens>();
         services.AddScoped<School.SchoolReader>();
         services.AddScoped<School.SchoolService>();
         services.AddScoped<Briefing.BriefingService>();
@@ -30,6 +32,7 @@ public static class JobScheduling
         services.AddScoped<Medications.MedicationService>();
         services.AddScoped<Medications.MedicationDueJob>();
         services.AddScoped<Goals.FamilyGoalService>();
+        services.AddScoped<Location.LocationService>();
         if (!config.GetValue("Jobs:Enabled", true))
         {
             return services;
@@ -59,12 +62,14 @@ public static class JobScheduling
         jobs.AddOrUpdate<Medications.MedicationDueJob>("medication-due", j => j.RunAsync(CancellationToken.None), Cron.Minutely());
         jobs.AddOrUpdate<Goals.FamilyGoalService>("family-goals", j => j.CheckAllAsync(CancellationToken.None), "*/10 * * * *");
         jobs.AddOrUpdate<Allowance.AllowanceService>("weekly-allowance", j => j.WeeklyAsync(CancellationToken.None), "5 * * * *");
+        jobs.AddOrUpdate<Calls.CallService>("call-sweep", j => j.SweepAsync(CancellationToken.None), Cron.Minutely());
         jobs.AddOrUpdate<Exams.ExamService>("exam-evenings", j => j.EveningAsync(CancellationToken.None), "*/15 * * * *");
         jobs.AddOrUpdate<School.SchoolService>("school-evenings", j => j.EveningAsync(CancellationToken.None), "*/15 * * * *");
         jobs.AddOrUpdate<Briefing.BriefingService>("morning-briefing", j => j.MorningAsync(CancellationToken.None), "*/5 * * * *");
         jobs.AddOrUpdate<Summary.WeeklyReportService>("weekly-report", j => j.WeeklyAsync(CancellationToken.None), "*/15 * * * *");
         jobs.AddOrUpdate<Tips.TipsService>("tips-screen-restore", j => j.RestoreScreenGoalsAsync(CancellationToken.None), "10 * * * *");
         jobs.AddOrUpdate<Privacy.CaregiverExpiryJob>("caregiver-expiry", j => j.RunAsync(CancellationToken.None), Cron.Hourly());
+        jobs.AddOrUpdate<Location.LocationService>("location-expiry", j => j.ExpireAsync(CancellationToken.None), "*/5 * * * *");
         jobs.AddOrUpdate<Billing.SubscriptionRefreshJob>("subscription-refresh", j => j.RunAsync(CancellationToken.None), Cron.Hourly());
     }
 }

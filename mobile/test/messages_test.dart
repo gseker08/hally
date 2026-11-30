@@ -106,6 +106,12 @@ class _FakeRealtime implements ChatRealtime {
   Stream<Map<String, dynamic>> get healthEvents => const Stream.empty();
 
   @override
+  Stream<Map<String, dynamic>> get callEvents => const Stream.empty();
+
+  @override
+  Stream<Map<String, dynamic>> get locationEvents => const Stream.empty();
+
+  @override
   Stream<Map<String, dynamic>> get screenTimeEvents => const Stream.empty();
 
   @override

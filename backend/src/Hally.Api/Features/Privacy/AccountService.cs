@@ -104,6 +104,14 @@ public class AccountService(HallyDbContext db, IDocumentStore store, CaregiverDe
         await db.MessageThreads.Where(t => t.FamilyId == familyId && (t.UserA == userId || t.UserB == userId)).ExecuteDeleteAsync(ct);
         await db.MessageReadStates.Where(r => r.UserId == userId && db.MessageThreads.Any(t => t.Id == r.ThreadId && t.FamilyId == familyId)).ExecuteDeleteAsync(ct);
         await db.Notifications.Where(n => n.FamilyId == familyId && n.UserId == userId).ExecuteDeleteAsync(ct);
+        // Their location and arrive/leave history go; others stop showing it to them.
+        await db.LocationShares.Where(s => s.FamilyId == familyId && s.Kind == Hally.Domain.Location.LocationSubject.Member && s.SubjectId == userId).ExecuteDeleteAsync(ct);
+        await db.PlaceVisits.Where(v => v.FamilyId == familyId && v.Kind == Hally.Domain.Location.LocationSubject.Member && v.SubjectId == userId).ExecuteDeleteAsync(ct);
+        foreach (var share in await db.LocationShares.Where(s => s.FamilyId == familyId && s.VisibleTo.Contains(userId)).ToListAsync(ct))
+        {
+            share.Set(share.Enabled, share.Until, share.VisibleTo.Where(id => id != userId), now);
+        }
+
         return photoKeys;
     }
 

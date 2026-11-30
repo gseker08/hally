@@ -6,6 +6,7 @@ import 'core/auth/auth_repository.dart';
 import 'core/design/widgets.dart';
 import 'features/calendar_sync/calendar_sync.dart';
 import 'features/calendar_sync/calendar_sync_screens.dart';
+import 'features/calls/call_settings_screen.dart';
 import 'features/tips/tips.dart' show TipsSettingsScreen;
 import 'features/tips/weekly_report.dart';
 import 'features/activities/activity_screens.dart' show FamilyActivitiesScreen;
@@ -59,6 +60,8 @@ import 'features/planning/calendar_screen.dart';
 import 'features/planning/tasks_screen.dart';
 import 'features/onboarding/trust_screen.dart';
 import 'features/onboarding/welcome_screen.dart';
+import 'features/location/location.dart';
+import 'features/location/location_screens.dart';
 import 'features/setup/focus_settings.dart';
 import 'features/setup/setup_wizard.dart';
 
@@ -182,6 +185,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/child/:id/moods', builder: (_, s) => MoodScreen(childId: s.pathParameters['id']!)),
       GoRoute(path: '/child/:id/insights', builder: (_, s) => InsightsScreen(childId: s.pathParameters['id']!)),
       GoRoute(path: '/shopping', builder: (_, __) => const ShoppingScreen()),
+      GoRoute(path: '/map', builder: (_, __) => const FamilyMapScreen()),
+      GoRoute(path: '/map/me', builder: (_, __) => const MyLocationScreen()),
+      GoRoute(path: '/map/place', builder: (_, s) => PlaceEditScreen(place: s.extra as SavedPlace?)),
       GoRoute(path: '/medications', builder: (_, __) => const MedicationsScreen()),
       GoRoute(path: '/screen-time', builder: (_, __) => const ScreenTimeScreen()),
       GoRoute(path: '/handoff/:childId', builder: (_, s) => HandoffScreen(childId: s.pathParameters['childId']!)),
@@ -201,6 +207,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/weekly-card', builder: (_, __) => const WeeklyCardScreen()),
       GoRoute(path: '/weekly-report', builder: (_, s) => WeeklyReportScreen(offset: int.tryParse(s.uri.queryParameters['offset'] ?? ''))),
       GoRoute(path: '/tips-settings', builder: (_, __) => const TipsSettingsScreen()),
+      GoRoute(path: '/call-settings', builder: (_, __) => const CallSettingsScreen()),
       GoRoute(path: '/share-links', builder: (_, __) => const ShareLinksScreen()),
       GoRoute(
         path: '/paywall',

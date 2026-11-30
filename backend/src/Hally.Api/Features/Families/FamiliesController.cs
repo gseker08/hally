@@ -141,6 +141,10 @@ public class FamiliesController(HallyDbContext db, IAnalytics analytics, IDocume
             $"UPDATE tasks SET child_ids = array_remove(child_ids, {childId}) WHERE family_id = {familyId} AND {childId} = ANY(child_ids)", ct);
         await db.Database.ExecuteSqlInterpolatedAsync(
             $"UPDATE events SET child_ids = array_remove(child_ids, {childId}) WHERE family_id = {familyId} AND {childId} = ANY(child_ids)", ct);
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"UPDATE places SET watch_ids = array_remove(watch_ids, {childId}) WHERE family_id = {familyId} AND {childId} = ANY(watch_ids)", ct);
+        await db.LocationShares.Where(s => s.FamilyId == familyId && s.Kind == Hally.Domain.Location.LocationSubject.Child && s.SubjectId == childId).ExecuteDeleteAsync(ct);
+        await db.PlaceVisits.Where(v => v.FamilyId == familyId && v.Kind == Hally.Domain.Location.LocationSubject.Child && v.SubjectId == childId).ExecuteDeleteAsync(ct);
         var photoKey = child.PhotoKey;
         db.Children.Remove(child);
         await db.SaveChangesAsync(ct);

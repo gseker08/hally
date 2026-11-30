@@ -1,7 +1,7 @@
 /* iOS'un Türkçe gösterdiği izin metinleri. */
-"NSCameraUsageDescription" = "Okul duyurusunu ya da belgeyi çekip planına eklemek için kamerayı kullanırız.";
+"NSCameraUsageDescription" = "Okul duyurusunu çekmek ve aile içi görüntülü görüşmelerde seni göstermek için kamerayı kullanırız.";
 "NSPhotoLibraryUsageDescription" = "Seçtiğin ekran görüntüsünü ya da fotoğrafı planına eklemek için kullanırız.";
-"NSMicrophoneUsageDescription" = "Hally'ye konuşarak sorabilmen ya da ekleyebilmen için mikrofonu yalnızca mikrofon düğmesine bastığında kullanırız.";
+"NSMicrophoneUsageDescription" = "Hally'ye konuşarak sorabilmen ve aile içi sesli ve görüntülü görüşmeler için mikrofonu kullanırız. Görüşmeler kaydedilmez.";
 "NSSpeechRecognitionUsageDescription" = "Söylediklerini yazıya çevirip Hally'ye göndermek için iPhone'un konuşma tanımasını kullanırız.";
 "NSCalendarsUsageDescription" = "Seçtiğin takvimleri (Google, iCloud, Outlook) Hally takviminde göstermek ve aile etkinliklerini \"Hally\" takvimine eklemek için kullanırız.";
 "NSCalendarsFullAccessUsageDescription" = "Seçtiğin takvimleri (Google, iCloud, Outlook) Hally takviminde göstermek ve aile etkinliklerini \"Hally\" takvimine eklemek için kullanırız.";

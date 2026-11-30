@@ -23,3 +23,9 @@
 		Referrer-Policy no-referrer
 	}
 }
+
+# Calls: the LiveKit signalling WebSocket, e.g. rtc.example.com (docs/calls.md). Its DNS A record must point at this
+# server. Audio and video do not pass through here: they use ports 7881/tcp and 7882/udp of the livekit container.
+{$RTC_DOMAIN} {
+	reverse_proxy livekit:7880
+}
