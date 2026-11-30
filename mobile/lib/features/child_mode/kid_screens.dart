@@ -24,6 +24,7 @@ import '../calls/kid_call.dart';
 import '../exams/exams.dart' show ChildExam;
 import '../location/location_screens.dart' show KidLocationCard, LocationReporterScope;
 import '../special_days/special_days.dart';
+import '../prep/prep_screens.dart' show KidPrepCards;
 import '../special_days/special_days_screen.dart' show SpecialDayCountdownBox, specialDayCountdown, specialDayLabel;
 import '../goal/goal_widgets.dart' show GoalBody, GoalMiniCard;
 import '../mood/mood.dart' show moodSkippedProvider;
@@ -278,6 +279,7 @@ class _KidToday extends ConsumerWidget {
         const KidAskCard(),
         const KidLocationCard(),
         if (home.school case final school?) KidSchoolCards(school: school),
+        if (home.prep.isNotEmpty) KidPrepCards(lists: home.prep),
         for (final exam in home.exams.take(2)) _KidExamCard(exam: exam),
         if (home.specialDays.where((d) => d.daysLeft <= 14).firstOrNull case final day?) _KidSpecialDayCard(day: day, own: day.childId == home.childId),
         const _LockSetupCard(),

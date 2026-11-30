@@ -3882,5 +3882,97 @@
   },
   "ridesTomorrowWho": "Yarın kim nerede?",
   "ridesNoticeChannel": "Ulaşım",
-  "ridesNoticeChannelDescription": "Yarınki etkinlikte götüren ya da getiren yoksa"
+  "ridesNoticeChannelDescription": "Yarınki etkinlikte götüren ya da getiren yoksa",
+  "prepTitle": "Hazırlık listeleri",
+  "prepTileBody": "Yüzme çantası, tatil bavulu, hastane çantası",
+  "prepForTomorrow": "Yarın için",
+  "prepTemplates": "Şablonlar",
+  "prepItemCount": "{count} madde",
+  "@prepItemCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "prepLinked": "etkinliğe bağlı",
+  "prepNew": "Yeni liste",
+  "prepReady": "Hazır",
+  "prepFromTimetable": "Ders programından",
+  "prepTomorrowTitle": "Yarın için hazırla",
+  "prepNothingTomorrow": "Yarın için hazırlanacak bir liste yok.",
+  "prepListName": "Liste adı",
+  "prepEmoji": "Simge",
+  "prepAddItem": "Madde ekle",
+  "prepWhen": "Ne zaman kullanılsın?",
+  "prepKeyword": "Şu kelime geçen etkinliklere ekle",
+  "prepKeywordHint": "örn. yüzme",
+  "prepEvents": "Bağlı etkinlikler · her tekrarda yeni liste",
+  "prepReminder": "Hatırlatma",
+  "prepReminderAt": "Bir akşam önce {time}",
+  "@prepReminderAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "prepReminderOff": "Hatırlatma yok",
+  "prepChildPhone": "Çocuğun telefonunda göster",
+  "prepChildPhoneBody": "Çocuk kendi çantasını işaretlesin",
+  "prepSave": "Kaydet",
+  "prepDelete": "Şablonu sil",
+  "prepDeleteBody": "Şablon silinir. Kimsenin işaretlemediği yaklaşan listeler de kalkar.",
+  "prepOpenForDay": "Bir güne liste aç",
+  "prepOpened": "Liste açıldı",
+  "prepAddToEvent": "Hazırlık ekle",
+  "prepPickTemplate": "Hangi liste?",
+  "prepAttachedTo": "Eklendi: {title}",
+  "@prepAttachedTo": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "prepRemoveList": "Bu listeyi kaldır",
+  "prepMissing": "{count} eksik",
+  "@prepMissing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kidPrepTitle": "Yarın için çantam",
+  "kidPrepToday": "Bugün için çantam",
+  "kidPrepDropOff": "Götüren: {name}",
+  "@kidPrepDropOff": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "kidPrepPickUp": "Getiren: {name}",
+  "@kidPrepPickUp": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "kidPrepProgress": "{done}/{total} çantada",
+  "@kidPrepProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "kidPrepReady": "Hepsi hazır! 🎉",
+  "shortcutPrep": "Hazırlık"
 }
