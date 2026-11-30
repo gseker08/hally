@@ -204,7 +204,18 @@ public class ExamService(HallyDbContext db, NotificationPublisher publisher, IHu
             db.PointEntries.Add(PointEntry.ForExam(familyId, exam.ChildId, exam.Subject, add, userId, today, now));
         }
 
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Saved twice at once: the first one gave the cherries; show what is stored now.
+            db.ChangeTracker.Clear();
+            exam = await db.Exams.AsNoTracking().FirstAsync(e => e.Id == examId, ct);
+            return (await ToDtosAsync([exam], today, true, ct))[0];
+        }
+
         await AnnounceAsync(familyId, ct, points: add > 0);
         return (await ToDtosAsync([exam], today, true, ct))[0];
     }

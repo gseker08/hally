@@ -146,9 +146,14 @@ public class HabitsController(HallyDbContext db, IHubContext<ChatHub, IChatClien
         return FamilyTimeZone.LocalDate(clock.GetUtcNow(), tz);
     }
 
-    private async Task<Habit> Find(Guid familyId, Guid habitId, CancellationToken ct) =>
-        await db.Habits.FirstOrDefaultAsync(h => h.Id == habitId && h.FamilyId == familyId, ct)
-        ?? throw new NotFoundException("habit.not_found", "Habit not found.");
+    /// <summary>A caregiver reaches only the habits of the children they look after.</summary>
+    private async Task<Habit> Find(Guid familyId, Guid habitId, CancellationToken ct)
+    {
+        var habit = await db.Habits.FirstOrDefaultAsync(h => h.Id == habitId && h.FamilyId == familyId, ct);
+        return habit is not null && HttpContext.Access().SeesChild(habit.ChildId)
+            ? habit
+            : throw new NotFoundException("habit.not_found", "Habit not found.");
+    }
 
     private async Task Announce(Guid familyId, CancellationToken ct)
     {

@@ -11,6 +11,7 @@ public class ProblemExceptionHandler(IProblemDetailsService problems, ILogger<Pr
     {
         var (status, code, title) = ex switch
         {
+            Features.ChildMode.PairingBusyException p => (StatusCodes.Status429TooManyRequests, p.Code, p.Message),
             DomainException d => (StatusCodes.Status422UnprocessableEntity, d.Code, d.Message),
             NotFoundException n => (StatusCodes.Status404NotFound, n.Code, n.Message),
             Features.Proposals.ConflictException c => (StatusCodes.Status409Conflict, c.Code, c.Message),

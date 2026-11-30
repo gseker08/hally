@@ -43,6 +43,8 @@ var connectionString = builder.Configuration.GetConnectionString("Hally")
 builder.Services.AddDbContext<HallyDbContext>(o => o.UseNpgsql(connectionString).UseSnakeCaseNamingConvention());
 
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton(sp => new Hally.Api.Features.ChildMode.PairGuard(
+    sp.GetRequiredService<IConfiguration>().GetValue("ChildMode:PairFailuresPer10MinutesGlobal", 200)));
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IAnalytics, DbAnalytics>();
 builder.Services.AddScoped<TokenService>();
@@ -137,9 +139,10 @@ builder.Services.AddRateLimiter(o =>
             QueueLimit = 0,
         }));
 
-    // Guessing a child pairing code: a few tries per address.
+    // Guessing a child pairing code: a few tries per address (an IPv6 /64 counts as one address, since one
+    // connection can use any address in it). PairGuard adds a server-wide cap on wrong codes.
     o.AddPolicy(Hally.Api.Features.ChildMode.ChildController.PairRateLimit, ctx => RateLimitPartition.GetFixedWindowLimiter(
-        ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        Hally.Api.Features.ChildMode.PairGuard.ClientKey(ctx.Connection.RemoteIpAddress),
         _ => new FixedWindowRateLimiterOptions
         {
             PermitLimit = builder.Configuration.GetValue("ChildMode:PairAttemptsPer10Minutes", 10),

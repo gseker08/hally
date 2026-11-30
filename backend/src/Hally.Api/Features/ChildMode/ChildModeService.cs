@@ -266,7 +266,17 @@ public class ChildModeService(
             await CreditAsync(claim, userId, FamilyTimeZone.LocalDate(now, tz), now, ct);
         }
 
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // The other parent (or a second tap) answered first; its answer and cherries stand.
+            db.ChangeTracker.Clear();
+            throw new DomainException("claim.decided", "This was already answered.");
+        }
+
         await AnnounceAsync(familyId, ct);
     }
 

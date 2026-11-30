@@ -52,11 +52,14 @@ public class WeeklySummaryController(HallyDbContext db, TimeProvider clock) : Co
         var start = ProposalEngine.ToUtc(monday.ToString("yyyy-MM-dd"), null, zone)!.Value;
         var end = ProposalEngine.ToUtc(monday.AddDays(7).ToString("yyyy-MM-dd"), null, zone)!.Value;
 
-        var done = await db.Tasks.AsNoTracking()
+        // A caregiver's card covers only the children they look after (and whole-family items).
+        var access = HttpContext.Access();
+        var done = (await db.Tasks.AsNoTracking()
             .Where(t => t.FamilyId == familyId && t.State == TaskState.Done && t.CompletedAt >= start && t.CompletedAt < end)
-            .Select(t => new { t.CompletedByUserId, t.CompletedByHelper, t.ChildIds }).ToListAsync(ct);
+            .Select(t => new { t.CompletedByUserId, t.CompletedByHelper, t.ChildIds }).ToListAsync(ct))
+            .Where(t => access.SeesTagged(t.ChildIds)).ToList();
         var events = (await db.EventsInRangeAsync(familyId, start, end, family.TimeZoneId, ct))
-            .Where(e => e.StartsAt >= start).Select(e => e.ChildIds).ToList();
+            .Where(e => e.StartsAt >= start && access.SeesTagged(e.ChildIds)).Select(e => e.ChildIds).ToList();
         var approved = await db.Proposals.AsNoTracking()
             .CountAsync(p => p.FamilyId == familyId && p.Status == ProposalStatus.Approved && p.DecidedAt >= start && p.DecidedAt < end, ct);
 
@@ -66,7 +69,7 @@ public class WeeklySummaryController(HallyDbContext db, TimeProvider clock) : Co
             .Select(id => new AdultShareDto(FirstName(names.GetValueOrDefault(id, "")), done.Count(t => t.CompletedByUserId == id)))
             .OrderByDescending(a => a.Completed).ToList();
         var children = includeChildNames
-            ? family.Children.Select(c => new ChildCountDto(c.FirstName, done.Count(t => t.ChildIds.Contains(c.Id)) + events.Count(e => e.Contains(c.Id))))
+            ? family.Children.Where(c => access.SeesChild(c.Id)).Select(c => new ChildCountDto(c.FirstName, done.Count(t => t.ChildIds.Contains(c.Id)) + events.Count(e => e.Contains(c.Id))))
                 .Where(c => c.Items > 0).OrderByDescending(c => c.Items).ToList()
             : [];
 
