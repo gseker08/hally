@@ -28,6 +28,7 @@ import '../profile/profile_screen.dart';
 import '../school/school_screens.dart' show TodayBagCards;
 import '../setup/focus.dart';
 import '../setup/setup_wizard.dart';
+import '../rides/rides_widgets.dart' show EventRideRow, TomorrowRidesCard;
 import '../special_days/special_days_screen.dart' show SpecialDayTodayCard;
 import '../tips/tips.dart' show TodayTipCard, tipsProvider;
 
@@ -127,6 +128,7 @@ class TodayScreen extends ConsumerWidget {
       if (!ref.watch(isCaregiverProvider)) ChildClaimsCard(familyId: familyId),
       TodayBagCards(familyId: familyId),
       SpecialDayTodayCard(familyId: familyId),
+      TomorrowRidesCard(familyId: familyId),
       if (!caregiver && cherries) ParentAllowanceCard(familyId: familyId),
       if (ref.watch(isCaregiverProvider)) FarewellCard(familyId: familyId),
       if (ref.watch(isCaregiverProvider)) CaregiverHandoffCard(familyId: familyId) else ParentHandoffCards(familyId: familyId),
@@ -749,7 +751,13 @@ class _EventTile extends ConsumerWidget {
                   padding: const EdgeInsets.all(HallySpace.md),
                   child: Row(
                     children: [
-                      Expanded(child: Text(event.title, style: theme.textTheme.titleMedium)),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(event.title, style: theme.textTheme.titleMedium),
+                          if (!event.allDay && event.childIds.isNotEmpty)
+                            EventRideRow(familyId: familyId, eventId: event.id, day: DateUtils.dateOnly(event.startsAt)),
+                        ]),
+                      ),
                       if (event.childIds.isNotEmpty) ...[
                         ChildBadges(familyId: familyId, childIds: event.childIds),
                         const SizedBox(width: HallySpace.sm),

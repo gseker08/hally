@@ -1723,5 +1723,19 @@
   "specialDaysSave": "Save",
   "shortcutSpecialDays": "Special days",
   "kidOwnBirthdaySoon": "{count} sleeps until your birthday! 🎂",
-  "kidOwnBirthdayToday": "Happy birthday! 🎉"
+  "kidOwnBirthdayToday": "Happy birthday! 🎉",
+  "ridesNobody": "?",
+  "ridesDropOff": "Drop-off",
+  "ridesPickUp": "Pick-up",
+  "ridesDropOffShort": "drop off",
+  "ridesPickUpShort": "pick up",
+  "ridesOpen": "Nobody has taken it yet",
+  "ridesTake": "I'll do it",
+  "ridesClear": "Clear",
+  "ridesAssignHint": "Tap a row to give it to someone else.",
+  "ridesNotNeeded": "No ride needed",
+  "ridesOpenTomorrow": "{count, plural, =1{1 event tomorrow has no ride yet} other{{count} events tomorrow have no ride yet}}",
+  "ridesTomorrowWho": "Who's where tomorrow?",
+  "ridesNoticeChannel": "Rides",
+  "ridesNoticeChannelDescription": "When tomorrow's event has nobody taking or picking up"
 }

@@ -180,6 +180,12 @@ public enum NotificationKind
 
     /// <summary>"Özel gün": a birthday or anniversary a week before, the day before or on the day (target = the day).</summary>
     SpecialDay,
+
+    /// <summary>"Yarın 09:30 yüzme dersi: götüren yok": the evening before, a child's event has no driver (target = the event).</summary>
+    RideMissing,
+
+    /// <summary>"Güler götürecek": someone took on a drop-off or pick-up (target = the event).</summary>
+    RideClaimed,
 }
 
 /// <summary>An in-app inbox entry; the same content is pushed to the user's devices.

@@ -13,6 +13,7 @@ public class ProblemExceptionHandler(IProblemDetailsService problems, ILogger<Pr
         {
             DomainException d => (StatusCodes.Status422UnprocessableEntity, d.Code, d.Message),
             NotFoundException n => (StatusCodes.Status404NotFound, n.Code, n.Message),
+            ForbiddenException f => (StatusCodes.Status403Forbidden, f.Code, f.Message),
             Features.Proposals.ConflictException c => (StatusCodes.Status409Conflict, c.Code, c.Message),
             Features.Billing.PlanLimitException l => (StatusCodes.Status402PaymentRequired, l.Code, l.Message),
             Features.Billing.BillingUnavailableException b => (StatusCodes.Status503ServiceUnavailable, "billing.store_unavailable", b.Message),
@@ -47,6 +48,12 @@ public class ProblemExceptionHandler(IProblemDetailsService problems, ILogger<Pr
 }
 
 public class NotFoundException(string code, string message) : Exception(message)
+{
+    public string Code { get; } = code;
+}
+
+/// <summary>The caller is in the family but may not do this particular thing (403).</summary>
+public class ForbiddenException(string code, string message) : Exception(message)
 {
     public string Code { get; } = code;
 }

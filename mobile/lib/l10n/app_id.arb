@@ -1595,5 +1595,19 @@
   "specialDaysSave": "Simpan",
   "shortcutSpecialDays": "Hari spesial",
   "kidOwnBirthdaySoon": "{count} kali tidur lagi ulang tahunmu! 🎂",
-  "kidOwnBirthdayToday": "Selamat ulang tahun! 🎉"
+  "kidOwnBirthdayToday": "Selamat ulang tahun! 🎉",
+  "ridesNobody": "?",
+  "ridesDropOff": "Antar",
+  "ridesPickUp": "Jemput",
+  "ridesDropOffShort": "antar",
+  "ridesPickUpShort": "jemput",
+  "ridesOpen": "Belum ada yang mengambil",
+  "ridesTake": "Saya saja",
+  "ridesClear": "Kosongkan",
+  "ridesAssignHint": "Ketuk baris untuk memberikannya ke orang lain.",
+  "ridesNotNeeded": "Tidak perlu antar-jemput",
+  "ridesOpenTomorrow": "Besok {count} acara belum ada antar-jemput",
+  "ridesTomorrowWho": "Besok siapa ke mana?",
+  "ridesNoticeChannel": "Antar-jemput",
+  "ridesNoticeChannelDescription": "Saat acara besok belum ada yang antar atau jemput"
 }

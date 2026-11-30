@@ -60,4 +60,19 @@ public class FcmMessageTests
         answered.GetProperty("headers").GetProperty("apns-collapse-id").GetString().Should().Be("ask-a1");
         answered.GetProperty("payload").GetProperty("aps").TryGetProperty("category", out _).Should().BeFalse();
     }
+
+    [Fact]
+    public void A_missing_ride_carries_Ben_alirim_and_the_claim_replaces_it_on_iOS()
+    {
+        static JsonElement Ride(string kind, bool appDraws) => JsonSerializer.SerializeToElement(FcmPushSender.BuildMessage("tok",
+            new PushMessage("t", "b", new Dictionary<string, string> { ["kind"] = kind, ["familyId"] = "f", ["rideEventId"] = "e1" }, appDraws)));
+
+        var missing = Ride("RideMissing", appDraws: true);
+        missing.TryGetProperty("notification", out _).Should().BeFalse("the app draws it with Ben alırım on Android");
+        missing.GetProperty("apns").GetProperty("headers").GetProperty("apns-collapse-id").GetString().Should().Be("ride-e1");
+        missing.GetProperty("apns").GetProperty("payload").GetProperty("aps").GetProperty("category").GetString().Should().Be(FcmPushSender.RideCategory);
+
+        var claimed = Ride("RideClaimed", appDraws: false).GetProperty("apns");
+        claimed.GetProperty("payload").GetProperty("aps").TryGetProperty("category", out _).Should().BeFalse();
+    }
 }

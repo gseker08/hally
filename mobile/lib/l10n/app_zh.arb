@@ -1660,5 +1660,19 @@
   "specialDaysSave": "保存",
   "shortcutSpecialDays": "特别的日子",
   "kidOwnBirthdaySoon": "再睡{count}觉就是你的生日！🎂",
-  "kidOwnBirthdayToday": "生日快乐！🎉"
+  "kidOwnBirthdayToday": "生日快乐！🎉",
+  "ridesNobody": "?",
+  "ridesDropOff": "送",
+  "ridesPickUp": "接",
+  "ridesDropOffShort": "送",
+  "ridesPickUpShort": "接",
+  "ridesOpen": "还没人负责",
+  "ridesTake": "我来",
+  "ridesClear": "清空",
+  "ridesAssignHint": "点一行可交给别人。",
+  "ridesNotNeeded": "不需要接送",
+  "ridesOpenTomorrow": "明天有{count}个活动还没人接送",
+  "ridesTomorrowWho": "明天谁去哪儿？",
+  "ridesNoticeChannel": "接送",
+  "ridesNoticeChannelDescription": "明天的活动没人接送时"
 }
