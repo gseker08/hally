@@ -3451,6 +3451,86 @@
   "calSyncOnlyYou": "Sadece sen",
   "calSyncFamilySees": "Aile görüyor",
   "privacyPointCalendar": "Takvim bağlantısı isteğe bağlıdır. \"Sadece ben\" seçtiğin telefon takvimleri telefonunda kalır, bize gönderilmez. \"Ailem\" seçtiklerin ailenin diğer yetişkinleri görsün diye sunucuya kopyalanır (istersen sadece \"meşgul\" olarak) ve bağlantıyı kaldırınca silinir. Bilgisayar için oluşturduğun takvim bağlantısı gizlidir, istediğin an yenilenebilir.",
+  "callVoice": "Sesli arama",
+  "callVideo": "Görüntülü arama",
+  "callFamily": "Aile görüşmesi",
+  "callIncomingVideo": "Hally · görüntülü arama",
+  "callIncomingVoice": "Hally · sesli arama",
+  "callIncomingFamily": "Hally · aile görüşmesi",
+  "callCalling": "Aranıyor…",
+  "callConnecting": "Bağlanıyor…",
+  "callIsCalling": "arıyor…",
+  "callAccept": "Kabul et",
+  "callDecline": "Reddet",
+  "callJoin": "Katıl",
+  "callMute": "Sessiz",
+  "callCamera": "Kamera",
+  "callFlip": "Çevir",
+  "callSpeaker": "Hoparlör",
+  "callEnd": "Bitir",
+  "callLeave": "Ayrıl",
+  "callEncrypted": "Şifreli",
+  "callEnded": "Görüşme bitti",
+  "callDeclined": "Arama reddedildi",
+  "callNoAnswer": "Cevap yok",
+  "callCameraOff": "{name} · kamera kapalı",
+  "@callCameraOff": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "callPeople": "{count} kişi",
+  "@callPeople": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "callErrorUnavailable": "Görüşmeler bu sunucuda henüz açık değil.",
+  "callErrorQuiet": "Çocukların telefonu gece çalmaz (22:00–07:00).",
+  "callErrorFull": "Görüşme dolu (en fazla 8 kişi).",
+  "callErrorConnect": "Bağlanılamadı. İnternetini kontrol edip tekrar dene.",
+  "callErrorGeneric": "Arama başlatılamadı.",
+  "callCardVideo": "Görüntülü görüşme",
+  "callCardVoice": "Sesli görüşme",
+  "callCardMissedVideo": "Cevapsız görüntülü arama",
+  "callCardMissedVoice": "Cevapsız sesli arama",
+  "callCardDeclined": "Reddedilen arama",
+  "callCardFamily": "Aile görüşmesi",
+  "callCallBack": "Geri ara",
+  "callDuration": "{minutes} dk {seconds} sn",
+  "@callDuration": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "kidTabCall": "Ara",
+  "kidCallTitle": "Kimi aramak istersin?",
+  "kidCallNote": "Sadece annen ve baban aranabilir. Ekran süresi dolsa da onları arayabilirsin.",
+  "kidLockCall": "Ailemi ara",
+  "callSettingsTitle": "Kim kimi arayabilir",
+  "callSettingsEntry": "Görüşmeler",
+  "callSettingsParents": "Herkesi arayabilir",
+  "callSettingsCaregiver": "Sadece ebeveynleri",
+  "callSettingsChild": "Sadece ebeveynleri",
+  "callSettingsCaregiverKids": "Bakıcı çocukla görüntülü konuşabilsin",
+  "callSettingsQuiet": "Gece 22:00–07:00 arası çocuğun telefonu çalmasın",
+  "callSettingsNote": "Görüşmeler kaydedilmez. Ses ve görüntü Hally'nin kendi sunucusundan geçer, üçüncü bir firmaya gitmez.",
+  "callQuietTag": "Gece sessiz",
+  "callChannel": "Gelen aramalar",
+  "callChannelDescription": "Aile içi sesli ve görüntülü aramalar",
+  "callRoleParent": "Ebeveyn",
+  "callRoleCaregiver": "Bakıcı",
+  "callRoleChild": "Çocuk",
+  "callNoOne": "Şu an arayabileceğin kimse yok.",
   "locTitle": "Aile haritası",
   "locTileBody": "Kim nerede, bir bakışta",
   "locMe": "Konumum",
@@ -3537,6 +3617,7 @@
   "kidPlaceHere": "Buradasın",
   "kidPlaceAlerts": "Varınca ailene haber gider",
   "privacyPointLocation": "Aile haritası isteğe bağlıdır. Paylaşımı açanın yalnızca son konumu tutulur, rota geçmişi yoktur; konum Hally açıkken gönderilir. Ebeveynler herkesi, bakıcı ve aile üyeleri yalnızca izin verilenleri görür. Paylaşım kapanınca konum silinir, varış ve çıkış kayıtları 30 gün sonra silinir.",
+  "locDirections": "Yol tarifi",
   "familyPhotoTitle": "Aile fotoğrafı",
   "familyPhotoNote": "Ailedeki herkes görür. Sadece ebeveynler değiştirir; fotoğraf şifreli saklanır.",
   "familyPhotoChange": "Aile fotoğrafını değiştir",

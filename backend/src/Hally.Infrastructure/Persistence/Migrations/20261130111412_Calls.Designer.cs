@@ -13,8 +13,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Hally.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(HallyDbContext))]
-    [Migration("20261130123646_FamilyAndMemberPhotos")]
-    partial class FamilyAndMemberPhotos
+    [Migration("20261130111412_Calls")]
+    partial class Calls
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -646,6 +646,84 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.ToTable("subscriptions", (string)null);
                 });
 
+            modelBuilder.Entity("Hally.Domain.Calls.Call", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("AnsweredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("answered_at");
+
+                    b.Property<string>("CalleeIdentity")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("callee_identity");
+
+                    b.Property<string>("CallerIdentity")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("caller_identity");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<List<string>>("Declined")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasColumnName("declined")
+                        .HasDefaultValueSql("'{}'::text[]");
+
+                    b.Property<DateTimeOffset?>("EndedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ended_at");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<List<string>>("InCall")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasColumnName("in_call")
+                        .HasDefaultValueSql("'{}'::text[]");
+
+                    b.Property<List<string>>("Invited")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasColumnName("invited")
+                        .HasDefaultValueSql("'{}'::text[]");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer")
+                        .HasColumnName("kind");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<bool>("Video")
+                        .HasColumnType("boolean")
+                        .HasColumnName("video");
+
+                    b.HasKey("Id")
+                        .HasName("pk_calls");
+
+                    b.HasIndex("FamilyId", "CreatedAt")
+                        .HasDatabaseName("ix_calls_family_id_created_at");
+
+                    b.HasIndex("Status", "CreatedAt")
+                        .HasDatabaseName("ix_calls_status_created_at");
+
+                    b.ToTable("calls", (string)null);
+                });
+
             modelBuilder.Entity("Hally.Domain.Capture.Capture", b =>
                 {
                     b.Property<Guid>("Id")
@@ -977,6 +1055,11 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)")
                         .HasColumnName("name");
+
+                    b.Property<string>("PushToken")
+                        .HasMaxLength(4096)
+                        .HasColumnType("character varying(4096)")
+                        .HasColumnName("push_token");
 
                     b.Property<DateTimeOffset?>("RevokedAt")
                         .HasColumnType("timestamp with time zone")
@@ -1486,6 +1569,16 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("ask_presets_edited");
 
+                    b.Property<bool>("CaregiverCanCallChildren")
+                        .HasColumnType("boolean")
+                        .HasColumnName("caregiver_can_call_children");
+
+                    b.Property<bool>("ChildCallQuietHours")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("child_call_quiet_hours");
+
                     b.Property<string>("ChildExitPinHash")
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)")
@@ -1500,20 +1593,6 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)")
                         .HasColumnName("name");
-
-                    b.Property<string>("PhotoContentType")
-                        .HasMaxLength(40)
-                        .HasColumnType("character varying(40)")
-                        .HasColumnName("photo_content_type");
-
-                    b.Property<string>("PhotoKey")
-                        .HasMaxLength(120)
-                        .HasColumnType("character varying(120)")
-                        .HasColumnName("photo_key");
-
-                    b.Property<DateTimeOffset?>("PhotoUpdatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("photo_updated_at");
 
                     b.Property<bool>("RequireChildApproval")
                         .HasColumnType("boolean")
@@ -1587,20 +1666,6 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("text[]")
                         .HasColumnName("focus_areas")
                         .HasDefaultValueSql("'{}'::text[]");
-
-                    b.Property<string>("PhotoContentType")
-                        .HasMaxLength(40)
-                        .HasColumnType("character varying(40)")
-                        .HasColumnName("photo_content_type");
-
-                    b.Property<string>("PhotoKey")
-                        .HasMaxLength(120)
-                        .HasColumnType("character varying(120)")
-                        .HasColumnName("photo_key");
-
-                    b.Property<DateTimeOffset?>("PhotoUpdatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("photo_updated_at");
 
                     b.Property<string>("Role")
                         .IsRequired()
@@ -4359,6 +4424,16 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_subscriptions_families_family_id");
+                });
+
+            modelBuilder.Entity("Hally.Domain.Calls.Call", b =>
+                {
+                    b.HasOne("Hally.Domain.Families.Family", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_calls_families_family_id");
                 });
 
             modelBuilder.Entity("Hally.Domain.Capture.Capture", b =>

@@ -25,6 +25,8 @@ public sealed class HallyApiFactory : WebApplicationFactory<Program>, IAsyncLife
     private string _connectionString = default!;
 
     public const string AdminKey = "test-admin-key-0123456789abcdef";
+    public const string LiveKitKey = "testkey";
+    public const string LiveKitSecret = "test-livekit-secret-0123456789-abcdefgh";
 
     public TestClock Clock { get; } = new();
     public FakeVisionModel Ai { get; } = new();
@@ -63,6 +65,9 @@ public sealed class HallyApiFactory : WebApplicationFactory<Program>, IAsyncLife
         builder.UseSetting("Jobs:Enabled", "false");
         builder.UseSetting("Billing:SandboxPurchases", "true");
         builder.UseSetting("Admin:ApiKey", HallyApiFactory.AdminKey);
+        builder.UseSetting("Calls:LiveKitUrl", "wss://rtc.hally.test");
+        builder.UseSetting("Calls:ApiKey", HallyApiFactory.LiveKitKey);
+        builder.UseSetting("Calls:ApiSecret", HallyApiFactory.LiveKitSecret);
         // Every test pairs child phones from the same address; the limit itself is not what they test.
         builder.UseSetting("ChildMode:PairAttemptsPer10Minutes", "1000");
         builder.UseSetting("Storage:EncryptionKey", Convert.ToBase64String(new byte[32].Select((_, i) => (byte)i).ToArray()));

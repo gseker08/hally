@@ -81,6 +81,7 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
     public DbSet<Reward> Rewards => Set<Reward>();
     public DbSet<PointEntry> PointEntries => Set<PointEntry>();
     public DbSet<Hally.Domain.ChildMode.ChildDevice> ChildDevices => Set<Hally.Domain.ChildMode.ChildDevice>();
+    public DbSet<Hally.Domain.Calls.Call> Calls => Set<Hally.Domain.Calls.Call>();
     public DbSet<Hally.Domain.ChildMode.PairingCode> PairingCodes => Set<Hally.Domain.ChildMode.PairingCode>();
     public DbSet<Hally.Domain.ChildMode.ChildClaim> ChildClaims => Set<Hally.Domain.ChildMode.ChildClaim>();
     public DbSet<Hally.Domain.ChildMode.ScreenUsage> ScreenUsages => Set<Hally.Domain.ChildMode.ScreenUsage>();
@@ -133,6 +134,7 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.Property(x => x.ChildExitPinHash).HasMaxLength(120);
             e.Property(x => x.PhotoKey).HasMaxLength(120);
             e.Property(x => x.PhotoContentType).HasMaxLength(40);
+            e.Property(x => x.ChildCallQuietHours).HasDefaultValue(true);
             e.HasMany(x => x.Members).WithOne().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(x => x.Children).WithOne().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
             e.Navigation(x => x.Members).UsePropertyAccessMode(PropertyAccessMode.Field);
@@ -568,10 +570,26 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
         {
             e.Property(x => x.TokenHash).HasMaxLength(64).IsRequired();
             e.Property(x => x.Name).HasMaxLength(60);
+            e.Property(x => x.PushToken).HasMaxLength(4096);
             e.HasIndex(x => x.TokenHash).IsUnique();
             e.HasIndex(x => x.ChildId);
             e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<Hally.Domain.Calls.Call>(e =>
+        {
+            e.Property(x => x.CallerIdentity).HasMaxLength(40).IsRequired();
+            e.Property(x => x.CalleeIdentity).HasMaxLength(40);
+            e.Property(x => x.Invited).HasDefaultValueSql("'{}'::text[]");
+            e.Property(x => x.InCall).HasDefaultValueSql("'{}'::text[]");
+            e.Property(x => x.Declined).HasDefaultValueSql("'{}'::text[]");
+            e.Ignore(x => x.IsOpen);
+            e.Ignore(x => x.RoomName);
+            e.Ignore(x => x.DurationSeconds);
+            e.HasIndex(x => new { x.FamilyId, x.CreatedAt });
+            e.HasIndex(x => new { x.Status, x.CreatedAt });
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
         });
 
         b.Entity<Hally.Domain.ChildMode.PairingCode>(e =>

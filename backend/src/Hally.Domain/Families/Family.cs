@@ -30,6 +30,32 @@ public class Family : Entity
 
     public void SetChildApproval(bool required) => RequireChildApproval = required;
 
+    /// <summary>Calls: a caregiver may call the children's phones (child mode). Off by default: caregivers call parents.</summary>
+    public bool CaregiverCanCallChildren { get; private set; }
+
+    /// <summary>Calls: children's phones do not ring 22:00–07:00 family time.</summary>
+    public bool ChildCallQuietHours { get; private set; } = true;
+
+    public static readonly TimeOnly ChildQuietFrom = new(22, 0);
+    public static readonly TimeOnly ChildQuietUntil = new(7, 0);
+
+    public void SetCallSettings(bool caregiverCanCallChildren, bool childQuietHours)
+    {
+        CaregiverCanCallChildren = caregiverCanCallChildren;
+        ChildCallQuietHours = childQuietHours;
+    }
+
+    public bool InChildQuietHours(DateTimeOffset utc)
+    {
+        if (!ChildCallQuietHours)
+        {
+            return false;
+        }
+
+        var local = TimeOnly.FromDateTime(FamilyTimeZone.ToFamilyTime(utc, TimeZoneId).DateTime);
+        return local >= ChildQuietFrom || local < ChildQuietUntil;
+    }
+
     /// <summary>Child mode: the parents' four-digit PIN that takes a child's phone out of child mode (salted PBKDF2;
     /// null = not set, then only a parent's phone can unpair it).</summary>
     public string? ChildExitPinHash { get; private set; }

@@ -113,6 +113,9 @@ class ProfileScreen extends ConsumerWidget {
                 if (role != 'Caregiver')
                   tile(const Key('profile.calendars'), Icons.event_repeat_rounded, HallyColors.lavender, l10n.calSyncTitle, l10n.calSyncProfileSubtitle,
                       () => context.push('/calendar-sync')),
+                if (role != 'Caregiver')
+                  tile(const Key('profile.calls'), Icons.videocam_rounded, HallyColors.cherry, l10n.callSettingsEntry, l10n.callSettingsTitle,
+                      () => context.push('/call-settings')),
                 tile(const Key('profile.tips'), Icons.lightbulb_rounded, HallyColors.butter, l10n.tipSettingsTitle, l10n.tipSettingsSubtitle,
                     () => context.push('/tips-settings')),
                 tile(const Key('family.language'), Icons.translate_rounded, HallyColors.apricot, l10n.languageTitle,

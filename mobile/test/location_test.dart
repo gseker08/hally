@@ -11,21 +11,49 @@ import 'package:hally/features/location/location_screens.dart';
 import 'package:hally/l10n/gen/app_localizations.dart';
 
 final _now = DateTime.now();
+final directions = <String>[];
+MapViewSpec? lastSpec;
 
 FamilyLocations _map({bool meSharing = true, bool childSharing = true}) => FamilyLocations(
       people: [
         LocationPerson(
-            id: 'u1', isChild: false, name: 'Güler Şeker', role: 'Owner', me: true, sharing: meSharing, visibleTo: const ['u3'],
-            latitude: meSharing ? 41.0 : null, longitude: meSharing ? 29.0 : null, batteryPercent: meSharing ? 81 : null,
-            positionAt: meSharing ? _now : null, placeId: meSharing ? 'home' : null, placeSince: meSharing ? _now.subtract(const Duration(hours: 2)) : null),
+            id: 'u1',
+            isChild: false,
+            name: 'Güler Şeker',
+            role: 'Owner',
+            me: true,
+            sharing: meSharing,
+            visibleTo: const ['u3'],
+            latitude: meSharing ? 41.0 : null,
+            longitude: meSharing ? 29.0 : null,
+            batteryPercent: meSharing ? 81 : null,
+            positionAt: meSharing ? _now : null,
+            placeId: meSharing ? 'home' : null,
+            placeSince: meSharing ? _now.subtract(const Duration(hours: 2)) : null),
         LocationPerson(
-            id: 'u2', isChild: false, name: 'Murat', role: 'Adult', sharing: true, until: _now.add(const Duration(minutes: 42)),
-            latitude: 41.01, longitude: 29.01, batteryPercent: 37, positionAt: _now.subtract(const Duration(minutes: 1))),
+            id: 'u2',
+            isChild: false,
+            name: 'Murat',
+            role: 'Adult',
+            sharing: true,
+            until: _now.add(const Duration(minutes: 42)),
+            latitude: 41.01,
+            longitude: 29.01,
+            batteryPercent: 37,
+            positionAt: _now.subtract(const Duration(minutes: 1))),
         const LocationPerson(id: 'u3', isChild: false, name: 'Ayşe Hanım', role: 'Caregiver'),
         LocationPerson(
-            id: 'c1', isChild: true, name: 'Deniz', sharing: childSharing, visibleTo: const [],
-            latitude: 40.99, longitude: 29.03, batteryPercent: 64, positionAt: _now.subtract(const Duration(minutes: 2)),
-            placeId: 'school', placeSince: DateTime(_now.year, _now.month, _now.day, 8, 12)),
+            id: 'c1',
+            isChild: true,
+            name: 'Deniz',
+            sharing: childSharing,
+            visibleTo: const [],
+            latitude: 40.99,
+            longitude: 29.03,
+            batteryPercent: 64,
+            positionAt: _now.subtract(const Duration(minutes: 2)),
+            placeId: 'school',
+            placeSince: DateTime(_now.year, _now.month, _now.day, 8, 12)),
       ],
       places: const [
         SavedPlace(id: 'home', name: 'Ev', emoji: '🏠', latitude: 41.0, longitude: 29.0),
@@ -44,7 +72,8 @@ class _Repo implements LocationRepository {
   Future<FamilyLocations> map(String familyId) async => current;
 
   @override
-  Future<FamilyLocations> setMine(String familyId, {required bool enabled, ShareDuration duration = ShareDuration.always, List<String> visibleTo = const []}) async {
+  Future<FamilyLocations> setMine(String familyId,
+      {required bool enabled, ShareDuration duration = ShareDuration.always, List<String> visibleTo = const []}) async {
     calls.add('mine $enabled ${duration.name} ${visibleTo.join(',')}');
     return current;
   }
@@ -100,11 +129,13 @@ class _KidLocation implements ChildLocationApi {
 
 Widget _app(Widget home, _Repo repo, {String role = 'Owner', _Source? source}) => ProviderScope(
       overrides: [
-        meProvider.overrideWith((ref) async => Me(id: 'u1', displayName: 'Güler Şeker', locale: 'tr', families: [FamilyRef(id: 'f1', name: 'Şeker', role: role)])),
+        meProvider
+            .overrideWith((ref) async => Me(id: 'u1', displayName: 'Güler Şeker', locale: 'tr', families: [FamilyRef(id: 'f1', name: 'Şeker', role: role)])),
         locationRepositoryProvider.overrideWithValue(repo),
         positionSourceProvider.overrideWithValue(source ?? _Source()),
         childLocationApiProvider.overrideWithValue(_KidLocation()),
-        familyMapViewProvider.overrideWithValue((context, spec) => Container(key: const Key('fake.map'), color: const Color(0xFFEEF0E6))),
+        directionsLauncherProvider.overrideWithValue((lat, lng) async => directions.add('$lat,$lng')),
+        familyMapViewProvider.overrideWithValue((context, spec) => (lastSpec = spec, Container(key: const Key('fake.map'), color: const Color(0xFFEEF0E6))).$2),
       ],
       child: MaterialApp(
         theme: buildHallyTheme(Brightness.light),
@@ -139,6 +170,30 @@ void main() {
     expect(find.text('Paylaşım kapalı'), findsOneWidget); // Ayşe Hanım
     expect(find.byKey(const Key('map.addPlace')), findsOneWidget);
     expect(find.byKey(const Key('map.child.c1')), findsOneWidget);
+
+    // One tap starts directions to a person or a place; never to yourself or someone without a position.
+    expect(find.byKey(const Key('map.directions.u1')), findsNothing);
+    expect(find.byKey(const Key('map.directions.u3')), findsNothing);
+    directions.clear();
+    await tester.tap(find.byKey(const Key('map.directions.c1')));
+    await tester.drag(find.byKey(const Key('map.person.c1')), const Offset(0, -400));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('map.directions.school')));
+    expect(directions, ['40.99,29.03', '40.99,29.03']);
+
+    // Tapping a pin on the map opens its card with a big "Yol tarifi" button.
+    lastSpec!.onPersonTap!(_map().people[1]);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('map.selected')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('map.selected')), matching: find.text('Murat')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('map.selected.directions')));
+    expect(directions.last, '41.01,29.01');
+    lastSpec!.onPlaceTap!(_map().places[1]);
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: find.byKey(const Key('map.selected')), matching: find.text('Okul')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('map.selected.close')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('map.selected')), findsNothing);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(_app(const FamilyMapScreen(), _Repo(_map()), role: 'Caregiver'));
