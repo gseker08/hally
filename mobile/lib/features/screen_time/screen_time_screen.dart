@@ -13,6 +13,7 @@ import '../family/children.dart';
 import '../family/family_repository.dart';
 import 'screen_time_repository.dart';
 import '../../core/locale/units.dart';
+import '../../core/api/api_error_text.dart';
 
 
 /// Rebuilds every second while [running] so a running timer counts up on screen.
@@ -113,8 +114,8 @@ class _ScreenTimeRowState extends ConsumerState<ScreenTimeRow> {
     setState(() => _busy = true);
     try {
       running ? await controller.stop(widget.child.id) : await controller.start(widget.child.id);
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).errorGeneric)));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(AppLocalizations.of(context), e))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -321,8 +322,8 @@ Future<void> _showGoalSheet(BuildContext context, WidgetRef ref, String familyId
   if (picked == null) return;
   try {
     await ref.read(screenTimeProvider(familyId).notifier).setGoal(child.id, picked == 0 ? null : picked);
-  } catch (_) {
-    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+  } catch (e) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
   }
 }
 
@@ -360,8 +361,8 @@ Future<void> _showAddSheet(BuildContext context, WidgetRef ref, String familyId,
   if (picked == null) return;
   try {
     await ref.read(screenTimeProvider(familyId).notifier).addMinutes(child.id, picked);
-  } catch (_) {
-    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+  } catch (e) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
   }
 }
 

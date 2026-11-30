@@ -9,6 +9,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../child_mode/child_mode_repository.dart';
 import '../family/children.dart';
 import 'mood.dart';
+import '../../core/api/api_error_text.dart';
 
 /// Child mode, once a day: "Bugün nasılsın?" with six big faces and optional reasons. Same +1 cherry whatever the
 /// answer, so an honest "Üzgün" is never worth less than "Çok iyi".
@@ -32,8 +33,8 @@ class _KidMoodCardState extends ConsumerState<KidMoodCard> {
       final cherries = await ref.read(childApiProvider).answerMood(_mood!, _reasons.toList());
       messenger.showSnackBar(SnackBar(content: Text(cherries > 0 ? l10n.moodThanks : l10n.moodSaved)));
       ref.invalidate(childHomeProvider);
-    } catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
       if (mounted) setState(() => _saving = false);
     }
   }

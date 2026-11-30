@@ -515,7 +515,8 @@ abstract interface class ChildModeRepository {
   Future<bool> hasExitPin(String familyId);
 
   /// Sets the four-digit exit PIN (null removes it). It counts for every child phone in the family.
-  Future<bool> setExitPin(String familyId, String? pin);
+  /// Changing an existing PIN needs [currentPin]; [reset] skips it after the phone's own lock was checked.
+  Future<bool> setExitPin(String familyId, String? pin, {String? currentPin, bool reset = false});
   Future<List<ChildClaim>> claims(String familyId);
   Future<List<ChildClaim>> decide(String familyId, String claimId, {required bool approve});
   Future<ChildScreen> deviceScreen(String familyId, String childId);
@@ -574,8 +575,9 @@ class ApiChildModeRepository implements ChildModeRepository {
       });
 
   @override
-  Future<bool> setExitPin(String familyId, String? pin) => _call(() async {
-        final res = await _api.dio.put<Map<String, dynamic>>('${_f(familyId)}/child-mode/exit-pin', data: {'pin': pin});
+  Future<bool> setExitPin(String familyId, String? pin, {String? currentPin, bool reset = false}) => _call(() async {
+        final res = await _api.dio.put<Map<String, dynamic>>('${_f(familyId)}/child-mode/exit-pin',
+            data: {'pin': pin, 'currentPin': currentPin, 'reset': reset});
         return res.data!['hasExitPin'] as bool? ?? false;
       });
 

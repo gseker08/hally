@@ -5,3 +5,4 @@
 "NSSpeechRecognitionUsageDescription" = "Söylediklerini yazıya çevirip Hally'ye göndermek için iPhone'un konuşma tanımasını kullanırız.";
 "NSCalendarsUsageDescription" = "Seçtiğin takvimleri (Google, iCloud, Outlook) Hally takviminde göstermek ve aile etkinliklerini \"Hally\" takvimine eklemek için kullanırız.";
 "NSCalendarsFullAccessUsageDescription" = "Seçtiğin takvimleri (Google, iCloud, Outlook) Hally takviminde göstermek ve aile etkinliklerini \"Hally\" takvimine eklemek için kullanırız.";
+"NSFaceIDUsageDescription" = "Ebeveyn kilidi: kiraz onayı, ekstra süre ve çocuk modu ayarları gibi işlemlerden önce bunu yapanın sen olduğunu Face ID ile doğrularız.";

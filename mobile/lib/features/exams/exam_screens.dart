@@ -14,6 +14,7 @@ import '../family/family_repository.dart';
 import '../planning/planning_repository.dart';
 import '../study/study_repository.dart';
 import 'exams.dart';
+import '../../core/api/api_error_text.dart';
 
 String _locale(BuildContext context) => Localizations.localeOf(context).toLanguageTag();
 
@@ -297,10 +298,10 @@ class _ExamEditorState extends ConsumerState<_ExamEditor> {
       ref.invalidate(examsProvider(widget.familyId));
       ref.invalidate(calendarEventsProvider);
       if (mounted) Navigator.of(context).pop(saved);
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         setState(() => _busy = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
       }
     }
   }
@@ -315,9 +316,9 @@ class _ExamEditorState extends ConsumerState<_ExamEditor> {
       ref.invalidate(calendarEventsProvider);
       if (mounted) Navigator.of(context).pop();
       messenger.showSnackBar(SnackBar(content: Text(l10n.examsDeleted)));
-    } catch (_) {
+    } catch (e) {
       if (mounted) setState(() => _busy = false);
-      messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+      messenger.showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
     }
   }
 
@@ -556,8 +557,8 @@ class _ExamResultScreenState extends ConsumerState<ExamResultScreen> {
       ref.invalidate(examsProvider(familyId));
       messenger.showSnackBar(SnackBar(content: Text(l10n.examsSaved)));
       if (mounted) Navigator.of(context).maybePop();
-    } catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -729,8 +730,8 @@ class ExamStudyRows extends ConsumerWidget {
         content: Text(l10n.examsStudyStarted(e.childName)),
         action: SnackBarAction(label: l10n.studyTitle, onPressed: () => context.push('/study')),
       ));
-    } catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
     }
   }
 

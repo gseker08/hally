@@ -13,6 +13,7 @@ import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../family/family_repository.dart';
 import 'calendar_sync.dart';
+import '../../core/api/api_error_text.dart';
 
 String providerName(AppLocalizations l10n, CalendarProvider p) => switch (p) {
       CalendarProvider.google => l10n.calSyncGoogle,
@@ -526,8 +527,8 @@ Future<void> copyFeedLink(BuildContext context, WidgetRef ref, {bool renew = fal
     }
     await Clipboard.setData(ClipboardData(text: url));
     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.calSyncCopied)));
-  } catch (_) {
-    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+  } catch (e) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
   }
 }
 

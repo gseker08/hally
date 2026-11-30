@@ -10,6 +10,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../family/children.dart';
 import '../family/family_repository.dart';
 import 'special_days.dart';
+import '../../core/api/api_error_text.dart';
 
 String _locale(BuildContext context) => Localizations.localeOf(context).toLanguageTag();
 
@@ -377,10 +378,10 @@ class _SpecialDayEditorState extends ConsumerState<_SpecialDayEditor> {
       }
       ref.invalidate(specialDaysProvider(widget.familyId));
       if (mounted) Navigator.of(context).pop();
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         setState(() => _busy = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
       }
     }
   }
@@ -394,9 +395,9 @@ class _SpecialDayEditorState extends ConsumerState<_SpecialDayEditor> {
       ref.invalidate(specialDaysProvider(widget.familyId));
       if (mounted) Navigator.of(context).pop();
       messenger.showSnackBar(SnackBar(content: Text(l10n.specialDaysDeleted)));
-    } catch (_) {
+    } catch (e) {
       if (mounted) setState(() => _busy = false);
-      messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+      messenger.showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
     }
   }
 

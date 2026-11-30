@@ -12,6 +12,7 @@ import '../messages/chat_photo.dart';
 import '../sleep/sleep_screen.dart' show formatSleepMinutes;
 import 'handoff_repository.dart';
 import '../../core/locale/units.dart';
+import '../../core/api/api_error_text.dart';
 
 /// One line per part of the summary, e.g. "2 öğün · Çorba · Biberon 150 ml". Null when nothing was logged.
 ({String? food, String? sleep, String? meds, String? screen}) handoffLines(BuildContext context, HandoffSummary s) {
@@ -79,8 +80,8 @@ class _HandoffScreenState extends ConsumerState<HandoffScreen> {
       ref.invalidate(handoffDraftProvider((familyId, widget.childId)));
       messenger.showSnackBar(SnackBar(content: Text(l10n.handoffSentSnack)));
       if (mounted && context.canPop()) context.pop();
-    } catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
     } finally {
       if (mounted) setState(() => _sending = false);
     }

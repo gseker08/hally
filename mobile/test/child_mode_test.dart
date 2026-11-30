@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hally/core/api/api_client.dart';
 import 'package:hally/core/auth/auth_repository.dart';
 import 'package:hally/core/design/theme.dart';
+import 'package:hally/core/security/parent_lock.dart';
 import 'package:hally/features/child_mode/child_lock.dart';
 import 'package:hally/features/child_mode/child_mode_repository.dart';
 import 'package:hally/features/child_mode/kid_screens.dart';
@@ -11,6 +13,8 @@ import 'package:hally/features/child_mode/parent_child_mode.dart';
 import 'package:hally/features/family/family_repository.dart';
 import 'package:hally/l10n/gen/app_localizations.dart';
 import 'package:hally/router.dart';
+
+import 'parent_lock_test.dart' show FakeAuthenticator, MemoryLockStore;
 
 ChildHome _home(
         {List<ChildItem>? today,
@@ -101,8 +105,9 @@ class _ParentRepo implements ChildModeRepository {
   Future<bool> hasExitPin(String familyId) async => pinSet;
 
   @override
-  Future<bool> setExitPin(String familyId, String? pin) async {
-    calls.add('pin $pin');
+  Future<bool> setExitPin(String familyId, String? pin, {String? currentPin, bool reset = false}) async {
+    if (pinSet && !reset && currentPin != '1234') throw ApiException(400, 'child.exit_pin_current_wrong', 'wrong');
+    calls.add('pin $pin${currentPin == null ? '' : ' current $currentPin'}${reset ? ' reset' : ''}');
     return pinSet = pin != null;
   }
 
@@ -138,8 +143,12 @@ const _family = FamilyDetails(
   children: [ChildProfile(id: 'c1', firstName: 'Ela')],
 );
 
-Widget _app(Widget home, {ChildApi? kid, ChildModeRepository? parent, ChildLockStatus? lock}) => ProviderScope(
+Widget _app(Widget home, {ChildApi? kid, ChildModeRepository? parent, ChildLockStatus? lock, DeviceAuthenticator? auth}) => ProviderScope(
       overrides: [
+        if (auth != null) ...[
+          deviceAuthenticatorProvider.overrideWithValue(auth),
+          parentLockStoreProvider.overrideWithValue(MemoryLockStore()),
+        ],
         if (lock != null) childLockStatusProvider.overrideWith((ref) async => lock),
         if (kid != null) childApiProvider.overrideWithValue(kid),
         if (parent != null) ...[
@@ -292,6 +301,65 @@ void main() {
     expect(repo.calls.last, 'pin 2580');
     expect(find.text('Çıkış PIN\'i kaydedildi.'), findsOneWidget);
     expect(find.text('✓ PIN ayarlı'), findsOneWidget);
+  });
+
+  Future<void> typePin(WidgetTester tester, String pin) async {
+    for (final d in pin.split('')) {
+      await tester.tap(find.byKey(Key('pin.$d')));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> openPinSheet(WidgetTester tester) async {
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.scrollUntilVisible(find.byKey(const Key('phone.exitPin.edit')), 200);
+    await tester.ensureVisible(find.byKey(const Key('phone.exitPin.edit')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('phone.exitPin.edit')));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('changing the exit PIN asks for the current one first', (tester) async {
+    _phone(tester);
+    final repo = _ParentRepo()..pinSet = true;
+    await tester.pumpWidget(_app(const ConnectPhoneScreen(familyId: 'f1', childId: 'c1'), parent: repo, auth: FakeAuthenticator()));
+    await openPinSheet(tester);
+
+    expect(find.text("Şu anki PIN'i gir"), findsOneWidget);
+    await typePin(tester, '9999');
+    await typePin(tester, '2580');
+    await typePin(tester, '2580');
+    expect(find.text('Şu anki PIN yanlış, tekrar dene.'), findsOneWidget);
+    expect(find.text("Şu anki PIN'i gir"), findsOneWidget);
+
+    await typePin(tester, '1234');
+    await typePin(tester, '2580');
+    await typePin(tester, '2580');
+    expect(repo.calls.last, 'pin 2580 current 1234');
+    expect(find.text('Çıkış PIN\'i kaydedildi.'), findsOneWidget);
+  });
+
+  testWidgets('a forgotten exit PIN is reset only with the phone lock', (tester) async {
+    _phone(tester);
+    final repo = _ParentRepo()..pinSet = true;
+    final auth = FakeAuthenticator(result: DeviceAuthResult.cancelled);
+    await tester.pumpWidget(_app(const ConnectPhoneScreen(familyId: 'f1', childId: 'c1'), parent: repo, auth: auth));
+    await openPinSheet(tester);
+
+    await tester.tap(find.byKey(const Key('pin.reset')));
+    await tester.pumpAndSettle();
+    expect(find.text('Telefon kilidi doğrulanmadı, hiçbir şey değişmedi.'), findsOneWidget);
+    expect(find.text("Şu anki PIN'i gir"), findsOneWidget);
+
+    auth.result = DeviceAuthResult.ok;
+    await tester.tap(find.byKey(const Key('pin.reset')));
+    await tester.pumpAndSettle();
+    expect(find.text('Yeni PIN belirle'), findsOneWidget);
+    await typePin(tester, '4444');
+    await typePin(tester, '4444');
+    expect(repo.calls.last, 'pin 4444 reset');
   });
 
   testWidgets('a parent sees the pairing code, the phone and gives extra time', (tester) async {

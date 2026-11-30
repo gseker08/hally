@@ -10,6 +10,7 @@ import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'sharing_repository.dart';
+import '../../core/api/api_error_text.dart';
 
 /// Creates a helper link (via [create]) and offers WhatsApp or copy. The link is only created once the user picks a channel.
 Future<void> showHelperShareSheet(BuildContext context, WidgetRef ref, {required String subject, required Future<HelperLink> Function() create}) =>
@@ -51,8 +52,8 @@ class _HelperShareSheetState extends State<_HelperShareSheet> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).errorGeneric)));
       }
       return null;
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).errorGeneric)));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(AppLocalizations.of(context), e))));
       return null;
     } finally {
       if (mounted) setState(() => _busy = false);

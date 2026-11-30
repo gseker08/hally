@@ -12,6 +12,7 @@ import '../family/children.dart';
 import '../family/family_repository.dart';
 import 'sleep_repository.dart';
 import '../../core/locale/units.dart';
+import '../../core/api/api_error_text.dart';
 
 /// "1 sa 05 dk" / "1 h 05 min", "45 dk" under an hour.
 String formatSleepMinutes(int minutes, {required String lang}) {
@@ -49,8 +50,8 @@ class _SleepScreenState extends ConsumerState<SleepScreen> {
       final repo = ref.read(sleepRepositoryProvider);
       asleep ? await repo.awake(familyId, childId) : await repo.asleep(familyId, childId);
       ref.invalidate(sleepStatusProvider(familyId));
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).errorGeneric)));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(AppLocalizations.of(context), e))));
     } finally {
       if (mounted) setState(() => _busy.remove(childId));
     }

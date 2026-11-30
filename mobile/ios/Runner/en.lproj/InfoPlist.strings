@@ -5,3 +5,4 @@
 "NSSpeechRecognitionUsageDescription" = "Hally uses the iPhone's speech recognition to turn what you say into text for Hally.";
 "NSCalendarsUsageDescription" = "We use your calendars to show the ones you pick (Google, iCloud, Outlook) in Hally and to add family events to a \"Hally\" calendar.";
 "NSCalendarsFullAccessUsageDescription" = "We use your calendars to show the ones you pick (Google, iCloud, Outlook) in Hally and to add family events to a \"Hally\" calendar.";
+"NSFaceIDUsageDescription" = "Parent lock: before approving cherries, giving extra screen time or changing child mode settings, Face ID confirms it is you.";

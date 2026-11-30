@@ -9,6 +9,7 @@ import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../child_mode/child_mode_repository.dart';
 import 'allowance.dart';
+import '../../core/api/api_error_text.dart';
 
 String _locale(BuildContext context) => Localizations.localeOf(context).toLanguageTag();
 
@@ -185,8 +186,8 @@ class KidSavingsSection extends ConsumerWidget {
     try {
       await ref.read(childApiProvider).setSavingsGoal(result.$1);
       HapticFeedback.mediumImpact();
-    } catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
     }
     ref.invalidate(kidSavingsProvider);
   }
@@ -377,7 +378,7 @@ class _AllowanceDecisionCardState extends ConsumerState<AllowanceDecisionCard> {
           content: Text(switch (e.code) {
         'allowance.already_decided' => l10n.allowanceAlreadyDecided,
         'points.not_enough' => l10n.allowanceNotEnough,
-        _ => l10n.errorGeneric,
+        _ => apiErrorText(l10n, e),
       })));
     } finally {
       ref.invalidate(allowanceRequestsProvider(widget.familyId));
@@ -465,8 +466,8 @@ class AllowanceScreen extends ConsumerWidget {
     Future<void> save(AllowanceSettings settings) async {
       try {
         await ref.read(allowanceRepositoryProvider).save(familyId, childId, settings);
-      } catch (_) {
-        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+      } catch (e) {
+        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
       }
       ref.invalidate(allowanceProvider(key));
     }

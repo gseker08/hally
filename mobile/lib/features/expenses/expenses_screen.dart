@@ -8,6 +8,7 @@ import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'expenses_repository.dart';
+import '../../core/api/api_error_text.dart';
 
 const expenseCategories = ['School', 'Health', 'Clothes', 'Activity', 'Food', 'Other'];
 
@@ -47,8 +48,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
   Future<void> _act(String familyId, Future<void> Function(ExpensesRepository repo) action) async {
     try {
       await action(ref.read(expensesRepositoryProvider));
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).errorGeneric)));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(AppLocalizations.of(context), e))));
     }
     ref.invalidate(expenseMonthProvider((familyId, _monthKey(_month))));
   }
@@ -302,11 +303,11 @@ class _AddExpenseSheetState extends ConsumerState<_AddExpenseSheet> {
     try {
       await ref.read(expensesRepositoryProvider).add(widget.familyId, title: title, amount: amount, category: _category, date: _date, paidByUserId: _paidBy);
       if (mounted) Navigator.pop(context, _date);
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = l10n.errorGeneric;
+          _error = apiErrorText(l10n, e);
         });
       }
     }

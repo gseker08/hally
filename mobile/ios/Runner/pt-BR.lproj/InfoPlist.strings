@@ -3,3 +3,4 @@
 "NSPhotoLibraryUsageDescription" = "O Hally adiciona ao seu plano o print ou a foto que você escolher.";
 "NSMicrophoneUsageDescription" = "O Hally usa o microfone quando você pergunta falando e nas chamadas de voz e vídeo da família. As chamadas nunca são gravadas.";
 "NSSpeechRecognitionUsageDescription" = "O Hally usa o reconhecimento de fala do iPhone para transformar o que você diz em texto para o Hally.";
+"NSFaceIDUsageDescription" = "Bloqueio dos pais: antes de aprovar cerejas, dar tempo extra de tela ou mudar o modo criança, o Face ID confirma que é você.";

@@ -9,6 +9,7 @@ import '../care/departure_screens.dart';
 import 'family_repository.dart';
 import 'invite_partner_screen.dart';
 import 'kinship.dart';
+import '../../core/api/api_error_text.dart';
 
 /// A parent's view of one caregiver or relative ("Babaanne": no end date, kinship instead): what they can and can't do, their end date, children and health permission.
 class CaregiverScreen extends ConsumerStatefulWidget {
@@ -40,8 +41,8 @@ class _CaregiverScreenState extends ConsumerState<CaregiverScreen> {
           );
       ref.invalidate(familyProvider(widget.familyId));
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.caregiverSaved)));
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -88,8 +89,8 @@ class _CaregiverScreenState extends ConsumerState<CaregiverScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m.isRelative ? l10n.relativeRemoved : l10n.caregiverRemoved)));
       context.pop();
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

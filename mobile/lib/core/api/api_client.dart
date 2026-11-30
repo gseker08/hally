@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 
 import '../auth/token_storage.dart';
 import '../config/app_config.dart';
+import '../security/parent_lock.dart';
 
 /// Error carrying the RFC 9457 problem `code` returned by the API.
 class ApiException implements Exception {
@@ -18,13 +19,16 @@ class ApiException implements Exception {
 
   bool get needsPlus => status == 402;
 
+  /// The parent lock check was cancelled on this phone; nothing was sent, so screens stay quiet.
+  bool get parentLockCancelled => code == ParentLockCancelled.code;
+
   @override
   String toString() => 'ApiException($status, $code, $message)';
 }
 
 /// Dio client: attaches the bearer token, adds Idempotency-Key to POSTs, refreshes once on 401.
 class ApiClient {
-  ApiClient(this._storage, {Dio? dio, this.onSessionExpired})
+  ApiClient(this._storage, {Dio? dio, this.onSessionExpired, this.guard})
       : dio = dio ?? Dio(BaseOptions(baseUrl: AppConfig.apiBaseUrl, connectTimeout: const Duration(seconds: 15))) {
     this.dio.interceptors.add(QueuedInterceptorsWrapper(onRequest: _onRequest, onError: _onError));
   }
@@ -32,9 +36,24 @@ class ApiClient {
   final Dio dio;
   final TokenStorage _storage;
   final void Function()? onSessionExpired;
+
+  /// Ebeveyn kilidi: false stops the request before it leaves the phone (see [ParentLock.allows]).
+  final Future<bool> Function(RequestOptions options)? guard;
   static const _uuid = Uuid();
 
   Future<void> _onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
+    final guard = this.guard;
+    if (guard != null && options.extra['retried'] != true) {
+      bool allowed;
+      try {
+        allowed = await guard(options);
+      } catch (_) {
+        allowed = false;
+      }
+      if (!allowed) {
+        return handler.reject(DioException(requestOptions: options, type: DioExceptionType.cancel, error: const ParentLockCancelled()));
+      }
+    }
     final tokens = await _storage.read();
     if (tokens != null && options.extra['anonymous'] != true) {
       options.headers['Authorization'] = 'Bearer ${tokens.accessToken}';
@@ -88,6 +107,7 @@ class ApiClient {
 
   static ApiException toApiException(Object error) {
     if (error is DioException) {
+      if (error.error is ParentLockCancelled) return ApiException(null, ParentLockCancelled.code, ParentLockCancelled.code);
       final data = error.response?.data;
       if (data is Map) {
         return ApiException(
@@ -103,4 +123,5 @@ class ApiClient {
   }
 }
 
-final apiClientProvider = Provider<ApiClient>((ref) => ApiClient(ref.watch(tokenStorageProvider)));
+final apiClientProvider = Provider<ApiClient>(
+    (ref) => ApiClient(ref.watch(tokenStorageProvider), guard: ref.watch(parentLockProvider).allows));

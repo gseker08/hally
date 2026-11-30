@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import 'core/auth/auth_repository.dart';
 import 'core/design/widgets.dart';
+import 'core/security/parent_lock_screen.dart';
 import 'features/calendar_sync/calendar_sync.dart';
 import 'features/calendar_sync/calendar_sync_screens.dart';
 import 'features/calls/call_settings_screen.dart';
@@ -219,6 +220,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/weekly-report', builder: (_, s) => WeeklyReportScreen(offset: int.tryParse(s.uri.queryParameters['offset'] ?? ''))),
       GoRoute(path: '/tips-settings', builder: (_, __) => const TipsSettingsScreen()),
       GoRoute(path: '/call-settings', builder: (_, __) => const CallSettingsScreen()),
+      GoRoute(path: '/parent-lock', builder: (_, __) => const ParentLockScreen()),
       GoRoute(path: '/share-links', builder: (_, __) => const ShareLinksScreen()),
       GoRoute(
         path: '/paywall',

@@ -8,6 +8,7 @@ import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../family/family_repository.dart';
 import 'rides.dart';
+import '../../core/api/api_error_text.dart';
 
 /// "🚗 Güler · 🏠 ?" under a child's event; tapping opens [showRidesSheet]. Nothing when the event needs no rides.
 class EventRideRow extends ConsumerWidget {
@@ -92,10 +93,10 @@ class _RidesSheetState extends ConsumerState<_RidesSheet> {
         _busy = false;
         if (next != null) _slot = next;
       });
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() => _busy = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
     }
   }
 

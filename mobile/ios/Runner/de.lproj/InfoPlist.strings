@@ -5,3 +5,4 @@
 "NSSpeechRecognitionUsageDescription" = "Hally nutzt die Spracherkennung des iPhones, um das Gesagte für Hally in Text umzuwandeln.";
 "NSCalendarsUsageDescription" = "Wir nutzen deine Kalender, um die ausgewählten (Google, iCloud, Outlook) in Hally anzuzeigen und Familientermine in einen Kalender „Hally“ einzutragen.";
 "NSCalendarsFullAccessUsageDescription" = "Wir nutzen deine Kalender, um die ausgewählten (Google, iCloud, Outlook) in Hally anzuzeigen und Familientermine in einen Kalender „Hally“ einzutragen.";
+"NSFaceIDUsageDescription" = "Elternsperre: Bevor Kirschen bestätigt, Extra-Bildschirmzeit gegeben oder Kindermodus-Einstellungen geändert werden, bestätigt Face ID, dass du es bist.";

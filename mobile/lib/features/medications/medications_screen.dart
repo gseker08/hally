@@ -11,6 +11,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../family/children.dart';
 import '../family/family_repository.dart';
 import 'medications_repository.dart';
+import '../../core/api/api_error_text.dart';
 
 /// "14:05", or "23 Kas 14:05" when it is not today.
 String formatDoseTime(BuildContext context, DateTime t, {DateTime? now}) {
@@ -126,8 +127,8 @@ class _MedicationCardState extends ConsumerState<MedicationCard> {
       }
       ref.invalidate(medicationsProvider(widget.familyId));
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.medicationGiven(widget.medication.name))));
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -404,11 +405,11 @@ class _MedicationSheetState extends ConsumerState<_MedicationSheet> {
       final m = widget.medication;
       m == null ? await repo.create(widget.familyId, input) : await repo.update(widget.familyId, m.id, input);
       if (mounted) Navigator.pop(context, true);
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = l10n.errorGeneric;
+          _error = apiErrorText(l10n, e);
         });
       }
     }

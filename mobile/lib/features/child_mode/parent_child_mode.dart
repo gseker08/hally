@@ -12,6 +12,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../family/family_repository.dart';
 import 'child_mode_repository.dart';
 import 'parent_exit.dart';
+import '../../core/api/api_error_text.dart';
 
 /// A parent pairs a child's phone: a six-digit code, the phones already paired, the approval switch and extra time.
 class ConnectPhoneScreen extends ConsumerStatefulWidget {
@@ -283,8 +284,8 @@ class _ConnectPhoneScreenState extends ConsumerState<ConnectPhoneScreen> {
       await ref.read(childModeRepositoryProvider).grant(widget.familyId, widget.childId, minutes);
       ref.invalidate(childDeviceScreenProvider((widget.familyId, widget.childId)));
       messenger.showSnackBar(SnackBar(content: Text(l10n.childPhoneGiven(minutes))));
-    } catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
     }
   }
 
@@ -326,8 +327,8 @@ class ChildClaimsCard extends ConsumerWidget {
       try {
         await ref.read(childModeRepositoryProvider).decide(familyId, c.id, approve: approve);
         if (approve) messenger.showSnackBar(SnackBar(content: Text(l10n.claimApproved(c.childName))));
-      } catch (_) {
-        messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+      } catch (e) {
+        messenger.showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
       }
       ref.invalidate(childClaimsProvider(familyId));
     }
@@ -428,7 +429,7 @@ class _ExitPinCard extends ConsumerWidget {
                         ? null
                         : () async {
                             final messenger = ScaffoldMessenger.of(context);
-                            final saved = await showSetExitPinSheet(context, familyId);
+                            final saved = await showSetExitPinSheet(context, familyId, hasPin: set == true);
                             if (saved == true) messenger.showSnackBar(SnackBar(content: Text(l10n.exitPinSaved)));
                           },
                     child: Text(set == true ? l10n.exitPinChange : l10n.exitPinCreate),

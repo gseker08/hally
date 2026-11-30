@@ -25,7 +25,10 @@ public record ChildDeviceDto(Guid Id, string? Name, DateTimeOffset PairedAt, Dat
 public record ChildModeSettingsDto(bool RequireApproval, bool HasExitPin = false);
 
 /// <param name="Pin">Four digits; null removes it.</param>
-public record ExitPinRequest(string? Pin);
+/// <param name="CurrentPin">The PIN being replaced or removed; required once a PIN is set, so a child holding a parent's
+/// phone cannot quietly set their own and leave child mode with it.</param>
+/// <param name="Reset">"PIN'i sıfırla" for a forgotten PIN: the app asks the phone's own lock (Ebeveyn kilidi) first.</param>
+public record ExitPinRequest(string? Pin, string? CurrentPin = null, bool Reset = false);
 
 public record ChildExitRequest(string Pin);
 
@@ -101,7 +104,11 @@ public class ExitPinWrongException(int triesLeft) : DomainException("child.exit_
 
 public class ExitPinRequestValidator : AbstractValidator<ExitPinRequest>
 {
-    public ExitPinRequestValidator() => RuleFor(x => x.Pin).Matches("^[0-9]{4}$").When(x => x.Pin is not null);
+    public ExitPinRequestValidator()
+    {
+        RuleFor(x => x.Pin).Matches("^[0-9]{4}$").When(x => x.Pin is not null);
+        RuleFor(x => x.CurrentPin).Matches("^[0-9]{4}$").When(x => x.CurrentPin is not null);
+    }
 }
 
 public class ChildExitRequestValidator : AbstractValidator<ChildExitRequest>
@@ -182,11 +189,17 @@ public class ChildModeController(HallyDbContext db, ChildModeService childMode, 
     }
 
     /// <summary>Sets (or with a null PIN removes) the parents' PIN that takes a child's phone out of child mode. It
-    /// counts for every child phone in the family. Only a salted hash is stored.</summary>
+    /// counts for every child phone in the family. Only a salted hash is stored. Changing a set PIN needs the current
+    /// one (422 <c>child.exit_pin_current_wrong</c>) unless <c>reset</c> is true.</summary>
     [HttpPut("child-mode/exit-pin")]
     public async Task<ChildModeSettingsDto> SetExitPin(Guid familyId, ExitPinRequest request, CancellationToken ct)
     {
         var family = await db.Families.FirstAsync(f => f.Id == familyId, ct);
+        if (family.ChildExitPinHash is { } current && !request.Reset && (request.CurrentPin is null || !Crypto.VerifyPin(request.CurrentPin, current)))
+        {
+            throw new DomainException("child.exit_pin_current_wrong", "Type the current PIN first.");
+        }
+
         family.SetChildExitPin(request.Pin is null ? null : Crypto.HashPin(request.Pin));
         await db.SaveChangesAsync(ct);
         return new ChildModeSettingsDto(family.RequireChildApproval, family.ChildExitPinHash is not null);
