@@ -213,7 +213,7 @@ public class GooglePlayVerifier(HttpClient http, IOptions<BillingOptions> option
     public async Task<StorePurchase?> VerifyAsync(string purchaseToken, CancellationToken ct)
     {
         var google = options.Value.Google;
-        _credential ??= GoogleCredential.FromJson(google.ServiceAccountJson)
+        _credential ??= CredentialFactory.FromJson<ServiceAccountCredential>(google.ServiceAccountJson).ToGoogleCredential()
             .CreateScoped("https://www.googleapis.com/auth/androidpublisher").UnderlyingCredential;
         var accessToken = await _credential.GetAccessTokenForRequestAsync(cancellationToken: ct);
         var pkg = Uri.EscapeDataString(google.PackageName);
