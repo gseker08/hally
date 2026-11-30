@@ -8,6 +8,7 @@ import '../../core/auth/auth_repository.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../care/departure_screens.dart';
 import '../family/family_repository.dart';
 import '../capture/capture_repository.dart';
 import '../child_mode/parent_child_mode.dart';
@@ -93,12 +94,14 @@ class TodayScreen extends ConsumerWidget {
     );
   }
 
-  /// For a caregiver: the names of the children they look after (shown in a banner). Null for parents.
+  /// For a caregiver or relative: the banner text with the children they look after. Null for parents.
   String? _caregiverFor(BuildContext context, WidgetRef ref, String familyId) {
     if (!ref.watch(isCaregiverProvider)) return null;
     // The server only sends a caregiver the children they look after.
     final children = ref.watch(familyProvider(familyId)).valueOrNull?.children ?? const [];
-    return children.isEmpty ? AppLocalizations.of(context).caregiverAllChildren : children.map((c) => c.firstName).join(', ');
+    final l10n = AppLocalizations.of(context);
+    final names = children.isEmpty ? l10n.caregiverAllChildren : children.map((c) => c.firstName).join(', ');
+    return ref.watch(isRelativeProvider) ? l10n.relativeBanner(names) : l10n.caregiverBanner(names);
   }
 
   List<Widget> _body(BuildContext context, WidgetRef ref, TodayData all, String familyId) {
@@ -125,6 +128,7 @@ class TodayScreen extends ConsumerWidget {
       TodayBagCards(familyId: familyId),
       SpecialDayTodayCard(familyId: familyId),
       if (!caregiver && cherries) ParentAllowanceCard(familyId: familyId),
+      if (ref.watch(isCaregiverProvider)) FarewellCard(familyId: familyId),
       if (ref.watch(isCaregiverProvider)) CaregiverHandoffCard(familyId: familyId) else ParentHandoffCards(familyId: familyId),
       if (!caregiver && cherries) FamilyGoalCard(familyId: familyId),
       if (d.waiting.isNotEmpty)
@@ -249,7 +253,7 @@ class TodayHero extends StatelessWidget {
                   children: [
                     Icon(Icons.volunteer_activism_rounded, size: 20, color: HallyColors.readableOn(HallyColors.mist, theme.brightness)),
                     const SizedBox(width: HallySpace.sm),
-                    Expanded(child: Text(l10n.caregiverBanner(names), style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600))),
+                    Expanded(child: Text(names, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600))),
                   ],
                 ),
               )

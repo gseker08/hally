@@ -74,7 +74,7 @@ class ProfileScreen extends ConsumerWidget {
                     Text(me.displayName, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
                     if (family != null)
                       Text(
-                        role == null ? family.name : '${family.name} · ${role == 'Caregiver' ? l10n.roleCaregiver : l10n.roleParent}',
+                        role == null ? family.name : '${family.name} · ${me.primaryFamily?.isRelative == true ? l10n.roleRelative : role == 'Caregiver' ? l10n.roleCaregiver : l10n.roleParent}',
                         style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                       ),
                   ],

@@ -13,8 +13,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Hally.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(HallyDbContext))]
-    [Migration("20261130125630_SpecialDays")]
-    partial class SpecialDays
+    [Migration("20261130111106_FamilyRelatives")]
+    partial class FamilyRelatives
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -646,84 +646,6 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.ToTable("subscriptions", (string)null);
                 });
 
-            modelBuilder.Entity("Hally.Domain.Calls.Call", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<DateTimeOffset?>("AnsweredAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("answered_at");
-
-                    b.Property<string>("CalleeIdentity")
-                        .HasMaxLength(40)
-                        .HasColumnType("character varying(40)")
-                        .HasColumnName("callee_identity");
-
-                    b.Property<string>("CallerIdentity")
-                        .IsRequired()
-                        .HasMaxLength(40)
-                        .HasColumnType("character varying(40)")
-                        .HasColumnName("caller_identity");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<List<string>>("Declined")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("text[]")
-                        .HasColumnName("declined")
-                        .HasDefaultValueSql("'{}'::text[]");
-
-                    b.Property<DateTimeOffset?>("EndedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("ended_at");
-
-                    b.Property<Guid>("FamilyId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("family_id");
-
-                    b.Property<List<string>>("InCall")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("text[]")
-                        .HasColumnName("in_call")
-                        .HasDefaultValueSql("'{}'::text[]");
-
-                    b.Property<List<string>>("Invited")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("text[]")
-                        .HasColumnName("invited")
-                        .HasDefaultValueSql("'{}'::text[]");
-
-                    b.Property<int>("Kind")
-                        .HasColumnType("integer")
-                        .HasColumnName("kind");
-
-                    b.Property<int>("Status")
-                        .HasColumnType("integer")
-                        .HasColumnName("status");
-
-                    b.Property<bool>("Video")
-                        .HasColumnType("boolean")
-                        .HasColumnName("video");
-
-                    b.HasKey("Id")
-                        .HasName("pk_calls");
-
-                    b.HasIndex("FamilyId", "CreatedAt")
-                        .HasDatabaseName("ix_calls_family_id_created_at");
-
-                    b.HasIndex("Status", "CreatedAt")
-                        .HasDatabaseName("ix_calls_status_created_at");
-
-                    b.ToTable("calls", (string)null);
-                });
-
             modelBuilder.Entity("Hally.Domain.Capture.Capture", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1055,11 +977,6 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)")
                         .HasColumnName("name");
-
-                    b.Property<string>("PushToken")
-                        .HasMaxLength(4096)
-                        .HasColumnType("character varying(4096)")
-                        .HasColumnName("push_token");
 
                     b.Property<DateTimeOffset?>("RevokedAt")
                         .HasColumnType("timestamp with time zone")
@@ -1569,16 +1486,6 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("ask_presets_edited");
 
-                    b.Property<bool>("CaregiverCanCallChildren")
-                        .HasColumnType("boolean")
-                        .HasColumnName("caregiver_can_call_children");
-
-                    b.Property<bool>("ChildCallQuietHours")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(true)
-                        .HasColumnName("child_call_quiet_hours");
-
                     b.Property<string>("ChildExitPinHash")
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)")
@@ -1667,6 +1574,11 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnName("focus_areas")
                         .HasDefaultValueSql("'{}'::text[]");
 
+                    b.Property<string>("Kinship")
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("kinship");
+
                     b.Property<string>("Role")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -1754,6 +1666,11 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("InvitedByUserId")
                         .HasColumnType("uuid")
                         .HasColumnName("invited_by_user_id");
+
+                    b.Property<string>("Kinship")
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("kinship");
 
                     b.Property<DateTimeOffset?>("RevokedAt")
                         .HasColumnType("timestamp with time zone")
@@ -2339,212 +2256,6 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_vaccines_family_id");
 
                     b.ToTable("vaccines", (string)null);
-                });
-
-            modelBuilder.Entity("Hally.Domain.Location.LocationShare", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<double?>("AccuracyMeters")
-                        .HasColumnType("double precision")
-                        .HasColumnName("accuracy_meters");
-
-                    b.Property<int?>("BatteryPercent")
-                        .HasColumnType("integer")
-                        .HasColumnName("battery_percent");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<bool>("Enabled")
-                        .HasColumnType("boolean")
-                        .HasColumnName("enabled");
-
-                    b.Property<Guid>("FamilyId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("family_id");
-
-                    b.Property<string>("Kind")
-                        .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("character varying(10)")
-                        .HasColumnName("kind");
-
-                    b.Property<double?>("Latitude")
-                        .HasColumnType("double precision")
-                        .HasColumnName("latitude");
-
-                    b.Property<double?>("Longitude")
-                        .HasColumnType("double precision")
-                        .HasColumnName("longitude");
-
-                    b.Property<Guid?>("PlaceId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("place_id");
-
-                    b.Property<DateTimeOffset?>("PlaceSince")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("place_since");
-
-                    b.Property<DateTimeOffset?>("PositionAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("position_at");
-
-                    b.Property<Guid>("SubjectId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("subject_id");
-
-                    b.Property<DateTimeOffset?>("Until")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("until");
-
-                    b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at");
-
-                    b.Property<List<Guid>>("VisibleTo")
-                        .IsRequired()
-                        .HasColumnType("uuid[]")
-                        .HasColumnName("visible_to");
-
-                    b.HasKey("Id")
-                        .HasName("pk_location_shares");
-
-                    b.HasIndex("PlaceId")
-                        .HasDatabaseName("ix_location_shares_place_id");
-
-                    b.HasIndex("Until")
-                        .HasDatabaseName("ix_location_shares_until")
-                        .HasFilter("enabled AND until IS NOT NULL");
-
-                    b.HasIndex("FamilyId", "Kind", "SubjectId")
-                        .IsUnique()
-                        .HasDatabaseName("ix_location_shares_family_id_kind_subject_id");
-
-                    b.ToTable("location_shares", (string)null);
-                });
-
-            modelBuilder.Entity("Hally.Domain.Location.Place", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("created_by_user_id");
-
-                    b.Property<string>("Emoji")
-                        .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("character varying(16)")
-                        .HasColumnName("emoji");
-
-                    b.Property<Guid>("FamilyId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("family_id");
-
-                    b.Property<double>("Latitude")
-                        .HasColumnType("double precision")
-                        .HasColumnName("latitude");
-
-                    b.Property<double>("Longitude")
-                        .HasColumnType("double precision")
-                        .HasColumnName("longitude");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(40)
-                        .HasColumnType("character varying(40)")
-                        .HasColumnName("name");
-
-                    b.Property<bool>("NotifyArrive")
-                        .HasColumnType("boolean")
-                        .HasColumnName("notify_arrive");
-
-                    b.Property<bool>("NotifyLeave")
-                        .HasColumnType("boolean")
-                        .HasColumnName("notify_leave");
-
-                    b.Property<int>("RadiusMeters")
-                        .HasColumnType("integer")
-                        .HasColumnName("radius_meters");
-
-                    b.Property<List<Guid>>("WatchIds")
-                        .IsRequired()
-                        .HasColumnType("uuid[]")
-                        .HasColumnName("watch_ids");
-
-                    b.HasKey("Id")
-                        .HasName("pk_places");
-
-                    b.HasIndex("CreatedByUserId")
-                        .HasDatabaseName("ix_places_created_by_user_id");
-
-                    b.HasIndex("FamilyId")
-                        .HasDatabaseName("ix_places_family_id");
-
-                    b.ToTable("places", (string)null);
-                });
-
-            modelBuilder.Entity("Hally.Domain.Location.PlaceVisit", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<DateTimeOffset>("At")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("at");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<Guid>("FamilyId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("family_id");
-
-                    b.Property<string>("Kind")
-                        .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("character varying(10)")
-                        .HasColumnName("kind");
-
-                    b.Property<Guid>("PlaceId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("place_id");
-
-                    b.Property<Guid>("SubjectId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("subject_id");
-
-                    b.Property<string>("Transition")
-                        .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("character varying(10)")
-                        .HasColumnName("transition");
-
-                    b.HasKey("Id")
-                        .HasName("pk_place_visits");
-
-                    b.HasIndex("At")
-                        .HasDatabaseName("ix_place_visits_at");
-
-                    b.HasIndex("PlaceId")
-                        .HasDatabaseName("ix_place_visits_place_id");
-
-                    b.HasIndex("FamilyId", "At")
-                        .HasDatabaseName("ix_place_visits_family_id_at");
-
-                    b.ToTable("place_visits", (string)null);
                 });
 
             modelBuilder.Entity("Hally.Domain.Messaging.FamilyMessage", b =>
@@ -3238,85 +2949,6 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_tasks_family_id_state_due_at");
 
                     b.ToTable("tasks", (string)null);
-                });
-
-            modelBuilder.Entity("Hally.Domain.Planning.SpecialDay", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<Guid?>("ChildId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("child_id");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("created_by_user_id");
-
-                    b.Property<int>("Day")
-                        .HasColumnType("integer")
-                        .HasColumnName("day");
-
-                    b.Property<Guid>("FamilyId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("family_id");
-
-                    b.Property<string>("Kind")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("kind");
-
-                    b.Property<int>("Month")
-                        .HasColumnType("integer")
-                        .HasColumnName("month");
-
-                    b.Property<bool>("ParentsOnly")
-                        .HasColumnType("boolean")
-                        .HasColumnName("parents_only");
-
-                    b.Property<bool>("RemindDayBefore")
-                        .HasColumnType("boolean")
-                        .HasColumnName("remind_day_before");
-
-                    b.Property<bool>("RemindOnDay")
-                        .HasColumnType("boolean")
-                        .HasColumnName("remind_on_day");
-
-                    b.Property<bool>("RemindWeekBefore")
-                        .HasColumnType("boolean")
-                        .HasColumnName("remind_week_before");
-
-                    b.Property<string>("Title")
-                        .HasMaxLength(60)
-                        .HasColumnType("character varying(60)")
-                        .HasColumnName("title");
-
-                    b.Property<int?>("Year")
-                        .HasColumnType("integer")
-                        .HasColumnName("year");
-
-                    b.HasKey("Id")
-                        .HasName("pk_special_days");
-
-                    b.HasIndex("ChildId")
-                        .HasDatabaseName("ix_special_days_child_id");
-
-                    b.HasIndex("CreatedByUserId")
-                        .HasDatabaseName("ix_special_days_created_by_user_id");
-
-                    b.HasIndex("Month", "Day")
-                        .HasDatabaseName("ix_special_days_month_day");
-
-                    b.HasIndex("FamilyId", "Month", "Day")
-                        .HasDatabaseName("ix_special_days_family_id_month_day");
-
-                    b.ToTable("special_days", (string)null);
                 });
 
             modelBuilder.Entity("Hally.Domain.Points.Chore", b =>
@@ -4505,16 +4137,6 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_subscriptions_families_family_id");
                 });
 
-            modelBuilder.Entity("Hally.Domain.Calls.Call", b =>
-                {
-                    b.HasOne("Hally.Domain.Families.Family", null)
-                        .WithMany()
-                        .HasForeignKey("FamilyId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_calls_families_family_id");
-                });
-
             modelBuilder.Entity("Hally.Domain.Capture.Capture", b =>
                 {
                     b.HasOne("Hally.Domain.Families.Family", null)
@@ -4999,55 +4621,6 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_vaccines_families_family_id");
                 });
 
-            modelBuilder.Entity("Hally.Domain.Location.LocationShare", b =>
-                {
-                    b.HasOne("Hally.Domain.Families.Family", null)
-                        .WithMany()
-                        .HasForeignKey("FamilyId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_location_shares_families_family_id");
-
-                    b.HasOne("Hally.Domain.Location.Place", null)
-                        .WithMany()
-                        .HasForeignKey("PlaceId")
-                        .OnDelete(DeleteBehavior.SetNull)
-                        .HasConstraintName("fk_location_shares_places_place_id");
-                });
-
-            modelBuilder.Entity("Hally.Domain.Location.Place", b =>
-                {
-                    b.HasOne("Hally.Domain.Users.User", null)
-                        .WithMany()
-                        .HasForeignKey("CreatedByUserId")
-                        .OnDelete(DeleteBehavior.SetNull)
-                        .HasConstraintName("fk_places_users_created_by_user_id");
-
-                    b.HasOne("Hally.Domain.Families.Family", null)
-                        .WithMany()
-                        .HasForeignKey("FamilyId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_places_families_family_id");
-                });
-
-            modelBuilder.Entity("Hally.Domain.Location.PlaceVisit", b =>
-                {
-                    b.HasOne("Hally.Domain.Families.Family", null)
-                        .WithMany()
-                        .HasForeignKey("FamilyId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_place_visits_families_family_id");
-
-                    b.HasOne("Hally.Domain.Location.Place", null)
-                        .WithMany()
-                        .HasForeignKey("PlaceId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_place_visits_places_place_id");
-                });
-
             modelBuilder.Entity("Hally.Domain.Messaging.FamilyMessage", b =>
                 {
                     b.HasOne("Hally.Domain.Planning.CalendarEvent", null)
@@ -5210,28 +4783,6 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_tasks_families_family_id");
-                });
-
-            modelBuilder.Entity("Hally.Domain.Planning.SpecialDay", b =>
-                {
-                    b.HasOne("Hally.Domain.Families.Child", null)
-                        .WithMany()
-                        .HasForeignKey("ChildId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .HasConstraintName("fk_special_days_children_child_id");
-
-                    b.HasOne("Hally.Domain.Users.User", null)
-                        .WithMany()
-                        .HasForeignKey("CreatedByUserId")
-                        .OnDelete(DeleteBehavior.SetNull)
-                        .HasConstraintName("fk_special_days_users_created_by_user_id");
-
-                    b.HasOne("Hally.Domain.Families.Family", null)
-                        .WithMany()
-                        .HasForeignKey("FamilyId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_special_days_families_family_id");
                 });
 
             modelBuilder.Entity("Hally.Domain.Points.Chore", b =>

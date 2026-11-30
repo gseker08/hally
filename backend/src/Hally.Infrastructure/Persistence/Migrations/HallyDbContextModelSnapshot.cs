@@ -863,6 +863,172 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.ToTable("proposals", (string)null);
                 });
 
+            modelBuilder.Entity("Hally.Domain.Care.CaregiverHandover", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CaregiverUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("caregiver_user_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("item_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid?>("ToUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("to_user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_caregiver_handovers");
+
+                    b.HasIndex("CaregiverUserId")
+                        .HasDatabaseName("ix_caregiver_handovers_caregiver_user_id");
+
+                    b.HasIndex("ToUserId")
+                        .HasDatabaseName("ix_caregiver_handovers_to_user_id");
+
+                    b.HasIndex("FamilyId", "CaregiverUserId", "Kind", "ItemId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_caregiver_handovers_family_id_caregiver_user_id_kind_item_id");
+
+                    b.ToTable("caregiver_handovers", (string)null);
+                });
+
+            modelBuilder.Entity("Hally.Domain.Care.CaregiverNote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ByName")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("by_name");
+
+                    b.Property<Guid?>("ByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("by_user_id");
+
+                    b.Property<Guid>("ChildId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("child_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<string>("Routines")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("routines");
+
+                    b.Property<string>("Tips")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("tips");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("Watch")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("watch");
+
+                    b.HasKey("Id")
+                        .HasName("pk_caregiver_notes");
+
+                    b.HasIndex("ByUserId")
+                        .HasDatabaseName("ix_caregiver_notes_by_user_id");
+
+                    b.HasIndex("FamilyId")
+                        .HasDatabaseName("ix_caregiver_notes_family_id");
+
+                    b.HasIndex("ChildId", "ByUserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_caregiver_notes_child_id_by_user_id");
+
+                    b.ToTable("caregiver_notes", (string)null);
+                });
+
+            modelBuilder.Entity("Hally.Domain.Care.FormerCaregiver", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("CanSeeHealth")
+                        .HasColumnType("boolean")
+                        .HasColumnName("can_see_health");
+
+                    b.Property<List<Guid>>("ChildIds")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("child_ids")
+                        .HasDefaultValueSql("'{}'::uuid[]");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("display_name");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<DateTimeOffset>("JoinedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("joined_at");
+
+                    b.Property<DateTimeOffset>("LeftAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("left_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_former_caregivers");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_former_caregivers_user_id");
+
+                    b.HasIndex("FamilyId", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_former_caregivers_family_id_user_id");
+
+                    b.ToTable("former_caregivers", (string)null);
+                });
+
             modelBuilder.Entity("Hally.Domain.Care.HandoffReport", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1630,6 +1796,14 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("access_until");
 
+                    b.Property<bool>("AskHandoff")
+                        .HasColumnType("boolean")
+                        .HasColumnName("ask_handoff");
+
+                    b.Property<bool>("AskNote")
+                        .HasColumnType("boolean")
+                        .HasColumnName("ask_note");
+
                     b.Property<DateOnly?>("BriefingSentOn")
                         .HasColumnType("date")
                         .HasColumnName("briefing_sent_on");
@@ -1653,6 +1827,10 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<bool>("Departing")
+                        .HasColumnType("boolean")
+                        .HasColumnName("departing");
+
                     b.Property<Guid>("FamilyId")
                         .HasColumnType("uuid")
                         .HasColumnName("family_id");
@@ -1663,6 +1841,11 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("text[]")
                         .HasColumnName("focus_areas")
                         .HasDefaultValueSql("'{}'::text[]");
+
+                    b.Property<string>("Kinship")
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("kinship");
 
                     b.Property<string>("Role")
                         .IsRequired()
@@ -1751,6 +1934,11 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("InvitedByUserId")
                         .HasColumnType("uuid")
                         .HasColumnName("invited_by_user_id");
+
+                    b.Property<string>("Kinship")
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("kinship");
 
                     b.Property<DateTimeOffset?>("RevokedAt")
                         .HasColumnType("timestamp with time zone")
@@ -4536,6 +4724,69 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_proposals_families_family_id");
+                });
+
+            modelBuilder.Entity("Hally.Domain.Care.CaregiverHandover", b =>
+                {
+                    b.HasOne("Hally.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("CaregiverUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_caregiver_handovers_users_caregiver_user_id");
+
+                    b.HasOne("Hally.Domain.Families.Family", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_caregiver_handovers_families_family_id");
+
+                    b.HasOne("Hally.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("ToUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_caregiver_handovers_users_to_user_id");
+                });
+
+            modelBuilder.Entity("Hally.Domain.Care.CaregiverNote", b =>
+                {
+                    b.HasOne("Hally.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("ByUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_caregiver_notes_users_by_user_id");
+
+                    b.HasOne("Hally.Domain.Families.Child", null)
+                        .WithMany()
+                        .HasForeignKey("ChildId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_caregiver_notes_children_child_id");
+
+                    b.HasOne("Hally.Domain.Families.Family", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_caregiver_notes_families_family_id");
+                });
+
+            modelBuilder.Entity("Hally.Domain.Care.FormerCaregiver", b =>
+                {
+                    b.HasOne("Hally.Domain.Families.Family", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_former_caregivers_families_family_id");
+
+                    b.HasOne("Hally.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_former_caregivers_users_user_id");
                 });
 
             modelBuilder.Entity("Hally.Domain.Care.HandoffReport", b =>

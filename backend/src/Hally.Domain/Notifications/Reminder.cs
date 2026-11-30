@@ -175,6 +175,9 @@ public enum NotificationKind
     /// <summary>"🏠 Ev: Murat çıktı" (target = the place).</summary>
     PlaceLeft,
 
+    /// <summary>A caregiver's access ended (planned departure, end date, removal or leaving): what was handed over.</summary>
+    CaregiverLeft,
+
     /// <summary>"Özel gün": a birthday or anniversary a week before, the day before or on the day (target = the day).</summary>
     SpecialDay,
 }
