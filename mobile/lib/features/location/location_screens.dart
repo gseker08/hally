@@ -372,7 +372,7 @@ class _AudienceCard extends StatelessWidget {
               key: Key('loc.audience.${o.id}'),
               value: chosen.contains(o.id),
               onChanged: (v) => onChanged(o.id, v),
-              title: Text('${o.name} · ${l10n.roleCaregiver}', style: const TextStyle(fontWeight: FontWeight.w600)),
+              title: Text(o.name, style: const TextStyle(fontWeight: FontWeight.w600)),
               subtitle: Text(forChild ? l10n.locOtherSeesChild : l10n.locOtherSeesMe),
             ),
           if (others.isEmpty)
