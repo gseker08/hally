@@ -77,6 +77,9 @@ public class FcmPushSender(HttpClient http, IOptions<PushOptions> options, ILogg
     /// <summary>iOS action category of a child's request: Evet/Hayır buttons.</summary>
     public const string AskCategory = "hally.ask";
 
+    /// <summary>iOS action category of "götüren yok": a "Ben alırım" button.</summary>
+    public const string RideCategory = "hally.ride";
+
     /// <summary>The FCM HTTP v1 <c>message</c> object for one device.</summary>
     public static object BuildMessage(string token, PushMessage message)
     {
@@ -139,6 +142,16 @@ public class FcmPushSender(HttpClient http, IOptions<PushOptions> options, ILogg
             {
                 headers = new Dictionary<string, string> { ["apns-collapse-id"] = $"ask-{askId}" },
                 payload = new { aps = Aps(message, askKind == "ChildAsk" ? AskCategory : null) },
+            };
+        }
+
+        if (message.Data.TryGetValue("rideEventId", out var rideEventId))
+        {
+            var rideKind = message.Data.GetValueOrDefault("kind");
+            return new
+            {
+                headers = new Dictionary<string, string> { ["apns-collapse-id"] = $"ride-{rideEventId}" },
+                payload = new { aps = Aps(message, rideKind == "RideMissing" ? RideCategory : null) },
             };
         }
 

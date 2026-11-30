@@ -23,6 +23,7 @@ public static class JobScheduling
         services.AddScoped<Calls.CallService>();
         services.AddSingleton<Calls.LiveKitTokens>();
         services.AddScoped<SpecialDays.SpecialDayService>();
+        services.AddScoped<Rides.RideService>();
         services.AddScoped<School.SchoolReader>();
         services.AddScoped<School.SchoolService>();
         services.AddScoped<Briefing.BriefingService>();
@@ -65,6 +66,7 @@ public static class JobScheduling
         jobs.AddOrUpdate<Allowance.AllowanceService>("weekly-allowance", j => j.WeeklyAsync(CancellationToken.None), "5 * * * *");
         jobs.AddOrUpdate<Calls.CallService>("call-sweep", j => j.SweepAsync(CancellationToken.None), Cron.Minutely());
         jobs.AddOrUpdate<Exams.ExamService>("exam-evenings", j => j.EveningAsync(CancellationToken.None), "*/15 * * * *");
+        jobs.AddOrUpdate<Rides.RideService>("ride-alerts", j => j.AlertAsync(CancellationToken.None), "*/15 * * * *");
         jobs.AddOrUpdate<SpecialDays.SpecialDayService>("special-days", j => j.RemindAsync(CancellationToken.None), "*/15 * * * *");
         jobs.AddOrUpdate<School.SchoolService>("school-evenings", j => j.EveningAsync(CancellationToken.None), "*/15 * * * *");
         jobs.AddOrUpdate<Briefing.BriefingService>("morning-briefing", j => j.MorningAsync(CancellationToken.None), "*/5 * * * *");

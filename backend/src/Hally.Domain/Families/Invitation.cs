@@ -91,7 +91,10 @@ public class Invitation : Entity
         if (Role == FamilyRole.Caregiver)
         {
             // Children removed since the invitation was sent are dropped; an end date that already passed still applies.
-            member.SetCaregiverAccess(Access with { ChildIds = ChildIds.Where(id => family.Children.Any(c => c.Id == id)).ToList() });
+            // If every invited child was removed, the ids are kept as they are: an empty list would mean "all
+            // children", and a caregiver must never see more than the parent chose.
+            var stillThere = ChildIds.Where(id => family.Children.Any(c => c.Id == id)).ToList();
+            member.SetCaregiverAccess(Access with { ChildIds = stillThere.Count == 0 && ChildIds.Count > 0 ? ChildIds.ToList() : stillThere });
         }
 
         AcceptedByUserId = userId;

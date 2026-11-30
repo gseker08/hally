@@ -76,6 +76,7 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
     public DbSet<StudySession> StudySessions => Set<StudySession>();
     public DbSet<Hally.Domain.School.Exam> Exams => Set<Hally.Domain.School.Exam>();
     public DbSet<SpecialDay> SpecialDays => Set<SpecialDay>();
+    public DbSet<EventRide> EventRides => Set<EventRide>();
     public DbSet<Hally.Domain.School.SchoolPlan> SchoolPlans => Set<Hally.Domain.School.SchoolPlan>();
     public DbSet<Hally.Domain.School.SchoolBreak> SchoolBreaks => Set<Hally.Domain.School.SchoolBreak>();
     public DbSet<Hally.Domain.School.Lesson> Lessons => Set<Hally.Domain.School.Lesson>();
@@ -208,6 +209,7 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.Property(x => x.Location).HasMaxLength(200);
             e.Ignore(x => x.EffectiveEnd);
             e.Ignore(x => x.SeriesStartsAt);
+            e.Ignore(x => x.NeedsRides);
             e.Property(x => x.Repeat).HasConversion<string>().HasMaxLength(16);
             e.Property(x => x.ChildIds).HasDefaultValueSql("'{}'::uuid[]");
             e.HasIndex(x => new { x.FamilyId, x.StartsAt });
@@ -608,7 +610,8 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
         b.Entity<Hally.Domain.ChildMode.ChildClaim>(e =>
         {
             e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(10);
-            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(10);
+            // Two approvals at once (a double tap, both parents): only the first may credit the cherries.
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(10).IsConcurrencyToken();
             e.Property(x => x.Title).HasMaxLength(60);
             e.HasIndex(x => new { x.FamilyId, x.Status });
             // One open or approved claim per item per child per day (a rejected one can be tried again).
@@ -753,6 +756,17 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.HasOne<User>().WithMany().HasForeignKey(x => x.ReadyByUserId).OnDelete(DeleteBehavior.SetNull);
         });
 
+        b.Entity<EventRide>(e =>
+        {
+            e.Property(x => x.Leg).HasConversion<string>().HasMaxLength(10);
+            e.HasIndex(x => new { x.EventId, x.Day, x.Leg }).IsUnique();
+            e.HasIndex(x => new { x.FamilyId, x.Day });
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<CalendarEvent>().WithMany().HasForeignKey(x => x.EventId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.AssignedByUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
         b.Entity<SpecialDay>(e =>
         {
             e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(20);
@@ -770,6 +784,8 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.Property(x => x.Topics).HasMaxLength(Hally.Domain.School.Exam.MaxTopics);
             e.Property(x => x.Slot).HasMaxLength(Hally.Domain.School.Exam.MaxSlot);
             e.Property(x => x.Outcome).HasConversion<string>().HasMaxLength(10);
+            // Saving the result twice at once must not give its cherries twice.
+            e.Property(x => x.Cherries).IsConcurrencyToken();
             e.Ignore(x => x.HasResult);
             e.Ignore(x => x.StudyWindow);
             e.HasIndex(x => new { x.FamilyId, x.Date });
@@ -823,6 +839,8 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
 
         b.Entity<Hally.Domain.Bedtime.BedtimeRun>(e =>
         {
+            // A double tap on the last step must not give the cherries twice.
+            e.Property(x => x.Done).IsConcurrencyToken();
             e.HasIndex(x => new { x.ChildId, x.Evening }).IsUnique();
             e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);

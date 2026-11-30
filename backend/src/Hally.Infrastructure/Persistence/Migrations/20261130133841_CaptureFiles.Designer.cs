@@ -13,7 +13,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Hally.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(HallyDbContext))]
-    [Migration("20261130132234_CaptureFiles")]
+    [Migration("20261130133841_CaptureFiles")]
     partial class CaptureFiles
     {
         /// <inheritdoc />
@@ -520,6 +520,7 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnName("created_at");
 
                     b.Property<int>("Done")
+                        .IsConcurrencyToken()
                         .HasColumnType("integer")
                         .HasColumnName("done");
 
@@ -1164,6 +1165,7 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnName("points");
 
                     b.Property<string>("Status")
+                        .IsConcurrencyToken()
                         .IsRequired()
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)")
@@ -3192,6 +3194,10 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("date")
                         .HasColumnName("repeat_until");
 
+                    b.Property<bool>("RidesOff")
+                        .HasColumnType("boolean")
+                        .HasColumnName("rides_off");
+
                     b.Property<Guid?>("SourceProposalId")
                         .HasColumnType("uuid")
                         .HasColumnName("source_proposal_id");
@@ -3266,6 +3272,65 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_calendar_feeds_family_id_user_id");
 
                     b.ToTable("calendar_feeds", (string)null);
+                });
+
+            modelBuilder.Entity("Hally.Domain.Planning.EventRide", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("AssignedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("assigned_at");
+
+                    b.Property<Guid?>("AssignedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assigned_by_user_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date")
+                        .HasColumnName("day");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<string>("Leg")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("leg");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_event_rides");
+
+                    b.HasIndex("AssignedByUserId")
+                        .HasDatabaseName("ix_event_rides_assigned_by_user_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_event_rides_user_id");
+
+                    b.HasIndex("FamilyId", "Day")
+                        .HasDatabaseName("ix_event_rides_family_id_day");
+
+                    b.HasIndex("EventId", "Day", "Leg")
+                        .IsUnique()
+                        .HasDatabaseName("ix_event_rides_event_id_day_leg");
+
+                    b.ToTable("event_rides", (string)null);
                 });
 
             modelBuilder.Entity("Hally.Domain.Planning.ExternalEvent", b =>
@@ -3739,6 +3804,7 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnName("id");
 
                     b.Property<int>("Cherries")
+                        .IsConcurrencyToken()
                         .HasColumnType("integer")
                         .HasColumnName("cherries");
 
@@ -5439,6 +5505,36 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_calendar_feeds_users_user_id");
+                });
+
+            modelBuilder.Entity("Hally.Domain.Planning.EventRide", b =>
+                {
+                    b.HasOne("Hally.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("AssignedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_event_rides_users_assigned_by_user_id");
+
+                    b.HasOne("Hally.Domain.Planning.CalendarEvent", null)
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_event_rides_events_event_id");
+
+                    b.HasOne("Hally.Domain.Families.Family", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_event_rides_families_family_id");
+
+                    b.HasOne("Hally.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_event_rides_users_user_id");
                 });
 
             modelBuilder.Entity("Hally.Domain.Planning.ExternalEvent", b =>

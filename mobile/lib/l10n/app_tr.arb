@@ -3862,6 +3862,27 @@
     }
   },
   "kidOwnBirthdayToday": "İyi ki doğdun! 🎉",
+  "ridesNobody": "?",
+  "ridesDropOff": "Götüren",
+  "ridesPickUp": "Getiren",
+  "ridesDropOffShort": "götür",
+  "ridesPickUpShort": "getir",
+  "ridesOpen": "Henüz kimse üstlenmedi",
+  "ridesTake": "Ben alırım",
+  "ridesClear": "Boşalt",
+  "ridesAssignHint": "Başkasına atamak için satıra dokun.",
+  "ridesNotNeeded": "Ulaşım gerekmiyor",
+  "ridesOpenTomorrow": "Yarın {count} etkinlikte ulaşım boş",
+  "@ridesOpenTomorrow": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ridesTomorrowWho": "Yarın kim nerede?",
+  "ridesNoticeChannel": "Ulaşım",
+  "ridesNoticeChannelDescription": "Yarınki etkinlikte götüren ya da getiren yoksa",
   "captureWhatsAppShort": "WhatsApp",
   "clipboardReadTitle": "Kopyaladığın mesajı oku",
   "clipboardReadHint": "Panoda metin var · dokununca okunur",
