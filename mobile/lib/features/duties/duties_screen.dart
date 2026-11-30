@@ -7,6 +7,7 @@ import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'duties_repository.dart';
+import '../../core/api/api_error_text.dart';
 
 String dutyKindLabel(AppLocalizations l10n, String kind) => kind == 'DropOff' ? l10n.dutiesDropOff : l10n.dutiesPickUp;
 
@@ -27,8 +28,8 @@ class _DutiesScreenState extends ConsumerState<DutiesScreen> {
     try {
       await action(ref.read(dutiesRepositoryProvider));
       ref.invalidate(dutyWeekProvider);
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).errorGeneric)));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(AppLocalizations.of(context), e))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

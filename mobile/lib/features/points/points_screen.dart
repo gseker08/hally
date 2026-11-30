@@ -11,6 +11,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../family/children.dart';
 import '../family/family_repository.dart';
 import 'points_repository.dart';
+import '../../core/api/api_error_text.dart';
 
 /// Chore stars for one child at a time: balance, today's chores to tick, rewards to spend stars on.
 class PointsScreen extends ConsumerStatefulWidget {
@@ -32,7 +33,7 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
     } catch (e) {
       if (mounted) {
         final l10n = AppLocalizations.of(context);
-        final text = e is ApiException && e.code == 'points.not_enough' ? l10n.pointsNotEnough : l10n.errorGeneric;
+        final text = e is ApiException && e.code == 'points.not_enough' ? l10n.pointsNotEnough : apiErrorText(l10n, e);
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
       }
     } finally {
@@ -306,11 +307,11 @@ class _AddItemSheetState extends ConsumerState<_AddItemSheet> {
           ? await repo.addReward(widget.familyId, title: title, cost: _stars, screenMinutes: _screenMinutes)
           : await repo.addChore(widget.familyId, title: title, points: _stars, childId: _childId);
       if (mounted) Navigator.pop(context, true);
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = l10n.errorGeneric;
+          _error = apiErrorText(l10n, e);
         });
       }
     }

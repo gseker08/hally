@@ -32,6 +32,7 @@ import '../notifications/push.dart' show pushMessagingProvider;
 import '../school/school_screens.dart' show KidSchoolCards;
 import 'child_mode_repository.dart';
 import 'parent_exit.dart';
+import '../../core/api/api_error_text.dart';
 
 /// "Bu telefon bir çocuğun": the child types the six-digit code from a parent's phone.
 class KidPairScreen extends ConsumerStatefulWidget {
@@ -837,8 +838,8 @@ class _KidLockViewState extends ConsumerState<KidLockView> {
                                 // A parent's "Evet" adds the minutes; look for it now and then so the lock opens by itself.
                                 _poll ??= Timer.periodic(const Duration(seconds: 15), (_) => ref.invalidate(childHomeProvider));
                                 messenger.showSnackBar(SnackBar(content: Text(l10n.kidLockAsked)));
-                              } catch (_) {
-                                messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+                              } catch (e) {
+                                messenger.showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
                               }
                             },
                       child: Text(_asked ? l10n.kidLockAsked : l10n.kidLockAsk),

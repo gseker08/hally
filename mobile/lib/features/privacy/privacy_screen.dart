@@ -11,6 +11,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../family/family_repository.dart';
 import 'ai_consent.dart';
 import 'privacy_repository.dart';
+import '../../core/api/api_error_text.dart';
 
 /// Plain-language privacy summary, data export, leaving the family and deleting the account.
 class PrivacyScreen extends ConsumerStatefulWidget {
@@ -29,8 +30,8 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
     final l10n = AppLocalizations.of(context);
     try {
       await action();
-    } catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

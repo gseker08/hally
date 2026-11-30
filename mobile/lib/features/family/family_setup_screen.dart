@@ -11,6 +11,7 @@ import '../capture/capture_repository.dart';
 import '../demo/demo_repository.dart';
 import 'family_repository.dart';
 import '../../core/locale/app_language.dart';
+import '../../core/api/api_error_text.dart';
 
 /// IANA zones offered at setup, launch markets first.
 const supportedTimeZones = [
@@ -50,9 +51,9 @@ class _FamilySetupScreenState extends ConsumerState<FamilySetupScreen> {
       await _saveDemoItems(family.id);
       ref.invalidate(meProvider);
       if (mounted) context.go('/setup?familyId=${family.id}&next=${Uri.encodeComponent('/family/${family.id}/invite')}');
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).errorGeneric)));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(AppLocalizations.of(context), e))));
       }
     } finally {
       if (mounted) setState(() => _busy = false);

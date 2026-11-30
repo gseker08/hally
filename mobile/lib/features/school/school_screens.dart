@@ -14,6 +14,7 @@ import '../child_mode/child_mode_repository.dart';
 import '../family/children.dart';
 import '../family/family_repository.dart';
 import 'school.dart';
+import '../../core/api/api_error_text.dart';
 
 String _locale(BuildContext context) => Localizations.localeOf(context).toLanguageTag();
 
@@ -36,8 +37,8 @@ Future<void> _guard(BuildContext context, Future<void> Function() action) async 
   final messenger = ScaffoldMessenger.of(context);
   try {
     await action();
-  } catch (_) {
-    messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+  } catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
   }
 }
 
@@ -396,10 +397,10 @@ class _LessonSheetState extends ConsumerState<_LessonSheet> {
       }
       HapticFeedback.selectionClick();
       if (mounted) Navigator.of(context).pop();
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         setState(() => _busy = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).errorGeneric)));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(AppLocalizations.of(context), e))));
       }
     }
   }

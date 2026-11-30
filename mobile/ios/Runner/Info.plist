@@ -81,6 +81,8 @@
 	<string>Seçtiğin takvimleri (Google, iCloud, Outlook) Hally takviminde göstermek ve aile etkinliklerini &quot;Hally&quot; takvimine eklemek için kullanırız.</string>
 	<key>NSCalendarsUsageDescription</key>
 	<string>Seçtiğin takvimleri (Google, iCloud, Outlook) Hally takviminde göstermek ve aile etkinliklerini &quot;Hally&quot; takvimine eklemek için kullanırız.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Ebeveyn kilidi: kiraz onayı, ekstra süre ve çocuk modu ayarları gibi işlemlerden önce bunu yapanın sen olduğunu Face ID ile doğrularız.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Okul duyurusunu çekmek ve aile içi görüntülü görüşmelerde seni göstermek için kamerayı kullanırız.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

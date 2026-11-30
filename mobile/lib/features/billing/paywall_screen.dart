@@ -14,6 +14,7 @@ import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../family/family_repository.dart';
 import 'billing_repository.dart';
+import '../../core/api/api_error_text.dart';
 
 /// Opens the paywall when [error] is a plan limit (HTTP 402). Returns true when it did,
 /// so callers can skip their generic error message.
@@ -93,8 +94,8 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
           messenger.showSnackBar(SnackBar(content: Text(l10n.paywallStoreSoon)));
         } on StorePendingException {
           messenger.showSnackBar(SnackBar(content: Text(l10n.paywallPending)));
-        } catch (_) {
-          messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+        } catch (e) {
+          messenger.showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
         }
       });
 
@@ -112,8 +113,8 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
           ref.invalidate(entitlementProvider);
           messenger.showSnackBar(SnackBar(content: Text(last?.isPlus == true ? l10n.paywallWelcomePlus : l10n.paywallNothingToRestore)));
           if (last?.isPlus == true && mounted) context.pop(true);
-        } catch (_) {
-          messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+        } catch (e) {
+          messenger.showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
         }
       });
 

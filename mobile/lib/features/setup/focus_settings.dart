@@ -8,6 +8,7 @@ import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'focus.dart';
 import 'setup_wizard.dart';
+import '../../core/api/api_error_text.dart';
 
 /// Profile → "Bugün ekranım": turn areas on and off and drag them into order. Any number may be on here;
 /// the four-area limit is only the wizard's nudge to start small.
@@ -28,8 +29,8 @@ class _TodayFocusScreenState extends ConsumerState<TodayFocusScreen> {
     try {
       await ref.read(focusRepositoryProvider).set(familyId, chosen);
       ref.invalidate(focusProvider(familyId));
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).errorGeneric)));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(AppLocalizations.of(context), e))));
     }
   }
 

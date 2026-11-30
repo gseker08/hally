@@ -9,6 +9,7 @@ import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../family/children.dart' show childColor;
 import 'family_goal.dart';
+import '../../core/api/api_error_text.dart';
 
 /// The big goal panel: reward, cherries so far and the bar. Shared by parents and the child's phone.
 class GoalPanel extends StatelessWidget {
@@ -214,8 +215,8 @@ class _FamilyGoalView extends ConsumerWidget {
     try {
       await ref.read(familyGoalRepositoryProvider).set(familyId, rewardTitle: r.title, rewardEmoji: r.emoji, target: r.target, repeat: r.repeat);
       ref.invalidate(familyGoalProvider(familyId));
-    } catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
     }
   }
 

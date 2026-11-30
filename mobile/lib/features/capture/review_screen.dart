@@ -12,6 +12,7 @@ import '../family/family_repository.dart';
 import '../planning/planning_repository.dart';
 import 'capture_models.dart';
 import 'capture_repository.dart';
+import '../../core/api/api_error_text.dart';
 
 final pendingProposalsProvider =
     FutureProvider.autoDispose.family<List<Proposal>, String>((ref, familyId) => ref.watch(captureRepositoryProvider).pending(familyId));
@@ -54,8 +55,8 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
           );
       ref.read(analyticsProvider).track(AnalyticsEvent.proposalApproved, {'count': 1, 'edited': e.title != null || e.date != null});
       setState(() => _done.add(p.id));
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).errorGeneric)));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(AppLocalizations.of(context), e))));
     } finally {
       if (mounted) setState(() => _busy.remove(p.id));
     }
@@ -67,8 +68,8 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       await ref.read(captureRepositoryProvider).reject(familyId, p.id);
       ref.read(analyticsProvider).track(AnalyticsEvent.proposalRejected);
       setState(() => _done.add(p.id));
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).errorGeneric)));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(AppLocalizations.of(context), e))));
     } finally {
       if (mounted) setState(() => _busy.remove(p.id));
     }

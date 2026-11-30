@@ -14,6 +14,7 @@ import '../family/family_repository.dart';
 import '../screen_time/screen_time_repository.dart' show formatScreenDuration;
 import 'study_repository.dart';
 import '../../core/locale/units.dart';
+import '../../core/api/api_error_text.dart';
 
 
 String studyKindLabel(AppLocalizations l10n, String kind) => kind == 'Reading' ? l10n.studyReading : l10n.studyHomework;
@@ -46,8 +47,8 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
     try {
       await action(ref.read(studyRepositoryProvider));
       ref.invalidate(studyStatusProvider(familyId));
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).errorGeneric)));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(AppLocalizations.of(context), e))));
     } finally {
       if (mounted) setState(() => _busy.remove(childId));
     }
@@ -391,8 +392,8 @@ class StudyHistoryScreen extends ConsumerWidget {
     try {
       await ref.read(studyRepositoryProvider).setGoal(familyId, child.id, picked == 0 ? null : picked);
       return true;
-    } catch (_) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+    } catch (e) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
       return false;
     }
   }
@@ -451,10 +452,10 @@ class _AddStudySheetState extends ConsumerState<_AddStudySheet> {
     try {
       await ref.read(studyRepositoryProvider).add(widget.familyId, widget.childId, kind: _kind, minutes: _minutes, note: _note.text.trim().isEmpty ? null : _note.text.trim());
       if (mounted) Navigator.pop(context, true);
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         setState(() => _busy = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).errorGeneric)));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(AppLocalizations.of(context), e))));
       }
     }
   }

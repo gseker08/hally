@@ -9,6 +9,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../child_mode/child_mode_repository.dart';
 import 'activities.dart';
 import '../../core/locale/units.dart';
+import '../../core/api/api_error_text.dart';
 
 String _lang(BuildContext context) => langOf(context);
 
@@ -113,8 +114,8 @@ class _KidActivitiesScreenState extends ConsumerState<KidActivitiesScreen> {
       messenger.showSnackBar(SnackBar(content: Text(widget.requireApproval ? l10n.actSent : l10n.actEarned(idea.cherries))));
     } on ApiException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.code == 'activity.daily_limit' ? l10n.actLimit : l10n.errorGeneric)));
-    } catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -376,8 +377,8 @@ class FamilyActivitiesScreen extends ConsumerWidget {
     try {
       await ref.read(activitiesRepositoryProvider).setPlace(familyId, picked.$1);
       ref.invalidate(familyActivitiesProvider(familyId));
-    } catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
     }
   }
 
@@ -389,8 +390,8 @@ class FamilyActivitiesScreen extends ConsumerWidget {
     try {
       await ref.read(activitiesRepositoryProvider).add(familyId, title: idea.title, emoji: idea.emoji, cherries: idea.cherries, outdoor: idea.outdoor);
       ref.invalidate(familyActivitiesProvider(familyId));
-    } catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
     }
   }
 }

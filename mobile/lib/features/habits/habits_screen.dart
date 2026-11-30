@@ -9,6 +9,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../family/children.dart';
 import '../family/family_repository.dart';
 import 'habits_repository.dart';
+import '../../core/api/api_error_text.dart';
 
 /// Small daily habits per child with streaks. Tap the circle when it is done; tap a day dot to fix the last week.
 class HabitsScreen extends ConsumerStatefulWidget {
@@ -27,8 +28,8 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
       final repo = ref.read(habitsRepositoryProvider);
       done ? await repo.uncheck(familyId, habit.id, day) : await repo.check(familyId, habit.id, day);
       ref.invalidate(habitsProvider(familyId));
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).errorGeneric)));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(AppLocalizations.of(context), e))));
     } finally {
       if (mounted) setState(() => _busy.remove(habit.id));
     }
@@ -232,11 +233,11 @@ class _AddHabitSheetState extends ConsumerState<_AddHabitSheet> {
     try {
       await ref.read(habitsRepositoryProvider).add(widget.familyId, childId: _childId, title: title, days: _days);
       if (mounted) Navigator.pop(context, true);
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = l10n.errorGeneric;
+          _error = apiErrorText(l10n, e);
         });
       }
     }

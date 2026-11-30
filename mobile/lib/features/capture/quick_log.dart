@@ -9,6 +9,7 @@ import '../kids/kids_screen.dart';
 import '../screen_time/screen_time_repository.dart';
 import '../sleep/sleep_repository.dart';
 import '../study/study_repository.dart';
+import '../../core/api/api_error_text.dart';
 
 /// "Quick log" in the add sheet: pick a child, then one tap starts or stops sleep, screen time or homework.
 /// Feeding, medication and stars need a detail, so they open their screen. Only trackers that fit the child's
@@ -36,10 +37,10 @@ class _QuickLogState extends ConsumerState<QuickLog> {
       await action();
       if (mounted) setState(() => _busy = null);
       widget.onDone(message: message);
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         setState(() => _busy = null);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).errorGeneric)));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(AppLocalizations.of(context), e))));
       }
     }
   }

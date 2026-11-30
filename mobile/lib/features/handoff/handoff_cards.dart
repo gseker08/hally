@@ -12,6 +12,7 @@ import '../family/family_repository.dart' show isCaregiverProvider;
 import 'handoff_repository.dart';
 import 'handoff_screen.dart';
 import '../../core/locale/units.dart';
+import '../../core/api/api_error_text.dart';
 
 /// Caregiver's Today: one "Günü bitir" row per child they look after; a sent report shows a tick and can be updated.
 class CaregiverHandoffCard extends ConsumerWidget {
@@ -137,8 +138,8 @@ class HandoffReportCard extends ConsumerWidget {
       try {
         await ref.read(handoffRepositoryProvider).thanks(familyId, r.id);
         onChanged?.call();
-      } catch (_) {
-        messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+      } catch (e) {
+        messenger.showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
       }
     }
 

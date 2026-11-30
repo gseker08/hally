@@ -12,6 +12,7 @@ import '../family/children.dart';
 import '../family/family_repository.dart';
 import 'feeding_repository.dart';
 import '../../core/locale/units.dart';
+import '../../core/api/api_error_text.dart';
 
 String _hm(BuildContext context, DateTime t) => DateFormat.Hm(Localizations.localeOf(context).toLanguageTag()).format(t);
 
@@ -310,11 +311,11 @@ class _AddFeedingSheetState extends ConsumerState<_AddFeedingSheet> {
             food: _kind == 'Solid' ? _food.text.trim() : null,
           );
       if (mounted) Navigator.pop(context, true);
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = l10n.errorGeneric;
+          _error = apiErrorText(l10n, e);
         });
       }
     }

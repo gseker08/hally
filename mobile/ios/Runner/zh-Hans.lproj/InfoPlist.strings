@@ -5,3 +5,4 @@
 "NSSpeechRecognitionUsageDescription" = "Hally 使用 iPhone 的语音识别，把你说的话转成文字交给 Hally。";
 "NSCalendarsUsageDescription" = "我们使用你的日历，在 Hally 中显示你选择的日历（Google、iCloud、Outlook），并将家庭活动添加到“Hally”日历。";
 "NSCalendarsFullAccessUsageDescription" = "我们使用你的日历，在 Hally 中显示你选择的日历（Google、iCloud、Outlook），并将家庭活动添加到“Hally”日历。";
+"NSFaceIDUsageDescription" = "家长锁：在批准樱桃、给予额外屏幕时间或更改儿童模式设置之前，用 Face ID 确认是你本人。";

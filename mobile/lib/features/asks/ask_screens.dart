@@ -14,6 +14,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../child_mode/child_mode_repository.dart';
 import 'asks.dart';
 import '../../core/locale/units.dart';
+import '../../core/api/api_error_text.dart';
 
 String _lang(BuildContext context) => langOf(context);
 
@@ -430,7 +431,7 @@ class _AskAnswerCardState extends ConsumerState<AskAnswerCard> {
           content: Text(switch (e.code) {
         'ask.already_answered' => l10n.askAlreadyAnswered,
         'ask.expired' => l10n.askExpiredError,
-        _ => l10n.errorGeneric,
+        _ => apiErrorText(l10n, e),
       })));
     } finally {
       ref.invalidate(familyAsksProvider(widget.familyId));
@@ -630,8 +631,8 @@ class _AskPresetsScreenState extends ConsumerState<AskPresetsScreen> {
         _dirty = false;
       });
       messenger.showSnackBar(SnackBar(content: Text(l10n.askPresetsSaved)));
-    } catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
     } finally {
       if (mounted) setState(() => _saving = false);
     }

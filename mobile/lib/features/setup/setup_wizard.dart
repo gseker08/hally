@@ -9,6 +9,7 @@ import '../assistant/briefing.dart';
 import '../family/children.dart';
 import '../family/family_repository.dart';
 import 'focus.dart';
+import '../../core/api/api_error_text.dart';
 
 /// A child typed in step 1, before it is saved.
 class _KidDraft {
@@ -120,8 +121,8 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
         _finish();
         return;
       }
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

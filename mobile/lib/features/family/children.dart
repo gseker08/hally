@@ -8,6 +8,7 @@ import '../../core/design/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'child_photo.dart';
 import 'family_repository.dart';
+import '../../core/api/api_error_text.dart';
 
 /// Colour keys the API accepts, in the order new children get them. Red (brand) and orange (delays)
 /// are left out on purpose so a child's colour never reads as an alert.
@@ -277,9 +278,9 @@ class _ChildSheetState extends ConsumerState<_ChildSheet> {
     final Uint8List? bytes;
     try {
       bytes = await ref.read(childPhotoPickerProvider)(context, source);
-    } catch (_) {
+    } catch (e) {
       // No camera permission or the picker failed: say so, keep the sheet.
-      if (mounted) setState(() => _error = AppLocalizations.of(context).errorGeneric);
+      if (mounted) setState(() => _error = apiErrorText(AppLocalizations.of(context), e));
       return;
     }
     if (bytes == null || !mounted) return;
@@ -312,11 +313,11 @@ class _ChildSheetState extends ConsumerState<_ChildSheet> {
           _error = AppLocalizations.of(context).childPhotoFailed;
         });
       }
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = AppLocalizations.of(context).errorGeneric;
+          _error = apiErrorText(AppLocalizations.of(context), e);
         });
       }
     }

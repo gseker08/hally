@@ -15,6 +15,7 @@ import '../child_mode/child_mode_repository.dart';
 import 'bedtime.dart';
 import '../../core/locale/units.dart';
 import '../child_mode/parent_exit.dart' show ParentExitGesture;
+import '../../core/api/api_error_text.dart';
 
 /// The night palette of the bedtime screens (the same in light and dark mode).
 abstract final class _Night {
@@ -82,8 +83,8 @@ class _KidBedtimeScreenState extends ConsumerState<KidBedtimeScreen> {
       if (b.finished) ref.invalidate(childHomeProvider);
     } on ApiException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.code == 'bedtime.not_open' ? l10n.bedNotOpen(_b.time) : l10n.errorGeneric)));
-    } catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -452,8 +453,8 @@ class _BedtimeSettingsScreenState extends ConsumerState<BedtimeSettingsScreen> {
       await ref.read(bedtimeRepositoryProvider).save(widget.familyId, widget.childId, _r!);
       ref.invalidate(bedtimeProvider(_key));
       messenger.showSnackBar(SnackBar(content: Text(l10n.bedSaved)));
-    } catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
     } finally {
       if (mounted) setState(() => _saving = false);
     }

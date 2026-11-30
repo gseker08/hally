@@ -12,6 +12,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../family/family_repository.dart';
 import '../family/children.dart';
 import 'health_repository.dart';
+import '../../core/api/api_error_text.dart';
 
 /// "98,5" or "98.5" to a number; null when empty or invalid.
 double? parseHealthNumber(String text) => double.tryParse(text.trim().replaceAll(',', '.'));
@@ -33,8 +34,8 @@ class _HealthScreenState extends ConsumerState<HealthScreen> {
   Future<void> _act(String familyId, String childId, Future<void> Function(HealthRepository repo) action) async {
     try {
       await action(ref.read(healthRepositoryProvider));
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).errorGeneric)));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(AppLocalizations.of(context), e))));
     }
     ref.invalidate(healthCardProvider((familyId, childId)));
   }
@@ -319,11 +320,11 @@ abstract class _SheetState<T extends ConsumerStatefulWidget> extends ConsumerSta
       await action(ref.read(healthRepositoryProvider));
       ref.invalidate(healthCardProvider((familyId, childId)));
       if (mounted) Navigator.pop(context);
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         setState(() {
           busy = false;
-          error = AppLocalizations.of(context).errorGeneric;
+          error = apiErrorText(AppLocalizations.of(context), e);
         });
       }
     }

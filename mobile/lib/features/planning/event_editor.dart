@@ -9,6 +9,7 @@ import '../family/family_repository.dart';
 import '../notifications/notifications_repository.dart';
 import 'calendar_screen.dart' show repeatLabel;
 import 'planning_repository.dart';
+import '../../core/api/api_error_text.dart';
 
 /// Adds an event, or edits / deletes [event] when given. For a repeating event the edit and the delete apply to the
 /// whole series. Refreshes the calendar and Today. Returns the day to show afterwards, or null if nothing changed.
@@ -65,8 +66,8 @@ Future<DateTime?> showEventEditor(
             ? DateUtils.dateOnly(event.startsAt)
             : DateUtils.dateOnly(startsAt);
     }
-  } catch (_) {
-    messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+  } catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
     return null;
   }
 }

@@ -13,6 +13,7 @@ import '../family/invite_partner_screen.dart' show formatShortDate;
 import '../family/kinship.dart';
 import '../handoff/handoff_repository.dart';
 import 'departure_repository.dart';
+import '../../core/api/api_error_text.dart';
 
 String _locale(BuildContext context) => Localizations.localeOf(context).toLanguageTag();
 
@@ -194,8 +195,8 @@ class _HandoverScreenState extends ConsumerState<HandoverScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.departureSaved)));
       context.pop();
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -378,8 +379,8 @@ class DeparturePlannedCard extends ConsumerWidget {
                   await ref.read(departureRepositoryProvider).cancel(familyId, member.userId);
                   ref.invalidate(familyProvider(familyId));
                   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.departureCancelled)));
-                } catch (_) {
-                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+                } catch (e) {
+                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
                 }
               },
               child: Text(l10n.departureCancel),
@@ -499,8 +500,8 @@ class _CaregiverNotesScreenState extends ConsumerState<CaregiverNotesScreen> {
       await ref.read(departureRepositoryProvider).saveMine(familyId, _childId, routines: _routines.text, watch: _watch.text, tips: _tips.text);
       ref.invalidate(caregiverNotesProvider((familyId, _childId)));
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.notesSaved)));
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

@@ -6,6 +6,7 @@ import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'shopping_repository.dart';
+import '../../core/api/api_error_text.dart';
 
 /// The family's shared shopping list: type to add (several at once with commas or new lines), tick to buy.
 class ShoppingScreen extends ConsumerStatefulWidget {
@@ -43,8 +44,8 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
       if (result.alreadyOnList.isNotEmpty) {
         _snack(l10n.shoppingAlreadyOnList(result.alreadyOnList.map((i) => i.text).join(', ')));
       }
-    } catch (_) {
-      _snack(l10n.errorGeneric);
+    } catch (e) {
+      _snack(apiErrorText(l10n, e));
     } finally {
       if (mounted) setState(() => _adding = false);
       _focus.requestFocus();
@@ -56,8 +57,8 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
     try {
       final sent = await ref.read(shoppingRepositoryProvider).headingOut(familyId);
       _snack(sent ? l10n.shoppingHeadingOutSent : l10n.shoppingHeadingOutAlready);
-    } catch (_) {
-      _snack(l10n.errorGeneric);
+    } catch (e) {
+      _snack(apiErrorText(l10n, e));
     }
   }
 
@@ -67,8 +68,8 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
     if (value == null) return;
     try {
       await ref.read(shoppingProvider(familyId).notifier).edit(item.id, quantity: value.trim());
-    } catch (_) {
-      _snack(l10n.errorGeneric);
+    } catch (e) {
+      _snack(apiErrorText(l10n, e));
     }
   }
 

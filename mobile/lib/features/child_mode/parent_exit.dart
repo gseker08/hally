@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/api/api_client.dart';
+import '../../core/api/api_error_text.dart';
 import '../../core/design/tokens.dart';
+import '../../core/security/parent_lock.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'child_lock.dart';
 import 'child_mode_repository.dart';
@@ -75,8 +78,8 @@ class _ParentExitSheetState extends ConsumerState<_ParentExitSheet> {
               ? l10n.kidExitBlocked
               : l10n.kidExitNoPin);
       _pad.currentState?.clear();
-    } catch (_) {
-      setState(() => _error = l10n.errorGeneric);
+    } catch (e) {
+      setState(() => _error = apiErrorText(l10n, e));
       _pad.currentState?.clear();
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -207,59 +210,89 @@ class PinPadState extends State<PinPad> {
   }
 }
 
-/// A parent sets (or changes) the exit PIN: typed twice.
-Future<bool?> showSetExitPinSheet(BuildContext context, String familyId) => showModalBottomSheet<bool>(
+/// A parent sets (or changes) the exit PIN: typed twice. Changing one needs the current PIN first, or a reset
+/// after the phone's own lock (face, fingerprint or the phone's code).
+Future<bool?> showSetExitPinSheet(BuildContext context, String familyId, {bool hasPin = false}) => showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => _SetExitPinSheet(familyId: familyId),
+      builder: (_) => _SetExitPinSheet(familyId: familyId, hasPin: hasPin),
     );
 
 class _SetExitPinSheet extends ConsumerStatefulWidget {
-  const _SetExitPinSheet({required this.familyId});
+  const _SetExitPinSheet({required this.familyId, required this.hasPin});
 
   final String familyId;
+  final bool hasPin;
 
   @override
   ConsumerState<_SetExitPinSheet> createState() => _SetExitPinSheetState();
 }
 
+enum _PinStep { current, fresh, repeat }
+
 class _SetExitPinSheetState extends ConsumerState<_SetExitPinSheet> {
   final _pad = GlobalKey<PinPadState>();
+  late _PinStep _step = widget.hasPin ? _PinStep.current : _PinStep.fresh;
+  String? _current;
+  bool _reset = false;
   String? _first;
   String? _error;
   bool _busy = false;
 
-  Future<void> _entered(String pin) async {
-    final l10n = AppLocalizations.of(context);
-    if (_first == null) {
-      setState(() {
-        _first = pin;
-        _error = null;
-      });
-      _pad.currentState?.clear();
+  void _go(_PinStep step, {String? error}) {
+    setState(() {
+      _step = step;
+      _error = error;
+    });
+    _pad.currentState?.clear();
+  }
+
+  Future<void> _forgot() async {
+    final ok = await ref.read(parentLockProvider).confirmPinReset();
+    if (!mounted) return;
+    if (!ok) {
+      setState(() => _error = AppLocalizations.of(context).parentLockCancelled);
       return;
     }
-    if (pin != _first) {
-      setState(() {
-        _first = null;
-        _error = l10n.exitPinMismatch;
-      });
-      _pad.currentState?.clear();
-      return;
+    _reset = true;
+    _current = null;
+    _go(_PinStep.fresh);
+  }
+
+  Future<void> _entered(String pin) async {
+    final l10n = AppLocalizations.of(context);
+    switch (_step) {
+      case _PinStep.current:
+        _current = pin;
+        _go(_PinStep.fresh);
+        return;
+      case _PinStep.fresh:
+        _first = pin;
+        _go(_PinStep.repeat);
+        return;
+      case _PinStep.repeat:
+        if (pin != _first) {
+          _first = null;
+          _go(_PinStep.fresh, error: l10n.exitPinMismatch);
+          return;
+        }
     }
     setState(() => _busy = true);
     try {
-      await ref.read(childModeRepositoryProvider).setExitPin(widget.familyId, pin);
+      await ref.read(childModeRepositoryProvider).setExitPin(widget.familyId, pin, currentPin: _current, reset: _reset);
       ref.invalidate(childExitPinProvider(widget.familyId));
       if (mounted) Navigator.of(context).pop(true);
-    } catch (_) {
-      setState(() {
-        _busy = false;
-        _first = null;
-        _error = l10n.errorGeneric;
-      });
-      _pad.currentState?.clear();
+    } catch (e) {
+      if (!mounted) return;
+      _busy = false;
+      _first = null;
+      if (e is ApiException && e.code == 'child.exit_pin_current_wrong') {
+        _current = null;
+        _go(_PinStep.current, error: l10n.exitPinCurrentWrong);
+      } else {
+        _go(widget.hasPin && !_reset ? _PinStep.current : _PinStep.fresh, error: apiErrorText(l10n, e));
+      }
     }
   }
 
@@ -267,15 +300,27 @@ class _SetExitPinSheetState extends ConsumerState<_SetExitPinSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final (title, hint) = switch (_step) {
+      _PinStep.current => (l10n.exitPinCurrent, l10n.exitPinCurrentHint),
+      _PinStep.fresh => (l10n.exitPinNew, l10n.exitPinNewHint),
+      _PinStep.repeat => (l10n.exitPinRepeat, null),
+    };
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(HallySpace.lg, 0, HallySpace.lg, HallySpace.lg),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(_first == null ? l10n.exitPinNew : l10n.exitPinRepeat, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Text(title, key: const Key('pin.title'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: HallySpace.md),
-            PinPad(key: _pad, enabled: !_busy, error: _error, hint: _first == null ? l10n.exitPinNewHint : null, onComplete: _entered),
+            PinPad(key: _pad, enabled: !_busy, error: _error, hint: hint, onComplete: _entered),
+            if (_step == _PinStep.current)
+              TextButton.icon(
+                key: const Key('pin.reset'),
+                onPressed: _busy ? null : _forgot,
+                icon: const Icon(Icons.fingerprint),
+                label: Text(l10n.exitPinReset),
+              ),
           ],
         ),
       ),

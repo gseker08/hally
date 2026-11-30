@@ -7,6 +7,7 @@ import '../../core/api/api_client.dart';
 import '../../core/design/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'notifications_repository.dart';
+import '../../core/api/api_error_text.dart';
 
 /// Bottom sheet to remind about a task or event: presets around its time, or a custom date and time.
 Future<void> showReminderSheet(
@@ -40,8 +41,8 @@ Future<void> showReminderSheet(
     } else {
       messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
     }
-  } catch (_) {
-    messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+  } catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
   }
 }
 

@@ -8,6 +8,7 @@ import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../exams/exams.dart' show examsRepositoryProvider;
+import '../../core/api/api_error_text.dart';
 
 /// One "Hally fark etti" line (server: TipsService). Worked out from the family's data on every read; no AI.
 class Tip {
@@ -213,8 +214,8 @@ class _TodayTipCardState extends ConsumerState<TodayTipCard> {
         default:
           if (tip.route case final route?) context.push(route);
       }
-    } catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
     }
   }
 
@@ -339,10 +340,10 @@ class _ScreenLimitSheetState extends ConsumerState<ScreenLimitSheet> {
     try {
       await ref.read(tipsRepositoryProvider).screenLimit(widget.familyId, widget.tip.childId!, _minutes, _restore ? widget.tip.restoreOn : null);
       if (mounted) Navigator.of(context).pop(true);
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         setState(() => _saving = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).errorGeneric)));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(AppLocalizations.of(context), e))));
       }
     }
   }
@@ -436,8 +437,8 @@ class TipsSettingsScreen extends ConsumerWidget {
         await call();
         ref.invalidate(tipSettingsProvider(familyId));
         ref.invalidate(tipsProvider(familyId));
-      } catch (_) {
-        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+      } catch (e) {
+        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
       }
     }
 

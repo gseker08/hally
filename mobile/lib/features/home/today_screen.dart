@@ -31,6 +31,7 @@ import '../setup/setup_wizard.dart';
 import '../rides/rides_widgets.dart' show EventRideRow, TomorrowRidesCard;
 import '../special_days/special_days_screen.dart' show SpecialDayTodayCard;
 import '../tips/tips.dart' show TodayTipCard, tipsProvider;
+import '../../core/api/api_error_text.dart';
 
 class TodayScreen extends ConsumerWidget {
   const TodayScreen({super.key});
@@ -577,8 +578,8 @@ class _TaskTileState extends ConsumerState<TaskTile> {
           onPressed: () async {
             try {
               await repo.reopenTask(familyId, taskId);
-            } catch (_) {
-              messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+            } catch (e) {
+              messenger.showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
             }
             container.invalidate(todayProvider(familyId));
           },
@@ -586,9 +587,9 @@ class _TaskTileState extends ConsumerState<TaskTile> {
       ));
       await Future<void>.delayed(HallyMotion.medium);
       ref.invalidate(todayProvider(familyId));
-    } catch (_) {
+    } catch (e) {
       if (mounted) setState(() => _checked = false);
-      messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+      messenger.showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
     }
   }
 

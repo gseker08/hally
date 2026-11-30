@@ -13,6 +13,7 @@ import '../sharing/helper_share_sheet.dart';
 import '../sharing/sharing_repository.dart';
 import 'planning_repository.dart';
 import 'task_sheet.dart';
+import '../../core/api/api_error_text.dart';
 
 /// All family tasks: open (by due date) and done, with quick add.
 class TasksScreen extends ConsumerStatefulWidget {
@@ -157,8 +158,8 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
           ),
         ));
       }
-    } catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
     }
     refresh();
   }
@@ -178,8 +179,8 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
       await ref.read(planningRepositoryProvider).createTask(familyId, title: title, dueDate: due, childIds: childIds);
       ref.invalidate(tasksProvider((familyId, 'Open')));
       ref.invalidate(todayProvider(familyId));
-    } catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
     }
   }
 }

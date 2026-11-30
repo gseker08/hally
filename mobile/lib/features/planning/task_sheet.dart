@@ -7,6 +7,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../family/children.dart';
 import '../family/family_repository.dart';
 import 'planning_repository.dart';
+import '../../core/api/api_error_text.dart';
 
 enum _TaskAction { save, toggle, delete }
 
@@ -46,8 +47,8 @@ Future<void> showTaskSheet(BuildContext context, WidgetRef ref, {required String
           onPressed: () async {
             try {
               await undo();
-            } catch (_) {
-              messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+            } catch (e) {
+              messenger.showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
             }
             refresh();
           },
@@ -81,8 +82,8 @@ Future<void> showTaskSheet(BuildContext context, WidgetRef ref, {required String
       default:
         return;
     }
-  } catch (_) {
-    messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+  } catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
   }
   refresh();
 }

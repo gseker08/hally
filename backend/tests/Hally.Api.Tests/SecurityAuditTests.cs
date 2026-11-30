@@ -151,6 +151,23 @@ public class SecurityAuditTests(HallyApiFactory api)
     }
 
     [Fact]
+    public async Task Changing_the_exit_PIN_needs_the_current_one_unless_the_parent_resets_it()
+    {
+        var (parent, f, _, _) = await FamilyAsync();
+        (await parent.PutAsJsonAsync($"{f}/child-mode/exit-pin", new { pin = "2580" })).StatusCode.Should().Be(HttpStatusCode.OK, "the first PIN needs nothing");
+
+        var res = await parent.PutAsJsonAsync($"{f}/child-mode/exit-pin", new { pin = "1111" });
+        res.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await res.Content.ReadAsStringAsync()).Should().Contain("child.exit_pin_current_wrong");
+        (await parent.PutAsJsonAsync($"{f}/child-mode/exit-pin", new { pin = "1111", currentPin = "0000" })).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await parent.PutAsJsonAsync($"{f}/child-mode/exit-pin", new { pin = (string?)null })).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, "removing needs it too");
+
+        (await parent.PutAsJsonAsync($"{f}/child-mode/exit-pin", new { pin = "1111", currentPin = "2580" })).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await parent.PutAsJsonAsync($"{f}/child-mode/exit-pin", new { pin = "4321", reset = true })).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await parent.PutAsJsonAsync($"{f}/child-mode/exit-pin", new { pin = "9999", currentPin = "1111" })).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+    }
+
+    [Fact]
     public void Wrong_pairing_codes_from_everywhere_stop_pairing_for_a_while()
     {
         var guard = new PairGuard(3);
