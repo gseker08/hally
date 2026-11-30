@@ -4,11 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hally/core/auth/auth_repository.dart';
 import 'package:hally/core/design/theme.dart';
+import 'package:hally/core/security/parent_lock.dart';
 import 'package:hally/features/family/family_repository.dart';
 import 'package:hally/features/notifications/push.dart';
 import 'package:hally/features/vault/vault.dart';
 import 'package:hally/features/vault/vault_screens.dart';
 import 'package:hally/l10n/gen/app_localizations.dart';
+import 'package:hally/l10n/gen/app_localizations_tr.dart';
+
+import 'parent_lock_test.dart' show FakeAuthenticator, MemoryLockStore;
 
 const _me = Me(id: 'u1', displayName: 'Güler', locale: 'tr', families: [FamilyRef(id: 'f1', name: 'Şeker')]);
 
@@ -65,6 +69,18 @@ void _phone(WidgetTester tester) {
 }
 
 void main() {
+  test('the vault asks through the parent lock, even when the parent lock is off', () async {
+    final auth = FakeAuthenticator();
+    final store = MemoryLockStore()..enabled = false;
+    final lock = ParentVaultLock(ParentLock(authenticator: auth, store: store, l10n: () => AppLocalizationsTr()));
+    expect(await lock.unlock('Belge kasasını aç'), isTrue);
+    expect(auth.reasons, ['Belge kasasını aç']);
+    auth.result = DeviceAuthResult.cancelled;
+    expect(await lock.unlock('Belge kasasını aç'), isFalse, reason: 'the vault always asks, it does not reuse the grace');
+    auth.result = DeviceAuthResult.unavailable;
+    expect(await lock.unlock('Belge kasasını aç'), isTrue, reason: 'a phone without a screen lock cannot be checked');
+  });
+
   test('an expiry push opens the document', () {
     expect(pushRoute({'kind': 'VaultExpiring', 'targetId': 'd1'}), '/vault/d1');
   });

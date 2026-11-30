@@ -2,9 +2,9 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:local_auth/local_auth.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/security/parent_lock.dart';
 import '../rides/rides.dart' show rideDay;
 
 enum VaultCategory {
@@ -174,21 +174,18 @@ abstract interface class VaultLock {
   Future<bool> unlock(String reason);
 }
 
-class DeviceVaultLock implements VaultLock {
-  final _auth = LocalAuthentication();
+/// Uses the Ebeveyn kilidi service, so the app has one phone-lock helper. The vault always asks, even when the
+/// parent lock is turned off.
+class ParentVaultLock implements VaultLock {
+  ParentVaultLock(this._lock);
+
+  final ParentLock _lock;
 
   @override
-  Future<bool> unlock(String reason) async {
-    try {
-      if (!await _auth.isDeviceSupported()) return true;
-      return await _auth.authenticate(localizedReason: reason, persistAcrossBackgrounding: true);
-    } on Exception {
-      return false;
-    }
-  }
+  Future<bool> unlock(String reason) => _lock.confirm(reason);
 }
 
-final vaultLockProvider = Provider<VaultLock>((ref) => DeviceVaultLock());
+final vaultLockProvider = Provider<VaultLock>((ref) => ParentVaultLock(ref.watch(parentLockProvider)));
 
 /// When the vault was last unlocked; it locks again after [vaultUnlockFor].
 final vaultUnlockedAtProvider = StateProvider<DateTime?>((ref) => null);

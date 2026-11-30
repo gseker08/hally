@@ -2847,7 +2847,7 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("added_by_user_id");
 
-                    b.Property<List<Guid>>("ChildIds")
+                    b.PrimitiveCollection<List<Guid>>("ChildIds")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid[]")
@@ -4882,7 +4882,7 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<List<Guid>>("CaregiverIds")
+                    b.PrimitiveCollection<List<Guid>>("CaregiverIds")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid[]")
