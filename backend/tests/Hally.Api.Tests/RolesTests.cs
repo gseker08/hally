@@ -216,7 +216,7 @@ public class RolesTests(HallyApiFactory api)
     }
 
     [Fact]
-    public async Task Family_elder_joins_as_a_caregiver_with_a_kinship()
+    public async Task Relative_joins_as_a_caregiver_with_a_kinship()
     {
         var parent = await api.SignInAsync(Email(), "Güler");
         var family = (await (await parent.PostIdempotentAsync("/api/v1/families", new { name = "Şeker" })).Content.ReadFromJsonAsync<FamilyBody>())!;
@@ -225,12 +225,12 @@ public class RolesTests(HallyApiFactory api)
         res.StatusCode.Should().Be(HttpStatusCode.Created);
         var invite = (await res.Content.ReadFromJsonAsync<RoleInvitationBody>())!;
         invite.Role.Should().Be("caregiver");
-        invite.ShareText.Should().Contain("aile büyüğü");
+        invite.ShareText.Should().Contain("aile üyesi");
         var preview = await api.CreateClient().GetFromJsonAsync<Dictionary<string, object>>($"/api/v1/invitations/{invite.Token}");
         preview!["kinship"].ToString().Should().Be("PaternalGrandmother");
 
-        var elder = await api.SignInAsync(Email(), "Fatma");
-        (await elder.PostIdempotentAsync($"/api/v1/invitations/{invite.Token}/accept", null)).StatusCode.Should().Be(HttpStatusCode.OK);
+        var relative = await api.SignInAsync(Email(), "Fatma");
+        (await relative.PostIdempotentAsync($"/api/v1/invitations/{invite.Token}/accept", null)).StatusCode.Should().Be(HttpStatusCode.OK);
         var fatma = (await parent.GetFromJsonAsync<KinshipFamilyBody>(f))!.Members.Single(m => m.DisplayName == "Fatma");
         fatma.Role.Should().Be("Caregiver");
         fatma.Kinship.Should().Be("PaternalGrandmother");
@@ -238,8 +238,8 @@ public class RolesTests(HallyApiFactory api)
         fatma.AccessUntil.Should().BeNull();
 
         // Same rights as a caregiver.
-        (await elder.GetAsync($"{f}/today")).StatusCode.Should().Be(HttpStatusCode.OK);
-        (await elder.PostIdempotentAsync($"{f}/invitations", null)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await relative.GetAsync($"{f}/today")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await relative.PostIdempotentAsync($"{f}/invitations", null)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
         // A parent changes the kinship; leaving it out keeps it; "None" makes them a hired caregiver; unknown is 422.
         (await parent.PutAsJsonAsync($"{f}/members/{fatma.UserId}/access", new { canSeeHealth = true, kinship = "Grandfather" })).StatusCode.Should().Be(HttpStatusCode.OK);

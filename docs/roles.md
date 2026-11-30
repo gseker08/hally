@@ -3,8 +3,8 @@
 | Rol | Kim | Ne yapabilir |
 | --- | --- | --- |
 | **Ebeveyn** (`Owner`, `Adult`) | Anne, baba | Her şey. İki ebeveyn eşittir; `Owner` yalnızca aileyi kuran kişiyi gösterir. |
-| **Bakıcı** (`Caregiver`) | Dadı, büyükanne, yardımcı | Günlük işler: Bugün, takvim ve görevleri görmek, görev tamamlamak, ilaç dozu, beslenme, uyku, ekran ve ders süresi, okul nöbeti işaretleme, alışveriş listesi, mesajlar. |
-| **Aile büyüğü** (`Caregiver` + `Kinship`) | Babaanne, anneanne, dede, teyze, hala, amca, dayı | Bakıcıyla aynı yetkiler. Varsayılan bitiş tarihi yok, bakıcının ayrılık sürecine girmez; listede yakınlığıyla görünür. |
+| **Bakıcı** (`Caregiver`) | Dadı, yardımcı | Günlük işler: Bugün, takvim ve görevleri görmek, görev tamamlamak, ilaç dozu, beslenme, uyku, ekran ve ders süresi, okul nöbeti işaretleme, alışveriş listesi, mesajlar. |
+| **Aile üyesi** (`Caregiver` + `Kinship`) | Babaanne, anneanne, dede, teyze, hala, amca, dayı | Bakıcıyla aynı yetkiler. Varsayılan bitiş tarihi yok, bakıcının ayrılık sürecine girmez; listede yakınlığıyla görünür. |
 | **Çocuk** | Çocuğun kendi telefonu | Sonraki PR'larda (çocuk modu). |
 
 ## Sunucuda nasıl uygulanıyor
@@ -44,17 +44,17 @@ Uç noktalar (yalnızca ebeveyn):
 
 Bakıcıya Bugün ekranında Hally önerileri gösterilmez.
 
-## Aile büyüğü (yakınlık)
+## Aile üyesi (yakınlık)
 
-Ayrı bir rol değeri yoktur: aile büyüğü `Role = Caregiver` olan ve `Kinship` alanı dolu üyedir. Böylece bakıcı için yazılmış
-her yetki kuralı (`[CaregiverAllowed]`, çocuk kapsamı, sağlık anahtarı) aile büyüklerine de aynen uygulanır.
+Ayrı bir rol değeri yoktur: aile üyesi `Role = Caregiver` olan ve `Kinship` alanı dolu üyedir. Böylece bakıcı için yazılmış
+her yetki kuralı (`[CaregiverAllowed]`, çocuk kapsamı, sağlık anahtarı) aile üyelerine de aynen uygulanır.
 
 - `Kinship` değerleri: `PaternalGrandmother` (babaanne), `MaternalGrandmother` (anneanne), `Grandfather` (dede),
   `MaternalAunt` (teyze), `PaternalAunt` (hala), `PaternalUncle` (amca), `MaternalUncle` (dayı), `Other` (diğer).
 - Davet: `POST /api/v1/families/{familyId}/invitations` gövdesi `{ role: "relative", kinship, childIds, canSeeHealth }`.
   Yanıttaki `role` yine `caregiver` olur; önizleme (`GET /api/v1/invitations/{token}`) `kinship` alanını döner.
   `kinship` verilmezse `Other` olur. Paylaşım metni `invite.relative`.
-- `MemberDto.kinship` ve `/me` ailelerindeki `kinship` alanı aile büyüğünü gösterir (bakıcı ve ebeveynde null).
-- `PUT .../members/{userId}/access` gövdesinde `kinship`: gönderilmezse değişmez, `"None"` aile büyüğünü bakıcıya çevirir,
+- `MemberDto.kinship` ve `/me` ailelerindeki `kinship` alanı aile üyesinü gösterir (bakıcı ve ebeveynde null).
+- `PUT .../members/{userId}/access` gövdesinde `kinship`: gönderilmezse değişmez, `"None"` aile üyesinü bakıcıya çevirir,
   bilinmeyen değer 422.
-- Bakıcı ve aile büyükleri birlikte en fazla `Family.MaxCaregivers` (8) kişi olabilir.
+- Bakıcı ve aile üyeleri birlikte en fazla `Family.MaxCaregivers` (8) kişi olabilir.

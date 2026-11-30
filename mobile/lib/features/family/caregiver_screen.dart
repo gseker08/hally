@@ -10,7 +10,7 @@ import 'family_repository.dart';
 import 'invite_partner_screen.dart';
 import 'kinship.dart';
 
-/// A parent's view of one caregiver or family elder ("Babaanne": no end date, kinship instead): what they can and can't do, their end date, children and health permission.
+/// A parent's view of one caregiver or relative ("Babaanne": no end date, kinship instead): what they can and can't do, their end date, children and health permission.
 class CaregiverScreen extends ConsumerStatefulWidget {
   const CaregiverScreen({super.key, required this.familyId, required this.userId});
 

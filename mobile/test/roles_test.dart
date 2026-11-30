@@ -101,7 +101,7 @@ void main() {
 
   });
 
-  testWidgets('inviting a family elder sends the kinship and no end date', (tester) async {
+  testWidgets('inviting a relative sends the kinship and no end date', (tester) async {
     _phone(tester);
     final repo = _Repo();
     await tester.pumpWidget(_app(repo, const InvitePartnerScreen(familyId: 'f1')));
@@ -121,7 +121,7 @@ void main() {
     expect(repo.calls, ['invite caregiver  health=false until=false kinship=MaternalGrandmother']);
   });
 
-  testWidgets('a family elder shows their kinship and can be removed from the family', (tester) async {
+  testWidgets('a relative shows their kinship and can be removed from the family', (tester) async {
     _phone(tester);
     final repo = _Repo();
     await tester.pumpWidget(_app(repo, const CaregiverScreen(familyId: 'f1', userId: 'u4')));

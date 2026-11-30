@@ -51,7 +51,7 @@ public class DepartureTests(HallyApiFactory api)
         (await ayse.PutAsJsonAsync($"{f}/duties/rules/0/PickUp", new { assigneeUserId = nannyId, time = "15:30:00" })).EnsureSuccessStatusCode();
         (await ayse.PutAsJsonAsync($"{f}/duties/rules/2/PickUp", new { assigneeUserId = nannyId, time = "15:30:00" })).EnsureSuccessStatusCode();
 
-        // The handover list shows her tasks and school runs, and everyone who can take them, the elder included.
+        // The handover list shows her tasks and school runs, and everyone who can take them, the relative included.
         var list = (await ayse.GetFromJsonAsync<HandoverBody>($"{f}/members/{nannyId}/handover"))!;
         list.Tasks.Select(t => t.Title).Should().BeEquivalentTo("Aşı kartını getir", "Spor çantası");
         list.Rules.Should().HaveCount(2);

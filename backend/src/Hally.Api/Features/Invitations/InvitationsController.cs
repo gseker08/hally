@@ -14,7 +14,7 @@ using Microsoft.Extensions.Options;
 
 namespace Hally.Api.Features.Invitations;
 
-/// <param name="Role">"parent" (default), "caregiver", or "relative" (a family elder: a caregiver with a <c>Kinship</c>).</param>
+/// <param name="Role">"parent" (default), "caregiver", or "relative" (a relative: a caregiver with a <c>Kinship</c>).</param>
 /// <param name="AccessUntil">Caregivers: when access ends (null = until removed).</param>
 /// <param name="ChildIds">Caregivers: the children they look after (empty or null = all).</param>
 /// <param name="CanSeeHealth">Caregivers: may read the health card. Off by default.</param>
@@ -24,7 +24,7 @@ public record CreateInvitationRequest(string? Role = null, DateTimeOffset? Acces
     string? Kinship = null);
 /// <param name="Role">"parent" or "caregiver": what the invited person becomes.</param>
 public record InvitationCreatedDto(Guid Id, string Token, string Url, string ShareText, string WhatsAppUrl, DateTimeOffset ExpiresAt, string Role = "parent");
-/// <param name="Kinship">For a family elder's invitation, how they are related (see <see cref="CreateInvitationRequest"/>).</param>
+/// <param name="Kinship">For a relative's invitation, how they are related (see <see cref="CreateInvitationRequest"/>).</param>
 public record InvitationPreviewDto(string FamilyName, string InvitedBy, string Status, DateTimeOffset ExpiresAt, string Role = "parent", string? Kinship = null);
 public record InvitationAcceptedDto(Guid FamilyId, string FamilyName);
 

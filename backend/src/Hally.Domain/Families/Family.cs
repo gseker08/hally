@@ -7,7 +7,7 @@ public class Family : Entity
     /// <summary>Parents (mother, father or another parent figure). Caregivers are counted separately.</summary>
     public const int MaxAdults = 6;
 
-    /// <summary>Caregivers and family elders (grandparents, aunts…) together.</summary>
+    /// <summary>Caregivers and relatives (grandparents, aunts…) together.</summary>
     public const int MaxCaregivers = 8;
 
     private readonly List<FamilyMember> _members = [];
@@ -169,7 +169,7 @@ public class Family : Entity
 /// <summary>A member's role. <see cref="Owner"/> and <see cref="Adult"/> are both parents with equal rights (the owner
 /// is only who created the family). A <see cref="Caregiver"/> (nanny, grandparent) helps with the day-to-day but
 /// cannot manage the family, billing, expenses or health records.</summary>
-/// <summary>How a family elder is related to the children. Shown instead of "Bakıcı".</summary>
+/// <summary>How a relative is related to the children. Shown instead of "Bakıcı".</summary>
 public enum Kinship
 {
     /// <summary>Babaanne (father's mother).</summary>
@@ -231,8 +231,8 @@ public class FamilyMember : Entity
     /// personal data under KVKK, so this is off unless a parent turns it on.</summary>
     public bool CanSeeHealth { get; private set; }
 
-    /// <summary>Caregivers only: set for a family elder ("Aile büyüğü": babaanne, dede…), null for a hired caregiver.
-    /// Elders have the same rights as caregivers; apps show the kinship instead of "Bakıcı" and skip the departure flow.</summary>
+    /// <summary>Caregivers only: set for a relative ("Aile üyesi": babaanne, dede…), null for a hired caregiver.
+    /// Relatives have the same rights as caregivers; apps show the kinship instead of "Bakıcı" and skip the departure flow.</summary>
     public Kinship? Kinship { get; private set; }
 
     public bool IsRelative => Role == FamilyRole.Caregiver && Kinship is not null;
@@ -407,7 +407,7 @@ public class FamilyMember : Entity
 }
 
 /// <summary>What a caregiver can reach: until when, which children (empty = all), and whether the health card.</summary>
-/// <param name="Kinship">Set for a family elder, null for a hired caregiver.</param>
+/// <param name="Kinship">Set for a relative, null for a hired caregiver.</param>
 public record CaregiverAccess(DateTimeOffset? Until, IReadOnlyList<Guid> ChildIds, bool CanSeeHealth, Kinship? Kinship = null)
 {
     public static readonly CaregiverAccess Default = new(null, [], false);

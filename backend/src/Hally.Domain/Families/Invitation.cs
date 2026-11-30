@@ -38,7 +38,7 @@ public class Invitation : Entity
     public List<Guid> ChildIds { get; private set; } = [];
     public bool CanSeeHealth { get; private set; }
 
-    /// <summary>Set when a family elder is invited (babaanne, dede…); null for a hired caregiver.</summary>
+    /// <summary>Set when a relative is invited (babaanne, dede…); null for a hired caregiver.</summary>
     public Kinship? Kinship { get; private set; }
 
     public CaregiverAccess Access => new(AccessUntil, ChildIds, CanSeeHealth, Kinship);

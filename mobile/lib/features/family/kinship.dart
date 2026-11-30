@@ -4,7 +4,7 @@ import '../../core/design/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'family_repository.dart';
 
-/// How a family elder ("Aile büyüğü") is related to the children, as the server names it.
+/// How a relative ("Aile üyesi") is related to the children, as the server names it.
 const kinships = [
   'PaternalGrandmother',
   'MaternalGrandmother',
@@ -28,9 +28,9 @@ String kinshipLabel(AppLocalizations l10n, String? kinship) => switch (kinship) 
       _ => l10n.kinshipOther,
     };
 
-/// The pill next to a member's name: "Ebeveyn", "Bakıcı" or the elder's kinship ("Babaanne").
+/// The pill next to a member's name: "Ebeveyn", "Bakıcı" or the relative's kinship ("Babaanne").
 String memberRoleLabel(AppLocalizations l10n, FamilyMember m) =>
     m.isRelative ? kinshipLabel(l10n, m.kinship) : (m.isCaregiver ? l10n.roleCaregiver : l10n.roleParent);
 
-/// Pink for parents, blue for caregivers, yellow for family elders.
+/// Pink for parents, blue for caregivers, yellow for relatives.
 Color memberRoleColor(FamilyMember m) => m.isRelative ? HallyColors.butter : (m.isCaregiver ? HallyColors.mist : HallyColors.powder);

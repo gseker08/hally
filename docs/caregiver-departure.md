@@ -5,7 +5,7 @@ Bakıcı detayında **Ayrılık planla** (ebeveyn):
 1. Son gün seçilir (bugün … 1 yıl). `AccessUntil` = son günün bitişi (aile saat dilimi), `Departing = true`.
    Son gün bakıcıdan istenecekler: son "Günü bitir" raporu (`AskHandoff`), "Bilmeniz gerekenler" notu (`AskNote`).
 2. **Devir listesi**: bakıcının açık görevleri, haftalık okul nöbetleri ve bugünden sonraki tarih değişiklikleri.
-   Her biri için kime devredileceği seçilir (ebeveyn, başka bakıcı, aile büyüğü) ya da boş bırakılır.
+   Her biri için kime devredileceği seçilir (ebeveyn, başka bakıcı, aile üyesi) ya da boş bırakılır.
    Seçimler `caregiver_handovers` tablosunda durur; bakıcı son güne kadar işini yapmaya devam eder.
 3. Son gün bakıcının Bugün ekranında veda kartı çıkar.
 4. Erişim bitince saatlik `caregiver-expiry` işi bakıcıyı çıkarır (`AccountService.LeaveFamilyAsync`):
@@ -27,5 +27,5 @@ Okul nöbeti kimde olursa olsun (ebeveyn de) ayrılan kişinin nöbetleri artık
 
 - Notlar (her alan en fazla 500 karakter) aile ile kalır; yazan hesabını silerse isim ve kullanıcı bağı silinir.
   Not ekranı alerji ve ilaç bilgisinin sağlık kartında kalmasını hatırlatır.
-- Eski bakıcı yeniden davetle katılınca listeden düşer. Aile büyükleri (`Kinship` dolu) listeye eklenmez.
+- Eski bakıcı yeniden davetle katılınca listeden düşer. Aile üyeleri (`Kinship` dolu) listeye eklenmez.
 - Birebir mesajlar ayrılınca silinir (KVKK); ayrılık ekranı ve "Hemen çıkar" onayı bunu önceden söyler.

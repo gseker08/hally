@@ -40,7 +40,7 @@ class FamilyRef {
   /// Owner, Adult (both parents with equal rights) or Caregiver.
   final String role;
 
-  /// Set when this member is a family elder ("Babaanne"…); they have a caregiver's rights.
+  /// Set when this member is a relative ("Babaanne"…); they have a caregiver's rights.
   final String? kinship;
 
   bool get isCaregiver => role == 'Caregiver';

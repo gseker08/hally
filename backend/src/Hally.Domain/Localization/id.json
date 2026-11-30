@@ -154,7 +154,7 @@
   "handoff.updated.title": "{name} memperbarui laporan hari ini",
   "invite.caregiver": "{name} mengundang Anda ke {app} sebagai pengasuh untuk membantu hari-hari anak. Bergabung di sini: {url}",
   "invite.parent": "{name} mengundang Anda ke {app} untuk merencanakan keluarga bersama. Bergabung di sini: {url}",
-  "invite.relative": "{name} mengundang Anda ke {app} sebagai keluarga besar (kakek-nenek dll.) untuk mengikuti hari-hari anak bersama. Bergabung di sini: {url}",
+  "invite.relative": "{name} mengundang Anda ke {app} sebagai anggota keluarga untuk mengikuti hari-hari anak bersama. Bergabung di sini: {url}",
   "list.and": " dan ",
   "medication.due.body": "Dosis terakhir pukul {time}. Tandai di aplikasi setelah diberikan.",
   "medication.due.title": "{child}: waktunya {medication}",

@@ -93,7 +93,7 @@ class TodayScreen extends ConsumerWidget {
     );
   }
 
-  /// For a caregiver or family elder: the banner text with the children they look after. Null for parents.
+  /// For a caregiver or relative: the banner text with the children they look after. Null for parents.
   String? _caregiverFor(BuildContext context, WidgetRef ref, String familyId) {
     if (!ref.watch(isCaregiverProvider)) return null;
     // The server only sends a caregiver the children they look after.

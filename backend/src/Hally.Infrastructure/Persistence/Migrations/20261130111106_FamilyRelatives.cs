@@ -5,7 +5,7 @@
 namespace Hally.Infrastructure.Persistence.Migrations
 {
     /// <inheritdoc />
-    public partial class FamilyElders : Migration
+    public partial class FamilyRelatives : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)

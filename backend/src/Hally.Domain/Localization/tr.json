@@ -154,7 +154,7 @@
   "handoff.updated.title": "{name} günün raporunu güncelledi",
   "invite.caregiver": "{name} seni {app}'ye bakıcı olarak davet etti: çocukların gününü birlikte takip edelim. Buradan katıl: {url}",
   "invite.parent": "{name} seni {app}'de aile planlamasını paylaşmaya davet etti. Buradan katıl: {url}",
-  "invite.relative": "{name} seni {app}'ye aile büyüğü olarak davet etti: torunların gününü birlikte takip edelim. Buradan katıl: {url}",
+  "invite.relative": "{name} seni {app}'ye aile üyesi olarak davet etti: çocukların gününü birlikte takip edelim. Buradan katıl: {url}",
   "list.and": " ve ",
   "medication.due.body": "Son doz: {time}. Verdiyseniz uygulamada işaretleyin.",
   "medication.due.title": "{child}: {medication} zamanı",

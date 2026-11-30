@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Hally.Api.Features.Me;
 
-/// <param name="Kinship">Set when this member is a family elder (see MemberDto.Kinship).</param>
+/// <param name="Kinship">Set when this member is a relative (see MemberDto.Kinship).</param>
 public record FamilySummary(Guid Id, string Name, string Role, string? Kinship = null);
 public record MeResponse(Guid Id, string Email, string DisplayName, string Locale, IReadOnlyList<FamilySummary> Families);
 public record UpdateProfileRequest(string DisplayName, string Locale);

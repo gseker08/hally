@@ -48,7 +48,7 @@ class FamilyMember {
   /// Caregivers: may read the health card. Always true for parents.
   final bool canSeeHealth;
 
-  /// Family elders ("Aile büyüğü"): how they are related, e.g. "PaternalGrandmother". Null for others.
+  /// Relatives ("Aile üyesi"): how they are related, e.g. "PaternalGrandmother". Null for others.
   final String? kinship;
 
   /// Caregivers: a parent planned their departure ("Ayrılık planla"); [accessUntil] is the end of the last day.
@@ -69,7 +69,7 @@ class FamilyMember {
 
   bool get isCaregiver => role == 'Caregiver';
 
-  /// A family elder: a caregiver's rights, shown with their kinship, no departure flow.
+  /// A relative: a caregiver's rights, shown with their kinship, no departure flow.
   bool get isRelative => isCaregiver && kinship != null;
 }
 
@@ -81,7 +81,7 @@ class CaregiverAccess {
   final List<String> childIds;
   final bool canSeeHealth;
 
-  /// Set for a family elder; null leaves it unchanged on update.
+  /// Set for a relative; null leaves it unchanged on update.
   final String? kinship;
 
   Map<String, dynamic> toJson() => {
@@ -151,7 +151,7 @@ class InvitationPreview {
   /// "parent" or "caregiver".
   final String role;
 
-  /// Set when a family elder is invited.
+  /// Set when a relative is invited.
   final String? kinship;
 
   bool get isPending => status == 'pending';
@@ -160,7 +160,7 @@ class InvitationPreview {
 abstract interface class FamilyRepository {
   Future<FamilyDetails> create(String name, String timeZoneId);
   Future<FamilyDetails> get(String familyId);
-  /// Invites a parent, or a caregiver when [caregiver] is given (a family elder when it has a kinship).
+  /// Invites a parent, or a caregiver when [caregiver] is given (a relative when it has a kinship).
   Future<Invitation> invite(String familyId, {CaregiverAccess? caregiver});
 
   /// Changes a caregiver's end date, children and health permission. Parents only.
@@ -289,7 +289,7 @@ final familyProvider = FutureProvider.family<FamilyDetails, String>((ref, id) =>
 /// Parents (mother, father) have equal rights.
 final isCaregiverProvider = Provider<bool>((ref) => ref.watch(meProvider).valueOrNull?.primaryFamily?.isCaregiver ?? false);
 
-/// True when the signed-in person is a family elder (a caregiver with a kinship): only labels differ.
+/// True when the signed-in person is a relative (a caregiver with a kinship): only labels differ.
 final isRelativeProvider = Provider<bool>((ref) => ref.watch(meProvider).valueOrNull?.primaryFamily?.isRelative ?? false);
 
 /// Whether the signed-in person may read the health card: parents always, caregivers when a parent allowed it.

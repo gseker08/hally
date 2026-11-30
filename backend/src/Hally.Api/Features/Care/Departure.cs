@@ -15,7 +15,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Hally.Api.Features.Care;
 
-/// <summary>Someone a departing caregiver's item can go to: a parent, another caregiver or a family elder.</summary>
+/// <summary>Someone a departing caregiver's item can go to: a parent, another caregiver or a relative.</summary>
 public record HandoverPersonDto(Guid UserId, string Name, string Role, string? Kinship);
 
 /// <param name="ToUserId">Who takes it over, as already planned (null = nobody yet, or left empty).</param>

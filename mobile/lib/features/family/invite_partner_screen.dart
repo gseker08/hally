@@ -16,7 +16,7 @@ import 'kinship.dart';
 /// How long a caregiver's access lasts, picked with chips.
 enum AccessPeriod { forever, oneMonth, threeMonths, custom }
 
-/// Invite a parent (same rights), a family elder (babaanne, dede…: caregiver rights, no end date) or a caregiver (limited to some children, an end date and, if allowed, health info).
+/// Invite a parent (same rights), a relative (babaanne, dede…: caregiver rights, no end date) or a caregiver (limited to some children, an end date and, if allowed, health info).
 class InvitePartnerScreen extends ConsumerStatefulWidget {
   const InvitePartnerScreen({super.key, required this.familyId, this.initialCaregiver = false, this.initialChildIds = const [], this.initialHealth = false});
 
@@ -199,7 +199,7 @@ class _InvitePartnerScreenState extends ConsumerState<InvitePartnerScreen> {
                 ],
               ),
             ],
-            // Family elders have no end date.
+            // Relatives have no end date.
             if (_role == _Role.caregiver) ...[
               const SizedBox(height: HallySpace.lg),
               Text(l10n.inviteCaregiverDuration, style: theme.textTheme.titleSmall),

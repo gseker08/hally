@@ -20,7 +20,7 @@ public record UpdateChildRequest(string FirstName, int? BirthYear, string Color)
 /// <param name="AccessUntil">Caregivers: when access ends (null = no end).</param>
 /// <param name="ChildIds">Caregivers: the children they look after (empty = all). Always empty for parents.</param>
 /// <param name="CanSeeHealth">Caregivers: may read the health card. Always true for parents.</param>
-/// <param name="Kinship">Caregivers who are family elders: "PaternalGrandmother", "MaternalGrandmother", "Grandfather",
+/// <param name="Kinship">Caregivers who are relatives: "PaternalGrandmother", "MaternalGrandmother", "Grandfather",
 /// "MaternalAunt", "PaternalAunt", "PaternalUncle", "MaternalUncle" or "Other". Null for parents and hired caregivers.</param>
 /// <param name="Departing">A parent planned this caregiver's departure; <c>AccessUntil</c> is the end of the last day.</param>
 /// <param name="AskHandoff">Departing: the caregiver is asked for a last "Günü bitir" report on the last day.</param>
@@ -28,7 +28,7 @@ public record UpdateChildRequest(string FirstName, int? BirthYear, string Color)
 public record MemberDto(Guid UserId, string DisplayName, string Role, DateTimeOffset? AccessUntil = null, IReadOnlyList<Guid>? ChildIds = null,
     bool CanSeeHealth = true, string? Kinship = null, bool Departing = false, bool AskHandoff = false, bool AskNote = false);
 /// <summary>What a caregiver can reach. <c>AccessUntil</c> null means until removed; empty <c>ChildIds</c> means every child.</summary>
-/// <param name="Kinship">Null keeps the current kinship; "None" turns a family elder into a hired caregiver.</param>
+/// <param name="Kinship">Null keeps the current kinship; "None" turns a relative into a hired caregiver.</param>
 public record CaregiverAccessRequest(DateTimeOffset? AccessUntil, IReadOnlyList<Guid>? ChildIds, bool CanSeeHealth, string? Kinship = null);
 /// <param name="PhotoUrl">Relative URL of the profile photo (it changes when the photo does), or null for none.</param>
 public record ChildDto(Guid Id, string FirstName, int? BirthYear, string Color, string? PhotoUrl = null)
