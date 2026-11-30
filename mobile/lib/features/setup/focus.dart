@@ -58,6 +58,7 @@ enum FocusArea {
     FocusShortcut('balance', Icons.balance_rounded, '/balance'),
     FocusShortcut('handoffs', Icons.assignment_turned_in_rounded, '/handoffs'),
     FocusShortcut('specialDays', Icons.cake_rounded, '/special-days'),
+    FocusShortcut('prep', Icons.backpack_rounded, '/prep'),
   ]);
 
   const FocusArea(this.id, this.icon, this.color, this.shortcuts);
@@ -102,6 +103,7 @@ String shortcutLabel(AppLocalizations l10n, String key) => switch (key) {
       'balance' => l10n.shortcutBalance,
       'handoffs' => l10n.shortcutHandoffs,
       'specialDays' => l10n.shortcutSpecialDays,
+      'prep' => l10n.shortcutPrep,
       _ => key,
     };
 

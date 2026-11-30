@@ -77,6 +77,9 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
     public DbSet<Hally.Domain.School.Exam> Exams => Set<Hally.Domain.School.Exam>();
     public DbSet<SpecialDay> SpecialDays => Set<SpecialDay>();
     public DbSet<EventRide> EventRides => Set<EventRide>();
+    public DbSet<PrepTemplate> PrepTemplates => Set<PrepTemplate>();
+    public DbSet<PrepList> PrepLists => Set<PrepList>();
+    public DbSet<PrepItem> PrepItems => Set<PrepItem>();
     public DbSet<Hally.Domain.School.SchoolPlan> SchoolPlans => Set<Hally.Domain.School.SchoolPlan>();
     public DbSet<Hally.Domain.School.SchoolBreak> SchoolBreaks => Set<Hally.Domain.School.SchoolBreak>();
     public DbSet<Hally.Domain.School.Lesson> Lessons => Set<Hally.Domain.School.Lesson>();
@@ -763,6 +766,39 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.HasOne<CalendarEvent>().WithMany().HasForeignKey(x => x.EventId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<User>().WithMany().HasForeignKey(x => x.AssignedByUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<PrepTemplate>(e =>
+        {
+            e.Property(x => x.Title).HasMaxLength(PrepTemplate.MaxTitle);
+            e.Property(x => x.Emoji).HasMaxLength(PrepTemplate.MaxEmoji);
+            e.Property(x => x.Keyword).HasMaxLength(PrepTemplate.MaxKeyword);
+            e.Property(x => x.Items).HasDefaultValueSql("'{}'::text[]");
+            e.Property(x => x.EventIds).HasDefaultValueSql("'{}'::uuid[]");
+            e.HasIndex(x => x.FamilyId);
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<PrepList>(e =>
+        {
+            e.Property(x => x.Title).HasMaxLength(PrepTemplate.MaxTitle);
+            e.Property(x => x.Emoji).HasMaxLength(PrepTemplate.MaxEmoji);
+            e.Property(x => x.ChildIds).HasDefaultValueSql("'{}'::uuid[]");
+            e.Ignore(x => x.Complete);
+            e.HasIndex(x => new { x.FamilyId, x.Day });
+            e.HasIndex(x => new { x.TemplateId, x.EventId, x.Day }).IsUnique().HasFilter("event_id IS NOT NULL");
+            e.HasMany(x => x.Items).WithOne().HasForeignKey(x => x.ListId).OnDelete(DeleteBehavior.Cascade);
+            e.Navigation(x => x.Items).AutoInclude();
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<PrepTemplate>().WithMany().HasForeignKey(x => x.TemplateId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<CalendarEvent>().WithMany().HasForeignKey(x => x.EventId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<PrepItem>(e =>
+        {
+            e.Property(x => x.Text).HasMaxLength(PrepTemplate.MaxItemLength);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.DoneByUserId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<Child>().WithMany().HasForeignKey(x => x.DoneByChildId).OnDelete(DeleteBehavior.SetNull);
         });
 
         b.Entity<SpecialDay>(e =>
