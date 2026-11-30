@@ -68,6 +68,14 @@ public class CalendarEvent : Entity
         ChildIds = ChildTags.Normalize(childIds);
     }
 
+    /// <summary>"Ulaşım gerekmiyor": no drop-off / pick-up slots for this event (e.g. an online lesson).</summary>
+    public bool RidesOff { get; private set; }
+
+    /// <summary>A timed event about one or more children asks who takes and fetches them, unless turned off.</summary>
+    public bool NeedsRides => !AllDay && ChildIds.Count > 0 && !RidesOff;
+
+    public void SetRidesOff(bool off) => RidesOff = off;
+
     public void SetRepeat(EventRepeat repeat, DateOnly? until)
     {
         if (!Enum.IsDefined(repeat))

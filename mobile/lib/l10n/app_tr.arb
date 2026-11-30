@@ -1595,7 +1595,7 @@
   "roleCaregiver": "Bakıcı",
   "inviteWhoTitle": "Kimi davet ediyorsun?",
   "inviteRoleParentBody": "Eşin ya da diğer ebeveyn. Seninle aynı yetkiler.",
-  "inviteRoleCaregiverBody": "Dadı, büyükanne, yardımcı. Günü görür; ilaç, uyku, beslenme ve görevleri işaretler.",
+  "inviteRoleCaregiverBody": "Dadı, yardımcı. Günü görür; ilaç, uyku, beslenme ve görevleri işaretler.",
   "inviteCaregiverChildren": "Hangi çocuklara bakacak?",
   "inviteCaregiverDuration": "Erişim ne kadar sürsün?",
   "durationForever": "Süresiz",
@@ -3451,6 +3451,161 @@
   "calSyncOnlyYou": "Sadece sen",
   "calSyncFamilySees": "Aile görüyor",
   "privacyPointCalendar": "Takvim bağlantısı isteğe bağlıdır. \"Sadece ben\" seçtiğin telefon takvimleri telefonunda kalır, bize gönderilmez. \"Ailem\" seçtiklerin ailenin diğer yetişkinleri görsün diye sunucuya kopyalanır (istersen sadece \"meşgul\" olarak) ve bağlantıyı kaldırınca silinir. Bilgisayar için oluşturduğun takvim bağlantısı gizlidir, istediğin an yenilenebilir.",
+  "kinshipPaternalGrandmother": "Babaanne",
+  "kinshipMaternalGrandmother": "Anneanne",
+  "kinshipGrandfather": "Dede",
+  "kinshipMaternalAunt": "Teyze",
+  "kinshipPaternalAunt": "Hala",
+  "kinshipPaternalUncle": "Amca",
+  "kinshipMaternalUncle": "Dayı",
+  "kinshipOther": "Diğer",
+  "roleRelative": "Aile üyesi",
+  "inviteRoleRelativeBody": "Babaanne, anneanne, dede, hala… Günü görür, bakım kayıtlarını işaretler.",
+  "inviteRelativeKinship": "Çocukların neyi oluyor?",
+  "inviteRelativeChildren": "Hangi çocukları görsün?",
+  "relativeKinshipTitle": "Yakınlık",
+  "relativeBanner": "Aile üyesi olarak görüyorsun: {names}",
+  "joinAsRelative": "Aile üyesi olarak katılacaksın: günü görür, bakım kayıtlarını işaretlersin.",
+  "relativeRemove": "Aileden çıkar",
+  "relativeRemoved": "Aileden çıkarıldı.",
+  "@relativeBanner": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "departurePlan": "Ayrılık planla",
+  "departureNow": "Hemen çıkar",
+  "departureSheetTitle": "Ayrılık planla · {name}",
+  "@departureSheetTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "departureSheetBody": "Son gününü seç. O günün sonunda erişimi kendiliğinden kapanır.",
+  "departureLastDay": "Son gün",
+  "departureToday": "Bugün",
+  "departureTomorrow": "Yarın",
+  "departureInWeek": "1 hafta sonra",
+  "departurePick": "Tarih seç",
+  "departureAskTitle": "Son gün istensin",
+  "departureAskHandoff": "Son devir teslim raporu",
+  "departureAskNote": "\"Bilmeniz gerekenler\" notu",
+  "departureAskNoteBody": "Rutinler, ipuçları; yeni bakıcı da görür",
+  "departureChatWarning": "Birebir mesajlarınız erişim kapanınca silinir. Aile sohbetindeki mesajları kalır.",
+  "departureNext": "Devir listesine geç",
+  "departureSaved": "Ayrılık planlandı.",
+  "departurePlanned": "Son gün: {date}. O günün sonunda erişimi kendiliğinden kapanır.",
+  "@departurePlanned": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "departureChange": "Planı değiştir",
+  "departureCancel": "Ayrılığı iptal et",
+  "departureCancelled": "Ayrılık iptal edildi.",
+  "handoverTitle": "Devir listesi",
+  "handoverIntro": "{name} için {date} sonrasında kalan işler. Her biri için kime devredileceğini seç.",
+  "@handoverIntro": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "handoverTasks": "Açık görevler",
+  "handoverDuties": "Okul nöbeti",
+  "handoverWeekly": "Her hafta",
+  "handoverMe": "Ben",
+  "handoverEmpty": "Boş kalsın",
+  "handoverEmptyWarning": "{count} okul nöbeti boş kalacak. Okul nöbeti ekranında boş görünür; yeni bakıcı gelince ona atayabilirsin.",
+  "@handoverEmptyWarning": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "handoverNothing": "Devredilecek açık görev ya da okul nöbeti yok.",
+  "handoverSave": "Ayrılığı planla · {date}",
+  "@handoverSave": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "farewellTitle": "Bugün son günün, {name} 💐",
+  "@farewellTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "farewellBody": "Emeğin için teşekkürler. Gitmeden iki küçük şey:",
+  "farewellHandoffBody": "Bugünün raporu",
+  "farewellOptional": "İsteğe bağlı",
+  "farewellDone": "Gönderildi",
+  "notesTitle": "Bilmeniz gerekenler",
+  "notesFor": "Bilmeniz gerekenler · {name}",
+  "@notesFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notesRoutines": "Rutinler",
+  "notesWatch": "Dikkat",
+  "notesWatchHelp": "Alerji ve ilaç bilgisi sağlık kartında kalsın.",
+  "notesTips": "İpuçları",
+  "notesSave": "Notu kaydet",
+  "notesSaved": "Not kaydedildi.",
+  "notesEmpty": "Henüz not yok. Bakıcılar çocuk hakkında bildiklerini buraya yazabilir.",
+  "notesWrite": "Bildiklerini yeni bakıcıya bırak",
+  "notesCount": "{count} not",
+  "@notesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notesBy": "{name} · {date}",
+  "@notesBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "notesDelete": "Notu sil",
+  "formerTitle": "Eski bakıcılar",
+  "formerRange": "{from} – {to}",
+  "@formerRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "formerReinvite": "Tekrar davet et",
+  "formerForget": "Listeden kaldır",
   "callVoice": "Sesli arama",
   "callVideo": "Görüntülü arama",
   "callFamily": "Aile görüşmesi",
@@ -3617,5 +3772,115 @@
   "kidPlaceHere": "Buradasın",
   "kidPlaceAlerts": "Varınca ailene haber gider",
   "privacyPointLocation": "Aile haritası isteğe bağlıdır. Paylaşımı açanın yalnızca son konumu tutulur, rota geçmişi yoktur; konum Hally açıkken gönderilir. Ebeveynler herkesi, bakıcı ve aile üyeleri yalnızca izin verilenleri görür. Paylaşım kapanınca konum silinir, varış ve çıkış kayıtları 30 gün sonra silinir.",
-  "locDirections": "Yol tarifi"
+  "locDirections": "Yol tarifi",
+  "specialDaysTitle": "Özel günler",
+  "specialDaysTileBody": "Doğum günleri, yıl dönümleri",
+  "specialDaysAdd": "Ekle",
+  "specialDaysUpcoming": "Yaklaşanlar",
+  "specialDaysEmpty": "Henüz özel gün yok",
+  "specialDaysEmptyBody": "Doğum günlerini ve yıl dönümlerini ekle, Hally geri saysın ve zamanında hatırlatsın.",
+  "specialDaysBirthdayOf": "Doğum günü · {name}",
+  "@specialDaysBirthdayOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "specialDaysTurning": "{years} yaşına giriyor",
+  "@specialDaysTurning": {
+    "placeholders": {
+      "years": {
+        "type": "int"
+      }
+    }
+  },
+  "specialDaysYears": "{years}. yıl",
+  "@specialDaysYears": {
+    "placeholders": {
+      "years": {
+        "type": "int"
+      }
+    }
+  },
+  "specialDaysDayUnit": "{count, plural, other{gün}}",
+  "@specialDaysDayUnit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "specialDaysToday": "Bugün 🎉",
+  "specialDaysTomorrow": "Yarın",
+  "specialDaysLeft": "{count} gün kaldı",
+  "@specialDaysLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "specialDaysParentsOnly": "Sadece ebeveynler",
+  "specialDaysMissingBirthday": "Doğum günü eksik: {names}. Eklersen yaş kendiliğinden yazılır.",
+  "@specialDaysMissingBirthday": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "specialDaysNew": "Özel gün ekle",
+  "specialDaysEdit": "Özel günü düzenle",
+  "specialDaysDelete": "Sil",
+  "specialDaysDeleted": "Özel gün silindi",
+  "specialDaysKindLabel": "Ne günü?",
+  "specialDaysKindBirthday": "Doğum günü",
+  "specialDaysKindAnniversary": "Yıl dönümü",
+  "specialDaysKindOther": "Diğer",
+  "specialDaysWho": "Kimin?",
+  "specialDaysSomeoneElse": "Başka biri",
+  "specialDaysNameHint": "İsim ya da günün adı (ör. Anneanne)",
+  "specialDaysDate": "Tarih",
+  "specialDaysPickDate": "Tarih seç",
+  "specialDaysWithYear": "Yılı da kaydet",
+  "specialDaysWithYearBody": "Yaş ya da kaçıncı yıl olduğu görünür",
+  "specialDaysRemind": "Hatırlat",
+  "specialDaysRemindWeek": "1 hafta önce",
+  "specialDaysRemindDay": "1 gün önce",
+  "specialDaysRemindOnDay": "O sabah 09:00",
+  "specialDaysParentsOnlyTitle": "Sadece ebeveynler görsün",
+  "specialDaysParentsOnlyBody": "Sürpriz için. Çocuk, bakıcı ve aile üyeleri görmez.",
+  "specialDaysSave": "Kaydet",
+  "shortcutSpecialDays": "Özel günler",
+  "kidOwnBirthdaySoon": "Doğum gününe {count} uyku kaldı! 🎂",
+  "@kidOwnBirthdaySoon": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kidOwnBirthdayToday": "İyi ki doğdun! 🎉",
+  "ridesNobody": "?",
+  "ridesDropOff": "Götüren",
+  "ridesPickUp": "Getiren",
+  "ridesDropOffShort": "götür",
+  "ridesPickUpShort": "getir",
+  "ridesOpen": "Henüz kimse üstlenmedi",
+  "ridesTake": "Ben alırım",
+  "ridesClear": "Boşalt",
+  "ridesAssignHint": "Başkasına atamak için satıra dokun.",
+  "ridesNotNeeded": "Ulaşım gerekmiyor",
+  "ridesOpenTomorrow": "Yarın {count} etkinlikte ulaşım boş",
+  "@ridesOpenTomorrow": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ridesTomorrowWho": "Yarın kim nerede?",
+  "ridesNoticeChannel": "Ulaşım",
+  "ridesNoticeChannelDescription": "Yarınki etkinlikte götüren ya da getiren yoksa"
 }

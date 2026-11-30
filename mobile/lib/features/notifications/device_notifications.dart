@@ -19,6 +19,7 @@ import '../home/live_timers.dart';
 import '../asks/asks.dart' show ApiAsksRepository;
 import '../calls/call_notifications.dart' show declineCallAction, declineCallFromNotification;
 import '../medications/medications_repository.dart';
+import '../rides/rides.dart' show ApiRidesRepository;
 
 /// What a notification belongs to and what its buttons act on. Travels as the notification payload (JSON), so
 /// the action handler also works in the background isolate, with the app closed.
@@ -30,7 +31,8 @@ class NotificationTarget {
     return NotificationTarget(type: j['type'] as String, familyId: j['familyId'] as String, id: j['id'] as String);
   }
 
-  /// `screen`, `study`, `sleep` (id = child id), `med` (id = medication id) or `ask` (id = a child's request).
+  /// `screen`, `study`, `sleep` (id = child id), `med` (id = medication id), `ask` (id = a child's request) or
+  /// `ride` (id = the event with no driver tomorrow).
   final String type;
   final String familyId;
   final String id;
@@ -45,6 +47,7 @@ class NotificationTarget {
         'med' => '/medications',
         'ask' => '/asks',
         'call' => '/chats',
+        'ride' => '/today',
         _ => '/notifications',
       };
 }
@@ -85,6 +88,9 @@ abstract interface class DeviceNotifications {
 
   /// A child's request from the server (`kind=ChildAsk`, data-only on Android) with Evet / Hayır.
   Future<void> showChildAsk(NotificationTarget target, String title, String body, AppLocalizations l10n);
+
+  /// "Yarın götüren yok" from the server (`kind=RideMissing`, data-only on Android) with "Ben alırım".
+  Future<void> showRideMissing(NotificationTarget target, String title, String body, AppLocalizations l10n);
   Future<void> cancel(NotificationTarget target);
 
   /// Targets of the notifications of [type] this app shows now.
@@ -102,6 +108,8 @@ class NoDeviceNotifications implements DeviceNotifications {
   @override
   Future<void> showChildAsk(NotificationTarget target, String title, String body, AppLocalizations l10n) async {}
   @override
+  Future<void> showRideMissing(NotificationTarget target, String title, String body, AppLocalizations l10n) async {}
+  @override
   Future<void> cancel(NotificationTarget target) async {}
   @override
   Future<List<NotificationTarget>> active(String type) async => const [];
@@ -118,6 +126,10 @@ const stopScreenTimeAction = 'screen.stop';
 const giveMedicationAction = 'med.given';
 const askYesAction = 'ask.yes';
 const askNoAction = 'ask.no';
+const takeRideAction = 'ride.take';
+
+/// iPhone action category of "götüren yok" (PushSender.RideCategory on the server).
+const rideCategory = 'hally.ride';
 
 /// iPhone action category of a child's request (PushSender.AskCategory on the server).
 const askCategory = 'hally.ask';
@@ -254,6 +266,30 @@ class LocalDeviceNotifications implements DeviceNotifications {
   }
 
   @override
+  Future<void> showRideMissing(NotificationTarget target, String title, String body, AppLocalizations l10n) async {
+    await _ready;
+    await _plugin.show(
+      id: notificationIdFor(target.type, target.id),
+      title: title,
+      body: body,
+      payload: target.toPayload(),
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          'rides',
+          l10n.ridesNoticeChannel,
+          channelDescription: l10n.ridesNoticeChannelDescription,
+          icon: notificationIcon,
+          color: _cherry,
+          importance: Importance.high,
+          priority: Priority.high,
+          category: AndroidNotificationCategory.reminder,
+          actions: [AndroidNotificationAction(takeRideAction, l10n.ridesTake, cancelNotification: false)],
+        ),
+      ),
+    );
+  }
+
+  @override
   Future<void> cancel(NotificationTarget target) => _plugin.cancel(id: notificationIdFor(target.type, target.id));
 
   @override
@@ -297,6 +333,7 @@ class IosDeviceNotifications implements DeviceNotifications {
                   DarwinNotificationAction.plain(askYesAction, l10n.askYes),
                   DarwinNotificationAction.plain(askNoAction, l10n.askNo),
                 ]),
+                DarwinNotificationCategory(rideCategory, actions: [DarwinNotificationAction.plain(takeRideAction, l10n.ridesTake)]),
               ],
             ),
           ),
@@ -338,6 +375,18 @@ class IosDeviceNotifications implements DeviceNotifications {
       body: body,
       payload: target.toPayload(),
       notificationDetails: const NotificationDetails(iOS: DarwinNotificationDetails(categoryIdentifier: askCategory)),
+    );
+  }
+
+  @override
+  Future<void> showRideMissing(NotificationTarget target, String title, String body, AppLocalizations l10n) async {
+    await _ready;
+    await _plugin.show(
+      id: notificationIdFor(target.type, target.id),
+      title: title,
+      body: body,
+      payload: target.toPayload(),
+      notificationDetails: const NotificationDetails(iOS: DarwinNotificationDetails(categoryIdentifier: rideCategory)),
     );
   }
 
@@ -495,6 +544,9 @@ Future<ActionResult> runNotificationAction(ApiClient api, String actionId, Notif
       case askYesAction || askNoAction:
         await ApiAsksRepository(api).answer(target.familyId, target.id, yes: actionId == askYesAction);
         return const ActionDone();
+      case takeRideAction:
+        await ApiRidesRepository(api).claimOpen(target.familyId, target.id);
+        return const ActionDone();
     }
   } on DoseWarning catch (w) {
     return ActionDoseRefused(w);
@@ -528,6 +580,20 @@ Future<bool> handleNotificationPush(Map<String, dynamic> data, DeviceNotificatio
         return true;
       case 'ChildAskAnswered':
         // The other parent answered first: the Evet/Hayır notification on this phone is done.
+        await notifications.cancel(target);
+        return false;
+    }
+    return false;
+  }
+  final rideEventId = data['rideEventId'];
+  if (familyId is String && rideEventId is String) {
+    final target = NotificationTarget(type: 'ride', familyId: familyId, id: rideEventId);
+    switch (data['kind']) {
+      case 'RideMissing':
+        await notifications.showRideMissing(target, '${data['title'] ?? ''}', '${data['body'] ?? ''}', l10n);
+        return true;
+      case 'RideClaimed':
+        // Someone took it: the "Ben alırım" notification on this phone is done.
         await notifications.cancel(target);
         return false;
     }

@@ -18,6 +18,7 @@ import '../notifications/reminder_sheet.dart';
 import '../sharing/helper_share_sheet.dart';
 import '../sharing/sharing_repository.dart';
 import '../exams/exams.dart';
+import '../rides/rides_widgets.dart' show EventRideRow;
 import 'event_editor.dart';
 import 'planning_repository.dart';
 
@@ -198,10 +199,14 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                               ChildBadges(familyId: familyId, childIds: e.childIds, size: 20),
                             ],
                           ),
-                          subtitle: Text([
-                            e.allDay ? l10n.reviewAllDay : TimeOfDay.fromDateTime(e.startsAt).format(context),
-                            if (e.repeat != EventRepeat.none) repeatLabel(l10n, e.repeat),
-                          ].join(' · ')),
+                          subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text([
+                              e.allDay ? l10n.reviewAllDay : TimeOfDay.fromDateTime(e.startsAt).format(context),
+                              if (e.repeat != EventRepeat.none) repeatLabel(l10n, e.repeat),
+                            ].join(' · ')),
+                            if (!e.allDay && e.childIds.isNotEmpty && e.examId == null)
+                              EventRideRow(familyId: familyId, eventId: e.id, day: DateUtils.dateOnly(e.startsAt)),
+                          ]),
                           trailing: IconButton(
                             key: Key('event.${e.id}.remind'),
                             icon: const Icon(Icons.notification_add_outlined),

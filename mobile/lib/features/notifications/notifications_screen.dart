@@ -61,6 +61,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                           'ExamResult' => Icons.edit_note_rounded,
                           'SchoolBag' => Icons.backpack_rounded,
                           'WeeklyReport' => Icons.insights_rounded,
+                          'SpecialDay' => Icons.cake_rounded,
+                          'RideMissing' || 'RideClaimed' => Icons.directions_car_rounded,
                           _ => Icons.alarm_rounded,
                         },
                         color: n.kind == 'EveningPrep' ? HallyColors.cherry : HallyColors.apricot,
@@ -72,6 +74,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                           ? () => context.push('/exams/${n.targetId}/result')
                           : n.kind == 'WeeklyReport'
                               ? () => context.push('/weekly-report')
+                              : n.kind == 'SpecialDay'
+                              ? () => context.push('/special-days')
+                              : n.kind == 'RideMissing' || n.kind == 'RideClaimed'
+                              ? () => context.go('/today')
                               : n.kind == 'SchoolBag'
                               ? () => context.push(n.targetId == null ? '/timetable' : '/timetable?child=${n.targetId}')
                               : n.kind == 'ExamStudy'

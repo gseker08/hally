@@ -8,6 +8,7 @@ import '../../core/auth/auth_repository.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../care/departure_screens.dart';
 import '../family/children.dart';
 import '../family/family_repository.dart';
 import '../insights/insights_repository.dart';
@@ -292,6 +293,7 @@ class _ChildDayState extends ConsumerState<_ChildDay> {
               : () => context.push('/allowance/${c.id}?familyId=${widget.familyId}&name=${Uri.encodeQueryComponent(c.firstName)}'),
           onEdit: ref.watch(isCaregiverProvider) ? null : () => showChildSheet(context, ref, familyId: widget.familyId, child: c, siblings: widget.siblings),
         ),
+        ChildNotesTile(familyId: widget.familyId, childId: c.id),
         for (final (title, tiles) in ordered)
           if (tiles.isNotEmpty) ...[
             HallySectionHeader(title: title),
