@@ -60,6 +60,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                           'StudyGoal' || 'ExamStudy' => Icons.menu_book_rounded,
                           'ExamResult' => Icons.edit_note_rounded,
                           'SchoolBag' || 'PrepListsEvening' || 'PrepListDone' => Icons.backpack_rounded,
+                          'VaultExpiring' => Icons.lock_clock_rounded,
                           'WeeklyReport' => Icons.insights_rounded,
                           'SpecialDay' => Icons.cake_rounded,
                           'RideMissing' || 'RideClaimed' => Icons.directions_car_rounded,
@@ -80,6 +81,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                               ? () => context.go('/today')
                               : n.kind == 'PrepListsEvening' || n.kind == 'PrepListDone'
                               ? () => context.push('/prep/tomorrow')
+                              : n.kind == 'VaultExpiring'
+                              ? () => context.push(n.targetId == null ? '/vault' : '/vault/${n.targetId}')
                               : n.kind == 'SchoolBag'
                               ? () => context.push(n.targetId == null ? '/timetable' : '/timetable?child=${n.targetId}')
                               : n.kind == 'ExamStudy'

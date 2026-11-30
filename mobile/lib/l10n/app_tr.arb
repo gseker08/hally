@@ -4148,5 +4148,67 @@
         "type": "String"
       }
     }
-  }
+  },
+  "vaultTitle": "Belge kasası",
+  "vaultTileBody": "Kimlik, aşı kartı, poliçe, okul belgeleri",
+  "vaultLocked": "Kasa kilitli",
+  "vaultLockedBody": "Belgeleri görmek için telefonunun kilidiyle aç.",
+  "vaultUnlock": "Kasayı aç",
+  "vaultUnlockReason": "Belge kasasını açmak için kimliğini doğrula",
+  "vaultAdd": "Belge ekle",
+  "vaultEmpty": "Henüz belge yok",
+  "vaultEmptyBody": "Kimlik, aşı kartı, poliçe ve okul belgelerini şifreli olarak sakla.",
+  "vaultCatIdentity": "Kimlik",
+  "vaultCatHealth": "Sağlık",
+  "vaultCatInsurance": "Sigorta",
+  "vaultCatSchool": "Okul",
+  "vaultCatOther": "Diğer",
+  "vaultExpiresOn": "Son geçerlilik: {date}",
+  "@vaultExpiresOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "vaultExpired": "Süresi doldu",
+  "vaultDaysLeft": "{count} gün kaldı",
+  "@vaultDaysLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vaultExpiringBanner": "{count} belgenin süresi doluyor",
+  "@vaultExpiringBanner": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vaultDocTitle": "Belge adı",
+  "vaultCategory": "Tür",
+  "vaultWhose": "Kimin?",
+  "vaultWhoseFamily": "Aile / ebeveyn",
+  "vaultExpiry": "Son geçerlilik tarihi",
+  "vaultNoExpiry": "Yok",
+  "vaultNote": "Not",
+  "vaultOnHealthCard": "Sağlık kartında göster",
+  "vaultPages": "Sayfalar",
+  "vaultAddPhoto": "Fotoğraf çek",
+  "vaultAddGallery": "Galeriden seç",
+  "vaultAddPdf": "PDF ekle",
+  "vaultShareTitle": "Bakıcıyla paylaş",
+  "vaultShareBody": "Sadece bu belge açılır. Aile üyeleri (akrabalar) kasayı hiç görmez.",
+  "vaultNoCaregivers": "Ailede bakıcı yok.",
+  "vaultDelete": "Belgeyi sil",
+  "vaultDeleteBody": "Belge ve tüm sayfaları kalıcı olarak silinir.",
+  "vaultPageDelete": "Sayfayı sil",
+  "vaultOpenPdf": "PDF'yi aç",
+  "vaultEdit": "Düzenle",
+  "vaultEncrypted": "Sayfalar sunucuda şifreli saklanır. Kasayı ebeveynler görür; bakıcı sadece paylaşılan belgeyi görür.",
+  "vaultHealthDocs": "Belgeler",
+  "privacyPointVault": "Belge kasasındaki kimlik, aşı kartı ve poliçe sayfaları şifreli saklanır. Kasayı sadece ebeveynler görür; bakıcı yalnızca senin açtığın belgeyi görür, akrabalar ve çocuğun telefonu hiç görmez. Uygulamada telefonunun kilidiyle açılır."
 }
