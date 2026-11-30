@@ -139,7 +139,11 @@ public class RetentionJob(HallyDbContext db, IDocumentStore store, IOptions<Stor
         var expired = await db.Captures.Where(c => c.StorageKey != null && c.CreatedAt < cutoff).Take(500).ToListAsync(ct);
         foreach (var capture in expired)
         {
-            await store.DeleteAsync(capture.StorageKey!, ct);
+            foreach (var file in capture.Files)
+            {
+                await store.DeleteAsync(file.StorageKey, ct);
+            }
+
             capture.ForgetOriginal();
         }
 

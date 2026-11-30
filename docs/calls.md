@@ -11,9 +11,10 @@ end-to-end encryption.
 | --- | --- |
 | Parent | Everyone in the family; starts family calls |
 | Caregiver | Parents; children's phones only if the parents turn on "Bakıcı çocukla görüntülü konuşabilsin" (and only children in their scope). Stops when their access ends. |
-| Child's phone (child mode) | Its parents. It is called by its parents (and allowed caregivers). |
+| Family member (a caregiver with a kinship: grandparent, aunt, uncle...) | Parents and the children in their scope, no setting needed. Cannot start family calls. |
+| Child's phone (child mode) | Its parents and the family members who see it. It is called by them (and allowed caregivers). |
 
-- A family call rings the other parents and the children's paired phones; caregivers are not invited.
+- A family call rings the other parents, family members and the children's paired phones; hired caregivers are not invited.
 - Children's phones do not ring 22:00–07:00 family time unless the parents turn quiet hours off (`call-settings`).
 - A child needs a paired phone (child mode) to be called.
 

@@ -14,6 +14,7 @@ import '../asks/asks.dart';
 import '../bedtime/bedtime.dart';
 import '../exams/exams.dart';
 import '../school/school.dart' show ChildSchool;
+import '../prep/prep.dart';
 import '../special_days/special_days.dart';
 import '../goal/family_goal.dart';
 import '../messages/chat_realtime.dart';
@@ -157,6 +158,7 @@ class ChildHome {
     this.exams = const [],
     this.school,
     this.specialDays = const [],
+    this.prep = const [],
   });
 
   factory ChildHome.fromJson(Map<String, dynamic> j) {
@@ -179,6 +181,7 @@ class ChildHome {
       exams: [for (final e in j['exams'] as List? ?? const []) ChildExam.fromJson(e as Map<String, dynamic>)],
       school: j['school'] == null ? null : ChildSchool.fromJson(j['school'] as Map<String, dynamic>),
       specialDays: [for (final d in j['specialDays'] as List? ?? const []) SpecialDay.fromJson(d as Map<String, dynamic>)],
+      prep: [for (final l in j['prep'] as List? ?? const []) PrepList.fromJson(l as Map<String, dynamic>)],
     );
   }
 
@@ -198,10 +201,13 @@ class ChildHome {
   /// Today's "Bugün nasılsın?" answer (Great, Good, Okay, Sad, Angry, Tired); null until the child answers.
   final String? todayMood;
 
-  /// Tonight's bedtime routine; null without one.
   /// Birthdays and other days in the next month (never a parents-only surprise).
   final List<SpecialDay> specialDays;
 
+  /// Today's and tomorrow's packing lists a parent let this phone show (Hazırlık listeleri).
+  final List<PrepList> prep;
+
+  /// Tonight's bedtime routine; null without one.
   final ChildBedtime? bedtime;
 
   /// Exams in the next two weeks (Sınav takvimi), soonest first.
@@ -272,6 +278,9 @@ abstract interface class ChildApi {
 
   /// Ticks one line of tomorrow's bag.
   Future<void> packBag(String key, bool packed);
+
+  /// Ticks an item of one of the child's packing lists.
+  Future<void> checkPrep(String listId, String itemId, bool done);
 
   /// "Çantam hazır!": ticks the whole bag and asks for one cherry (with the parents' OK).
   Future<void> bagReady();
@@ -367,6 +376,10 @@ class DioChildApi implements ChildApi {
 
   @override
   Future<void> packBag(String key, bool packed) => _call(() => _dio.put<dynamic>('/api/v1/child/school/bag/items', data: {'key': key, 'packed': packed}));
+
+  @override
+  Future<void> checkPrep(String listId, String itemId, bool done) =>
+      _call(() => _dio.put<dynamic>('/api/v1/child/prep/$listId/items/$itemId', data: {'done': done}));
 
   @override
   Future<void> bagReady() => _call(() => _dio.post<dynamic>('/api/v1/child/school/bag/ready'));

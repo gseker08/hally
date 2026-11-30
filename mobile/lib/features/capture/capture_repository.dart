@@ -7,6 +7,8 @@ import 'capture_models.dart';
 abstract interface class CaptureRepository {
   Future<CaptureResult> captureText(String familyId, String text, {String source = 'Text'});
   Future<CaptureResult> captureImage(String familyId, List<int> bytes, String fileName, String contentType, {required String source});
+  /// Text and/or several files (photos, screenshots, PDFs) read as one capture. [childIds] tags every found item that names no child.
+  Future<CaptureResult> captureBundle(String familyId, {String? text, List<CaptureUpload> files = const [], List<String> childIds = const [], required String source});
   Future<CaptureResult> retry(String familyId, String captureId);
   Future<List<Proposal>> pending(String familyId);
   Future<void> approve(String familyId, String proposalId, ProposalEdits edits);
@@ -48,6 +50,25 @@ class ApiCaptureRepository implements CaptureRepository {
           'source': source,
           'file': MultipartFile.fromBytes(bytes, filename: fileName, contentType: DioMediaType.parse(contentType)),
         }),
+      );
+
+  @override
+  Future<CaptureResult> captureBundle(String familyId,
+          {String? text, List<CaptureUpload> files = const [], List<String> childIds = const [], required String source}) =>
+      _post(
+        familyId,
+        FormData.fromMap(
+          {
+            'source': source,
+            if (text != null && text.trim().isNotEmpty) 'text': text,
+            if (files.isNotEmpty)
+              'files': [
+                for (final f in files) MultipartFile.fromBytes(f.bytes, filename: f.fileName, contentType: DioMediaType.parse(f.contentType)),
+              ],
+            if (childIds.isNotEmpty) 'childIds': childIds,
+          },
+          ListFormat.multi,
+        ),
       );
 
   @override

@@ -7,6 +7,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../family/children.dart';
 import '../family/family_repository.dart';
 import '../notifications/notifications_repository.dart';
+import '../prep/prep_screens.dart' show showPrepPicker;
 import 'calendar_screen.dart' show repeatLabel;
 import 'planning_repository.dart';
 import '../../core/api/api_error_text.dart';
@@ -44,6 +45,9 @@ Future<DateTime?> showEventEditor(
 
   try {
     switch (result) {
+      case _Prep():
+        if (context.mounted) await showPrepPicker(context, ref, familyId: familyId, eventId: event!.id);
+        return null;
       case _Delete():
         await repo.deleteEvent(familyId, event!.id);
         refresh();
@@ -107,6 +111,11 @@ class _Save extends _EventResult {
 
 class _Delete extends _EventResult {
   const _Delete();
+}
+
+/// "Hazırlık ekle": pick a packing list for this event.
+class _Prep extends _EventResult {
+  const _Prep();
 }
 
 class _EventDialog extends StatefulWidget {
@@ -259,6 +268,15 @@ class _EventDialogState extends State<_EventDialog> {
               ),
             ),
           ChildPicker(children: widget.children, selected: _childIds, onChanged: (ids) => setState(() => _childIds = ids)),
+          if (_event != null)
+            ListTile(
+              key: const Key('event.prep'),
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.backpack_rounded),
+              title: Text(l10n.prepAddToEvent),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.pop(context, const _Prep()),
+            ),
         ],
       ),
       actions: [

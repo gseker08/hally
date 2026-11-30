@@ -22,7 +22,10 @@ public class AiOptions
     public bool IsConfigured => !string.IsNullOrWhiteSpace(BaseUrl) && !string.IsNullOrWhiteSpace(ApiKey) && !string.IsNullOrWhiteSpace(VisionModel);
 }
 
-public record ImagePart(byte[] Content, string ContentType);
+public record ImagePart(byte[] Content, string ContentType)
+{
+    public bool IsPdf => ContentType == "application/pdf";
+}
 
 /// <summary>A structured-output request: system rules, untrusted user content, optional images and a JSON schema.</summary>
 public record StructuredRequest(string SystemPrompt, string UserContent, IReadOnlyList<ImagePart> Images, string SchemaName, JsonObject Schema);
@@ -64,13 +67,22 @@ public class OpenAiCompatibleVisionModel(HttpClient http, IOptions<AiOptions> op
         }
 
         var content = new JsonArray { new JsonObject { ["type"] = "text", ["text"] = request.UserContent } };
+        var pdfIndex = 0;
         foreach (var image in request.Images)
         {
-            content.Add(new JsonObject
-            {
-                ["type"] = "image_url",
-                ["image_url"] = new JsonObject { ["url"] = $"data:{image.ContentType};base64,{Convert.ToBase64String(image.Content)}" },
-            });
+            var dataUrl = $"data:{image.ContentType};base64,{Convert.ToBase64String(image.Content)}";
+            content.Add(image.IsPdf
+                ? new JsonObject
+                {
+                    // OpenAI-compatible document input: the provider reads the PDF's text and page images.
+                    ["type"] = "file",
+                    ["file"] = new JsonObject { ["filename"] = $"document-{++pdfIndex}.pdf", ["file_data"] = dataUrl },
+                }
+                : new JsonObject
+                {
+                    ["type"] = "image_url",
+                    ["image_url"] = new JsonObject { ["url"] = dataUrl },
+                });
         }
 
         var body = new JsonObject

@@ -25,6 +25,8 @@ import 'features/billing/paywall_screen.dart';
 import 'features/points/points_screen.dart';
 import 'features/privacy/privacy_screen.dart';
 import 'features/capture/capture_text_screen.dart';
+import 'features/capture/chat_import_screen.dart';
+import 'features/capture/intake_screen.dart';
 import 'features/capture/review_screen.dart';
 import 'features/demo/demo_scan_screen.dart';
 import 'features/duties/duties_screen.dart';
@@ -64,6 +66,7 @@ import 'features/onboarding/trust_screen.dart';
 import 'features/onboarding/welcome_screen.dart';
 import 'features/location/location.dart';
 import 'features/location/location_screens.dart';
+import 'features/prep/prep_screens.dart';
 import 'features/setup/focus_settings.dart';
 import 'features/setup/setup_wizard.dart';
 
@@ -161,6 +164,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, s) => CaregiverScreen(familyId: s.pathParameters['id']!, userId: s.pathParameters['userId']!),
       ),
       GoRoute(path: '/capture/text', builder: (_, __) => const CaptureTextScreen()),
+      GoRoute(path: '/capture/intake', builder: (_, __) => const IntakeScreen()),
+      GoRoute(path: '/capture/chat', builder: (_, __) => const ChatGuideScreen()),
+      GoRoute(path: '/capture/chat/import', builder: (_, __) => const ChatImportScreen()),
       GoRoute(path: '/capture/review', builder: (_, __) => const ReviewScreen()),
       GoRoute(path: '/notifications', builder: (_, __) => const NotificationsScreen()),
       GoRoute(path: '/tasks', builder: (_, __) => const TasksScreen()),
@@ -172,6 +178,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/feeding', builder: (_, __) => const FeedingScreen()),
       GoRoute(path: '/study', builder: (_, __) => const StudyScreen()),
       GoRoute(path: '/special-days', builder: (_, __) => const SpecialDaysScreen()),
+      GoRoute(path: '/prep', builder: (_, __) => const PrepScreen()),
+      GoRoute(path: '/prep/tomorrow', builder: (_, __) => const PrepTomorrowScreen()),
+      GoRoute(path: '/prep/template', builder: (_, s) => PrepTemplateScreen(templateId: s.uri.queryParameters['id'])),
       GoRoute(path: '/exams', builder: (_, s) => ExamsScreen(childId: s.uri.queryParameters['child'])),
       GoRoute(path: '/exams/:id/result', builder: (_, s) => ExamResultScreen(examId: s.pathParameters['id']!)),
       GoRoute(path: '/timetable', builder: (_, s) => TimetableScreen(childId: s.uri.queryParameters['child'])),

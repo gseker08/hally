@@ -186,6 +186,12 @@ public enum NotificationKind
 
     /// <summary>"Güler götürecek": someone took on a drop-off or pick-up (target = the event).</summary>
     RideClaimed,
+
+    /// <summary>"Yarın için hazırla": the evening before, tomorrow's open packing lists and school bags in one note.</summary>
+    PrepListsEvening,
+
+    /// <summary>"🏊 Yüzme çantası hazır": a packing list was finished (target = the list).</summary>
+    PrepListDone,
 }
 
 /// <summary>An in-app inbox entry; the same content is pushed to the user's devices.

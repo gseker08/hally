@@ -1,17 +1,16 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/analytics/analytics.dart';
+import 'package:go_router/go_router.dart';
+
 import '../../core/auth/auth_repository.dart';
-import '../../l10n/gen/app_localizations.dart';
-import '../capture/capture_repository.dart';
-import '../capture/capture_sheet.dart';
+import '../capture/chat_import_screen.dart';
+import '../capture/intake_screen.dart';
 import 'share_intake.dart';
 
-/// Wraps the signed-in shell: anything shared into Hally becomes a capture and opens the review screen.
+/// Wraps the signed-in shell: anything shared into Hally opens the intake (or chat import) screen before it is read.
 /// Shares that arrive before sign-in are picked up on cold start once the user reaches the shell.
 class ShareListener extends ConsumerStatefulWidget {
   const ShareListener({super.key, required this.child});
@@ -23,7 +22,7 @@ class ShareListener extends ConsumerStatefulWidget {
 }
 
 class _ShareListenerState extends ConsumerState<ShareListener> {
-  StreamSubscription<SharedItem>? _sub;
+  StreamSubscription<List<SharedItem>>? _sub;
 
   @override
   void initState() {
@@ -31,7 +30,7 @@ class _ShareListenerState extends ConsumerState<ShareListener> {
     final intake = ref.read(shareIntakeProvider);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final first = await intake.initial();
-      if (first != null) await _handle(first);
+      if (first.isNotEmpty) _handle(first);
     });
     _sub = intake.stream().listen(_handle);
   }
@@ -42,23 +41,18 @@ class _ShareListenerState extends ConsumerState<ShareListener> {
     super.dispose();
   }
 
-  Future<void> _handle(SharedItem item) async {
-    final intake = ref.read(shareIntakeProvider);
+  /// A WhatsApp chat export opens the chat import screen; anything else (messages, screenshots, PDFs) the intake screen.
+  void _handle(List<SharedItem> items) {
     final familyId = ref.read(meProvider).valueOrNull?.primaryFamily?.id;
-    if (!mounted || familyId == null) return;
-    intake.reset();
-    ref.read(analyticsProvider).track(AnalyticsEvent.captureStarted, {'source': 'share'});
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).shareReceived)));
-    final repo = ref.read(captureRepositoryProvider);
-    switch (item) {
-      case SharedText(:final text):
-        await runCapture(context, ref, () => repo.captureText(familyId, text, source: 'Share'));
-      case SharedImage(:final path, :final mimeType):
-        final file = File(path);
-        if (!await file.exists() || !mounted) return;
-        final bytes = await file.readAsBytes();
-        if (!mounted) return;
-        await runCapture(context, ref, () => repo.captureImage(familyId, bytes, file.uri.pathSegments.last, mimeType, source: 'Share'));
+    if (!mounted || familyId == null || items.isEmpty) return;
+    ref.read(shareIntakeProvider).reset();
+    final router = GoRouter.of(context);
+    if (items.first case SharedChatFile(:final path)) {
+      ref.read(pendingChatFileProvider.notifier).state = path;
+      router.push('/capture/chat/import');
+    } else {
+      ref.read(pendingIntakeProvider.notifier).state = IntakeRequest(items, source: 'Share');
+      router.push('/capture/intake');
     }
   }
 

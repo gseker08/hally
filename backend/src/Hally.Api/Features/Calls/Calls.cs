@@ -16,7 +16,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Hally.Api.Features.Calls;
 
 /// <param name="Identity"><c>u:{userId}</c> for an adult, <c>c:{childId}</c> for a child's phone.</param>
-/// <param name="Kind">Parent, Caregiver or Child.</param>
+/// <param name="Kind">Parent, Caregiver, Relative (a family member such as a grandparent) or Child.</param>
 public record CallPartyDto(string Identity, string Name, string Kind, Guid? UserId, Guid? ChildId);
 
 /// <param name="InCall">Identities in the room right now.</param>
@@ -77,8 +77,15 @@ public class CallService(HallyDbContext db, LiveKitTokens tokens, IPushSender pu
         public static Party Child(Guid familyId, Guid childId) => new(familyId, CallIdentity.Child(childId), null, childId, null, null);
     }
 
-    private sealed record Person(string Identity, string Name, string Kind, Guid? UserId, Guid? ChildId, FamilyRole? Role, bool Reachable)
+    /// <param name="Relative">A family member (a caregiver with a kinship, e.g. a grandparent).</param>
+    /// <param name="ChildScope">A caregiver's or family member's children (null = all).</param>
+    private sealed record Person(string Identity, string Name, string Kind, Guid? UserId, Guid? ChildId, FamilyRole? Role, bool Reachable,
+        bool Relative = false, IReadOnlySet<Guid>? ChildScope = null)
     {
+        public bool IsParent => Role is FamilyRole.Owner or FamilyRole.Adult;
+
+        public bool Sees(Guid childId) => ChildScope is null || ChildScope.Contains(childId);
+
         public CallPartyDto Dto => new(Identity, Name, Kind, UserId, ChildId);
     }
 
@@ -122,7 +129,7 @@ public class CallService(HallyDbContext db, LiveKitTokens tokens, IPushSender pu
 
             var quiet = roster.Family.InChildQuietHours(now);
             var invited = roster.People.Values
-                .Where(p => p.Identity != me.Identity && p.Reachable && (p.Role is FamilyRole.Owner or FamilyRole.Adult || (p.ChildId is not null && !quiet)))
+                .Where(p => p.Identity != me.Identity && p.Reachable && (p.IsParent || p.Relative || (p.ChildId is not null && !quiet)))
                 .Select(p => p.Identity).ToList();
             call = new Call(me.FamilyId, CallKind.Family, video, me.Identity, null, invited, now);
         }
@@ -343,8 +350,9 @@ public class CallService(HallyDbContext db, LiveKitTokens tokens, IPushSender pu
         return dto;
     }
 
-    /// <summary>A parent calls everyone; a caregiver the parents, and the children only if allowed and in their scope;
-    /// a child's phone only its parents. Children's phones need to be paired.</summary>
+    /// <summary>A parent calls everyone. A caregiver calls the parents, and the children only if allowed and in their scope.
+    /// A family member (grandparent etc.) calls the parents and the children in their scope without that setting.
+    /// A child's phone calls its parents and the family members who see it. Children's phones need to be paired.</summary>
     private static bool CanCall(Roster roster, Party me, Person target)
     {
         if (!target.Reachable)
@@ -352,23 +360,23 @@ public class CallService(HallyDbContext db, LiveKitTokens tokens, IPushSender pu
             return false;
         }
 
-        var targetIsParent = target.Role is FamilyRole.Owner or FamilyRole.Adult;
         if (me.IsChild)
         {
-            return targetIsParent;
+            return target.IsParent || (target.Relative && target.Sees(me.ChildId!.Value));
         }
 
-        if (me.IsParent)
+        if (me.IsParent || target.IsParent)
         {
             return true;
         }
 
-        if (targetIsParent)
+        if (target.ChildId is not { } child || !(me.ChildScope is null || me.ChildScope.Contains(child)))
         {
-            return true;
+            return false;
         }
 
-        return target.ChildId is { } child && roster.Family.CaregiverCanCallChildren && (me.ChildScope is null || me.ChildScope.Contains(child));
+        var meRelative = roster.People.TryGetValue(me.Identity, out var self) && self.Relative;
+        return meRelative || roster.Family.CaregiverCanCallChildren;
     }
 
     /// <summary>Whether a person may be called back or rung at all is <see cref="CanCall"/>; this only maps the target.</summary>
@@ -394,8 +402,9 @@ public class CallService(HallyDbContext db, LiveKitTokens tokens, IPushSender pu
         foreach (var m in family.Members)
         {
             var id = CallIdentity.Adult(m.UserId);
-            people[id] = new Person(id, names.GetValueOrDefault(m.UserId, ""), m.IsParent ? "Parent" : m.Role.ToString(), m.UserId, null, m.Role,
-                m.HasAccess(now));
+            var relative = !m.IsParent && m.Kinship is not null;
+            people[id] = new Person(id, names.GetValueOrDefault(m.UserId, ""), m.IsParent ? "Parent" : relative ? "Relative" : m.Role.ToString(), m.UserId,
+                null, m.Role, m.HasAccess(now), relative, m.IsParent ? null : m.ChildIds is { Count: > 0 } ids ? ids.ToHashSet() : null);
         }
 
         foreach (var c in family.Children)
