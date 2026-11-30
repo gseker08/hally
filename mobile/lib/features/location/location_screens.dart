@@ -16,6 +16,7 @@ import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../family/family_repository.dart';
 import 'location.dart';
+import 'map_pins.dart';
 
 /// Where the map opens when nobody has a position yet (Istanbul).
 const _fallbackCenter = (lat: 41.0151, lng: 28.9795);
@@ -30,6 +31,8 @@ class MapViewSpec {
     this.focus,
     this.onCenterChanged,
     this.bottomPadding = 0,
+    this.onPersonTap,
+    this.onPlaceTap,
   });
 
   final List<LocationPerson> people;
@@ -43,6 +46,11 @@ class MapViewSpec {
   /// The camera's centre after each move (the place editor's pin).
   final void Function(double lat, double lng)? onCenterChanged;
   final double bottomPadding;
+
+  /// Tapping a person's pin or a place's label on the family map. Without [onPlaceTap] places are only circles
+  /// (the place editor).
+  final void Function(LocationPerson person)? onPersonTap;
+  final void Function(SavedPlace place)? onPlaceTap;
 }
 
 typedef MapViewBuilder = Widget Function(BuildContext context, MapViewSpec spec);
@@ -60,6 +68,21 @@ class _GoogleFamilyMap extends StatefulWidget {
 
 class _GoogleFamilyMapState extends State<_GoogleFamilyMap> {
   GoogleMapController? _controller;
+
+  /// Marker bitmaps, drawn once per look ("person|Deniz|false", "place|🏫|Okul").
+  final _icons = <String, BitmapDescriptor>{};
+  final _drawing = <String>{};
+
+  BitmapDescriptor? _icon(String key, Size size, void Function(Canvas canvas) paint) {
+    final done = _icons[key];
+    if (done != null || !_drawing.add(key)) return done;
+    final ratio = MediaQuery.devicePixelRatioOf(context);
+    MapPins.png(size, ratio, paint).then((bytes) {
+      if (!mounted) return;
+      setState(() => _icons[key] = BitmapDescriptor.bytes(bytes, imagePixelRatio: ratio));
+    });
+    return null;
+  }
 
   @override
   void initState() {
@@ -94,11 +117,27 @@ class _GoogleFamilyMapState extends State<_GoogleFamilyMap> {
       markers: {
         for (final p in spec.people.where((p) => p.hasPosition))
           Marker(
-            markerId: MarkerId(p.id),
+            markerId: MarkerId('person.${p.id}'),
             position: LatLng(p.latitude!, p.longitude!),
-            icon: BitmapDescriptor.defaultMarkerWithHue(p.isChild ? BitmapDescriptor.hueOrange : 340),
-            infoWindow: InfoWindow(title: p.firstName),
+            icon: _icon('person|${p.name}|${p.me}', MapPins.personSize, (c) => MapPins.paintPerson(c, name: p.name, me: p.me)) ??
+                BitmapDescriptor.defaultMarkerWithHue(340),
+            zIndexInt: p.me ? 1 : 2,
+            consumeTapEvents: spec.onPersonTap != null,
+            onTap: spec.onPersonTap == null ? null : () => spec.onPersonTap!(p),
           ),
+        if (spec.onPlaceTap != null)
+          for (final place in spec.places)
+            if (_icon('place|${place.emoji}|${place.name}', MapPins.placeSize(place.emoji, place.name),
+                    (c) => MapPins.paintPlace(c, emoji: place.emoji, name: place.name))
+                case final icon?)
+              Marker(
+                markerId: MarkerId('place.${place.id}'),
+                position: LatLng(place.latitude, place.longitude),
+                icon: icon,
+                anchor: MapPins.placeAnchor,
+                consumeTapEvents: true,
+                onTap: () => spec.onPlaceTap!(place),
+              ),
       },
       circles: {
         for (final place in spec.places)
@@ -190,6 +229,45 @@ class FamilyMapScreen extends ConsumerStatefulWidget {
 class _FamilyMapScreenState extends ConsumerState<FamilyMapScreen> {
   final _focus = ValueNotifier<({double lat, double lng})?>(null);
 
+  /// The pin tapped on the map (`person:ID` or `place:ID`), shown as a card with "Yol tarifi".
+  String? _selected;
+
+  Widget? _selectedCard(BuildContext context, FamilyLocations map) {
+    final l10n = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final sel = _selected;
+    if (sel == null) return null;
+    void close() => setState(() => _selected = null);
+    if (sel.startsWith('person:')) {
+      final p = map.people.where((p) => 'person:${p.id}' == sel && p.hasPosition).firstOrNull;
+      if (p == null) return null;
+      return _PinCard(
+        leading: HallyAvatar(name: p.name, size: 44),
+        title: p.me ? '${p.firstName} · ${l10n.locMe}' : p.firstName,
+        subtitle: [
+          personLine(l10n, locale, p, map, DateTime.now()),
+          if (p.positionAt != null) agoText(l10n, p.positionAt!, DateTime.now()),
+        ].join(' · '),
+        lat: p.latitude!,
+        lng: p.longitude!,
+        directions: !p.me,
+        onClose: close,
+      );
+    }
+    final place = map.places.where((x) => 'place:${x.id}' == sel).firstOrNull;
+    if (place == null) return null;
+    final here = map.people.where((p) => p.placeId == place.id).map((p) => p.firstName).join(', ');
+    return _PinCard(
+      leading: Text(place.emoji, style: const TextStyle(fontSize: 30)),
+      title: place.name,
+      subtitle: here.isEmpty ? l10n.locPlaces : here,
+      lat: place.latitude,
+      lng: place.longitude,
+      directions: true,
+      onClose: close,
+    );
+  }
+
   @override
   void dispose() {
     _focus.dispose();
@@ -213,7 +291,15 @@ class _FamilyMapScreenState extends ConsumerState<FamilyMapScreen> {
             Positioned.fill(
               child: ref.watch(familyMapViewProvider)(
                 context,
-                MapViewSpec(people: map.people, places: map.places, center: _centerOf(map), focus: _focus, bottomPadding: height * 0.4),
+                MapViewSpec(
+                  people: map.people,
+                  places: map.places,
+                  center: _centerOf(map),
+                  focus: _focus,
+                  bottomPadding: height * 0.4,
+                  onPersonTap: (p) => setState(() => _selected = 'person:${p.id}'),
+                  onPlaceTap: (place) => setState(() => _selected = 'place:${place.id}'),
+                ),
               ),
             ),
             SafeArea(
@@ -245,6 +331,80 @@ class _FamilyMapScreenState extends ConsumerState<FamilyMapScreen> {
               minChildSize: 0.18,
               maxChildSize: 0.88,
               builder: (context, scroll) => _MapSheet(map: map, familyId: familyId, parent: parent, scroll: scroll, focus: _focus),
+            ),
+            if (_selectedCard(context, map) case final card?)
+              SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(HallySpace.md, 64 + HallySpace.sm, HallySpace.md, 0),
+                  child: card,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The card over the map for a tapped pin: who or what it is, and one big "Yol tarifi" button.
+class _PinCard extends ConsumerWidget {
+  const _PinCard({
+    required this.leading,
+    required this.title,
+    required this.subtitle,
+    required this.lat,
+    required this.lng,
+    required this.directions,
+    required this.onClose,
+  });
+
+  final Widget leading;
+  final String title;
+  final String subtitle;
+  final double lat;
+  final double lng;
+  final bool directions;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    return Material(
+      key: const Key('map.selected'),
+      color: theme.colorScheme.surface,
+      elevation: 8,
+      shadowColor: Colors.black38,
+      borderRadius: BorderRadius.circular(22),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.xs, HallySpace.sm),
+        child: Row(
+          children: [
+            leading,
+            const SizedBox(width: HallySpace.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                  Text(subtitle, style: theme.textTheme.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
+                ],
+              ),
+            ),
+            if (directions)
+              FilledButton.icon(
+                key: const Key('map.selected.directions'),
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 44), padding: const EdgeInsets.symmetric(horizontal: 14)),
+                onPressed: () => ref.read(directionsLauncherProvider)(lat, lng),
+                icon: const Icon(Icons.directions_rounded, size: 20),
+                label: Text(l10n.locDirections),
+              ),
+            IconButton(
+              key: const Key('map.selected.close'),
+              tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+              icon: const Icon(Icons.close_rounded),
+              onPressed: onClose,
             ),
           ],
         ),
@@ -358,9 +518,7 @@ class _MapSheet extends ConsumerWidget {
                 _DirectionsButton(key: Key('map.directions.${place.id}'), lat: place.latitude, lng: place.longitude),
                 if (parent) const Icon(Icons.chevron_right_rounded),
               ]),
-              onTap: parent
-                  ? () => context.push('/map/place', extra: place)
-                  : () => focus.value = (lat: place.latitude, lng: place.longitude),
+              onTap: parent ? () => context.push('/map/place', extra: place) : () => focus.value = (lat: place.latitude, lng: place.longitude),
             ),
           if (parent && map.places.isEmpty)
             Align(
