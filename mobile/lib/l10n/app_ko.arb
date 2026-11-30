@@ -1559,6 +1559,8 @@
   "callSettingsParents": "모두에게 걸 수 있음",
   "callSettingsCaregiver": "부모님만",
   "callSettingsChild": "부모님만",
+  "callSettingsRelative": "부모님과 아이들",
+  "callSettingsChildFamily": "부모님과 가족",
   "callSettingsCaregiverKids": "돌보미가 아이와 영상 통화 가능",
   "callSettingsQuiet": "22:00–07:00에는 아이 폰이 울리지 않게",
   "callSettingsNote": "통화는 녹음되지 않아요. 음성과 영상은 Hally 자체 서버를 거치며 제3자에게 가지 않아요.",

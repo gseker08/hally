@@ -1494,6 +1494,8 @@
   "callSettingsParents": "Pode ligar para todos",
   "callSettingsCaregiver": "Só para os pais",
   "callSettingsChild": "Só para os pais",
+  "callSettingsRelative": "Pais e crianças",
+  "callSettingsChildFamily": "Pais e familiares",
   "callSettingsCaregiverKids": "Babá pode fazer vídeo com as crianças",
   "callSettingsQuiet": "Não tocar o celular da criança 22:00–07:00",
   "callSettingsNote": "As chamadas nunca são gravadas. Áudio e vídeo passam pelo servidor próprio do Hally, nunca por terceiros.",

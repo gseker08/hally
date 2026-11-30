@@ -1494,6 +1494,8 @@
   "callSettingsParents": "सबको कॉल कर सकते हैं",
   "callSettingsCaregiver": "सिर्फ़ माता-पिता को",
   "callSettingsChild": "सिर्फ़ माता-पिता को",
+  "callSettingsRelative": "माता-पिता और बच्चों को",
+  "callSettingsChildFamily": "माता-पिता और परिवार के सदस्यों को",
   "callSettingsCaregiverKids": "केयरगिवर बच्चों से वीडियो कॉल कर सके",
   "callSettingsQuiet": "22:00–07:00 बच्चे का फ़ोन न बजे",
   "callSettingsNote": "कॉल कभी रिकॉर्ड नहीं होतीं। आवाज़ और वीडियो Hally के अपने सर्वर से जाते हैं, किसी तीसरे पक्ष को नहीं।",
