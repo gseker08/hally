@@ -1,4 +1,5 @@
 import Flutter
+import GoogleMaps
 import UIKit
 import UserNotifications
 import flutter_local_notifications
@@ -11,6 +12,8 @@ import flutter_local_notifications
   ) -> Bool {
     // Notification taps and buttons reach the plugins (and handleMedicationAction below) through this delegate.
     UNUserNotificationCenter.current().delegate = self
+    // Family map. An empty key still lets the app start; the map then draws blank.
+    GMSServices.provideAPIKey(Bundle.main.object(forInfoDictionaryKey: "HallyMapsApiKey") as? String ?? "")
     // Durdur on a widget or Live Activity: stop the timer through Dart, then end the activity and redraw widgets.
     HallyIntentBridge.run = { url in
       _ = await BackgroundDart.shared.run(url)

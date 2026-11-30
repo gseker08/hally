@@ -83,6 +83,10 @@
 	<string>Seçtiğin takvimleri (Google, iCloud, Outlook) Hally takviminde göstermek ve aile etkinliklerini &quot;Hally&quot; takvimine eklemek için kullanırız.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Okul duyurusunu ya da belgeyi çekip planına eklemek için kamerayı kullanırız.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Konumunu paylaşmayı açtığında, uygulama açıkken konumunu aile haritana göndermek için kullanırız. Rota geçmişi tutulmaz.</string>
+	<key>HallyMapsApiKey</key>
+	<string>$(HALLY_MAPS_API_KEY)</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Hally'ye konuşarak sorabilmen ya da ekleyebilmen için mikrofonu yalnızca mikrofon düğmesine bastığında kullanırız.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

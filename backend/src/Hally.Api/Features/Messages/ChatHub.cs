@@ -50,6 +50,9 @@ public interface IChatClient
     Task ExamsChanged(Exams.ExamsEvent e);
 
     Task SchoolChanged(School.SchoolEvent e);
+
+    /// <summary>Someone's position, sharing or the family's places changed; open maps reload.</summary>
+    Task LocationChanged(Location.LocationEvent e);
 }
 
 /// <summary>

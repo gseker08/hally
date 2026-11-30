@@ -19,6 +19,7 @@ import '../asks/ask_screens.dart' show KidAskCard;
 import '../bedtime/bedtime.dart' show bedtimeLaterProvider;
 import '../bedtime/bedtime_screens.dart' show KidBedtimeCard, KidBedtimeScreen, KidNightView;
 import '../exams/exams.dart' show ChildExam;
+import '../location/location_screens.dart' show KidLocationCard, LocationReporterScope;
 import '../special_days/special_days.dart';
 import '../special_days/special_days_screen.dart' show SpecialDayCountdownBox, specialDayCountdown, specialDayLabel;
 import '../goal/goal_widgets.dart' show GoalBody, GoalMiniCard;
@@ -160,7 +161,7 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
     final l10n = AppLocalizations.of(context);
     final home = ref.watch(childHomeProvider);
     ref.listen(childLockStatusProvider, (_, next) => _startLock(next.valueOrNull));
-    return home.when(
+    return LocationReporterScope(kid: true, child: home.when(
       loading: () => const Scaffold(body: HallyLoading()),
       error: (e, _) => Scaffold(body: HallyErrorState(onRetry: () => ref.invalidate(childHomeProvider))),
       data: (h) {
@@ -198,7 +199,7 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
           ),
         );
       },
-    );
+    ));
   }
 }
 
@@ -242,6 +243,7 @@ class _KidToday extends ConsumerWidget {
         if (home.bedtime case final bed? when bed.due) KidBedtimeCard(bedtime: bed),
         if (home.todayMood == null && !ref.watch(moodSkippedProvider)) const KidMoodCard(),
         const KidAskCard(),
+        const KidLocationCard(),
         if (home.school case final school?) KidSchoolCards(school: school),
         for (final exam in home.exams.take(2)) _KidExamCard(exam: exam),
         if (home.specialDays.where((d) => d.daysLeft <= 14).firstOrNull case final day?) _KidSpecialDayCard(day: day, own: day.childId == home.childId),
