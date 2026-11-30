@@ -50,6 +50,9 @@ public interface IChatClient
     Task ExamsChanged(Exams.ExamsEvent e);
 
     Task SchoolChanged(School.SchoolEvent e);
+
+    /// <summary>A call rang, someone joined or left, or it ended (see Calls feature).</summary>
+    Task CallChanged(Calls.CallEvent e);
 }
 
 /// <summary>
