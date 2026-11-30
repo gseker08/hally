@@ -64,6 +64,9 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
     public DbSet<Hally.Domain.Bedtime.BedtimeRun> BedtimeRuns => Set<Hally.Domain.Bedtime.BedtimeRun>();
     public DbSet<Hally.Domain.Asks.AskPreset> AskPresets => Set<Hally.Domain.Asks.AskPreset>();
     public DbSet<Hally.Domain.Asks.ChildAsk> ChildAsks => Set<Hally.Domain.Asks.ChildAsk>();
+    public DbSet<Hally.Domain.Location.LocationShare> LocationShares => Set<Hally.Domain.Location.LocationShare>();
+    public DbSet<Hally.Domain.Location.Place> Places => Set<Hally.Domain.Location.Place>();
+    public DbSet<Hally.Domain.Location.PlaceVisit> PlaceVisits => Set<Hally.Domain.Location.PlaceVisit>();
     public DbSet<Hally.Domain.Allowance.AllowancePlan> AllowancePlans => Set<Hally.Domain.Allowance.AllowancePlan>();
     public DbSet<Hally.Domain.Allowance.AllowanceRequest> AllowanceRequests => Set<Hally.Domain.Allowance.AllowanceRequest>();
     public DbSet<Hally.Domain.Care.HandoffReport> HandoffReports => Set<Hally.Domain.Care.HandoffReport>();
@@ -781,6 +784,34 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<User>().WithMany().HasForeignKey(x => x.AnsweredByUserId).OnDelete(DeleteBehavior.SetNull);
             e.HasOne<Hally.Domain.Asks.AskPreset>().WithMany().HasForeignKey(x => x.PresetId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<Hally.Domain.Location.LocationShare>(e =>
+        {
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(10);
+            e.HasIndex(x => new { x.FamilyId, x.Kind, x.SubjectId }).IsUnique();
+            e.HasIndex(x => x.Until).HasFilter("enabled AND until IS NOT NULL");
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Hally.Domain.Location.Place>().WithMany().HasForeignKey(x => x.PlaceId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<Hally.Domain.Location.Place>(e =>
+        {
+            e.Property(x => x.Name).HasMaxLength(40);
+            e.Property(x => x.Emoji).HasMaxLength(16);
+            e.HasIndex(x => x.FamilyId);
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<Hally.Domain.Location.PlaceVisit>(e =>
+        {
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(10);
+            e.Property(x => x.Transition).HasConversion<string>().HasMaxLength(10);
+            e.HasIndex(x => new { x.FamilyId, x.At });
+            e.HasIndex(x => x.At);
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Hally.Domain.Location.Place>().WithMany().HasForeignKey(x => x.PlaceId).OnDelete(DeleteBehavior.Cascade);
         });
 
         b.Entity<Hally.Domain.Allowance.AllowancePlan>(e =>
