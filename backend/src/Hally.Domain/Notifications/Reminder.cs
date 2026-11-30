@@ -192,6 +192,9 @@ public enum NotificationKind
 
     /// <summary>"🏊 Yüzme çantası hazır": a packing list was finished (target = the list).</summary>
     PrepListDone,
+
+    /// <summary>"🪪 Kimlik kartı: 30 gün sonra doluyor": a vault document expires within a month (target = the document).</summary>
+    VaultExpiring,
 }
 
 /// <summary>An in-app inbox entry; the same content is pushed to the user's devices.
