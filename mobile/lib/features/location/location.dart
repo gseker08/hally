@@ -26,6 +26,7 @@ class LocationPerson {
     required this.isChild,
     required this.name,
     this.role,
+    this.kinship,
     this.me = false,
     this.sharing = false,
     this.until,
@@ -44,6 +45,7 @@ class LocationPerson {
         isChild: j['kind'] == 'Child',
         name: j['name'] as String? ?? '',
         role: j['role'] as String?,
+        kinship: j['kinship'] as String?,
         me: j['me'] as bool? ?? false,
         sharing: j['sharing'] as bool? ?? false,
         until: _date(j['until']),
@@ -63,6 +65,9 @@ class LocationPerson {
 
   /// Members only: Owner, Adult, Caregiver (caregivers and family members).
   final String? role;
+
+  /// Family members ("Aile üyesi") only: PaternalGrandmother, MaternalAunt…; null for hired caregivers.
+  final String? kinship;
   final bool me;
   final bool sharing;
   final DateTime? until;

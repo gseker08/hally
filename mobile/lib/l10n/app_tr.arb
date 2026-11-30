@@ -90,6 +90,110 @@
       }
     }
   },
+  "captureWhatsAppShort": "WhatsApp",
+  "clipboardReadTitle": "Kopyaladığın mesajı oku",
+  "clipboardReadHint": "Panoda metin var · dokununca okunur",
+  "intakeTitle": "Hally'ye gelenler",
+  "intakeParts": "{count} parça",
+  "@intakeParts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "intakeImage": "Görsel",
+  "intakePdf": "PDF belge",
+  "intakeForWhom": "Kimin için?",
+  "intakeWholeFamily": "Tüm aile",
+  "intakeForChildHint": "Son seçtiğin hazır gelir. Bulunan her şey {name} için etiketlenir.",
+  "@intakeForChildHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "intakeForFamilyHint": "Bulunanlar tüm aile için eklenir. Duyuruda adı geçen çocuk yine kendiliğinden etiketlenir.",
+  "intakeFind": "Duyuruları bul",
+  "intakeFileMissing": "Paylaşılan içerik açılamadı. Tekrar paylaşır mısın?",
+  "reviewAlreadyThere": "Bu zaten takvimde, tekrar eklemiyorum",
+  "chatGuideTitle": "WhatsApp sohbeti ekle",
+  "chatGuideStep1": "WhatsApp'ta okul grubunu aç",
+  "chatGuideStep2Android": "⋮ → Diğer → Sohbeti dışa aktar",
+  "chatGuideStep2Ios": "iPhone: grup adına dokun → Sohbeti dışa aktar",
+  "chatGuideStep3": "\"Medya olmadan\"ı seç",
+  "chatGuideStep4": "Paylaşım listesinden Hally'yi seç",
+  "chatPrivacyTitle": "Gizliliğin",
+  "chatPrivacy1": "Hally sadece son günlerin mesajlarına bakar",
+  "chatPrivacy2": "Telefon numaraları ve kişi adları telefonunda silinir",
+  "chatPrivacy3": "Mesajlar okunduktan sonra saklanmaz",
+  "chatPrivacy4": "Grup üyelerine hiçbir şey gönderilmez",
+  "chatHaveFile": "Dosyan zaten varsa:",
+  "chatPickFile": "Dosya seç",
+  "chatOpenWhatsApp": "WhatsApp'ı aç",
+  "chatWhatsAppMissing": "WhatsApp açılamadı. WhatsApp'ı kendin açıp adımları izleyebilirsin.",
+  "chatFileUnreadable": "Bu dosyada WhatsApp sohbeti bulamadım.",
+  "chatDefaultGroup": "WhatsApp grubu",
+  "chatBadge": "Sohbet dosyası",
+  "chatStatMessages": "mesaj",
+  "chatStatRecent": "son {days} gün",
+  "@chatStatRecent": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "chatStatDated": "tarihli",
+  "chatRange": "Ne kadar geriye bakayım?",
+  "chatDays": "{days} gün",
+  "@chatDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "chatGroupWhose": "Bu grup kimin?",
+  "chatRemember": "\"{group}\" için bu seçimi hatırla, bir dahakine sorma",
+  "@chatRemember": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "chatScrubbed": "Telefonunda temizlendi: {numbers} numara, {names} kişi adı → \"{person} 1, {person} 2…\". Sunucuya yalnızca bu {count} mesaj gider.",
+  "@chatScrubbed": {
+    "placeholders": {
+      "numbers": {
+        "type": "int"
+      },
+      "names": {
+        "type": "int"
+      },
+      "person": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatPerson": "Kişi",
+  "chatNumber": "numara",
+  "chatNothingNew": "Bu aralıkta okunacak yeni mesaj yok.",
+  "chatOnlyNew": "Bu grubu daha önce ekledin; sadece {date} sonrasına bakıyorum.",
+  "@chatOnlyNew": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "chatThenReview": "Sonra onay listesi açılır; sen onaylamadan hiçbir şey eklenmez.",
+  "privacyPointWhatsApp": "WhatsApp'tan Hally'ye sadece senin paylaştığın mesaj, görsel ve dosyalar gelir; Hally WhatsApp'a bağlanmaz, bildirimlerini okumaz. Dışa aktardığın sohbetten yalnızca seçtiğin son günler alınır, telefon numaraları ve kişi adları telefonunda silinir ve metin okunduktan sonra saklanmaz.",
   "reviewTitle": "Kontrol et ve onayla",
   "reviewSubtitle": "Senin onayın olmadan hiçbir şey eklenmez.",
   "reviewApprove": "Onayla",
@@ -3676,6 +3780,8 @@
   "callSettingsParents": "Herkesi arayabilir",
   "callSettingsCaregiver": "Sadece ebeveynleri",
   "callSettingsChild": "Sadece ebeveynleri",
+  "callSettingsRelative": "Ebeveynleri ve çocukları",
+  "callSettingsChildFamily": "Ebeveynleri ve aile üyelerini",
   "callSettingsCaregiverKids": "Bakıcı çocukla görüntülü konuşabilsin",
   "callSettingsQuiet": "Gece 22:00–07:00 arası çocuğun telefonu çalmasın",
   "callSettingsNote": "Görüşmeler kaydedilmez. Ses ve görüntü Hally'nin kendi sunucusundan geçer, üçüncü bir firmaya gitmez.",
@@ -3883,108 +3989,96 @@
   "ridesTomorrowWho": "Yarın kim nerede?",
   "ridesNoticeChannel": "Ulaşım",
   "ridesNoticeChannelDescription": "Yarınki etkinlikte götüren ya da getiren yoksa",
-  "captureWhatsAppShort": "WhatsApp",
-  "clipboardReadTitle": "Kopyaladığın mesajı oku",
-  "clipboardReadHint": "Panoda metin var · dokununca okunur",
-  "intakeTitle": "Hally'ye gelenler",
-  "intakeParts": "{count} parça",
-  "@intakeParts": {
+  "prepTitle": "Hazırlık listeleri",
+  "prepTileBody": "Yüzme çantası, tatil bavulu, hastane çantası",
+  "prepForTomorrow": "Yarın için",
+  "prepTemplates": "Şablonlar",
+  "prepItemCount": "{count} madde",
+  "@prepItemCount": {
     "placeholders": {
       "count": {
         "type": "int"
       }
     }
   },
-  "intakeImage": "Görsel",
-  "intakePdf": "PDF belge",
-  "intakeForWhom": "Kimin için?",
-  "intakeWholeFamily": "Tüm aile",
-  "intakeForChildHint": "Son seçtiğin hazır gelir. Bulunan her şey {name} için etiketlenir.",
-  "@intakeForChildHint": {
+  "prepLinked": "etkinliğe bağlı",
+  "prepNew": "Yeni liste",
+  "prepReady": "Hazır",
+  "prepFromTimetable": "Ders programından",
+  "prepTomorrowTitle": "Yarın için hazırla",
+  "prepNothingTomorrow": "Yarın için hazırlanacak bir liste yok.",
+  "prepListName": "Liste adı",
+  "prepEmoji": "Simge",
+  "prepAddItem": "Madde ekle",
+  "prepWhen": "Ne zaman kullanılsın?",
+  "prepKeyword": "Şu kelime geçen etkinliklere ekle",
+  "prepKeywordHint": "örn. yüzme",
+  "prepEvents": "Bağlı etkinlikler · her tekrarda yeni liste",
+  "prepReminder": "Hatırlatma",
+  "prepReminderAt": "Bir akşam önce {time}",
+  "@prepReminderAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "prepReminderOff": "Hatırlatma yok",
+  "prepChildPhone": "Çocuğun telefonunda göster",
+  "prepChildPhoneBody": "Çocuk kendi çantasını işaretlesin",
+  "prepSave": "Kaydet",
+  "prepDelete": "Şablonu sil",
+  "prepDeleteBody": "Şablon silinir. Kimsenin işaretlemediği yaklaşan listeler de kalkar.",
+  "prepOpenForDay": "Bir güne liste aç",
+  "prepOpened": "Liste açıldı",
+  "prepAddToEvent": "Hazırlık ekle",
+  "prepPickTemplate": "Hangi liste?",
+  "prepAttachedTo": "Eklendi: {title}",
+  "@prepAttachedTo": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "prepRemoveList": "Bu listeyi kaldır",
+  "prepMissing": "{count} eksik",
+  "@prepMissing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kidPrepTitle": "Yarın için çantam",
+  "kidPrepToday": "Bugün için çantam",
+  "kidPrepDropOff": "Götüren: {name}",
+  "@kidPrepDropOff": {
     "placeholders": {
       "name": {
         "type": "String"
       }
     }
   },
-  "intakeForFamilyHint": "Bulunanlar tüm aile için eklenir. Duyuruda adı geçen çocuk yine kendiliğinden etiketlenir.",
-  "intakeFind": "Duyuruları bul",
-  "intakeFileMissing": "Paylaşılan içerik açılamadı. Tekrar paylaşır mısın?",
-  "reviewAlreadyThere": "Bu zaten takvimde, tekrar eklemiyorum",
-  "chatGuideTitle": "WhatsApp sohbeti ekle",
-  "chatGuideStep1": "WhatsApp'ta okul grubunu aç",
-  "chatGuideStep2Android": "⋮ → Diğer → Sohbeti dışa aktar",
-  "chatGuideStep2Ios": "iPhone: grup adına dokun → Sohbeti dışa aktar",
-  "chatGuideStep3": "\"Medya olmadan\"ı seç",
-  "chatGuideStep4": "Paylaşım listesinden Hally'yi seç",
-  "chatPrivacyTitle": "Gizliliğin",
-  "chatPrivacy1": "Hally sadece son günlerin mesajlarına bakar",
-  "chatPrivacy2": "Telefon numaraları ve kişi adları telefonunda silinir",
-  "chatPrivacy3": "Mesajlar okunduktan sonra saklanmaz",
-  "chatPrivacy4": "Grup üyelerine hiçbir şey gönderilmez",
-  "chatHaveFile": "Dosyan zaten varsa:",
-  "chatPickFile": "Dosya seç",
-  "chatOpenWhatsApp": "WhatsApp'ı aç",
-  "chatWhatsAppMissing": "WhatsApp açılamadı. WhatsApp'ı kendin açıp adımları izleyebilirsin.",
-  "chatFileUnreadable": "Bu dosyada WhatsApp sohbeti bulamadım.",
-  "chatDefaultGroup": "WhatsApp grubu",
-  "chatBadge": "Sohbet dosyası",
-  "chatStatMessages": "mesaj",
-  "chatStatRecent": "son {days} gün",
-  "@chatStatRecent": {
+  "kidPrepPickUp": "Getiren: {name}",
+  "@kidPrepPickUp": {
     "placeholders": {
-      "days": {
-        "type": "int"
-      }
-    }
-  },
-  "chatStatDated": "tarihli",
-  "chatRange": "Ne kadar geriye bakayım?",
-  "chatDays": "{days} gün",
-  "@chatDays": {
-    "placeholders": {
-      "days": {
-        "type": "int"
-      }
-    }
-  },
-  "chatGroupWhose": "Bu grup kimin?",
-  "chatRemember": "\"{group}\" için bu seçimi hatırla, bir dahakine sorma",
-  "@chatRemember": {
-    "placeholders": {
-      "group": {
+      "name": {
         "type": "String"
       }
     }
   },
-  "chatScrubbed": "Telefonunda temizlendi: {numbers} numara, {names} kişi adı → \"{person} 1, {person} 2…\". Sunucuya yalnızca bu {count} mesaj gider.",
-  "@chatScrubbed": {
+  "kidPrepProgress": "{done}/{total} çantada",
+  "@kidPrepProgress": {
     "placeholders": {
-      "numbers": {
+      "done": {
         "type": "int"
       },
-      "names": {
-        "type": "int"
-      },
-      "person": {
-        "type": "String"
-      },
-      "count": {
+      "total": {
         "type": "int"
       }
     }
   },
-  "chatPerson": "Kişi",
-  "chatNumber": "numara",
-  "chatNothingNew": "Bu aralıkta okunacak yeni mesaj yok.",
-  "chatOnlyNew": "Bu grubu daha önce ekledin; sadece {date} sonrasına bakıyorum.",
-  "@chatOnlyNew": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "chatThenReview": "Sonra onay listesi açılır; sen onaylamadan hiçbir şey eklenmez.",
-  "privacyPointWhatsApp": "WhatsApp'tan Hally'ye sadece senin paylaştığın mesaj, görsel ve dosyalar gelir; Hally WhatsApp'a bağlanmaz, bildirimlerini okumaz. Dışa aktardığın sohbetten yalnızca seçtiğin son günler alınır, telefon numaraları ve kişi adları telefonunda silinir ve metin okunduktan sonra saklanmaz."
+  "kidPrepReady": "Hepsi hazır! 🎉",
+  "shortcutPrep": "Hazırlık"
 }

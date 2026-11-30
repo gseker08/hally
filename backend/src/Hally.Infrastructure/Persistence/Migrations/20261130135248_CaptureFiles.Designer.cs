@@ -13,7 +13,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Hally.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(HallyDbContext))]
-    [Migration("20261130133841_CaptureFiles")]
+    [Migration("20261130135248_CaptureFiles")]
     partial class CaptureFiles
     {
         /// <inheritdoc />
@@ -3498,6 +3498,205 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.ToTable("tasks", (string)null);
                 });
 
+            modelBuilder.Entity("Hally.Domain.Planning.PrepItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("Done")
+                        .HasColumnType("boolean")
+                        .HasColumnName("done");
+
+                    b.Property<DateTimeOffset?>("DoneAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("done_at");
+
+                    b.Property<Guid?>("DoneByChildId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("done_by_child_id");
+
+                    b.Property<Guid?>("DoneByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("done_by_user_id");
+
+                    b.Property<Guid>("ListId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("list_id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("text");
+
+                    b.HasKey("Id")
+                        .HasName("pk_prep_items");
+
+                    b.HasIndex("DoneByChildId")
+                        .HasDatabaseName("ix_prep_items_done_by_child_id");
+
+                    b.HasIndex("DoneByUserId")
+                        .HasDatabaseName("ix_prep_items_done_by_user_id");
+
+                    b.HasIndex("ListId")
+                        .HasDatabaseName("ix_prep_items_list_id");
+
+                    b.ToTable("prep_items", (string)null);
+                });
+
+            modelBuilder.Entity("Hally.Domain.Planning.PrepList", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<List<Guid>>("ChildIds")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("child_ids")
+                        .HasDefaultValueSql("'{}'::uuid[]");
+
+                    b.Property<bool>("ChildPhone")
+                        .HasColumnType("boolean")
+                        .HasColumnName("child_phone");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date")
+                        .HasColumnName("day");
+
+                    b.Property<bool>("Dismissed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("dismissed");
+
+                    b.Property<string>("Emoji")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("emoji");
+
+                    b.Property<Guid?>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<TimeOnly?>("ReminderTime")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("reminder_time");
+
+                    b.Property<Guid?>("TemplateId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("template_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("title");
+
+                    b.HasKey("Id")
+                        .HasName("pk_prep_lists");
+
+                    b.HasIndex("EventId")
+                        .HasDatabaseName("ix_prep_lists_event_id");
+
+                    b.HasIndex("FamilyId", "Day")
+                        .HasDatabaseName("ix_prep_lists_family_id_day");
+
+                    b.HasIndex("TemplateId", "EventId", "Day")
+                        .IsUnique()
+                        .HasDatabaseName("ix_prep_lists_template_id_event_id_day")
+                        .HasFilter("event_id IS NOT NULL");
+
+                    b.ToTable("prep_lists", (string)null);
+                });
+
+            modelBuilder.Entity("Hally.Domain.Planning.PrepTemplate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Archived")
+                        .HasColumnType("boolean")
+                        .HasColumnName("archived");
+
+                    b.Property<bool>("ChildPhone")
+                        .HasColumnType("boolean")
+                        .HasColumnName("child_phone");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Emoji")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("emoji");
+
+                    b.Property<List<Guid>>("EventIds")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("event_ids")
+                        .HasDefaultValueSql("'{}'::uuid[]");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<List<string>>("Items")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasColumnName("items")
+                        .HasDefaultValueSql("'{}'::text[]");
+
+                    b.Property<string>("Keyword")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("keyword");
+
+                    b.Property<TimeOnly?>("ReminderTime")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("reminder_time");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("title");
+
+                    b.HasKey("Id")
+                        .HasName("pk_prep_templates");
+
+                    b.HasIndex("FamilyId")
+                        .HasDatabaseName("ix_prep_templates_family_id");
+
+                    b.ToTable("prep_templates", (string)null);
+                });
+
             modelBuilder.Entity("Hally.Domain.Planning.SpecialDay", b =>
                 {
                     b.Property<Guid>("Id")
@@ -5564,6 +5763,60 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_tasks_families_family_id");
                 });
 
+            modelBuilder.Entity("Hally.Domain.Planning.PrepItem", b =>
+                {
+                    b.HasOne("Hally.Domain.Families.Child", null)
+                        .WithMany()
+                        .HasForeignKey("DoneByChildId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_prep_items_children_done_by_child_id");
+
+                    b.HasOne("Hally.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("DoneByUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_prep_items_users_done_by_user_id");
+
+                    b.HasOne("Hally.Domain.Planning.PrepList", null)
+                        .WithMany("Items")
+                        .HasForeignKey("ListId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_prep_items_prep_lists_list_id");
+                });
+
+            modelBuilder.Entity("Hally.Domain.Planning.PrepList", b =>
+                {
+                    b.HasOne("Hally.Domain.Planning.CalendarEvent", null)
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_prep_lists_events_event_id");
+
+                    b.HasOne("Hally.Domain.Families.Family", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_prep_lists_families_family_id");
+
+                    b.HasOne("Hally.Domain.Planning.PrepTemplate", null)
+                        .WithMany()
+                        .HasForeignKey("TemplateId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_prep_lists_prep_templates_template_id");
+                });
+
+            modelBuilder.Entity("Hally.Domain.Planning.PrepTemplate", b =>
+                {
+                    b.HasOne("Hally.Domain.Families.Family", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_prep_templates_families_family_id");
+                });
+
             modelBuilder.Entity("Hally.Domain.Planning.SpecialDay", b =>
                 {
                     b.HasOne("Hally.Domain.Families.Child", null)
@@ -5915,6 +6168,11 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.Navigation("Children");
 
                     b.Navigation("Members");
+                });
+
+            modelBuilder.Entity("Hally.Domain.Planning.PrepList", b =>
+                {
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("Hally.Domain.Users.User", b =>

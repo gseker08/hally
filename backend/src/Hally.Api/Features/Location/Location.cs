@@ -17,12 +17,14 @@ namespace Hally.Api.Features.Location;
 /// <summary>One pin on the family map. Position fields are null when the person doesn't share (or no fix arrived yet).</summary>
 /// <param name="Kind">Member or Child.</param>
 /// <param name="Role">Members only: Owner, Adult, Caregiver or another non-parent role.</param>
+/// <param name="Kinship">Family members ("Aile üyesi") only: how they are related (PaternalGrandmother…); null for hired caregivers.</param>
 /// <param name="VisibleTo">Non-parent members who may see this person; only sent to parents and to the person themselves.</param>
 public record LocationPersonDto(
     Guid Id,
     string Kind,
     string Name,
     string? Role,
+    string? Kinship,
     bool Me,
     bool Sharing,
     DateTimeOffset? Until,
@@ -68,7 +70,7 @@ public class LocationService(HallyDbContext db, NotificationPublisher publisher,
         var now = clock.GetUtcNow();
         var shares = await db.LocationShares.AsNoTracking().Where(s => s.FamilyId == familyId).ToListAsync(ct);
         var members = await db.FamilyMembers.AsNoTracking().Where(m => m.FamilyId == familyId).OrderBy(m => m.CreatedAt)
-            .Join(db.Users.AsNoTracking(), m => m.UserId, u => u.Id, (m, u) => new { m.UserId, m.Role, u.DisplayName }).ToListAsync(ct);
+            .Join(db.Users.AsNoTracking(), m => m.UserId, u => u.Id, (m, u) => new { m.UserId, m.Role, m.Kinship, u.DisplayName }).ToListAsync(ct);
         var children = await db.Children.AsNoTracking().Where(c => c.FamilyId == familyId).OrderBy(c => c.CreatedAt).Select(c => new { c.Id, c.FirstName }).ToListAsync(ct);
 
         var people = new List<LocationPersonDto>();
@@ -81,7 +83,7 @@ public class LocationService(HallyDbContext db, NotificationPublisher publisher,
                 continue;
             }
 
-            people.Add(ToDto(m.UserId, LocationSubject.Member, m.DisplayName, m.Role.ToString(), me, share, access.IsParent || me, now));
+            people.Add(ToDto(m.UserId, LocationSubject.Member, m.DisplayName, m.Role.ToString(), m.Kinship?.ToString(), me, share, access.IsParent || me, now));
         }
 
         foreach (var c in children)
@@ -92,18 +94,18 @@ public class LocationService(HallyDbContext db, NotificationPublisher publisher,
                 continue;
             }
 
-            people.Add(ToDto(c.Id, LocationSubject.Child, c.FirstName, null, false, share, access.IsParent, now));
+            people.Add(ToDto(c.Id, LocationSubject.Child, c.FirstName, null, null, false, share, access.IsParent, now));
         }
 
         var places = await db.Places.AsNoTracking().Where(p => p.FamilyId == familyId).OrderBy(p => p.CreatedAt).ToListAsync(ct);
         return new FamilyLocationsDto(people, places.Select(ToDto).ToList());
     }
 
-    private static LocationPersonDto ToDto(Guid id, LocationSubject kind, string name, string? role, bool me, LocationShare? share, bool showAudience, DateTimeOffset now)
+    private static LocationPersonDto ToDto(Guid id, LocationSubject kind, string name, string? role, string? kinship, bool me, LocationShare? share, bool showAudience, DateTimeOffset now)
     {
         var active = share?.IsActive(now) == true;
         var pos = active && share!.HasPosition;
-        return new LocationPersonDto(id, kind.ToString(), name, role, me, active, active ? share!.Until : null,
+        return new LocationPersonDto(id, kind.ToString(), name, role, kinship, me, active, active ? share!.Until : null,
             pos ? share!.Latitude : null, pos ? share!.Longitude : null, pos ? share!.AccuracyMeters : null, pos ? share!.BatteryPercent : null,
             pos ? share!.PositionAt : null, pos ? share!.PlaceId : null, pos ? share!.PlaceSince : null,
             showAudience ? share?.VisibleTo ?? [] : null);

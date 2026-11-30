@@ -48,7 +48,8 @@ public record ChildHomeDto(
     Hally.Api.Features.Bedtime.ChildBedtimeDto? Bedtime = null,
     IReadOnlyList<Hally.Api.Features.Exams.ChildExamDto>? Exams = null,
     Hally.Api.Features.School.ChildSchoolDto? School = null,
-    IReadOnlyList<Hally.Api.Features.SpecialDays.SpecialDayDto>? SpecialDays = null);
+    IReadOnlyList<Hally.Api.Features.SpecialDays.SpecialDayDto>? SpecialDays = null,
+    IReadOnlyList<Hally.Api.Features.Prep.PrepListDto>? Prep = null);
 
 public record ClaimDto(Guid Id, Guid ChildId, string ChildName, string Kind, string Title, int Cherries, DateOnly Day, DateTimeOffset At);
 
@@ -65,6 +66,7 @@ public class ChildModeService(
     Hally.Api.Features.Bedtime.BedtimeService bedtime,
     Hally.Api.Features.School.SchoolReader school,
     Hally.Api.Features.SpecialDays.SpecialDayService specialDays,
+    Hally.Api.Features.Prep.PrepService prep,
     ILogger<ChildModeService> logger)
 {
     public async Task<ChildHomeDto> HomeAsync(Guid familyId, Guid childId, CancellationToken ct)
@@ -105,7 +107,8 @@ public class ChildModeService(
             await bedtime.ChildAsync(childId, family.TimeZoneId, ct),
             await ExamsAsync(childId, today, ct),
             await school.ChildAsync(familyId, childId, family.TimeZoneId, ct),
-            await specialDays.ForChildAsync(familyId, ct));
+            await specialDays.ForChildAsync(familyId, ct),
+            await prep.ForChildAsync(familyId, childId, family.TimeZoneId, ct));
     }
 
     /// <summary>The child says "Yaptım!". With approval on it waits for a parent, otherwise the cherries land at once.
