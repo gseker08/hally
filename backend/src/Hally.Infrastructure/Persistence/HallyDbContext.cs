@@ -227,6 +227,8 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.Property(x => x.Text).HasMaxLength(20000);
             e.Property(x => x.StorageKey).HasMaxLength(200);
             e.Property(x => x.ContentType).HasMaxLength(100);
+            e.Property(x => x.ExtraFiles).HasMaxLength(2000);
+            e.Ignore(x => x.Files);
             e.Property(x => x.FailureCode).HasMaxLength(64);
             e.Property(x => x.Summary).HasMaxLength(500);
             e.HasIndex(x => new { x.FamilyId, x.CreatedAt });

@@ -24,6 +24,8 @@ import 'features/billing/paywall_screen.dart';
 import 'features/points/points_screen.dart';
 import 'features/privacy/privacy_screen.dart';
 import 'features/capture/capture_text_screen.dart';
+import 'features/capture/chat_import_screen.dart';
+import 'features/capture/intake_screen.dart';
 import 'features/capture/review_screen.dart';
 import 'features/demo/demo_scan_screen.dart';
 import 'features/duties/duties_screen.dart';
@@ -161,6 +163,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, s) => CaregiverScreen(familyId: s.pathParameters['id']!, userId: s.pathParameters['userId']!),
       ),
       GoRoute(path: '/capture/text', builder: (_, __) => const CaptureTextScreen()),
+      GoRoute(path: '/capture/intake', builder: (_, __) => const IntakeScreen()),
+      GoRoute(path: '/capture/chat', builder: (_, __) => const ChatGuideScreen()),
+      GoRoute(path: '/capture/chat/import', builder: (_, __) => const ChatImportScreen()),
       GoRoute(path: '/capture/review', builder: (_, __) => const ReviewScreen()),
       GoRoute(path: '/notifications', builder: (_, __) => const NotificationsScreen()),
       GoRoute(path: '/tasks', builder: (_, __) => const TasksScreen()),

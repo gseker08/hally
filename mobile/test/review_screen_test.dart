@@ -32,6 +32,11 @@ class _FakeCaptureRepository implements CaptureRepository {
 
   @override
   Future<CaptureResult> retry(String familyId, String captureId) => throw UnimplementedError();
+
+  @override
+  Future<CaptureResult> captureBundle(String familyId,
+          {String? text, List<CaptureUpload> files = const [], List<String> childIds = const [], required String source}) =>
+      throw UnimplementedError();
 }
 
 const _me = Me(id: 'u1', displayName: 'Ayşe', locale: 'tr', families: [FamilyRef(id: 'f1', name: 'Yılmaz')]);

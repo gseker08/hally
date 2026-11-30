@@ -43,6 +43,8 @@ dependencies:
   google_maps_flutter: ^2.19.0
   geolocator: ^14.1.2
   battery_plus: ^7.1.2
+  archive: ^4.7.1
+  file_picker: ^13.4.1
 
 dev_dependencies:
   flutter_test:

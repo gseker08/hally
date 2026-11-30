@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
@@ -12,8 +13,10 @@ import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../billing/paywall_screen.dart';
 import '../privacy/ai_consent.dart';
+import '../share/share_intake.dart';
 import 'capture_models.dart';
 import 'capture_repository.dart';
+import 'intake_screen.dart';
 import 'quick_log.dart';
 
 /// Bottom sheet opened by the central "Ekle" button: let Hally capture a photo or message, or log something for a
@@ -81,7 +84,26 @@ Future<void> showCaptureSheet(BuildContext context, WidgetRef ref) {
                       },
                     ),
                   ),
+                  const SizedBox(width: HallySpace.sm),
+                  Expanded(
+                    child: CaptureOption(
+                      key: const Key('capture.whatsapp'),
+                      icon: Icons.groups_rounded,
+                      color: HallyColors.sage,
+                      label: l10n.captureWhatsAppShort,
+                      onTap: () {
+                        Navigator.of(sheetContext).pop();
+                        context.push('/capture/chat');
+                      },
+                    ),
+                  ),
                 ],
+              ),
+              ClipboardCaptureTile(
+                onText: (text) {
+                  Navigator.of(sheetContext).pop();
+                  openIntake(context, ref, [SharedText(text)], source: 'Clipboard');
+                },
               ),
               if (familyId != null) ...[
                 const SizedBox(height: HallySpace.lg),
@@ -260,6 +282,72 @@ class _CaptureProgressDialogState extends State<CaptureProgressDialog> with Sing
               child: const LinearProgressIndicator(minHeight: 6),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "Kopyaladığın mesajı oku": shown only when the clipboard holds text. Checking uses the OS's has-text call,
+/// which doesn't read the content (no paste banner); the text itself is read only on tap.
+class ClipboardCaptureTile extends StatefulWidget {
+  const ClipboardCaptureTile({super.key, required this.onText});
+
+  final ValueChanged<String> onText;
+
+  @override
+  State<ClipboardCaptureTile> createState() => _ClipboardCaptureTileState();
+}
+
+class _ClipboardCaptureTileState extends State<ClipboardCaptureTile> {
+  bool _hasText = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Clipboard.hasStrings().then((v) {
+      if (mounted && v) setState(() => _hasText = true);
+    }).catchError((_) {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_hasText) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: HallySpace.sm + 2),
+      child: HallyPressable(
+        key: const Key('capture.clipboard'),
+        borderRadius: HallyRadius.md,
+        onTap: () async {
+          final data = await Clipboard.getData(Clipboard.kTextPlain);
+          final text = data?.text?.trim() ?? '';
+          if (text.isNotEmpty) widget.onText(text);
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: HallySpace.md - 2, vertical: HallySpace.sm + 2),
+          decoration: BoxDecoration(
+            color: HallyColors.softOf(HallyColors.cherry, theme.brightness),
+            border: Border.all(color: HallyColors.cherry, width: 1.5),
+            borderRadius: BorderRadius.circular(HallyRadius.md),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.content_paste_rounded, color: HallyColors.readableOn(HallyColors.cherry, theme.brightness)),
+              const SizedBox(width: HallySpace.sm + 2),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l10n.clipboardReadTitle, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                    Text(l10n.clipboardReadHint, style: theme.textTheme.bodySmall),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: HallyColors.readableOn(HallyColors.cherry, theme.brightness)),
+            ],
+          ),
         ),
       ),
     );
