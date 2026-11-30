@@ -28,6 +28,7 @@ import '../profile/profile_screen.dart';
 import '../school/school_screens.dart' show TodayBagCards;
 import '../setup/focus.dart';
 import '../setup/setup_wizard.dart';
+import '../special_days/special_days_screen.dart' show SpecialDayTodayCard;
 import '../tips/tips.dart' show TodayTipCard, tipsProvider;
 
 class TodayScreen extends ConsumerWidget {
@@ -125,6 +126,7 @@ class TodayScreen extends ConsumerWidget {
       if (!ref.watch(isCaregiverProvider)) ParentAsksCard(familyId: familyId),
       if (!ref.watch(isCaregiverProvider)) ChildClaimsCard(familyId: familyId),
       TodayBagCards(familyId: familyId),
+      SpecialDayTodayCard(familyId: familyId),
       if (!caregiver && cherries) ParentAllowanceCard(familyId: familyId),
       if (ref.watch(isCaregiverProvider)) FarewellCard(familyId: familyId),
       if (ref.watch(isCaregiverProvider)) CaregiverHandoffCard(familyId: familyId) else ParentHandoffCards(familyId: familyId),

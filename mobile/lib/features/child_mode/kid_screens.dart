@@ -23,6 +23,8 @@ import '../calls/calls_repository.dart' show childCallsApiProvider;
 import '../calls/kid_call.dart';
 import '../exams/exams.dart' show ChildExam;
 import '../location/location_screens.dart' show KidLocationCard, LocationReporterScope;
+import '../special_days/special_days.dart';
+import '../special_days/special_days_screen.dart' show SpecialDayCountdownBox, specialDayCountdown, specialDayLabel;
 import '../goal/goal_widgets.dart' show GoalBody, GoalMiniCard;
 import '../mood/mood.dart' show moodSkippedProvider;
 import '../mood/mood_widgets.dart' show KidMoodCard;
@@ -277,6 +279,7 @@ class _KidToday extends ConsumerWidget {
         const KidLocationCard(),
         if (home.school case final school?) KidSchoolCards(school: school),
         for (final exam in home.exams.take(2)) _KidExamCard(exam: exam),
+        if (home.specialDays.where((d) => d.daysLeft <= 14).firstOrNull case final day?) _KidSpecialDayCard(day: day, own: day.childId == home.childId),
         const _LockSetupCard(),
         Row(
           children: [
@@ -352,6 +355,36 @@ class _KidToday extends ConsumerWidget {
 }
 
 /// "Cuma Matematik sınavın var": the countdown, topics, minutes studied for it and "Çalıştım" (one cherry with the parents' OK).
+/// "Doğum gününe 3 uyku kaldı!" for the child's own birthday, a small countdown for anyone else's day.
+class _KidSpecialDayCard extends StatelessWidget {
+  const _KidSpecialDayCard({required this.day, required this.own});
+
+  final SpecialDay day;
+  final bool own;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final b = theme.brightness;
+    final title = own && day.kind == SpecialDayKind.birthday
+        ? (day.daysLeft == 0 ? l10n.kidOwnBirthdayToday : l10n.kidOwnBirthdaySoon(day.daysLeft))
+        : '${specialDayLabel(l10n, day)} · ${specialDayCountdown(l10n, day.daysLeft)}';
+    return Card(
+      key: const Key('kid.specialDay'),
+      color: HallyColors.softOf(HallyColors.cherry, b),
+      child: Padding(
+        padding: const EdgeInsets.all(HallySpace.md),
+        child: Row(children: [
+          SpecialDayCountdownBox(daysLeft: day.daysLeft, color: HallyColors.cherry, size: 54, solid: true),
+          const SizedBox(width: HallySpace.md),
+          Expanded(child: Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800))),
+        ]),
+      ),
+    );
+  }
+}
+
 class _KidExamCard extends ConsumerWidget {
   const _KidExamCard({required this.exam});
 
