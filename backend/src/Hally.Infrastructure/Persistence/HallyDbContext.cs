@@ -51,6 +51,7 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
     public DbSet<MessageThread> MessageThreads => Set<MessageThread>();
     public DbSet<FamilyMessage> FamilyMessages => Set<FamilyMessage>();
     public DbSet<MessageReadState> MessageReadStates => Set<MessageReadState>();
+    public DbSet<AlbumPhoto> AlbumPhotos => Set<AlbumPhoto>();
     public DbSet<ScreenTimeSession> ScreenTimeSessions => Set<ScreenTimeSession>();
     public DbSet<Medication> Medications => Set<Medication>();
     public DbSet<MedicationDose> MedicationDoses => Set<MedicationDose>();
@@ -356,6 +357,17 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.Property(x => x.Key).HasMaxLength(80).IsRequired();
             e.HasIndex(x => new { x.FamilyId, x.Key }).IsUnique();
             e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<AlbumPhoto>(e =>
+        {
+            e.HasIndex(x => x.MessageId).IsUnique();
+            e.HasIndex(x => new { x.FamilyId, x.TakenAt });
+            e.Property(x => x.ChildIds).HasDefaultValueSql("'{}'::uuid[]");
+            // Deleting the chat message (or the chat, the sender's account, the family) takes the photo out of the album.
+            e.HasOne<FamilyMessage>().WithMany().HasForeignKey(x => x.MessageId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.AddedByUserId).OnDelete(DeleteBehavior.SetNull);
         });
 
         b.Entity<FamilyMessage>(e =>
