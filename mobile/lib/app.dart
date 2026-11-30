@@ -7,6 +7,7 @@ import 'core/design/theme.dart';
 import 'core/locale/app_language.dart';
 import 'features/assistant/voice_launch.dart';
 import 'features/billing/billing_repository.dart';
+import 'features/calls/call_screen.dart';
 import 'features/home/now_widget.dart';
 import 'features/home/today_widget.dart';
 import 'features/notifications/device_notifications.dart';
@@ -38,6 +39,8 @@ class HallyApp extends ConsumerWidget {
       theme: buildHallyTheme(Brightness.light),
       darkTheme: buildHallyTheme(Brightness.dark),
       routerConfig: ref.watch(routerProvider),
+      // Incoming and running calls cover every screen.
+      builder: (context, child) => CallOverlay(child: child ?? const SizedBox.shrink()),
       localizationsDelegates: const [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
