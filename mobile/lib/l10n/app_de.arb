@@ -1660,5 +1660,19 @@
   "specialDaysSave": "Speichern",
   "shortcutSpecialDays": "Besondere Tage",
   "kidOwnBirthdaySoon": "Noch {count}-mal schlafen bis zu deinem Geburtstag! 🎂",
-  "kidOwnBirthdayToday": "Alles Gute zum Geburtstag! 🎉"
+  "kidOwnBirthdayToday": "Alles Gute zum Geburtstag! 🎉",
+  "ridesNobody": "?",
+  "ridesDropOff": "Hinbringen",
+  "ridesPickUp": "Abholen",
+  "ridesDropOffShort": "hinbringen",
+  "ridesPickUpShort": "abholen",
+  "ridesOpen": "Noch niemand übernimmt",
+  "ridesTake": "Mach ich",
+  "ridesClear": "Freigeben",
+  "ridesAssignHint": "Tippe auf eine Zeile, um es jemand anderem zu geben.",
+  "ridesNotNeeded": "Keine Fahrt nötig",
+  "ridesOpenTomorrow": "Morgen fehlt bei {count} Terminen die Fahrt",
+  "ridesTomorrowWho": "Wer ist morgen wo?",
+  "ridesNoticeChannel": "Fahrten",
+  "ridesNoticeChannelDescription": "Wenn morgen niemand bringt oder abholt"
 }

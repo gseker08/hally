@@ -1660,5 +1660,19 @@
   "specialDaysSave": "저장",
   "shortcutSpecialDays": "특별한 날",
   "kidOwnBirthdaySoon": "생일까지 {count}밤 남았어! 🎂",
-  "kidOwnBirthdayToday": "생일 축하해! 🎉"
+  "kidOwnBirthdayToday": "생일 축하해! 🎉",
+  "ridesNobody": "?",
+  "ridesDropOff": "데려다주기",
+  "ridesPickUp": "데리러 가기",
+  "ridesDropOffShort": "데려다주기",
+  "ridesPickUpShort": "데리러 가기",
+  "ridesOpen": "아직 맡은 사람이 없어요",
+  "ridesTake": "제가 할게요",
+  "ridesClear": "비우기",
+  "ridesAssignHint": "다른 사람에게 맡기려면 줄을 눌러요.",
+  "ridesNotNeeded": "이동 필요 없음",
+  "ridesOpenTomorrow": "내일 {count}개 일정의 이동이 비어 있어요",
+  "ridesTomorrowWho": "내일 누가 어디로?",
+  "ridesNoticeChannel": "이동",
+  "ridesNoticeChannelDescription": "내일 일정에 데려다주거나 데리러 갈 사람이 없을 때"
 }

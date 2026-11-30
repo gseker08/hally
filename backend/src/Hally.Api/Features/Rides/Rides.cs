@@ -235,7 +235,11 @@ public class RideService(HallyDbContext db, NotificationPublisher publisher, Tim
             return [];
         }
 
+        // An exam's event is at school during lessons: nobody needs to drive there.
         var ids = events.Select(x => x.Event.Id).Distinct().ToList();
+        var exams = await db.Exams.AsNoTracking().Where(x => x.EventId != null && ids.Contains(x.EventId.Value)).Select(x => x.EventId!.Value).ToListAsync(ct);
+        events = events.Where(x => !exams.Contains(x.Event.Id)).ToList();
+        ids = ids.Except(exams).ToList();
         var rides = await db.EventRides.AsNoTracking().Where(r => ids.Contains(r.EventId) && r.Day >= from && r.Day <= to).ToListAsync(ct);
         var userIds = rides.Select(r => r.UserId).Distinct().ToList();
         var holders = await db.Users.AsNoTracking().Where(u => userIds.Contains(u.Id))
