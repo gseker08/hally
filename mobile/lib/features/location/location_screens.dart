@@ -15,6 +15,7 @@ import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../family/family_repository.dart';
+import '../family/kinship.dart';
 import 'location.dart';
 import 'map_pins.dart';
 
@@ -184,6 +185,18 @@ class _DirectionsButton extends ConsumerWidget {
       );
 }
 
+/// "Babaanne", "Hala" or "Bakıcı" beside a non-parent member's name; null for parents and children.
+String? roleTag(AppLocalizations l10n, LocationPerson p) {
+  if (p.isChild || p.isParent) return null;
+  return p.kinship != null ? kinshipLabel(l10n, p.kinship) : l10n.roleCaregiver;
+}
+
+/// "Ayşe · Babaanne", "Güler · Konumum", "Deniz".
+String personTitle(AppLocalizations l10n, LocationPerson p) {
+  final tag = p.me ? l10n.locMe : roleTag(l10n, p);
+  return tag == null ? p.firstName : '${p.firstName} · $tag';
+}
+
 /// "3 dk önce", "şimdi".
 String agoText(AppLocalizations l10n, DateTime at, DateTime now) {
   final d = now.difference(at);
@@ -243,7 +256,7 @@ class _FamilyMapScreenState extends ConsumerState<FamilyMapScreen> {
       if (p == null) return null;
       return _PinCard(
         leading: HallyAvatar(name: p.name, size: 44),
-        title: p.me ? '${p.firstName} · ${l10n.locMe}' : p.firstName,
+        title: personTitle(l10n, p),
         subtitle: [
           personLine(l10n, locale, p, map, DateTime.now()),
           if (p.positionAt != null) agoText(l10n, p.positionAt!, DateTime.now()),
@@ -466,7 +479,7 @@ class _MapSheet extends ConsumerWidget {
               key: Key('map.person.${p.id}'),
               contentPadding: EdgeInsets.zero,
               leading: Opacity(opacity: p.sharing ? 1 : 0.45, child: HallyAvatar(name: p.name, size: 42)),
-              title: Text(p.me ? '${p.firstName} · ${l10n.locMe}' : p.firstName, style: const TextStyle(fontWeight: FontWeight.w700)),
+              title: Text(personTitle(l10n, p), style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text(personLine(l10n, locale, p, map, now), maxLines: 2, overflow: TextOverflow.ellipsis),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -566,7 +579,7 @@ class _AudienceCard extends StatelessWidget {
               key: Key('loc.audience.${o.id}'),
               value: chosen.contains(o.id),
               onChanged: (v) => onChanged(o.id, v),
-              title: Text(o.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+              title: Text(roleTag(l10n, o) == null ? o.name : '${o.name} · ${roleTag(l10n, o)}', style: const TextStyle(fontWeight: FontWeight.w600)),
               subtitle: Text(forChild ? l10n.locOtherSeesChild : l10n.locOtherSeesMe),
             ),
           if (others.isEmpty)
