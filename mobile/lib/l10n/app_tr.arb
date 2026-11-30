@@ -3450,5 +3450,94 @@
   },
   "calSyncOnlyYou": "Sadece sen",
   "calSyncFamilySees": "Aile görüyor",
-  "privacyPointCalendar": "Takvim bağlantısı isteğe bağlıdır. \"Sadece ben\" seçtiğin telefon takvimleri telefonunda kalır, bize gönderilmez. \"Ailem\" seçtiklerin ailenin diğer yetişkinleri görsün diye sunucuya kopyalanır (istersen sadece \"meşgul\" olarak) ve bağlantıyı kaldırınca silinir. Bilgisayar için oluşturduğun takvim bağlantısı gizlidir, istediğin an yenilenebilir."
+  "privacyPointCalendar": "Takvim bağlantısı isteğe bağlıdır. \"Sadece ben\" seçtiğin telefon takvimleri telefonunda kalır, bize gönderilmez. \"Ailem\" seçtiklerin ailenin diğer yetişkinleri görsün diye sunucuya kopyalanır (istersen sadece \"meşgul\" olarak) ve bağlantıyı kaldırınca silinir. Bilgisayar için oluşturduğun takvim bağlantısı gizlidir, istediğin an yenilenebilir.",
+  "specialDaysTitle": "Özel günler",
+  "specialDaysTileBody": "Doğum günleri, yıl dönümleri",
+  "specialDaysAdd": "Ekle",
+  "specialDaysUpcoming": "Yaklaşanlar",
+  "specialDaysEmpty": "Henüz özel gün yok",
+  "specialDaysEmptyBody": "Doğum günlerini ve yıl dönümlerini ekle, Hally geri saysın ve zamanında hatırlatsın.",
+  "specialDaysBirthdayOf": "Doğum günü · {name}",
+  "@specialDaysBirthdayOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "specialDaysTurning": "{years} yaşına giriyor",
+  "@specialDaysTurning": {
+    "placeholders": {
+      "years": {
+        "type": "int"
+      }
+    }
+  },
+  "specialDaysYears": "{years}. yıl",
+  "@specialDaysYears": {
+    "placeholders": {
+      "years": {
+        "type": "int"
+      }
+    }
+  },
+  "specialDaysDayUnit": "{count, plural, other{gün}}",
+  "@specialDaysDayUnit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "specialDaysToday": "Bugün 🎉",
+  "specialDaysTomorrow": "Yarın",
+  "specialDaysLeft": "{count} gün kaldı",
+  "@specialDaysLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "specialDaysParentsOnly": "Sadece ebeveynler",
+  "specialDaysMissingBirthday": "Doğum günü eksik: {names}. Eklersen yaş kendiliğinden yazılır.",
+  "@specialDaysMissingBirthday": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "specialDaysNew": "Özel gün ekle",
+  "specialDaysEdit": "Özel günü düzenle",
+  "specialDaysDelete": "Sil",
+  "specialDaysDeleted": "Özel gün silindi",
+  "specialDaysKindLabel": "Ne günü?",
+  "specialDaysKindBirthday": "Doğum günü",
+  "specialDaysKindAnniversary": "Yıl dönümü",
+  "specialDaysKindOther": "Diğer",
+  "specialDaysWho": "Kimin?",
+  "specialDaysSomeoneElse": "Başka biri",
+  "specialDaysNameHint": "İsim ya da günün adı (ör. Anneanne)",
+  "specialDaysDate": "Tarih",
+  "specialDaysPickDate": "Tarih seç",
+  "specialDaysWithYear": "Yılı da kaydet",
+  "specialDaysWithYearBody": "Yaş ya da kaçıncı yıl olduğu görünür",
+  "specialDaysRemind": "Hatırlat",
+  "specialDaysRemindWeek": "1 hafta önce",
+  "specialDaysRemindDay": "1 gün önce",
+  "specialDaysRemindOnDay": "O sabah 09:00",
+  "specialDaysParentsOnlyTitle": "Sadece ebeveynler görsün",
+  "specialDaysParentsOnlyBody": "Sürpriz için. Çocuk, bakıcı ve aile üyeleri görmez.",
+  "specialDaysSave": "Kaydet",
+  "shortcutSpecialDays": "Özel günler",
+  "kidOwnBirthdaySoon": "Doğum gününe {count} uyku kaldı! 🎂",
+  "@kidOwnBirthdaySoon": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kidOwnBirthdayToday": "İyi ki doğdun! 🎉"
 }

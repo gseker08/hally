@@ -52,6 +52,7 @@ import 'features/shopping/shopping_screen.dart';
 import 'features/sleep/sleep_screen.dart';
 import 'features/study/study_screen.dart';
 import 'features/exams/exam_screens.dart';
+import 'features/special_days/special_days_screen.dart';
 import 'features/school/school_screens.dart';
 import 'features/sharing/weekly_card_screen.dart';
 import 'features/planning/calendar_screen.dart';
@@ -145,6 +146,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/sleep', builder: (_, __) => const SleepScreen()),
       GoRoute(path: '/feeding', builder: (_, __) => const FeedingScreen()),
       GoRoute(path: '/study', builder: (_, __) => const StudyScreen()),
+      GoRoute(path: '/special-days', builder: (_, __) => const SpecialDaysScreen()),
       GoRoute(path: '/exams', builder: (_, s) => ExamsScreen(childId: s.uri.queryParameters['child'])),
       GoRoute(path: '/exams/:id/result', builder: (_, s) => ExamResultScreen(examId: s.pathParameters['id']!)),
       GoRoute(path: '/timetable', builder: (_, s) => TimetableScreen(childId: s.uri.queryParameters['child'])),

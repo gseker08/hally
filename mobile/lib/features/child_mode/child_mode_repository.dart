@@ -14,6 +14,7 @@ import '../asks/asks.dart';
 import '../bedtime/bedtime.dart';
 import '../exams/exams.dart';
 import '../school/school.dart' show ChildSchool;
+import '../special_days/special_days.dart';
 import '../goal/family_goal.dart';
 import '../messages/chat_realtime.dart';
 import 'child_lock.dart';
@@ -155,6 +156,7 @@ class ChildHome {
     this.bedtime,
     this.exams = const [],
     this.school,
+    this.specialDays = const [],
   });
 
   factory ChildHome.fromJson(Map<String, dynamic> j) {
@@ -176,6 +178,7 @@ class ChildHome {
       bedtime: j['bedtime'] == null ? null : ChildBedtime.fromJson(j['bedtime'] as Map<String, dynamic>),
       exams: [for (final e in j['exams'] as List? ?? const []) ChildExam.fromJson(e as Map<String, dynamic>)],
       school: j['school'] == null ? null : ChildSchool.fromJson(j['school'] as Map<String, dynamic>),
+      specialDays: [for (final d in j['specialDays'] as List? ?? const []) SpecialDay.fromJson(d as Map<String, dynamic>)],
     );
   }
 
@@ -196,6 +199,9 @@ class ChildHome {
   final String? todayMood;
 
   /// Tonight's bedtime routine; null without one.
+  /// Birthdays and other days in the next month (never a parents-only surprise).
+  final List<SpecialDay> specialDays;
+
   final ChildBedtime? bedtime;
 
   /// Exams in the next two weeks (Sınav takvimi), soonest first.
