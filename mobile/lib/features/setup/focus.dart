@@ -57,6 +57,7 @@ enum FocusArea {
   teamwork('teamwork', Icons.handshake_rounded, HallyModule.duties, [
     FocusShortcut('balance', Icons.balance_rounded, '/balance'),
     FocusShortcut('handoffs', Icons.assignment_turned_in_rounded, '/handoffs'),
+    FocusShortcut('specialDays', Icons.cake_rounded, '/special-days'),
   ]);
 
   const FocusArea(this.id, this.icon, this.color, this.shortcuts);
@@ -100,6 +101,7 @@ String shortcutLabel(AppLocalizations l10n, String key) => switch (key) {
       'expenses' => l10n.shortcutExpenses,
       'balance' => l10n.shortcutBalance,
       'handoffs' => l10n.shortcutHandoffs,
+      'specialDays' => l10n.shortcutSpecialDays,
       _ => key,
     };
 

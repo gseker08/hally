@@ -1,3 +1,4 @@
+using Hally.Api.Features.Care;
 using Hally.Domain.Families;
 using Hally.Domain.Notifications;
 using Hally.Domain.Planning;
@@ -11,14 +12,17 @@ namespace Hally.Api.Features.Privacy;
 /// A family the user is alone in is deleted with everything in it, including stored photos.
 /// In a shared family the family's plan stays (it belongs to the other adults too), but the user's
 /// personal traces go: assignments, personal reminders, pending invitations, open helper links and direct chats.</summary>
-public class AccountService(HallyDbContext db, IDocumentStore store, TimeProvider clock, ILogger<AccountService> logger)
+public class AccountService(HallyDbContext db, IDocumentStore store, CaregiverDepartures departures, TimeProvider clock, ILogger<AccountService> logger)
 {
-    public async Task LeaveFamilyAsync(Guid userId, Guid familyId, CancellationToken ct)
+    /// <param name="actorUserId">Who did it (a parent removing a caregiver, or the person leaving); they get no "left" notification.
+    /// Null for the end-date job, so every parent hears.</param>
+    public async Task LeaveFamilyAsync(Guid userId, Guid familyId, CancellationToken ct, Guid? actorUserId = null)
     {
         await using var tx = await db.Database.BeginTransactionAsync(ct);
-        var keys = await LeaveAsync(userId, familyId, ct);
+        var keys = await LeaveAsync(userId, familyId, ct, actorUserId ?? userId);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
+        await departures.FlushAsync(ct);
         await DeleteFilesAsync(keys, ct);
     }
 
@@ -29,7 +33,7 @@ public class AccountService(HallyDbContext db, IDocumentStore store, TimeProvide
         var familyIds = await db.FamilyMembers.Where(m => m.UserId == userId).Select(m => m.FamilyId).ToListAsync(ct);
         foreach (var familyId in familyIds)
         {
-            keys.AddRange(await LeaveAsync(userId, familyId, ct));
+            keys.AddRange(await LeaveAsync(userId, familyId, ct, userId));
         }
 
         await db.SaveChangesAsync(ct);
@@ -37,17 +41,22 @@ public class AccountService(HallyDbContext db, IDocumentStore store, TimeProvide
         // Photos the person sent in family chats that stay (their messages go with the account below).
         keys.AddRange(await db.FamilyMessages.Where(m => m.SenderUserId == userId && m.PhotoKey != null).Select(m => m.PhotoKey!).ToListAsync(ct));
 
+        // Notes they wrote for a child stay with the family, without their name.
+        await db.CaregiverNotes.Where(n => n.ByUserId == userId)
+            .ExecuteUpdateAsync(u => u.SetProperty(n => n.ByUserId, (Guid?)null).SetProperty(n => n.ByName, (string?)null), ct);
+
         // Analytics keep counts but lose the person.
         await db.AnalyticsEvents.Where(e => e.UserId == userId).ExecuteUpdateAsync(s => s.SetProperty(e => e.UserId, (Guid?)null), ct);
         // Logins, sessions, devices, inbox and own chats are removed by cascade.
         await db.Users.Where(u => u.Id == userId).ExecuteDeleteAsync(ct);
         await tx.CommitAsync(ct);
+        await departures.FlushAsync(ct);
         await DeleteFilesAsync(keys, ct);
         logger.LogInformation("Account deleted ({Families} families left)", familyIds.Count);
     }
 
     /// <summary>Returns stored document keys to delete once the transaction commits.</summary>
-    private async Task<List<string>> LeaveAsync(Guid userId, Guid familyId, CancellationToken ct)
+    private async Task<List<string>> LeaveAsync(Guid userId, Guid familyId, CancellationToken ct, Guid actorUserId)
     {
         var family = await db.Families.Include(f => f.Members).FirstAsync(f => f.Id == familyId, ct);
         // The last parent takes the family with them; caregivers never keep a family on their own.
@@ -64,6 +73,10 @@ public class AccountService(HallyDbContext db, IDocumentStore store, TimeProvide
         }
 
         var now = clock.GetUtcNow();
+        // A caregiver's handover is applied (tasks and school runs move as planned) before the generic clean-up below.
+        await departures.OnLeaveAsync(family, userId, actorUserId, ct);
+        // Saved now so the queries below see the handed-over items as no longer theirs.
+        await db.SaveChangesAsync(ct);
         family.RemoveMember(userId);
         foreach (var task in await db.Tasks.Where(t => t.FamilyId == familyId && t.AssigneeUserId == userId && t.State == TaskState.Open).ToListAsync(ct))
         {

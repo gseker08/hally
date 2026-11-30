@@ -70,8 +70,12 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
     public DbSet<Hally.Domain.Allowance.AllowancePlan> AllowancePlans => Set<Hally.Domain.Allowance.AllowancePlan>();
     public DbSet<Hally.Domain.Allowance.AllowanceRequest> AllowanceRequests => Set<Hally.Domain.Allowance.AllowanceRequest>();
     public DbSet<Hally.Domain.Care.HandoffReport> HandoffReports => Set<Hally.Domain.Care.HandoffReport>();
+    public DbSet<Hally.Domain.Care.CaregiverHandover> CaregiverHandovers => Set<Hally.Domain.Care.CaregiverHandover>();
+    public DbSet<Hally.Domain.Care.FormerCaregiver> FormerCaregivers => Set<Hally.Domain.Care.FormerCaregiver>();
+    public DbSet<Hally.Domain.Care.CaregiverNote> CaregiverNotes => Set<Hally.Domain.Care.CaregiverNote>();
     public DbSet<StudySession> StudySessions => Set<StudySession>();
     public DbSet<Hally.Domain.School.Exam> Exams => Set<Hally.Domain.School.Exam>();
+    public DbSet<SpecialDay> SpecialDays => Set<SpecialDay>();
     public DbSet<Hally.Domain.School.SchoolPlan> SchoolPlans => Set<Hally.Domain.School.SchoolPlan>();
     public DbSet<Hally.Domain.School.SchoolBreak> SchoolBreaks => Set<Hally.Domain.School.SchoolBreak>();
     public DbSet<Hally.Domain.School.Lesson> Lessons => Set<Hally.Domain.School.Lesson>();
@@ -81,6 +85,7 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
     public DbSet<Reward> Rewards => Set<Reward>();
     public DbSet<PointEntry> PointEntries => Set<PointEntry>();
     public DbSet<Hally.Domain.ChildMode.ChildDevice> ChildDevices => Set<Hally.Domain.ChildMode.ChildDevice>();
+    public DbSet<Hally.Domain.Calls.Call> Calls => Set<Hally.Domain.Calls.Call>();
     public DbSet<Hally.Domain.ChildMode.PairingCode> PairingCodes => Set<Hally.Domain.ChildMode.PairingCode>();
     public DbSet<Hally.Domain.ChildMode.ChildClaim> ChildClaims => Set<Hally.Domain.ChildMode.ChildClaim>();
     public DbSet<Hally.Domain.ChildMode.ScreenUsage> ScreenUsages => Set<Hally.Domain.ChildMode.ScreenUsage>();
@@ -131,6 +136,7 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.Property(x => x.TimeZoneId).HasMaxLength(64).IsRequired();
             e.Property(x => x.WeatherPlace).HasMaxLength(80);
             e.Property(x => x.ChildExitPinHash).HasMaxLength(120);
+            e.Property(x => x.ChildCallQuietHours).HasDefaultValue(true);
             e.HasMany(x => x.Members).WithOne().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(x => x.Children).WithOne().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
             e.Navigation(x => x.Members).UsePropertyAccessMode(PropertyAccessMode.Field);
@@ -140,6 +146,7 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
         b.Entity<FamilyMember>(e =>
         {
             e.Property(x => x.Role).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Kinship).HasConversion<string>().HasMaxLength(24);
             e.Property(x => x.ChildIds).HasDefaultValueSql("'{}'::uuid[]");
             e.Property(x => x.FocusAreas).HasDefaultValueSql("'{}'::text[]");
             e.HasIndex(x => new { x.FamilyId, x.UserId }).IsUnique();
@@ -159,6 +166,7 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
         {
             e.Property(x => x.TokenHash).HasMaxLength(64).IsRequired();
             e.Property(x => x.Role).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Kinship).HasConversion<string>().HasMaxLength(24);
             e.Property(x => x.ChildIds).HasDefaultValueSql("'{}'::uuid[]");
             e.HasIndex(x => x.TokenHash).IsUnique();
             e.HasOne(x => x.Family).WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
@@ -566,10 +574,26 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
         {
             e.Property(x => x.TokenHash).HasMaxLength(64).IsRequired();
             e.Property(x => x.Name).HasMaxLength(60);
+            e.Property(x => x.PushToken).HasMaxLength(4096);
             e.HasIndex(x => x.TokenHash).IsUnique();
             e.HasIndex(x => x.ChildId);
             e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<Hally.Domain.Calls.Call>(e =>
+        {
+            e.Property(x => x.CallerIdentity).HasMaxLength(40).IsRequired();
+            e.Property(x => x.CalleeIdentity).HasMaxLength(40);
+            e.Property(x => x.Invited).HasDefaultValueSql("'{}'::text[]");
+            e.Property(x => x.InCall).HasDefaultValueSql("'{}'::text[]");
+            e.Property(x => x.Declined).HasDefaultValueSql("'{}'::text[]");
+            e.Ignore(x => x.IsOpen);
+            e.Ignore(x => x.RoomName);
+            e.Ignore(x => x.DurationSeconds);
+            e.HasIndex(x => new { x.FamilyId, x.CreatedAt });
+            e.HasIndex(x => new { x.Status, x.CreatedAt });
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
         });
 
         b.Entity<Hally.Domain.ChildMode.PairingCode>(e =>
@@ -637,6 +661,37 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.HasOne<User>().WithMany().HasForeignKey(x => x.ByUserId).OnDelete(DeleteBehavior.SetNull);
         });
 
+        b.Entity<Hally.Domain.Care.CaregiverHandover>(e =>
+        {
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(20);
+            e.HasIndex(x => new { x.FamilyId, x.CaregiverUserId, x.Kind, x.ItemId }).IsUnique();
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.CaregiverUserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.ToUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<Hally.Domain.Care.FormerCaregiver>(e =>
+        {
+            e.Property(x => x.DisplayName).HasMaxLength(80).IsRequired();
+            e.Property(x => x.ChildIds).HasDefaultValueSql("'{}'::uuid[]");
+            e.HasIndex(x => new { x.FamilyId, x.UserId }).IsUnique();
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<Hally.Domain.Care.CaregiverNote>(e =>
+        {
+            e.Property(x => x.ByName).HasMaxLength(80);
+            e.Property(x => x.Routines).HasMaxLength(Hally.Domain.Care.CaregiverNote.MaxField);
+            e.Property(x => x.Watch).HasMaxLength(Hally.Domain.Care.CaregiverNote.MaxField);
+            e.Property(x => x.Tips).HasMaxLength(Hally.Domain.Care.CaregiverNote.MaxField);
+            e.HasIndex(x => new { x.ChildId, x.ByUserId }).IsUnique();
+            e.HasIndex(x => x.FamilyId);
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.ByUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
         b.Entity<Hally.Domain.Care.HandoffReport>(e =>
         {
             e.Property(x => x.SummaryJson).HasColumnType("jsonb");
@@ -696,6 +751,17 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<User>().WithMany().HasForeignKey(x => x.ReadyByUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<SpecialDay>(e =>
+        {
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Title).HasMaxLength(SpecialDay.MaxTitle);
+            e.HasIndex(x => new { x.FamilyId, x.Month, x.Day });
+            e.HasIndex(x => new { x.Month, x.Day });
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.SetNull);
         });
 
         b.Entity<Hally.Domain.School.Exam>(e =>

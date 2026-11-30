@@ -6,6 +6,7 @@ import 'core/auth/auth_repository.dart';
 import 'core/design/widgets.dart';
 import 'features/calendar_sync/calendar_sync.dart';
 import 'features/calendar_sync/calendar_sync_screens.dart';
+import 'features/calls/call_settings_screen.dart';
 import 'features/tips/tips.dart' show TipsSettingsScreen;
 import 'features/tips/weekly_report.dart';
 import 'features/activities/activity_screens.dart' show FamilyActivitiesScreen;
@@ -29,6 +30,7 @@ import 'features/capture/review_screen.dart';
 import 'features/demo/demo_scan_screen.dart';
 import 'features/duties/duties_screen.dart';
 import 'features/expenses/expenses_screen.dart';
+import 'features/care/departure_screens.dart';
 import 'features/family/caregiver_screen.dart';
 import 'features/family/family_screen.dart';
 import 'features/health/health_screen.dart';
@@ -54,6 +56,7 @@ import 'features/shopping/shopping_screen.dart';
 import 'features/sleep/sleep_screen.dart';
 import 'features/study/study_screen.dart';
 import 'features/exams/exam_screens.dart';
+import 'features/special_days/special_days_screen.dart';
 import 'features/school/school_screens.dart';
 import 'features/sharing/weekly_card_screen.dart';
 import 'features/planning/calendar_screen.dart';
@@ -133,7 +136,27 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/setup', builder: (_, s) => SetupWizardScreen(familyId: s.uri.queryParameters['familyId'] ?? '', next: s.uri.queryParameters['next'])),
       GoRoute(path: '/today-focus', builder: (_, __) => const TodayFocusScreen()),
       GoRoute(path: '/features', builder: (_, __) => const AllFeaturesScreen()),
-      GoRoute(path: '/family/:id/invite', builder: (_, s) => InvitePartnerScreen(familyId: s.pathParameters['id']!)),
+      GoRoute(
+        path: '/family/:id/invite',
+        builder: (_, s) => InvitePartnerScreen(
+          familyId: s.pathParameters['id']!,
+          // "Tekrar davet et" from "Eski bakıcılar" starts from the former caregiver's settings.
+          initialCaregiver: s.uri.queryParameters['role'] == 'caregiver',
+          initialChildIds: (s.uri.queryParameters['children'] ?? '').split(',').where((x) => x.isNotEmpty).toList(),
+          initialHealth: s.uri.queryParameters['health'] == '1',
+        ),
+      ),
+      GoRoute(
+        path: '/family/:id/caregiver/:userId/handover',
+        builder: (_, s) => HandoverScreen(
+          familyId: s.pathParameters['id']!,
+          userId: s.pathParameters['userId']!,
+          lastDay: DateTime.tryParse(s.uri.queryParameters['lastDay'] ?? '') ?? DateTime.now(),
+          askHandoff: s.uri.queryParameters['handoff'] != '0',
+          askNote: s.uri.queryParameters['note'] != '0',
+        ),
+      ),
+      GoRoute(path: '/child/:id/notes', builder: (_, s) => CaregiverNotesScreen(childId: s.pathParameters['id']!)),
       GoRoute(
         path: '/family/:id/caregiver/:userId',
         builder: (_, s) => CaregiverScreen(familyId: s.pathParameters['id']!, userId: s.pathParameters['userId']!),
@@ -152,6 +175,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/sleep', builder: (_, __) => const SleepScreen()),
       GoRoute(path: '/feeding', builder: (_, __) => const FeedingScreen()),
       GoRoute(path: '/study', builder: (_, __) => const StudyScreen()),
+      GoRoute(path: '/special-days', builder: (_, __) => const SpecialDaysScreen()),
       GoRoute(path: '/exams', builder: (_, s) => ExamsScreen(childId: s.uri.queryParameters['child'])),
       GoRoute(path: '/exams/:id/result', builder: (_, s) => ExamResultScreen(examId: s.pathParameters['id']!)),
       GoRoute(path: '/timetable', builder: (_, s) => TimetableScreen(childId: s.uri.queryParameters['child'])),
@@ -190,6 +214,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/weekly-card', builder: (_, __) => const WeeklyCardScreen()),
       GoRoute(path: '/weekly-report', builder: (_, s) => WeeklyReportScreen(offset: int.tryParse(s.uri.queryParameters['offset'] ?? ''))),
       GoRoute(path: '/tips-settings', builder: (_, __) => const TipsSettingsScreen()),
+      GoRoute(path: '/call-settings', builder: (_, __) => const CallSettingsScreen()),
       GoRoute(path: '/share-links', builder: (_, __) => const ShareLinksScreen()),
       GoRoute(
         path: '/paywall',

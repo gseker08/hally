@@ -86,3 +86,7 @@ Needs an Apple Developer account and a Mac or a cloud build service (Codemagic).
 - App Store → App Privacy: the same data, "not used for tracking". Age rating questionnaire: no objectionable content.
 - Both: a reviewer account. Sign-in is Google or Apple only, so create a separate Google account for review, sign in
   with it once, add a sample family, and put its email and password in the review notes.
+
+## Calls
+
+Voice and video calls need the optional LiveKit service (`COMPOSE_PROFILES=calls`), a DNS record for `RTC_DOMAIN` and ports 7881/tcp + 7882/udp open. See [calls.md](calls.md).

@@ -58,6 +58,7 @@ builder.Services.AddSingleton<IDocumentStore, EncryptedFileDocumentStore>();
 builder.Services.AddScoped<ExtractionService>();
 builder.Services.AddScoped<ProposalEngine>();
 builder.Services.Configure<PushOptions>(builder.Configuration.GetSection(PushOptions.Section));
+builder.Services.Configure<Hally.Api.Features.Calls.CallOptions>(builder.Configuration.GetSection(Hally.Api.Features.Calls.CallOptions.Section));
 if (string.IsNullOrEmpty(builder.Configuration["Push:FcmProjectId"]))
 {
     builder.Services.AddSingleton<IPushSender, LoggingPushSender>();
@@ -79,6 +80,7 @@ builder.Services.AddTransient<IStoreVerifier>(sp => sp.GetRequiredService<Google
 
 builder.Services.Configure<Hally.Api.Features.Privacy.PrivacyOptions>(builder.Configuration.GetSection(Hally.Api.Features.Privacy.PrivacyOptions.Section));
 builder.Services.AddScoped<Hally.Api.Features.Privacy.AccountService>();
+builder.Services.AddScoped<Hally.Api.Features.Care.CaregiverDepartures>();
 
 builder.Services.AddHallyJobs(builder.Configuration, connectionString);
 

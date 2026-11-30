@@ -17,6 +17,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../router.dart';
 import '../home/live_timers.dart';
 import '../asks/asks.dart' show ApiAsksRepository;
+import '../calls/call_notifications.dart' show declineCallAction, declineCallFromNotification;
 import '../medications/medications_repository.dart';
 
 /// What a notification belongs to and what its buttons act on. Travels as the notification payload (JSON), so
@@ -43,6 +44,7 @@ class NotificationTarget {
         'sleep' => '/sleep',
         'med' => '/medications',
         'ask' => '/asks',
+        'call' => '/chats',
         _ => '/notifications',
       };
 }
@@ -552,6 +554,10 @@ Future<void> hallyNotificationAction(NotificationResponse response) async {
   final payload = response.payload;
   if (actionId == null || payload == null) return;
   final target = NotificationTarget.fromPayload(payload);
+  if (target.type == 'call') {
+    if (actionId == declineCallAction) await declineCallFromNotification(target);
+    return;
+  }
   final result = await runNotificationAction(ApiClient(KeepSessionTokens(SecureTokenStorage())), actionId, target);
 
   final plugin = FlutterLocalNotificationsPlugin();
