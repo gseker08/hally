@@ -8,7 +8,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Hally.Api.Features.Me;
 
-public record FamilySummary(Guid Id, string Name, string Role);
+/// <param name="Kinship">Set when this member is a relative (see MemberDto.Kinship).</param>
+public record FamilySummary(Guid Id, string Name, string Role, string? Kinship = null);
 public record MeResponse(Guid Id, string Email, string DisplayName, string Locale, IReadOnlyList<FamilySummary> Families);
 public record UpdateProfileRequest(string DisplayName, string Locale);
 
@@ -46,9 +47,9 @@ public class MeController(HallyDbContext db, TimeProvider clock) : ControllerBas
         var now = clock.GetUtcNow(); // a caregiver whose access ended no longer sees the family
         var families = await db.FamilyMembers.AsNoTracking()
             .Where(m => m.UserId == userId && (m.AccessUntil == null || m.AccessUntil > now))
-            .Join(db.Families, m => m.FamilyId, f => f.Id, (m, f) => new { f.Id, f.Name, m.Role })
+            .Join(db.Families, m => m.FamilyId, f => f.Id, (m, f) => new { f.Id, f.Name, m.Role, m.Kinship })
             .ToListAsync(ct);
         return new MeResponse(user.Id, user.Email, user.DisplayName, user.Locale,
-            families.Select(f => new FamilySummary(f.Id, f.Name, f.Role.ToString())).ToList());
+            families.Select(f => new FamilySummary(f.Id, f.Name, f.Role.ToString(), f.Kinship.HasValue ? f.Kinship.Value.ToString() : null)).ToList());
     }
 }

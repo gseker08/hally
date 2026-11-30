@@ -17,13 +17,15 @@ class _Repo implements FamilyRepository {
   Future<Invitation> invite(String familyId, {CaregiverAccess? caregiver}) async {
     calls.add(caregiver == null
         ? 'invite parent'
-        : 'invite caregiver ${caregiver.childIds.join(',')} health=${caregiver.canSeeHealth} until=${caregiver.until != null}');
+        : 'invite caregiver ${caregiver.childIds.join(',')} health=${caregiver.canSeeHealth} until=${caregiver.until != null}'
+            '${caregiver.kinship == null ? '' : ' kinship=${caregiver.kinship}'}');
     return const Invitation(url: 'https://hally.test/i/t', shareText: 'x', whatsAppUrl: 'https://wa.me/?text=x');
   }
 
   @override
   Future<FamilyMember> setCaregiverAccess(String familyId, String userId, CaregiverAccess access) async {
-    calls.add('access $userId health=${access.canSeeHealth} children=${access.childIds.join(',')}');
+    calls.add('access $userId health=${access.canSeeHealth} children=${access.childIds.join(',')}'
+        '${access.kinship == null ? '' : ' kinship=${access.kinship}'}');
     return FamilyMember(userId: userId, displayName: 'Zeynep', role: 'Caregiver', canSeeHealth: access.canSeeHealth);
   }
 
@@ -41,6 +43,7 @@ const _family = FamilyDetails(
   members: [
     FamilyMember(userId: 'u1', displayName: 'Ayşe', role: 'Owner'),
     FamilyMember(userId: 'u3', displayName: 'Zeynep', role: 'Caregiver', childIds: ['c1'], canSeeHealth: false),
+    FamilyMember(userId: 'u4', displayName: 'Fatma', role: 'Caregiver', canSeeHealth: false, kinship: 'PaternalGrandmother'),
   ],
   children: [ChildProfile(id: 'c1', firstName: 'Ela'), ChildProfile(id: 'c2', firstName: 'Deniz')],
 );
@@ -82,6 +85,8 @@ void main() {
     await tester.tap(find.byKey(const Key('invite.role.caregiver')));
     await tester.pumpAndSettle();
     expect(find.text('Hangi çocuklara bakacak?'), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('invite.child.c2')), 100, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('invite.child.c2'))); // Deniz off: only Ela
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.byKey(const Key('invite.health')), 200, scrollable: find.byType(Scrollable).first);
@@ -94,6 +99,41 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.calls, ['invite caregiver c1 health=true until=true']);
 
+  });
+
+  testWidgets('inviting a relative sends the kinship and no end date', (tester) async {
+    _phone(tester);
+    final repo = _Repo();
+    await tester.pumpWidget(_app(repo, const InvitePartnerScreen(familyId: 'f1')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('invite.role.relative')));
+    await tester.pumpAndSettle();
+    expect(find.text('Çocukların neyi oluyor?'), findsOneWidget);
+    expect(find.text('Erişim ne kadar sürsün?'), findsNothing);
+    await tester.scrollUntilVisible(find.byKey(const Key('kinship.MaternalGrandmother')), 100, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('kinship.MaternalGrandmother')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('invite.copy')), 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.byKey(const Key('invite.copy')));
+    await tester.pumpAndSettle();
+    expect(repo.calls, ['invite caregiver  health=false until=false kinship=MaternalGrandmother']);
+  });
+
+  testWidgets('a relative shows their kinship and can be removed from the family', (tester) async {
+    _phone(tester);
+    final repo = _Repo();
+    await tester.pumpWidget(_app(repo, const CaregiverScreen(familyId: 'f1', userId: 'u4')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Yakınlık'), findsOneWidget);
+    expect(find.text('Erişim süresi'), findsNothing);
+    await tester.tap(find.byKey(const Key('kinship.Grandfather')));
+    await tester.pumpAndSettle();
+    expect(repo.calls, ['access u4 health=false children= kinship=Grandfather']);
+    await tester.scrollUntilVisible(find.byKey(const Key('caregiver.remove')), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Aileden çıkar'), findsOneWidget);
   });
 
   testWidgets('a parent opens health for a caregiver and can remove them', (tester) async {
@@ -111,6 +151,8 @@ void main() {
     expect(repo.calls, ['access u3 health=true children=c1']);
 
     await tester.scrollUntilVisible(find.byKey(const Key('caregiver.remove')), 200, scrollable: find.byType(Scrollable).first);
+    await tester.pump(const Duration(seconds: 5)); // the "Kaydedildi" snack bar covers the bottom button
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('caregiver.remove')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('caregiver.remove.confirm')));

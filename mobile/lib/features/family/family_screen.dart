@@ -6,12 +6,14 @@ import '../../core/auth/auth_repository.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../care/departure_screens.dart';
 import '../messages/messages_repository.dart';
 import '../profile/profile_screen.dart';
 import '../messages/chats_screen.dart';
 import 'family_photos.dart';
 import 'family_repository.dart';
 import 'invite_partner_screen.dart';
+import 'kinship.dart';
 
 class FamilyScreen extends ConsumerWidget {
   const FamilyScreen({super.key});
@@ -89,8 +91,8 @@ class FamilyScreen extends ConsumerWidget {
                               ),
                             ),
                             HallyPill(
-                              label: m.isCaregiver ? l10n.roleCaregiver : l10n.roleParent,
-                              color: m.isCaregiver ? HallyColors.mist : HallyColors.powder,
+                              label: memberRoleLabel(l10n, m),
+                              color: memberRoleColor(m),
                             ),
                             if (m.isCaregiver) const Icon(Icons.chevron_right_rounded),
                           ],
@@ -99,6 +101,7 @@ class FamilyScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
+                FormerCaregiversSection(familyId: f.id),
                 const SizedBox(height: HallySpace.sm),
                 HallyPressable(
                   onTap: () => context.push('/family/${f.id}/invite'),
@@ -136,6 +139,8 @@ class FamilyScreen extends ConsumerWidget {
                         title: l10n.shoppingTitle, body: l10n.shoppingBody, route: '/shopping'),
                     _SharedTile(key: const Key('family.schoolRun'), icon: Icons.directions_car_rounded, color: HallyModule.duties,
                         title: l10n.dutiesTitle, body: l10n.dutiesBody, route: '/school-run'),
+                    _SharedTile(key: const Key('family.specialDays'), icon: Icons.cake_rounded, color: HallyColors.cherry,
+                        title: l10n.specialDaysTitle, body: l10n.specialDaysTileBody, route: '/special-days'),
                     _SharedTile(key: const Key('family.expenses'), icon: Icons.account_balance_wallet_rounded, color: HallyModule.expenses,
                         title: l10n.expensesTitle, body: l10n.expensesBody, route: '/expenses'),
                     _SharedTile(key: const Key('family.weeklyCard'), icon: Icons.auto_awesome_rounded, color: HallyColors.lavender,

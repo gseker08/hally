@@ -1,5 +1,6 @@
 using Hally.Api.Auth;
 using Hally.Api.Common;
+using Hally.Api.Features.Families;
 using Hally.Domain.Common;
 using Hally.Domain.Families;
 using Hally.Domain.Users;
@@ -13,15 +14,19 @@ using Microsoft.Extensions.Options;
 
 namespace Hally.Api.Features.Invitations;
 
-/// <param name="Role">"parent" (default) or "caregiver".</param>
+/// <param name="Role">"parent" (default), "caregiver", or "relative" (a relative: a caregiver with a <c>Kinship</c>).</param>
 /// <param name="AccessUntil">Caregivers: when access ends (null = until removed).</param>
 /// <param name="ChildIds">Caregivers: the children they look after (empty or null = all).</param>
 /// <param name="CanSeeHealth">Caregivers: may read the health card. Off by default.</param>
-public record CreateInvitationRequest(string? Role = null, DateTimeOffset? AccessUntil = null, IReadOnlyList<Guid>? ChildIds = null, bool CanSeeHealth = false);
+/// <param name="Kinship">"relative" only: PaternalGrandmother, MaternalGrandmother, Grandfather, MaternalAunt, PaternalAunt,
+/// PaternalUncle, MaternalUncle or Other (the default).</param>
+public record CreateInvitationRequest(string? Role = null, DateTimeOffset? AccessUntil = null, IReadOnlyList<Guid>? ChildIds = null, bool CanSeeHealth = false,
+    string? Kinship = null);
 /// <param name="Role">"parent" or "caregiver": what the invited person becomes.</param>
 public record InvitationCreatedDto(Guid Id, string Token, string Url, string ShareText, string WhatsAppUrl, DateTimeOffset ExpiresAt, string Role = "parent");
+/// <param name="Kinship">For a relative's invitation, how they are related (see <see cref="CreateInvitationRequest"/>).</param>
 /// <param name="PhotoUrl">The family photo while the invitation is pending (<c>/api/v1/invitations/{token}/photo</c>), or null.</param>
-public record InvitationPreviewDto(string FamilyName, string InvitedBy, string Status, DateTimeOffset ExpiresAt, string Role = "parent",
+public record InvitationPreviewDto(string FamilyName, string InvitedBy, string Status, DateTimeOffset ExpiresAt, string Role = "parent", string? Kinship = null,
     string? PhotoUrl = null);
 public record InvitationAcceptedDto(Guid FamilyId, string FamilyName);
 
@@ -44,6 +49,8 @@ public class InvitationsController(
         CancellationToken ct)
     {
         var role = ParseRole(request?.Role);
+        var relative = request?.Role?.Trim().Equals("relative", StringComparison.OrdinalIgnoreCase) == true;
+        var kinship = relative ? KinshipNames.Parse(request?.Kinship) ?? Kinship.Other : (Kinship?)null;
         if (role == FamilyRole.Caregiver)
         {
             var caregivers = await db.FamilyMembers.CountAsync(m => m.FamilyId == familyId && m.Role == FamilyRole.Caregiver, ct);
@@ -64,7 +71,7 @@ public class InvitationsController(
         if (role == FamilyRole.Caregiver)
         {
             var family = await db.Families.AsNoTracking().Include(f => f.Children).FirstAsync(f => f.Id == familyId, ct);
-            var access = new CaregiverAccess(request?.AccessUntil, request?.ChildIds ?? [], request?.CanSeeHealth ?? false);
+            var access = new CaregiverAccess(request?.AccessUntil, request?.ChildIds ?? [], request?.CanSeeHealth ?? false, kinship);
             access.Validate(family, clock.GetUtcNow());
             invitation.LimitCaregiver(access);
         }
@@ -74,7 +81,7 @@ public class InvitationsController(
         await db.SaveChangesAsync(ct);
 
         var url = $"{app.Value.PublicBaseUrl.TrimEnd('/')}/i/{token}";
-        var text = ShareText(inviter, app.Value.Name, url, role);
+        var text = ShareText(inviter, app.Value.Name, url, role, kinship);
         return StatusCode(201, new InvitationCreatedDto(invitation.Id, token, url, text,
             $"https://wa.me/?text={Uri.EscapeDataString(text)}", invitation.ExpiresAt, RoleName(role)));
     }
@@ -92,7 +99,7 @@ public class InvitationsController(
             ? $"/api/v1/invitations/{Uri.EscapeDataString(token)}/photo?v={at.ToUnixTimeMilliseconds()}"
             : null;
         return new InvitationPreviewDto(invitation.Family!.Name, inviter, status.ToString().ToLowerInvariant(), invitation.ExpiresAt,
-            RoleName(invitation.Role), photo);
+            RoleName(invitation.Role), invitation.Kinship?.ToString(), photo);
     }
 
     [HttpPost("api/v1/invitations/{token}/accept")]
@@ -113,6 +120,8 @@ public class InvitationsController(
         invitation.Accept(family, userId, clock.GetUtcNow());
         if (!wasMember)
         {
+            // A former caregiver who comes back leaves "Eski bakıcılar".
+            await db.FormerCaregivers.Where(f => f.FamilyId == family.Id && f.UserId == userId).ExecuteDeleteAsync(ct);
             analytics.Track(AnalyticsEvents.InvitationAccepted, userId, family.Id);
         }
 
@@ -136,12 +145,13 @@ public class InvitationsController(
     private static FamilyRole ParseRole(string? role) => role?.Trim().ToLowerInvariant() switch
     {
         null or "" or "parent" => FamilyRole.Adult,
-        "caregiver" => FamilyRole.Caregiver,
-        _ => throw new DomainException("invitation.role_invalid", "Role must be 'parent' or 'caregiver'."),
+        "caregiver" or "relative" => FamilyRole.Caregiver,
+        _ => throw new DomainException("invitation.role_invalid", "Role must be 'parent', 'caregiver' or 'relative'."),
     };
 
     public static string RoleName(FamilyRole role) => role == FamilyRole.Caregiver ? "caregiver" : "parent";
 
-    private static string ShareText(User inviter, string appName, string url, FamilyRole role) =>
-        Texts.Get(inviter.Locale, role == FamilyRole.Caregiver ? "invite.caregiver" : "invite.parent", ("name", inviter.DisplayName), ("app", appName), ("url", url));
+    private static string ShareText(User inviter, string appName, string url, FamilyRole role, Kinship? kinship) =>
+        Texts.Get(inviter.Locale, kinship is not null ? "invite.relative" : role == FamilyRole.Caregiver ? "invite.caregiver" : "invite.parent",
+            ("name", inviter.DisplayName), ("app", appName), ("url", url));
 }

@@ -134,7 +134,7 @@ class _JoinFamilyScreenState extends ConsumerState<JoinFamilyScreen> {
             ),
             if (p.isPending && p.role == 'caregiver') ...[
               const SizedBox(height: HallySpace.md),
-              Text(l10n.joinAsCaregiver, key: const Key('join.caregiver'), style: Theme.of(context).textTheme.bodyLarge),
+              Text(p.kinship != null ? l10n.joinAsRelative : l10n.joinAsCaregiver, key: const Key('join.caregiver'), style: Theme.of(context).textTheme.bodyLarge),
             ],
           ],
         ),

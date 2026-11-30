@@ -14,6 +14,10 @@ class FamilyMember {
     this.accessUntil,
     this.childIds = const [],
     this.canSeeHealth = true,
+    this.kinship,
+    this.departing = false,
+    this.askHandoff = false,
+    this.askNote = false,
     this.photoUrl,
   });
 
@@ -24,6 +28,10 @@ class FamilyMember {
         accessUntil: m['accessUntil'] == null ? null : DateTime.parse(m['accessUntil'] as String).toLocal(),
         childIds: [for (final id in m['childIds'] as List? ?? const []) id as String],
         canSeeHealth: m['canSeeHealth'] as bool? ?? true,
+        kinship: m['kinship'] as String?,
+        departing: m['departing'] as bool? ?? false,
+        askHandoff: m['askHandoff'] as bool? ?? false,
+        askNote: m['askNote'] as bool? ?? false,
         photoUrl: m['photoUrl'] as String?,
       );
 
@@ -42,24 +50,50 @@ class FamilyMember {
   /// Caregivers: may read the health card. Always true for parents.
   final bool canSeeHealth;
 
+  /// Relatives ("Aile üyesi"): how they are related, e.g. "PaternalGrandmother". Null for others.
+  final String? kinship;
+
+  /// Caregivers: a parent planned their departure ("Ayrılık planla"); [accessUntil] is the end of the last day.
+  final bool departing;
+
+  /// Departing: asked for a last "Günü bitir" report on the last day.
+  final bool askHandoff;
+
+  /// Departing: asked for a "Bilmeniz gerekenler" note on the last day.
+  final bool askNote;
+
+  /// Departing: the last day (local), i.e. the day before access ends at midnight.
+  DateTime? get lastDay {
+    if (!departing || accessUntil == null) return null;
+    final d = accessUntil!.subtract(const Duration(minutes: 1));
+    return DateTime(d.year, d.month, d.day);
+  }
+
   /// Relative API path of the member's own photo in this family; it changes whenever the photo does. Null shows the initial.
   final String? photoUrl;
 
   bool get isCaregiver => role == 'Caregiver';
+
+  /// A relative: a caregiver's rights, shown with their kinship, no departure flow.
+  bool get isRelative => isCaregiver && kinship != null;
 }
 
 /// What a caregiver can reach. Null [until] = no end; empty [childIds] = every child.
 class CaregiverAccess {
-  const CaregiverAccess({this.until, this.childIds = const [], this.canSeeHealth = false});
+  const CaregiverAccess({this.until, this.childIds = const [], this.canSeeHealth = false, this.kinship});
 
   final DateTime? until;
   final List<String> childIds;
   final bool canSeeHealth;
 
+  /// Set for a relative; null leaves it unchanged on update.
+  final String? kinship;
+
   Map<String, dynamic> toJson() => {
         'accessUntil': until?.toUtc().toIso8601String(),
         'childIds': childIds,
         'canSeeHealth': canSeeHealth,
+        if (kinship != null) 'kinship': kinship,
       };
 }
 
@@ -121,7 +155,7 @@ class Invitation {
 }
 
 class InvitationPreview {
-  const InvitationPreview({required this.familyName, required this.invitedBy, required this.status, this.role = 'parent', this.photoUrl});
+  const InvitationPreview({required this.familyName, required this.invitedBy, required this.status, this.role = 'parent', this.kinship, this.photoUrl});
 
   final String familyName;
   final String invitedBy;
@@ -129,6 +163,9 @@ class InvitationPreview {
 
   /// "parent" or "caregiver".
   final String role;
+
+  /// Set when a relative is invited.
+  final String? kinship;
 
   /// The family photo while the invitation is pending, or null.
   final String? photoUrl;
@@ -139,7 +176,7 @@ class InvitationPreview {
 abstract interface class FamilyRepository {
   Future<FamilyDetails> create(String name, String timeZoneId);
   Future<FamilyDetails> get(String familyId);
-  /// Invites a parent, or a caregiver when [caregiver] is given.
+  /// Invites a parent, or a caregiver when [caregiver] is given (a relative when it has a kinship).
   Future<Invitation> invite(String familyId, {CaregiverAccess? caregiver});
 
   /// Changes a caregiver's end date, children and health permission. Parents only.
@@ -195,7 +232,7 @@ class ApiFamilyRepository implements FamilyRepository {
   @override
   Future<Invitation> invite(String familyId, {CaregiverAccess? caregiver}) => _call(() async {
         final res = await _api.dio.post<Map<String, dynamic>>('/api/v1/families/$familyId/invitations',
-            data: caregiver == null ? null : {'role': 'caregiver', ...caregiver.toJson()});
+            data: caregiver == null ? null : {'role': caregiver.kinship != null ? 'relative' : 'caregiver', ...caregiver.toJson()});
         final d = res.data!;
         return Invitation(url: d['url'] as String, shareText: d['shareText'] as String, whatsAppUrl: d['whatsAppUrl'] as String);
       });
@@ -209,6 +246,7 @@ class ApiFamilyRepository implements FamilyRepository {
           invitedBy: d['invitedBy'] as String,
           status: d['status'] as String,
           role: d['role'] as String? ?? 'parent',
+          kinship: d['kinship'] as String?,
           photoUrl: d['photoUrl'] as String?,
         );
       });
@@ -293,6 +331,9 @@ final familyProvider = FutureProvider.family<FamilyDetails, String>((ref, id) =>
 /// True when the signed-in person is a caregiver in their family: parent-only actions are hidden then.
 /// Parents (mother, father) have equal rights.
 final isCaregiverProvider = Provider<bool>((ref) => ref.watch(meProvider).valueOrNull?.primaryFamily?.isCaregiver ?? false);
+
+/// True when the signed-in person is a relative (a caregiver with a kinship): only labels differ.
+final isRelativeProvider = Provider<bool>((ref) => ref.watch(meProvider).valueOrNull?.primaryFamily?.isRelative ?? false);
 
 /// Whether the signed-in person may read the health card: parents always, caregivers when a parent allowed it.
 final canSeeHealthProvider = Provider<bool>((ref) {

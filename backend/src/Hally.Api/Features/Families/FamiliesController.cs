@@ -21,10 +21,17 @@ public record UpdateChildRequest(string FirstName, int? BirthYear, string Color)
 /// <param name="ChildIds">Caregivers: the children they look after (empty = all). Always empty for parents.</param>
 /// <param name="CanSeeHealth">Caregivers: may read the health card. Always true for parents.</param>
 /// <param name="PhotoUrl">Relative URL of the member's own photo in this family, or null for none.</param>
+/// <param name="Kinship">Caregivers who are relatives: "PaternalGrandmother", "MaternalGrandmother", "Grandfather",
+/// "MaternalAunt", "PaternalAunt", "PaternalUncle", "MaternalUncle" or "Other". Null for parents and hired caregivers.</param>
+/// <param name="Departing">A parent planned this caregiver's departure; <c>AccessUntil</c> is the end of the last day.</param>
+/// <param name="AskHandoff">Departing: the caregiver is asked for a last "Günü bitir" report on the last day.</param>
+/// <param name="AskNote">Departing: the caregiver is asked for a "Bilmeniz gerekenler" note on the last day.</param>
 public record MemberDto(Guid UserId, string DisplayName, string Role, DateTimeOffset? AccessUntil = null, IReadOnlyList<Guid>? ChildIds = null,
-    bool CanSeeHealth = true, string? PhotoUrl = null);
+    bool CanSeeHealth = true, string? Kinship = null, bool Departing = false, bool AskHandoff = false, bool AskNote = false,
+    string? PhotoUrl = null);
 /// <summary>What a caregiver can reach. <c>AccessUntil</c> null means until removed; empty <c>ChildIds</c> means every child.</summary>
-public record CaregiverAccessRequest(DateTimeOffset? AccessUntil, IReadOnlyList<Guid>? ChildIds, bool CanSeeHealth);
+/// <param name="Kinship">Null keeps the current kinship; "None" turns a relative into a hired caregiver.</param>
+public record CaregiverAccessRequest(DateTimeOffset? AccessUntil, IReadOnlyList<Guid>? ChildIds, bool CanSeeHealth, string? Kinship = null);
 /// <param name="PhotoUrl">Relative URL of the profile photo (it changes when the photo does), or null for none.</param>
 public record ChildDto(Guid Id, string FirstName, int? BirthYear, string Color, string? PhotoUrl = null)
 {
@@ -243,7 +250,8 @@ public class FamiliesController(HallyDbContext db, IAnalytics analytics, IDocume
     {
         var family = await db.Families.Include(f => f.Members).Include(f => f.Children).FirstAsync(f => f.Id == familyId, ct);
         var member = family.MemberOf(userId) ?? throw new NotFoundException("member.not_found", "Member not found.");
-        var access = new CaregiverAccess(request.AccessUntil, request.ChildIds ?? [], request.CanSeeHealth);
+        var kinship = request.Kinship is null ? member.Kinship : KinshipNames.Parse(request.Kinship);
+        var access = new CaregiverAccess(request.AccessUntil, request.ChildIds ?? [], request.CanSeeHealth, kinship);
         access.Validate(family, clock.GetUtcNow());
         member.SetCaregiverAccess(access);
         await db.SaveChangesAsync(ct);
@@ -262,7 +270,7 @@ public class FamiliesController(HallyDbContext db, IAnalytics analytics, IDocume
             throw new DomainException("member.not_caregiver", "Only caregivers can be removed by a parent.");
         }
 
-        await accounts.LeaveFamilyAsync(userId, familyId, ct);
+        await accounts.LeaveFamilyAsync(userId, familyId, ct, User.UserId());
         return NoContent();
     }
 
@@ -273,7 +281,7 @@ public class FamiliesController(HallyDbContext db, IAnalytics analytics, IDocume
                      ?? throw new NotFoundException("family.not_found", "Family not found.");
         var members = await db.FamilyMembers.AsNoTracking()
             .Where(m => m.FamilyId == familyId)
-            .Join(db.Users, m => m.UserId, u => u.Id, (m, u) => new { m.UserId, u.DisplayName, m.Role, m.CreatedAt, m.AccessUntil, m.ChildIds, m.CanSeeHealth, m.PhotoUpdatedAt })
+            .Join(db.Users, m => m.UserId, u => u.Id, (m, u) => new { m.UserId, u.DisplayName, m.Role, m.CreatedAt, m.AccessUntil, m.ChildIds, m.CanSeeHealth, m.Kinship, m.Departing, m.AskHandoff, m.AskNote, m.PhotoUpdatedAt })
             .OrderBy(m => m.CreatedAt)
             .ToListAsync(ct);
 
@@ -281,9 +289,10 @@ public class FamiliesController(HallyDbContext db, IAnalytics analytics, IDocume
         var access = scoped ? HttpContext.Access() : null;
         return new FamilyDto(family.Id, family.Name, family.TimeZoneId,
             members.Select(m => m.Role == FamilyRole.Caregiver
-                ? new MemberDto(m.UserId, m.DisplayName, m.Role.ToString(), m.AccessUntil, m.ChildIds, m.CanSeeHealth,
-                    PhotoUrls.Member(familyId, m.UserId, m.PhotoUpdatedAt))
-                : new MemberDto(m.UserId, m.DisplayName, m.Role.ToString(), null, [], true, PhotoUrls.Member(familyId, m.UserId, m.PhotoUpdatedAt))).ToList(),
+                ? new MemberDto(m.UserId, m.DisplayName, m.Role.ToString(), m.AccessUntil, m.ChildIds, m.CanSeeHealth, m.Kinship?.ToString(),
+                    m.Departing, m.AskHandoff, m.AskNote, PhotoUrls.Member(familyId, m.UserId, m.PhotoUpdatedAt))
+                : new MemberDto(m.UserId, m.DisplayName, m.Role.ToString(), null, [], true,
+                    PhotoUrl: PhotoUrls.Member(familyId, m.UserId, m.PhotoUpdatedAt))).ToList(),
             family.Children.Where(c => access?.SeesChild(c.Id) ?? true).OrderBy(c => c.CreatedAt).Select(ChildDto.From).ToList(),
             PhotoUrls.Family(family));
     }

@@ -5,10 +5,12 @@ import 'package:go_router/go_router.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../care/departure_screens.dart';
 import 'family_repository.dart';
 import 'invite_partner_screen.dart';
+import 'kinship.dart';
 
-/// A parent's view of one caregiver: what they can and can't do, their end date, children and health permission.
+/// A parent's view of one caregiver or relative ("Babaanne": no end date, kinship instead): what they can and can't do, their end date, children and health permission.
 class CaregiverScreen extends ConsumerStatefulWidget {
   const CaregiverScreen({super.key, required this.familyId, required this.userId});
 
@@ -22,7 +24,7 @@ class CaregiverScreen extends ConsumerStatefulWidget {
 class _CaregiverScreenState extends ConsumerState<CaregiverScreen> {
   bool _busy = false;
 
-  Future<void> _save(FamilyMember m, {DateTime? until, bool clearUntil = false, List<String>? childIds, bool? health}) async {
+  Future<void> _save(FamilyMember m, {DateTime? until, bool clearUntil = false, List<String>? childIds, bool? health, String? kinship}) async {
     final l10n = AppLocalizations.of(context);
     setState(() => _busy = true);
     try {
@@ -33,6 +35,7 @@ class _CaregiverScreenState extends ConsumerState<CaregiverScreen> {
               until: clearUntil ? null : (until ?? m.accessUntil),
               childIds: childIds ?? m.childIds,
               canSeeHealth: health ?? m.canSeeHealth,
+              kinship: kinship,
             ),
           );
       ref.invalidate(familyProvider(widget.familyId));
@@ -70,6 +73,7 @@ class _CaregiverScreenState extends ConsumerState<CaregiverScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(l10n.caregiverRemoveConfirm(m.displayName)),
+        content: m.isRelative ? null : Text(l10n.departureChatWarning),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.cancel)),
           FilledButton(key: const Key('caregiver.remove.confirm'), onPressed: () => Navigator.pop(ctx, true), child: Text(l10n.caregiverRemove)),
@@ -82,7 +86,7 @@ class _CaregiverScreenState extends ConsumerState<CaregiverScreen> {
       await ref.read(familyRepositoryProvider).removeCaregiver(widget.familyId, m.userId);
       ref.invalidate(familyProvider(widget.familyId));
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.caregiverRemoved)));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m.isRelative ? l10n.relativeRemoved : l10n.caregiverRemoved)));
       context.pop();
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
@@ -123,7 +127,7 @@ class _CaregiverScreenState extends ConsumerState<CaregiverScreen> {
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: HallySpace.md),
-            child: HallyPill(label: l10n.roleCaregiver, color: HallyColors.mist),
+            child: HallyPill(label: memberRoleLabel(l10n, m), color: memberRoleColor(m)),
           ),
         ],
       ),
@@ -132,6 +136,14 @@ class _CaregiverScreenState extends ConsumerState<CaregiverScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.md, HallySpace.xl),
           children: [
+            if (m.departing && m.lastDay != null) ...[
+              DeparturePlannedCard(familyId: widget.familyId, member: m),
+              const SizedBox(height: HallySpace.sm),
+            ],
+            if (m.isRelative) ...[
+              HallySectionHeader(title: l10n.relativeKinshipTitle),
+              KinshipChips(value: m.kinship, onChanged: (k) => _save(m, kinship: k)),
+            ] else ...[
             Card(
               margin: EdgeInsets.zero,
               child: Padding(
@@ -144,8 +156,9 @@ class _CaregiverScreenState extends ConsumerState<CaregiverScreen> {
             ),
             HallySectionHeader(title: l10n.caregiverEndTitle),
             AccessPeriodChips(period: period, customUntil: m.accessUntil, onChanged: (p) => _period(m, p), onPickDate: () => _period(m, AccessPeriod.custom)),
+            ],
             if (family.children.isNotEmpty) ...[
-              HallySectionHeader(title: l10n.inviteCaregiverChildren),
+              HallySectionHeader(title: m.isRelative ? l10n.inviteRelativeChildren : l10n.inviteCaregiverChildren),
               Wrap(
                 spacing: HallySpace.sm,
                 runSpacing: HallySpace.sm,
@@ -179,12 +192,28 @@ class _CaregiverScreenState extends ConsumerState<CaregiverScreen> {
               subtitle: Text(l10n.caregiverHealthBody),
             ),
             const SizedBox(height: HallySpace.md),
-            OutlinedButton.icon(
-              key: const Key('caregiver.remove'),
-              onPressed: () => _remove(m),
-              icon: const Icon(Icons.person_remove_outlined),
-              label: Text(l10n.caregiverRemove),
-            ),
+            if (m.isRelative)
+              OutlinedButton.icon(
+                key: const Key('caregiver.remove'),
+                onPressed: () => _remove(m),
+                icon: const Icon(Icons.person_remove_outlined),
+                label: Text(l10n.relativeRemove),
+              )
+            else ...[
+              // A caregiver's departure is planned (last day, handover); "Hemen çıkar" stays for urgent cases.
+              if (!m.departing)
+                FilledButton.icon(
+                  key: const Key('departure.plan'),
+                  onPressed: () => showDepartureSheet(context, ref, familyId: widget.familyId, member: m),
+                  icon: const Icon(Icons.event_available_rounded),
+                  label: Text(l10n.departurePlan),
+                ),
+              TextButton(
+                key: const Key('caregiver.remove'),
+                onPressed: () => _remove(m),
+                child: Text(l10n.departureNow),
+              ),
+            ],
           ],
         ),
       ),
