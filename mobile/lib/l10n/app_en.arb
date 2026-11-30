@@ -1613,5 +1613,6 @@
   "kidLocationShared": "Your location is shared with your family. Your parents can see you on the map.",
   "kidPlaceHere": "You're here",
   "kidPlaceAlerts": "Your family hears when you arrive",
-  "privacyPointLocation": "The family map is optional. Only the last location of people who share is kept, never a route history, and it's sent while Hally is open. Parents see everyone; caregivers and family members only those who allow them. Turning sharing off deletes the location; arrive and leave records are deleted after 30 days."
+  "privacyPointLocation": "The family map is optional. Only the last location of people who share is kept, never a route history, and it's sent while Hally is open. Parents see everyone; caregivers and family members only those who allow them. Turning sharing off deletes the location; arrive and leave records are deleted after 30 days.",
+  "locDirections": "Directions"
 }

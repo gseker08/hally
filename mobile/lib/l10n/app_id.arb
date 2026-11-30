@@ -1485,5 +1485,6 @@
   "kidLocationShared": "Lokasimu dibagikan ke keluarga. Orang tuamu bisa melihatmu di peta.",
   "kidPlaceHere": "Kamu di sini",
   "kidPlaceAlerts": "Keluargamu dapat kabar saat kamu tiba",
-  "privacyPointLocation": "Peta keluarga bersifat opsional. Hanya lokasi terakhir orang yang berbagi yang disimpan, tanpa riwayat rute, dikirim saat Hally terbuka. Orang tua melihat semua; pengasuh dan anggota keluarga hanya yang mengizinkan. Mematikan berbagi menghapus lokasi; catatan tiba dan pergi dihapus setelah 30 hari."
+  "privacyPointLocation": "Peta keluarga bersifat opsional. Hanya lokasi terakhir orang yang berbagi yang disimpan, tanpa riwayat rute, dikirim saat Hally terbuka. Orang tua melihat semua; pengasuh dan anggota keluarga hanya yang mengizinkan. Mematikan berbagi menghapus lokasi; catatan tiba dan pergi dihapus setelah 30 hari.",
+  "locDirections": "Petunjuk arah"
 }

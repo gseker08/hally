@@ -1485,5 +1485,6 @@
   "kidLocationShared": "Sua localização está compartilhada com sua família. Seus pais podem ver você no mapa.",
   "kidPlaceHere": "Você está aqui",
   "kidPlaceAlerts": "Sua família fica sabendo quando você chega",
-  "privacyPointLocation": "O mapa da família é opcional. Guardamos só a última localização de quem compartilha, nunca um histórico de rotas, enviada com o Hally aberto. Os pais veem todos; babás e familiares só quem permitir. Desligar apaga a localização; registros de chegada e saída são apagados após 30 dias."
+  "privacyPointLocation": "O mapa da família é opcional. Guardamos só a última localização de quem compartilha, nunca um histórico de rotas, enviada com o Hally aberto. Os pais veem todos; babás e familiares só quem permitir. Desligar apaga a localização; registros de chegada e saída são apagados após 30 dias.",
+  "locDirections": "Como chegar"
 }
