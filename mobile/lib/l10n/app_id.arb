@@ -1603,6 +1603,8 @@
   "kidPlaceHere": "Kamu di sini",
   "kidPlaceAlerts": "Keluargamu dapat kabar saat kamu tiba",
   "privacyPointLocation": "Peta keluarga bersifat opsional. Hanya lokasi terakhir orang yang berbagi yang disimpan, tanpa riwayat rute, dikirim saat Hally terbuka. Orang tua melihat semua; pengasuh dan anggota keluarga hanya yang mengizinkan. Mematikan berbagi menghapus lokasi; catatan tiba dan pergi dihapus setelah 30 hari.",
+  "privacyPointCalls": "Panggilan suara dan video bersifat opsional. Panggilan tidak pernah direkam: suara dan gambar melewati server Hally sendiri secara terenkripsi selama panggilan dan tidak dikirim ke perusahaan lain. Kamera dan mikrofon hanya menyala selama panggilan. Yang disimpan hanya siapa yang menelepon dan kapan, lalu dihapus setelah 90 hari. Orang tua menentukan siapa boleh menelepon siapa.",
+  "privacyPointCalendar": "Sinkronisasi kalender bersifat opsional. Kalender ponsel yang kamu tandai \"Hanya saya\" tetap di ponselmu dan tidak pernah dikirim ke kami. Kalender yang kamu tandai \"Keluarga saya\" disalin ke server kami agar orang dewasa lain di keluargamu bisa melihatnya (hanya sebagai \"sibuk\", jika kamu mau) dan dihapus saat kamu memutus sambungan. Tautan kalender untuk komputer bersifat pribadi dan bisa diperbarui kapan saja.",
   "locDirections": "Petunjuk arah",
   "specialDaysTitle": "Hari spesial",
   "specialDaysTileBody": "Ulang tahun, hari jadi",

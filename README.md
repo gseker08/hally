@@ -10,7 +10,7 @@ AI-first family assistant: *"Çek, söyle, Hally halletsin."* Parents snap, shar
 |---|---|
 | `backend/src/Hally.Domain` | Entities and business rules (families, members, children, invitations, users) |
 | `backend/src/Hally.Infrastructure` | EF Core + PostgreSQL, migrations, analytics sink |
-| `backend/src/Hally.Api` | ASP.NET Core 8 Web API (`/api/v1`), auth, policies, idempotency |
+| `backend/src/Hally.Api` | ASP.NET Core 10 Web API (`/api/v1`), auth, policies, idempotency |
 | `backend/tests/Hally.Api.Tests` | Unit + integration tests against real PostgreSQL |
 | `mobile/` | Flutter app (Riverpod, GoRouter, Dio, tr/en localization) |
 | `docs/adr` | Architecture decision records |
@@ -38,7 +38,7 @@ HALLY_TEST_CONNECTION="Host=localhost;Username=postgres;Password=postgres" dotne
 ### Migrations
 
 ```bash
-dotnet tool install -g dotnet-ef --version 8.0.11
+dotnet tool install -g dotnet-ef --version 10.0.15
 dotnet ef migrations add <Name> -p backend/src/Hally.Infrastructure -s backend/src/Hally.Infrastructure -o Persistence/Migrations
 ```
 

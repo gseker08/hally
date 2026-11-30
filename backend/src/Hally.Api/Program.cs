@@ -170,7 +170,7 @@ if (builder.Configuration.GetValue<bool>("ReverseProxy:TrustForwardedHeaders"))
     builder.Services.Configure<ForwardedHeadersOptions>(o =>
     {
         o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-        o.KnownNetworks.Clear(); // the proxy's container address is not known in advance
+        o.KnownIPNetworks.Clear(); // the proxy's container address is not known in advance
         o.KnownProxies.Clear();
     });
 }

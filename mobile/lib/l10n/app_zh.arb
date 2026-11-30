@@ -1668,6 +1668,7 @@
   "kidPlaceHere": "你在这里",
   "kidPlaceAlerts": "你到达时家人会收到通知",
   "privacyPointLocation": "家庭地图为可选功能。只保存共享者的最后位置，不保留路线记录，仅在 Hally 打开时发送。父母可看到所有人，看护人和家庭成员只能看到允许他们的人。关闭共享会删除位置；到达和离开记录 30 天后删除。",
+  "privacyPointCalls": "语音和视频通话为可选功能。通话从不录音录像：通话期间，声音和画面经加密通过 Hally 自己的服务器，不会发送给其他任何公司。摄像头和麦克风仅在通话时开启。只保存谁在何时拨打，90 天后删除。谁可以呼叫谁由父母决定。",
   "locDirections": "导航",
   "specialDaysTitle": "特别的日子",
   "specialDaysTileBody": "生日、纪念日",

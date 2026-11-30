@@ -42,7 +42,7 @@ public class LoggingPushSender(ILogger<LoggingPushSender> logger) : IPushSender
 /// <summary>Firebase Cloud Messaging HTTP v1 (covers Android and, through APNs, iOS).</summary>
 public class FcmPushSender(HttpClient http, IOptions<PushOptions> options, ILogger<FcmPushSender> logger) : IPushSender
 {
-    private readonly ITokenAccess _credential = GoogleCredential.FromJson(options.Value.FcmServiceAccountJson)
+    private readonly ITokenAccess _credential = CredentialFactory.FromJson<ServiceAccountCredential>(options.Value.FcmServiceAccountJson).ToGoogleCredential()
         .CreateScoped("https://www.googleapis.com/auth/firebase.messaging").UnderlyingCredential;
 
     public async Task<IReadOnlyList<string>> SendAsync(IReadOnlyList<string> tokens, PushMessage message, CancellationToken ct)

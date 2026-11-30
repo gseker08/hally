@@ -79,13 +79,76 @@ Needs an Apple Developer account and a Mac or a cloud build service (Codemagic).
 
 ## 3. Store listing checklist
 
-- Privacy policy URL: `site/gizlilik.html` on GitHub Pages (`site/README.md`). Same URL in `PRIVACY_POLICY_URL`.
-- Play → Data safety: collected = name, email, user IDs, photos, messages, health info (child trackers), app interactions,
-  crash logs (if Sentry); encrypted in transit; users can request deletion; deletion URL = `site/hesap-silme.html`.
-- Play → Target audience: 18+ (the app is for parents, not children). Do not join the Families programme.
-- App Store → App Privacy: the same data, "not used for tracking". Age rating questionnaire: no objectionable content.
-- Both: a reviewer account. Sign-in is Google or Apple only, so create a separate Google account for review, sign in
-  with it once, add a sample family, and put its email and password in the review notes.
+Keep this list in step with the privacy texts (`site/gizlilik.html`, `site/privacy.html`, `site/kvkk.html` and the
+`privacyPoint*` strings in the app). When a feature starts collecting something new, update all of them together.
+
+- Privacy policy URL: `https://<SITE_DOMAIN>/gizlilik.html` (served by Caddy from `site/`). Same URL in
+  `PRIVACY_POLICY_URL`. Account deletion URL: `https://<SITE_DOMAIN>/hesap-silme.html`.
+
+### Play → Target audience and content
+
+Child mode runs on the child's own phone, so the app is used by children too. Do **not** answer "18+ only".
+Pick the adult age groups **and** the children's groups the child mode is meant for (e.g. 6–8, 9–12). This puts
+Hally under the [Families policy](https://support.google.com/googleplay/android-developer/answer/9893335):
+
+- every SDK must comply with the policy, and any ads SDK must be Families self-certified. Hally has no ads SDK;
+  Firebase Cloud Messaging, Google Maps, Sentry and LiveKit are used without ads or advertising IDs. Keep it that
+  way (no `firebase_analytics`, no ad networks);
+- no advertising ID: `com.google.android.gms.permission.AD_ID` must not be in the merged manifest;
+- the store listing, screenshots and the child screens must suit children;
+- "Teacher Approved" / Families programme listing is optional; the policy applies anyway.
+
+### Play → Data safety
+
+All of it is optional except the account. Encrypted in transit: yes. Users can request deletion: yes (in the app and
+by the deletion URL). Sold: no. Used for ads: no. Service providers (Hetzner, OpenAI, Firebase, Sentry) count as
+"not shared".
+
+| Play category | Data type | What it is in Hally | Notes |
+| --- | --- | --- | --- |
+| Personal info | Name, Email address, User IDs | Account, family members | Required |
+| Personal info | Other info | Children's first names, birth year, kinship ("Babaanne") | |
+| Financial info | Other financial info | Pocket money and allowance records ("Ödedim"), shared expenses | Hally moves no money |
+| Health and fitness | Health info | Medication and doses, vaccines, height/weight, sleep, feeding, health card | Sensitive |
+| Messages | Other in-app messages | Family chat, assistant messages, child "Bir şey iste" requests | |
+| Photos and videos | Photos | Captures, chat photos, child and family photos, caregiver report photos | Stored encrypted |
+| Photos and videos | Videos | Video calls | Processed ephemerally, never stored |
+| Audio | Other audio files | Voice calls (sound of the call) | Processed ephemerally, never stored. Voice commands are turned into text on the phone, so no audio from them reaches us |
+| Files and docs | Files and docs | PDFs and WhatsApp chat exports you share to Hally | Chat export text is not kept after reading |
+| Calendar | Calendar events | Phone calendars shared as "Ailem" | |
+| Location | Precise location, Approximate location | Family map (last position only, arrive/leave for 30 days); weather city (~10 km) | Only while the app is open |
+| App activity | App interactions, Other user-generated content | Usage metrics without names; tasks, events, lists | |
+| App info and performance | Crash logs, Diagnostics | Sentry, if `SENTRY_DSN` is set | |
+| Device or other IDs | Device or other IDs | Push token, child-phone device key (hashed) | |
+
+### Play → Permission declarations
+
+Each needs a short declaration (and often a video) in Play Console → App content:
+
+| Permission | Why Hally needs it | Declaration |
+| --- | --- | --- |
+| `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | Family map, only while the app is open | Location permissions form; no background location |
+| `CAMERA`, `RECORD_AUDIO` | Photo capture, voice command, voice and video calls | Explained in the store description and in the permission prompt |
+| `USE_FULL_SCREEN_INTENT` | Incoming-call screen | "Calling" use case (Android 14+ grants it only to calling and alarm apps) |
+| `PACKAGE_USAGE_STATS` | Child mode: today's total screen time on the child's phone | Usage access declaration: parental control |
+| `SYSTEM_ALERT_WINDOW` | Child mode: lock page over other apps when the limit is reached | Parental control |
+| `FOREGROUND_SERVICE_SPECIAL_USE` | Child mode screen-time service (`ChildLockService`) | Foreground service declaration, special use: parental control, with a short video |
+| `READ_CALENDAR`, `WRITE_CALENDAR` | Calendar sync | No form; must match Data safety (Calendar events) |
+| `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` | Reminders, child lock after restart | None |
+
+Play also checks child-mode monitoring against the stalkerware rules: the child's phone must always show that
+location and screen time are shared (it does), and the app must not hide its icon.
+
+### App Store → App Privacy
+
+The same data types as the Data safety table, "not used for tracking", "linked to the user". Calls: Audio Data and
+Photos or Videos, used for App Functionality. Age rating: answer the questionnaire for the children's mode as well.
+Apple's Kids category is not required; if chosen, the stricter Kids rules apply.
+
+### Both
+
+A reviewer account. Sign-in is Google or Apple only, so create a separate Google account for review, sign in with it
+once, add a sample family (with a paired child phone if possible), and put its email and password in the review notes.
 
 ## Calls
 

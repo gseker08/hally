@@ -57,6 +57,9 @@ public class Call : Entity
 
     public const int MaxParticipants = 8;
 
+    /// <summary>Call history (who called whom, when, how long) is kept for this many days, then deleted.</summary>
+    public const int RetentionDays = 90;
+
     private Call() { }
 
     public Call(Guid familyId, CallKind kind, bool video, string caller, string? callee, IEnumerable<string> invited, DateTimeOffset now)
