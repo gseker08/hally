@@ -6,11 +6,13 @@ import '../../core/auth/auth_repository.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../care/departure_screens.dart';
 import '../messages/messages_repository.dart';
 import '../profile/profile_screen.dart';
 import '../messages/chats_screen.dart';
 import 'family_repository.dart';
 import 'invite_partner_screen.dart';
+import 'kinship.dart';
 
 class FamilyScreen extends ConsumerWidget {
   const FamilyScreen({super.key});
@@ -88,8 +90,8 @@ class FamilyScreen extends ConsumerWidget {
                               ),
                             ),
                             HallyPill(
-                              label: m.isCaregiver ? l10n.roleCaregiver : l10n.roleParent,
-                              color: m.isCaregiver ? HallyColors.mist : HallyColors.powder,
+                              label: memberRoleLabel(l10n, m),
+                              color: memberRoleColor(m),
                             ),
                             if (m.isCaregiver) const Icon(Icons.chevron_right_rounded),
                           ],
@@ -98,6 +100,7 @@ class FamilyScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
+                FormerCaregiversSection(familyId: f.id),
                 const SizedBox(height: HallySpace.sm),
                 HallyPressable(
                   onTap: () => context.push('/family/${f.id}/invite'),
