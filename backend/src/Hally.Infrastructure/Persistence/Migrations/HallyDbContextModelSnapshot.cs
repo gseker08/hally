@@ -4876,6 +4876,125 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.ToTable("users", (string)null);
                 });
 
+            modelBuilder.Entity("Hally.Domain.Vault.VaultDocument", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<List<Guid>>("CaregiverIds")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("caregiver_ids")
+                        .HasDefaultValueSql("'{}'::uuid[]");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("category");
+
+                    b.Property<Guid?>("ChildId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("child_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<DateOnly?>("ExpiresOn")
+                        .HasColumnType("date")
+                        .HasColumnName("expires_on");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("note");
+
+                    b.Property<bool>("OnHealthCard")
+                        .HasColumnType("boolean")
+                        .HasColumnName("on_health_card");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_vault_documents");
+
+                    b.HasIndex("ChildId")
+                        .HasDatabaseName("ix_vault_documents_child_id");
+
+                    b.HasIndex("CreatedByUserId")
+                        .HasDatabaseName("ix_vault_documents_created_by_user_id");
+
+                    b.HasIndex("ExpiresOn")
+                        .HasDatabaseName("ix_vault_documents_expires_on");
+
+                    b.HasIndex("FamilyId")
+                        .HasDatabaseName("ix_vault_documents_family_id");
+
+                    b.ToTable("vault_documents", (string)null);
+                });
+
+            modelBuilder.Entity("Hally.Domain.Vault.VaultFile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("content_type");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<long>("Size")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("storage_key");
+
+                    b.HasKey("Id")
+                        .HasName("pk_vault_files");
+
+                    b.HasIndex("DocumentId")
+                        .HasDatabaseName("ix_vault_files_document_id");
+
+                    b.ToTable("vault_files", (string)null);
+                });
+
             modelBuilder.Entity("Hally.Infrastructure.Analytics.AnalyticsEvent", b =>
                 {
                     b.Property<Guid>("Id")
@@ -6359,6 +6478,38 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_refresh_tokens_users_user_id");
                 });
 
+            modelBuilder.Entity("Hally.Domain.Vault.VaultDocument", b =>
+                {
+                    b.HasOne("Hally.Domain.Families.Child", null)
+                        .WithMany()
+                        .HasForeignKey("ChildId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_vault_documents_children_child_id");
+
+                    b.HasOne("Hally.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_vault_documents_users_created_by_user_id");
+
+                    b.HasOne("Hally.Domain.Families.Family", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_vault_documents_families_family_id");
+                });
+
+            modelBuilder.Entity("Hally.Domain.Vault.VaultFile", b =>
+                {
+                    b.HasOne("Hally.Domain.Vault.VaultDocument", null)
+                        .WithMany("Files")
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_vault_files_vault_documents_document_id");
+                });
+
             modelBuilder.Entity("Hally.Domain.Families.Family", b =>
                 {
                     b.Navigation("Children");
@@ -6374,6 +6525,11 @@ namespace Hally.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Hally.Domain.Users.User", b =>
                 {
                     b.Navigation("Logins");
+                });
+
+            modelBuilder.Entity("Hally.Domain.Vault.VaultDocument", b =>
+                {
+                    b.Navigation("Files");
                 });
 #pragma warning restore 612, 618
         }

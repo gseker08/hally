@@ -195,6 +195,8 @@ public enum NotificationKind
 
     /// <summary>"Ela'nın tabletine yeni uygulama: Roblox": blocked until a parent decides (target = the child).</summary>
     ChildAppInstalled,
+    /// <summary>"🪪 Kimlik kartı: 30 gün sonra doluyor": a vault document expires within a month (target = the document).</summary>
+    VaultExpiring,
 }
 
 /// <summary>An in-app inbox entry; the same content is pushed to the user's devices.

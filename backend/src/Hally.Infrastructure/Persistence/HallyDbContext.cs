@@ -81,6 +81,8 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
     public DbSet<PrepTemplate> PrepTemplates => Set<PrepTemplate>();
     public DbSet<PrepList> PrepLists => Set<PrepList>();
     public DbSet<PrepItem> PrepItems => Set<PrepItem>();
+    public DbSet<Hally.Domain.Vault.VaultDocument> VaultDocuments => Set<Hally.Domain.Vault.VaultDocument>();
+    public DbSet<Hally.Domain.Vault.VaultFile> VaultFiles => Set<Hally.Domain.Vault.VaultFile>();
     public DbSet<Hally.Domain.School.SchoolPlan> SchoolPlans => Set<Hally.Domain.School.SchoolPlan>();
     public DbSet<Hally.Domain.School.SchoolBreak> SchoolBreaks => Set<Hally.Domain.School.SchoolBreak>();
     public DbSet<Hally.Domain.School.Lesson> Lessons => Set<Hally.Domain.School.Lesson>();
@@ -795,6 +797,27 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.HasOne<CalendarEvent>().WithMany().HasForeignKey(x => x.EventId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<User>().WithMany().HasForeignKey(x => x.AssignedByUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<Hally.Domain.Vault.VaultDocument>(e =>
+        {
+            e.Property(x => x.Title).HasMaxLength(Hally.Domain.Vault.VaultDocument.MaxTitle);
+            e.Property(x => x.Note).HasMaxLength(Hally.Domain.Vault.VaultDocument.MaxNote);
+            e.Property(x => x.Category).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.CaregiverIds).HasDefaultValueSql("'{}'::uuid[]");
+            e.HasIndex(x => x.FamilyId);
+            e.HasIndex(x => x.ExpiresOn);
+            e.HasMany(x => x.Files).WithOne().HasForeignKey(x => x.DocumentId).OnDelete(DeleteBehavior.Cascade);
+            e.Navigation(x => x.Files).AutoInclude();
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<Hally.Domain.Vault.VaultFile>(e =>
+        {
+            e.Property(x => x.StorageKey).HasMaxLength(200);
+            e.Property(x => x.ContentType).HasMaxLength(50);
         });
 
         b.Entity<PrepTemplate>(e =>
