@@ -13,7 +13,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Hally.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(HallyDbContext))]
-    [Migration("20261130140331_AlbumPhotos")]
+    [Migration("20261130145828_AlbumPhotos")]
     partial class AlbumPhotos
     {
         /// <inheritdoc />
@@ -743,6 +743,11 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("CreatedByUserId")
                         .HasColumnType("uuid")
                         .HasColumnName("created_by_user_id");
+
+                    b.Property<string>("ExtraFiles")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("extra_files");
 
                     b.Property<string>("FailureCode")
                         .HasMaxLength(64)

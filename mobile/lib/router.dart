@@ -48,6 +48,7 @@ import 'features/habits/habits_screen.dart';
 import 'features/home/home_shell.dart';
 import 'features/medications/medications_screen.dart';
 import 'features/messages/chat_screen.dart';
+import 'features/album/album_screen.dart';
 import 'features/messages/chats_screen.dart';
 import 'features/assistant/assistant_screen.dart';
 import 'features/home/today_screen.dart';
@@ -171,6 +172,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/notifications', builder: (_, __) => const NotificationsScreen()),
       GoRoute(path: '/tasks', builder: (_, __) => const TasksScreen()),
       GoRoute(path: '/chats', builder: (_, __) => const ChatsScreen()),
+      GoRoute(path: '/album', builder: (_, __) => const AlbumScreen()),
       GoRoute(
           path: '/chats/:key',
           builder: (_, s) => ChatScreen(chatKey: s.pathParameters['key']!, title: s.extra as String?, draft: s.uri.queryParameters['draft'])),

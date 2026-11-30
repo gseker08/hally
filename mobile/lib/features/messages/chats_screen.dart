@@ -62,6 +62,8 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.chatsTitle), actions: [
+        IconButton(
+            key: const Key('chats.album'), tooltip: l10n.albumTitle, icon: const Icon(Icons.photo_library_rounded), onPressed: () => context.push('/album')),
         // Caregivers and grandparents reach the family map here (their fourth tab is Messages).
         if (ref.watch(isCaregiverProvider))
           IconButton(key: const Key('chats.map'), tooltip: l10n.locTitle, icon: const Icon(Icons.place_rounded), onPressed: () => context.push('/map')),

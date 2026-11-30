@@ -4106,5 +4106,43 @@
   "exitPinCurrent": "Şu anki PIN'i gir",
   "exitPinCurrentHint": "Değiştirmek için önce şu anki PIN gerekir",
   "exitPinReset": "PIN'i hatırlamıyorum, sıfırla",
-  "exitPinCurrentWrong": "Şu anki PIN yanlış, tekrar dene."
+  "exitPinCurrentWrong": "Şu anki PIN yanlış, tekrar dene.",
+  "albumTitle": "Aile albümü",
+  "albumTileBody": "Aile sohbetindeki fotoğraflar tek yerde",
+  "albumFavorites": "Favoriler",
+  "albumEmpty": "Albüm henüz boş",
+  "albumEmptyBody": "Aile sohbetinde paylaşılan her fotoğraf buraya kendiliğinden düşer. Birebir sohbetteki bir fotoğrafa basılı tutup \"Albüme ekle\" de diyebilirsin.",
+  "albumEmptyFilter": "Burada fotoğraf yok",
+  "albumEmptyFilterBody": "Bir fotoğrafı açıp \"Etiketle\" ya da yıldızla işaretle.",
+  "albumPhotoCount": "{count, plural, =1{1 fotoğraf} other{{count} fotoğraf}}",
+  "@albumPhotoCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "albumFromFamilyChat": "Aile sohbeti",
+  "albumFromDirectChat": "Birebir sohbet",
+  "albumTagged": "{names} etiketli",
+  "@albumTagged": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "albumDownload": "İndir",
+  "albumTag": "Etiketle",
+  "albumTagTitle": "Fotoğrafta kim var?",
+  "albumSeeInChat": "Sohbette gör",
+  "albumRemove": "Albümden çıkar",
+  "albumRemoveTitle": "Albümden çıkarılsın mı?",
+  "albumRemoveBody": "Fotoğraf sadece albümden kalkar; sohbetteki mesaj olduğu gibi durur.",
+  "albumWhoSees": "Albümü aile sohbetindeki herkes görür: ebeveynler, bakıcı ve aile üyeleri. Çocuk modunda görünmez. Sohbetten silinen fotoğraf albümden de kalkar.",
+  "albumAdd": "Albüme ekle",
+  "albumAddBody": "Aile albümünü gören herkes bu fotoğrafı görür",
+  "albumAdded": "Albüme eklendi",
+  "chatDeleteMessage": "Mesajı herkesten sil",
+  "chatDeletePhotoBody": "Fotoğraf aile albümünden de kalkar"
 }
