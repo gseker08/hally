@@ -79,6 +79,7 @@ builder.Services.AddTransient<IStoreVerifier>(sp => sp.GetRequiredService<Google
 
 builder.Services.Configure<Hally.Api.Features.Privacy.PrivacyOptions>(builder.Configuration.GetSection(Hally.Api.Features.Privacy.PrivacyOptions.Section));
 builder.Services.AddScoped<Hally.Api.Features.Privacy.AccountService>();
+builder.Services.AddScoped<Hally.Api.Features.Care.CaregiverDepartures>();
 
 builder.Services.AddHallyJobs(builder.Configuration, connectionString);
 

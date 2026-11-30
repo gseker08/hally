@@ -6,6 +6,7 @@ import '../../core/auth/auth_repository.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../care/departure_screens.dart';
 import '../messages/messages_repository.dart';
 import '../profile/profile_screen.dart';
 import '../messages/chats_screen.dart';
@@ -99,6 +100,7 @@ class FamilyScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
+                FormerCaregiversSection(familyId: f.id),
                 const SizedBox(height: HallySpace.sm),
                 HallyPressable(
                   onTap: () => context.push('/family/${f.id}/invite'),

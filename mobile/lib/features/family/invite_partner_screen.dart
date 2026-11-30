@@ -18,9 +18,14 @@ enum AccessPeriod { forever, oneMonth, threeMonths, custom }
 
 /// Invite a parent (same rights), a family elder (babaanne, dede…: caregiver rights, no end date) or a caregiver (limited to some children, an end date and, if allowed, health info).
 class InvitePartnerScreen extends ConsumerStatefulWidget {
-  const InvitePartnerScreen({super.key, required this.familyId});
+  const InvitePartnerScreen({super.key, required this.familyId, this.initialCaregiver = false, this.initialChildIds = const [], this.initialHealth = false});
 
   final String familyId;
+
+  /// "Tekrar davet et": start on the caregiver card with the former caregiver's children and health setting.
+  final bool initialCaregiver;
+  final List<String> initialChildIds;
+  final bool initialHealth;
 
   @override
   ConsumerState<InvitePartnerScreen> createState() => _InvitePartnerScreenState();
@@ -29,12 +34,12 @@ class InvitePartnerScreen extends ConsumerStatefulWidget {
 class _InvitePartnerScreenState extends ConsumerState<InvitePartnerScreen> {
   Invitation? _invitation;
   bool _busy = false;
-  _Role _role = _Role.parent;
+  late _Role _role = widget.initialCaregiver ? _Role.caregiver : _Role.parent;
   String _kinship = kinships.first;
-  final Set<String> _children = {};
+  late final Set<String> _children = {...widget.initialChildIds};
   AccessPeriod _period = AccessPeriod.threeMonths;
   DateTime? _customUntil;
-  bool _health = false;
+  late bool _health = widget.initialHealth;
 
   /// Any change to the choices needs a fresh link: the old one carries the old role and limits.
   void _change(VoidCallback fn) => setState(() {

@@ -168,6 +168,9 @@ public enum NotificationKind
 
     /// <summary>"Haftanın özeti": the weekly family report (Sunday evening or Monday morning).</summary>
     WeeklyReport,
+
+    /// <summary>A caregiver's access ended (planned departure, end date, removal or leaving): what was handed over.</summary>
+    CaregiverLeft,
 }
 
 /// <summary>An in-app inbox entry; the same content is pushed to the user's devices.

@@ -237,6 +237,42 @@ public class FamilyMember : Entity
 
     public bool IsRelative => Role == FamilyRole.Caregiver && Kinship is not null;
 
+    /// <summary>Caregivers only: a parent planned their departure ("Ayrılık planla"); <see cref="AccessUntil"/> is the end of the last day.</summary>
+    public bool Departing { get; private set; }
+
+    /// <summary>Departing caregivers: ask for a last "Günü bitir" report on the last day.</summary>
+    public bool AskHandoff { get; private set; }
+
+    /// <summary>Departing caregivers: ask for a "Bilmeniz gerekenler" note on the last day.</summary>
+    public bool AskNote { get; private set; }
+
+    /// <summary>Plans a caregiver's departure: access ends at <paramref name="until"/> (end of the last day).</summary>
+    public void PlanDeparture(DateTimeOffset until, bool askHandoff, bool askNote)
+    {
+        if (Role != FamilyRole.Caregiver)
+        {
+            throw new DomainException("member.not_caregiver", "Only a caregiver's departure can be planned.");
+        }
+
+        AccessUntil = until;
+        Departing = true;
+        AskHandoff = askHandoff;
+        AskNote = askNote;
+    }
+
+    /// <summary>Calls the departure off; access no longer ends.</summary>
+    public void CancelDeparture()
+    {
+        if (Departing)
+        {
+            AccessUntil = null;
+        }
+
+        Departing = false;
+        AskHandoff = false;
+        AskNote = false;
+    }
+
     public bool HasAccess(DateTimeOffset now) => AccessUntil is not { } until || until > now;
 
     /// <summary>Sets what a caregiver can reach. Parents always see everything.</summary>
@@ -245,6 +281,12 @@ public class FamilyMember : Entity
         if (Role != FamilyRole.Caregiver)
         {
             throw new DomainException("member.not_caregiver", "Only a caregiver's access can be limited.");
+        }
+
+        // Setting a different end date by hand (or none) replaces a planned departure.
+        if (Departing && access.Until != AccessUntil)
+        {
+            CancelDeparture();
         }
 
         AccessUntil = access.Until;

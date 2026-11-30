@@ -15,6 +15,9 @@ class FamilyMember {
     this.childIds = const [],
     this.canSeeHealth = true,
     this.kinship,
+    this.departing = false,
+    this.askHandoff = false,
+    this.askNote = false,
   });
 
   factory FamilyMember.fromJson(Map<String, dynamic> m) => FamilyMember(
@@ -25,6 +28,9 @@ class FamilyMember {
         childIds: [for (final id in m['childIds'] as List? ?? const []) id as String],
         canSeeHealth: m['canSeeHealth'] as bool? ?? true,
         kinship: m['kinship'] as String?,
+        departing: m['departing'] as bool? ?? false,
+        askHandoff: m['askHandoff'] as bool? ?? false,
+        askNote: m['askNote'] as bool? ?? false,
       );
 
   final String userId;
@@ -44,6 +50,22 @@ class FamilyMember {
 
   /// Family elders ("Aile büyüğü"): how they are related, e.g. "PaternalGrandmother". Null for others.
   final String? kinship;
+
+  /// Caregivers: a parent planned their departure ("Ayrılık planla"); [accessUntil] is the end of the last day.
+  final bool departing;
+
+  /// Departing: asked for a last "Günü bitir" report on the last day.
+  final bool askHandoff;
+
+  /// Departing: asked for a "Bilmeniz gerekenler" note on the last day.
+  final bool askNote;
+
+  /// Departing: the last day (local), i.e. the day before access ends at midnight.
+  DateTime? get lastDay {
+    if (!departing || accessUntil == null) return null;
+    final d = accessUntil!.subtract(const Duration(minutes: 1));
+    return DateTime(d.year, d.month, d.day);
+  }
 
   bool get isCaregiver => role == 'Caregiver';
 

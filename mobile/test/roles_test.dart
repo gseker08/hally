@@ -151,6 +151,8 @@ void main() {
     expect(repo.calls, ['access u3 health=true children=c1']);
 
     await tester.scrollUntilVisible(find.byKey(const Key('caregiver.remove')), 200, scrollable: find.byType(Scrollable).first);
+    await tester.pump(const Duration(seconds: 5)); // the "Kaydedildi" snack bar covers the bottom button
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('caregiver.remove')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('caregiver.remove.confirm')));

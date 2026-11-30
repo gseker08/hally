@@ -115,6 +115,8 @@ public class InvitationsController(
         invitation.Accept(family, userId, clock.GetUtcNow());
         if (!wasMember)
         {
+            // A former caregiver who comes back leaves "Eski bakıcılar".
+            await db.FormerCaregivers.Where(f => f.FamilyId == family.Id && f.UserId == userId).ExecuteDeleteAsync(ct);
             analytics.Track(AnalyticsEvents.InvitationAccepted, userId, family.Id);
         }
 

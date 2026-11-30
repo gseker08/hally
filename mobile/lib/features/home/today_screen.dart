@@ -8,6 +8,7 @@ import '../../core/auth/auth_repository.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../care/departure_screens.dart';
 import '../family/family_repository.dart';
 import '../capture/capture_repository.dart';
 import '../child_mode/parent_child_mode.dart';
@@ -125,6 +126,7 @@ class TodayScreen extends ConsumerWidget {
       if (!ref.watch(isCaregiverProvider)) ChildClaimsCard(familyId: familyId),
       TodayBagCards(familyId: familyId),
       if (!caregiver && cherries) ParentAllowanceCard(familyId: familyId),
+      if (ref.watch(isCaregiverProvider)) FarewellCard(familyId: familyId),
       if (ref.watch(isCaregiverProvider)) CaregiverHandoffCard(familyId: familyId) else ParentHandoffCards(familyId: familyId),
       if (!caregiver && cherries) FamilyGoalCard(familyId: familyId),
       if (d.waiting.isNotEmpty)

@@ -3474,5 +3474,136 @@
         "type": "String"
       }
     }
-  }
+  },
+  "departurePlan": "Ayrılık planla",
+  "departureNow": "Hemen çıkar",
+  "departureSheetTitle": "Ayrılık planla · {name}",
+  "@departureSheetTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "departureSheetBody": "Son gününü seç. O günün sonunda erişimi kendiliğinden kapanır.",
+  "departureLastDay": "Son gün",
+  "departureToday": "Bugün",
+  "departureTomorrow": "Yarın",
+  "departureInWeek": "1 hafta sonra",
+  "departurePick": "Tarih seç",
+  "departureAskTitle": "Son gün istensin",
+  "departureAskHandoff": "Son devir teslim raporu",
+  "departureAskNote": "\"Bilmeniz gerekenler\" notu",
+  "departureAskNoteBody": "Rutinler, ipuçları; yeni bakıcı da görür",
+  "departureChatWarning": "Birebir mesajlarınız erişim kapanınca silinir. Aile sohbetindeki mesajları kalır.",
+  "departureNext": "Devir listesine geç",
+  "departureSaved": "Ayrılık planlandı.",
+  "departurePlanned": "Son gün: {date}. O günün sonunda erişimi kendiliğinden kapanır.",
+  "@departurePlanned": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "departureChange": "Planı değiştir",
+  "departureCancel": "Ayrılığı iptal et",
+  "departureCancelled": "Ayrılık iptal edildi.",
+  "handoverTitle": "Devir listesi",
+  "handoverIntro": "{name} için {date} sonrasında kalan işler. Her biri için kime devredileceğini seç.",
+  "@handoverIntro": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "handoverTasks": "Açık görevler",
+  "handoverDuties": "Okul nöbeti",
+  "handoverWeekly": "Her hafta",
+  "handoverMe": "Ben",
+  "handoverEmpty": "Boş kalsın",
+  "handoverEmptyWarning": "{count} okul nöbeti boş kalacak. Okul nöbeti ekranında boş görünür; yeni bakıcı gelince ona atayabilirsin.",
+  "@handoverEmptyWarning": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "handoverNothing": "Devredilecek açık görev ya da okul nöbeti yok.",
+  "handoverSave": "Ayrılığı planla · {date}",
+  "@handoverSave": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "farewellTitle": "Bugün son günün, {name} 💐",
+  "@farewellTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "farewellBody": "Emeğin için teşekkürler. Gitmeden iki küçük şey:",
+  "farewellHandoffBody": "Bugünün raporu",
+  "farewellOptional": "İsteğe bağlı",
+  "farewellDone": "Gönderildi",
+  "notesTitle": "Bilmeniz gerekenler",
+  "notesFor": "Bilmeniz gerekenler · {name}",
+  "@notesFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notesRoutines": "Rutinler",
+  "notesWatch": "Dikkat",
+  "notesWatchHelp": "Alerji ve ilaç bilgisi sağlık kartında kalsın.",
+  "notesTips": "İpuçları",
+  "notesSave": "Notu kaydet",
+  "notesSaved": "Not kaydedildi.",
+  "notesEmpty": "Henüz not yok. Bakıcılar çocuk hakkında bildiklerini buraya yazabilir.",
+  "notesWrite": "Bildiklerini yeni bakıcıya bırak",
+  "notesCount": "{count} not",
+  "@notesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notesBy": "{name} · {date}",
+  "@notesBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "notesDelete": "Notu sil",
+  "formerTitle": "Eski bakıcılar",
+  "formerRange": "{from} – {to}",
+  "@formerRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "formerReinvite": "Tekrar davet et",
+  "formerForget": "Listeden kaldır"
 }

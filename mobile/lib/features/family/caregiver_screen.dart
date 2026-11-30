@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../care/departure_screens.dart';
 import 'family_repository.dart';
 import 'invite_partner_screen.dart';
 import 'kinship.dart';
@@ -72,6 +73,7 @@ class _CaregiverScreenState extends ConsumerState<CaregiverScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(l10n.caregiverRemoveConfirm(m.displayName)),
+        content: m.isRelative ? null : Text(l10n.departureChatWarning),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.cancel)),
           FilledButton(key: const Key('caregiver.remove.confirm'), onPressed: () => Navigator.pop(ctx, true), child: Text(l10n.caregiverRemove)),
@@ -134,6 +136,10 @@ class _CaregiverScreenState extends ConsumerState<CaregiverScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.md, HallySpace.xl),
           children: [
+            if (m.departing && m.lastDay != null) ...[
+              DeparturePlannedCard(familyId: widget.familyId, member: m),
+              const SizedBox(height: HallySpace.sm),
+            ],
             if (m.isRelative) ...[
               HallySectionHeader(title: l10n.relativeKinshipTitle),
               KinshipChips(value: m.kinship, onChanged: (k) => _save(m, kinship: k)),
@@ -186,12 +192,28 @@ class _CaregiverScreenState extends ConsumerState<CaregiverScreen> {
               subtitle: Text(l10n.caregiverHealthBody),
             ),
             const SizedBox(height: HallySpace.md),
-            OutlinedButton.icon(
-              key: const Key('caregiver.remove'),
-              onPressed: () => _remove(m),
-              icon: const Icon(Icons.person_remove_outlined),
-              label: Text(m.isRelative ? l10n.relativeRemove : l10n.caregiverRemove),
-            ),
+            if (m.isRelative)
+              OutlinedButton.icon(
+                key: const Key('caregiver.remove'),
+                onPressed: () => _remove(m),
+                icon: const Icon(Icons.person_remove_outlined),
+                label: Text(l10n.relativeRemove),
+              )
+            else ...[
+              // A caregiver's departure is planned (last day, handover); "Hemen çıkar" stays for urgent cases.
+              if (!m.departing)
+                FilledButton.icon(
+                  key: const Key('departure.plan'),
+                  onPressed: () => showDepartureSheet(context, ref, familyId: widget.familyId, member: m),
+                  icon: const Icon(Icons.event_available_rounded),
+                  label: Text(l10n.departurePlan),
+                ),
+              TextButton(
+                key: const Key('caregiver.remove'),
+                onPressed: () => _remove(m),
+                child: Text(l10n.departureNow),
+              ),
+            ],
           ],
         ),
       ),

@@ -67,6 +67,9 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
     public DbSet<Hally.Domain.Allowance.AllowancePlan> AllowancePlans => Set<Hally.Domain.Allowance.AllowancePlan>();
     public DbSet<Hally.Domain.Allowance.AllowanceRequest> AllowanceRequests => Set<Hally.Domain.Allowance.AllowanceRequest>();
     public DbSet<Hally.Domain.Care.HandoffReport> HandoffReports => Set<Hally.Domain.Care.HandoffReport>();
+    public DbSet<Hally.Domain.Care.CaregiverHandover> CaregiverHandovers => Set<Hally.Domain.Care.CaregiverHandover>();
+    public DbSet<Hally.Domain.Care.FormerCaregiver> FormerCaregivers => Set<Hally.Domain.Care.FormerCaregiver>();
+    public DbSet<Hally.Domain.Care.CaregiverNote> CaregiverNotes => Set<Hally.Domain.Care.CaregiverNote>();
     public DbSet<StudySession> StudySessions => Set<StudySession>();
     public DbSet<Hally.Domain.School.Exam> Exams => Set<Hally.Domain.School.Exam>();
     public DbSet<Hally.Domain.School.SchoolPlan> SchoolPlans => Set<Hally.Domain.School.SchoolPlan>();
@@ -629,6 +632,37 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.Property(x => x.Food).HasMaxLength(80);
             e.Property(x => x.Note).HasMaxLength(200);
             e.HasIndex(x => new { x.ChildId, x.At });
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.ByUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<Hally.Domain.Care.CaregiverHandover>(e =>
+        {
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(20);
+            e.HasIndex(x => new { x.FamilyId, x.CaregiverUserId, x.Kind, x.ItemId }).IsUnique();
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.CaregiverUserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.ToUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<Hally.Domain.Care.FormerCaregiver>(e =>
+        {
+            e.Property(x => x.DisplayName).HasMaxLength(80).IsRequired();
+            e.Property(x => x.ChildIds).HasDefaultValueSql("'{}'::uuid[]");
+            e.HasIndex(x => new { x.FamilyId, x.UserId }).IsUnique();
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<Hally.Domain.Care.CaregiverNote>(e =>
+        {
+            e.Property(x => x.ByName).HasMaxLength(80);
+            e.Property(x => x.Routines).HasMaxLength(Hally.Domain.Care.CaregiverNote.MaxField);
+            e.Property(x => x.Watch).HasMaxLength(Hally.Domain.Care.CaregiverNote.MaxField);
+            e.Property(x => x.Tips).HasMaxLength(Hally.Domain.Care.CaregiverNote.MaxField);
+            e.HasIndex(x => new { x.ChildId, x.ByUserId }).IsUnique();
+            e.HasIndex(x => x.FamilyId);
             e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<User>().WithMany().HasForeignKey(x => x.ByUserId).OnDelete(DeleteBehavior.SetNull);
