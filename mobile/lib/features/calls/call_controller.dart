@@ -1,0 +1,386 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:livekit_client/livekit_client.dart';
+
+import '../../core/api/api_client.dart';
+import '../../core/auth/auth_repository.dart';
+import '../child_mode/child_mode_repository.dart';
+import '../messages/chat_realtime.dart';
+import 'calls_repository.dart';
+
+enum CallPhase {
+  idle,
+
+  /// Someone is calling this phone; the incoming call screen shows.
+  incoming,
+
+  /// This phone started a call, or accepted one, and is entering the room.
+  connecting,
+
+  /// In the room (a call this phone started rings the others from here).
+  inCall,
+
+  /// The call just ended; the screen shows why for a moment.
+  ended,
+}
+
+@immutable
+class CallState {
+  const CallState({
+    this.phase = CallPhase.idle,
+    this.call,
+    this.identity,
+    this.room,
+    this.micOn = true,
+    this.cameraOn = true,
+    this.speakerOn = true,
+    this.frontCamera = true,
+    this.error,
+  });
+
+  final CallPhase phase;
+  final CallInfo? call;
+
+  /// This phone's identity in the call (`u:` or `c:`).
+  final String? identity;
+  final Room? room;
+  final bool micOn;
+  final bool cameraOn;
+  final bool speakerOn;
+  final bool frontCamera;
+
+  /// An API error code (e.g. `call.unavailable`, `call.child_quiet_hours`) or `call.connect_failed`.
+  final String? error;
+
+  bool get active => phase != CallPhase.idle;
+
+  CallState copyWith({
+    CallPhase? phase,
+    CallInfo? call,
+    String? identity,
+    Room? room,
+    bool? micOn,
+    bool? cameraOn,
+    bool? speakerOn,
+    bool? frontCamera,
+    String? error,
+  }) =>
+      CallState(
+        phase: phase ?? this.phase,
+        call: call ?? this.call,
+        identity: identity ?? this.identity,
+        room: room ?? this.room,
+        micOn: micOn ?? this.micOn,
+        cameraOn: cameraOn ?? this.cameraOn,
+        speakerOn: speakerOn ?? this.speakerOn,
+        frontCamera: frontCamera ?? this.frontCamera,
+        error: error ?? this.error,
+      );
+}
+
+/// The media side of a call, so tests can run without WebRTC.
+abstract interface class CallMedia {
+  /// Enters the room; returns it (or null in tests).
+  Future<Room?> connect(CallJoin join, {required bool video});
+  Future<void> setMic(Room? room, bool on);
+  Future<void> setCamera(Room? room, bool on);
+  Future<void> setSpeaker(bool on);
+  Future<void> flipCamera(Room? room, bool front);
+  Future<void> disconnect(Room? room);
+}
+
+class LiveKitCallMedia implements CallMedia {
+  @override
+  Future<Room?> connect(CallJoin join, {required bool video}) async {
+    final room = Room(
+      roomOptions: const RoomOptions(
+        adaptiveStream: true,
+        dynacast: true,
+        defaultCameraCaptureOptions: CameraCaptureOptions(params: VideoParametersPresets.h540_169),
+      ),
+    );
+    await room.connect(join.url, join.token);
+    await room.localParticipant?.setMicrophoneEnabled(true);
+    if (video) await room.localParticipant?.setCameraEnabled(true);
+    await Hardware.instance.setSpeakerphoneOn(video);
+    return room;
+  }
+
+  @override
+  Future<void> setMic(Room? room, bool on) async => room?.localParticipant?.setMicrophoneEnabled(on);
+
+  @override
+  Future<void> setCamera(Room? room, bool on) async => room?.localParticipant?.setCameraEnabled(on);
+
+  @override
+  Future<void> setSpeaker(bool on) => Hardware.instance.setSpeakerphoneOn(on);
+
+  @override
+  Future<void> flipCamera(Room? room, bool front) async {
+    final track = room?.localParticipant?.videoTrackPublications.firstOrNull?.track;
+    if (track is LocalVideoTrack) await track.setCameraPosition(front ? CameraPosition.front : CameraPosition.back);
+  }
+
+  @override
+  Future<void> disconnect(Room? room) async {
+    await room?.disconnect();
+    await room?.dispose();
+  }
+}
+
+final callMediaProvider = Provider<CallMedia>((ref) => LiveKitCallMedia());
+
+/// The calls API of whoever uses this phone: the child's phone in child mode, otherwise the signed-in adult's family.
+final activeCallsApiProvider = Provider<CallsApi?>((ref) {
+  final child = ref.watch(childSessionProvider).valueOrNull;
+  if (child != null) return ref.watch(childCallsApiProvider);
+  final familyId = ref.watch(meProvider.select((me) => me.valueOrNull?.primaryFamily?.id));
+  return familyId == null ? null : ref.watch(familyCallsApiProvider(familyId));
+});
+
+/// One call at a time on this phone: ringing, entering the room, the room itself and hanging up. The call screen
+/// ([CallOverlay]) shows whenever the phase is not idle.
+class CallController extends Notifier<CallState> {
+  Timer? _ringTimeout;
+  Timer? _endedTimer;
+  StreamSubscription<Map<String, dynamic>>? _live;
+  final _declined = <String>{};
+
+  AppLifecycleListener? _lifecycle;
+
+  @override
+  CallState build() {
+    _live = ref.watch(chatRealtimeProvider).callEvents.listen(_onLive);
+    // Back from the background (or opened from a call notification): is something ringing?
+    _lifecycle = AppLifecycleListener(onResume: () => unawaited(poll()));
+    Future.microtask(poll);
+    ref.onDispose(() {
+      _lifecycle?.dispose();
+      _live?.cancel();
+      _ringTimeout?.cancel();
+      _endedTimer?.cancel();
+    });
+    return const CallState();
+  }
+
+  CallsApi? get _api => ref.read(activeCallsApiProvider);
+  CallMedia get _media => ref.read(callMediaProvider);
+
+  void _onLive(Map<String, dynamic> payload) {
+    final raw = payload['call'];
+    if (raw is Map) onCallChanged(CallInfo.fromJson(Map<String, dynamic>.from(raw)));
+  }
+
+  /// A call changed on the server (live channel, push or a poll).
+  void onCallChanged(CallInfo call) {
+    final current = state.call;
+    if (current != null && current.id == call.id) {
+      if (!call.isOpen) {
+        _finish(call);
+      } else {
+        state = state.copyWith(call: call);
+      }
+      return;
+    }
+    if (state.phase == CallPhase.idle && call.isOpen) _maybeRing(call);
+  }
+
+  /// Asks the server for calls ringing for this phone (app start, back from the background, a call push, or the
+  /// child's phone every few seconds).
+  Future<void> poll() async {
+    final api = _api;
+    if (api == null || state.phase != CallPhase.idle) return;
+    try {
+      // At app start the profile may still be loading; the identity check below needs it.
+      await Future.wait<Object?>([ref.read(childSessionProvider.future), ref.read(meProvider.future)]).catchError((Object _) => <Object?>[]);
+      for (final call in await api.open()) {
+        if (state.phase != CallPhase.idle) break;
+        _maybeRing(call);
+      }
+    } catch (_) {
+      // Quiet: the next poll or push tries again.
+    }
+  }
+
+  /// A push said this call changed (ended, missed): reload it.
+  Future<void> refresh(String callId) async {
+    try {
+      final call = await _api?.get(callId);
+      if (call != null) onCallChanged(call);
+    } catch (_) {}
+  }
+
+  void _maybeRing(CallInfo call) {
+    final me = _myIdentity(call);
+    if (me == null || call.caller.identity == me || call.inCall.contains(me) || _declined.contains(call.id)) return;
+    // A family call stays joinable while it runs; a direct one only rings.
+    final age = DateTime.now().difference(call.startedAt.toLocal());
+    if (!call.isRinging && !(call.isFamily && age < CallInfo.ringFor)) return;
+    state = CallState(phase: CallPhase.incoming, call: call, identity: me, cameraOn: call.video);
+    HapticFeedback.heavyImpact();
+    _ringTimeout?.cancel();
+    final left = CallInfo.ringFor - age;
+    _ringTimeout = Timer(left.isNegative ? Duration.zero : left, () {
+      if (state.phase == CallPhase.incoming && state.call?.id == call.id) _finish(call, missed: true);
+    });
+  }
+
+  /// This phone's identity among the call's invitees: the child's on a child's phone, otherwise the user's.
+  String? _myIdentity(CallInfo call) {
+    final child = ref.read(childSessionProvider).valueOrNull;
+    if (child != null) return 'c:${child.childId.replaceAll('-', '')}';
+    final userId = ref.read(meProvider).valueOrNull?.id;
+    return userId == null ? null : 'u:${userId.replaceAll('-', '')}';
+  }
+
+  Future<void> start(String to, {required bool video}) async {
+    final api = _api;
+    if (api == null || state.active) return;
+    state = CallState(phase: CallPhase.connecting, cameraOn: video, speakerOn: video);
+    try {
+      final join = await api.start(to, video: video);
+      state = state.copyWith(call: join.call, identity: join.identity);
+      await _enter(join, video: video);
+    } on ApiException catch (e) {
+      _fail(e.code ?? 'call.failed');
+    }
+  }
+
+  Future<void> accept() async {
+    final call = state.call;
+    final api = _api;
+    if (call == null || api == null || state.phase != CallPhase.incoming) return;
+    _ringTimeout?.cancel();
+    state = state.copyWith(phase: CallPhase.connecting, speakerOn: call.video);
+    try {
+      final join = await api.accept(call.id);
+      state = state.copyWith(call: join.call, identity: join.identity);
+      await _enter(join, video: call.video);
+    } on ApiException catch (e) {
+      _fail(e.code ?? 'call.failed');
+    }
+  }
+
+  Future<void> decline() async {
+    final call = state.call;
+    if (call == null) return;
+    _ringTimeout?.cancel();
+    _declined.add(call.id);
+    state = const CallState();
+    try {
+      await _api?.decline(call.id);
+    } catch (_) {
+      // The call rings out on its own.
+    }
+  }
+
+  Future<void> _enter(CallJoin join, {required bool video}) async {
+    try {
+      final room = await _media.connect(join, video: video);
+      if (state.phase != CallPhase.connecting || state.call?.id != join.call.id) {
+        // Hung up while connecting.
+        await _media.disconnect(room);
+        return;
+      }
+      room?.addListener(_onRoomChanged);
+      state = state.copyWith(phase: CallPhase.inCall, room: room);
+    } catch (e) {
+      debugPrint('call: connect failed ($e)');
+      try {
+        await _api?.leave(join.call.id);
+      } catch (_) {}
+      _fail('call.connect_failed');
+    }
+  }
+
+  void _onRoomChanged() {
+    final room = state.room;
+    if (room != null && room.connectionState == ConnectionState.disconnected && state.phase == CallPhase.inCall) {
+      unawaited(hangUp());
+    }
+  }
+
+  Future<void> hangUp() async {
+    final call = state.call;
+    _ringTimeout?.cancel();
+    final room = state.room;
+    room?.removeListener(_onRoomChanged);
+    if (call == null) {
+      state = const CallState();
+      return;
+    }
+    CallInfo? ended;
+    try {
+      ended = await _api?.leave(call.id);
+    } catch (_) {
+      // The media server tells the API when we are gone.
+    }
+    await _media.disconnect(room).catchError((Object _) {});
+    _showEnded(ended ?? call);
+  }
+
+  Future<void> toggleMic() async {
+    final on = !state.micOn;
+    state = state.copyWith(micOn: on);
+    await _media.setMic(state.room, on).catchError((Object _) {});
+  }
+
+  Future<void> toggleCamera() async {
+    final on = !state.cameraOn;
+    state = state.copyWith(cameraOn: on);
+    await _media.setCamera(state.room, on).catchError((Object _) {});
+  }
+
+  Future<void> toggleSpeaker() async {
+    final on = !state.speakerOn;
+    state = state.copyWith(speakerOn: on);
+    await _media.setSpeaker(on).catchError((Object _) {});
+  }
+
+  Future<void> flipCamera() async {
+    final front = !state.frontCamera;
+    state = state.copyWith(frontCamera: front);
+    await _media.flipCamera(state.room, front).catchError((Object _) {});
+  }
+
+  void _finish(CallInfo call, {bool missed = false}) {
+    _ringTimeout?.cancel();
+    final room = state.room;
+    room?.removeListener(_onRoomChanged);
+    if (state.phase == CallPhase.incoming) {
+      // Stopped ringing here (answered elsewhere, caller hung up, or nobody answered): no "ended" page.
+      state = const CallState();
+      return;
+    }
+    unawaited(_media.disconnect(room).catchError((Object _) {}));
+    _showEnded(call);
+  }
+
+  void _showEnded(CallInfo call) {
+    state = CallState(phase: CallPhase.ended, call: call, identity: state.identity);
+    _endedTimer?.cancel();
+    _endedTimer = Timer(const Duration(seconds: 2), () {
+      if (state.phase == CallPhase.ended) state = const CallState();
+    });
+  }
+
+  void _fail(String code) {
+    _ringTimeout?.cancel();
+    state = CallState(phase: CallPhase.ended, call: state.call, identity: state.identity, error: code);
+    _endedTimer?.cancel();
+    _endedTimer = Timer(const Duration(seconds: 3), () {
+      if (state.phase == CallPhase.ended) state = const CallState();
+    });
+  }
+
+  /// Closes the "ended" page at once.
+  void dismiss() {
+    if (state.phase == CallPhase.ended) state = const CallState();
+  }
+}
+
+final callControllerProvider = NotifierProvider<CallController, CallState>(CallController.new);

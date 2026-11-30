@@ -18,9 +18,10 @@ public class PushOptions
     public string FcmServiceAccountJson { get; set; } = string.Empty;
 }
 
+/// <param name="Silent">Data only on both platforms, nothing shown (e.g. "the call ended, stop ringing").</param>
 /// <param name="AppDrawsOnAndroid">Sent to Android as data only (title and body in <c>data</c>), so the app draws the
 /// notification itself, with buttons such as "Verdim". iOS still gets a normal alert.</param>
-public record PushMessage(string Title, string Body, IReadOnlyDictionary<string, string> Data, bool AppDrawsOnAndroid = false);
+public record PushMessage(string Title, string Body, IReadOnlyDictionary<string, string> Data, bool AppDrawsOnAndroid = false, bool Silent = false);
 
 public interface IPushSender
 {
@@ -79,6 +80,21 @@ public class FcmPushSender(HttpClient http, IOptions<PushOptions> options, ILogg
     /// <summary>The FCM HTTP v1 <c>message</c> object for one device.</summary>
     public static object BuildMessage(string token, PushMessage message)
     {
+        if (message.Silent)
+        {
+            return new Dictionary<string, object>
+            {
+                ["token"] = token,
+                ["data"] = message.Data,
+                ["android"] = new { priority = "HIGH" },
+                ["apns"] = new
+                {
+                    headers = new Dictionary<string, string> { ["apns-push-type"] = "background", ["apns-priority"] = "5" },
+                    payload = new Dictionary<string, object> { ["aps"] = new Dictionary<string, object> { ["content-available"] = 1 } },
+                },
+            };
+        }
+
         var apns = Apns(message);
         if (!message.AppDrawsOnAndroid)
         {

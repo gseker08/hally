@@ -12,6 +12,8 @@ import '../../core/auth/auth_repository.dart';
 import '../../core/locale/app_language.dart';
 import '../../router.dart';
 import '../asks/asks.dart' show familyAsksProvider;
+import '../calls/call_controller.dart' show callControllerProvider;
+import '../calls/call_notifications.dart' show handleCallPush;
 import '../messages/messages_repository.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'device_notifications.dart';
@@ -32,6 +34,17 @@ class PushEvent {
 /// the evening summary, `kind=ScreenTimeGoal` when a child's daily screen time goal is reached, `MedicationGiven`/`MedicationDue` for medications, `ShoppingHeadingOut` for the shopping list, `StudyGoal` for homework/reading, `DutyDone` for the school run, `HandoffReport`/`HandoffThanks` for caregiver reports, `FamilyGoalReached` for the weekly family goal, `ChildAsk`/`ChildAskAnswered` for a child's requests, `MorningBriefing` for the spoken morning summary, `ExamStudy`/`ExamResult` for exams, `SchoolBag` for the evening "Yarın çantaya", `WeeklyReport` for the weekly family report. Anything else opens the inbox.
 String pushRoute(Map<String, dynamic> data) {
   final chatKey = data['chatKey'];
+  if (data['kind'] == 'CallMissed') {
+    if (data['callKind'] == 'Family') return '/chats/family';
+    final caller = data['callerIdentity'];
+    if (caller is String && caller.startsWith('u:') && caller.length == 34) {
+      final h = caller.substring(2);
+      return '/chats/${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-${h.substring(16, 20)}-${h.substring(20)}';
+    }
+    return '/chats';
+  }
+  // The incoming call screen opens by itself (the app asks for ringing calls when it comes to the front).
+  if (data['kind'] == 'CallIncoming' || data['kind'] == 'CallEnded') return '/chats';
   if (data['kind'] == 'Message' && chatKey is String && chatKey.isNotEmpty) return '/chats/$chatKey';
   if (data['kind'] == 'ScreenTimeGoal') return '/screen-time';
   if (data['kind'] == 'ShoppingHeadingOut') return '/shopping';
@@ -152,7 +165,9 @@ class FirebasePushMessaging implements PushMessaging {
 Future<void> hallyBackgroundPush(RemoteMessage message) async {
   final notifications = LocalDeviceNotifications();
   await notifications.initBackground();
-  await handleNotificationPush(message.data, notifications, await backgroundLocalizations());
+  final l10n = await backgroundLocalizations();
+  if (await handleCallPush(message.data, l10n)) return;
+  await handleNotificationPush(message.data, notifications, l10n);
 }
 
 /// Push is off: before Firebase is set up, on desktop, and in widget tests.
@@ -266,6 +281,14 @@ final pushControllerProvider = Provider<PushController?>((ref) {
     onForeground: (e) {
       final familyId = ref.read(meProvider).valueOrNull?.primaryFamily?.id;
       final kind = e.data['kind'];
+      if (kind is String && kind.startsWith('Call')) {
+        // The open app rings on its own screen; the live channel usually got there first.
+        final calls = ref.read(callControllerProvider.notifier);
+        final callId = e.data['callId'];
+        if (kind == 'CallIncoming') unawaited(calls.poll());
+        if (kind != 'CallIncoming' && callId is String) unawaited(calls.refresh(callId));
+        if (kind != 'CallMissed') return;
+      }
       if (kind == 'ChildAsk' || kind == 'ChildAskAnswered') {
         // The open app shows the request on Today (live); clear a tray copy the other parent already answered.
         final language = ref.read(languageProvider);

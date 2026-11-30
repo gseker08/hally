@@ -29,7 +29,16 @@ public class ChildDevice : Entity
 
     public void Seen(DateTimeOffset now) => LastSeenAt = now;
 
-    public void Revoke(DateTimeOffset now) => RevokedAt ??= now;
+    public void Revoke(DateTimeOffset now)
+    {
+        RevokedAt ??= now;
+        PushToken = null;
+    }
+
+    /// <summary>FCM token of the child's phone, so a parent's call can ring it.</summary>
+    public string? PushToken { get; private set; }
+
+    public void SetPushToken(string? token) => PushToken = string.IsNullOrWhiteSpace(token) ? null : token.Trim();
 
     /// <summary>Wrong exit PINs in a row before the phone has to wait.</summary>
     public const int MaxExitTries = 5;
