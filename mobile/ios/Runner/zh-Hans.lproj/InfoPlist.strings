@@ -5,3 +5,4 @@
 "NSSpeechRecognitionUsageDescription" = "Hally 使用 iPhone 的语音识别，把你说的话转成文字交给 Hally。";
 "NSCalendarsUsageDescription" = "我们使用你的日历，在 Hally 中显示你选择的日历（Google、iCloud、Outlook），并将家庭活动添加到“Hally”日历。";
 "NSCalendarsFullAccessUsageDescription" = "我们使用你的日历，在 Hally 中显示你选择的日历（Google、iCloud、Outlook），并将家庭活动添加到“Hally”日历。";
+"NSFaceIDUsageDescription" = "打开证件保险箱前，Hally 会用面容 ID 验证身份。";

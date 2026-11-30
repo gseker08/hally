@@ -3,3 +3,4 @@
 "NSPhotoLibraryUsageDescription" = "Hally आपके चुने हुए स्क्रीनशॉट या फ़ोटो को आपकी योजना में जोड़ता है।";
 "NSMicrophoneUsageDescription" = "Hally माइक्रोफ़ोन का इस्तेमाल बोलकर पूछने और परिवार की वॉइस और वीडियो कॉल के लिए करता है। कॉल कभी रिकॉर्ड नहीं होतीं।";
 "NSSpeechRecognitionUsageDescription" = "Hally iPhone की स्पीच रिकग्निशन से आपकी बात को Hally के लिए टेक्स्ट में बदलता है।";
+"NSFaceIDUsageDescription" = "दस्तावेज़ तिजोरी खोलने से पहले Hally Face ID से पहचान पक्की करता है।";

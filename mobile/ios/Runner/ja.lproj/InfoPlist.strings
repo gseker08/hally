@@ -5,3 +5,4 @@
 "NSSpeechRecognitionUsageDescription" = "HallyはiPhoneの音声認識を使って、話した内容をHally用のテキストに変換します。";
 "NSCalendarsUsageDescription" = "選んだカレンダー（Google・iCloud・Outlook）をHallyに表示し、家族の予定を「Hally」カレンダーに追加するために使います。";
 "NSCalendarsFullAccessUsageDescription" = "選んだカレンダー（Google・iCloud・Outlook）をHallyに表示し、家族の予定を「Hally」カレンダーに追加するために使います。";
+"NSFaceIDUsageDescription" = "書類金庫を開く前に Face ID で本人確認します。";

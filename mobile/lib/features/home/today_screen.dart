@@ -29,6 +29,7 @@ import '../school/school_screens.dart' show TodayBagCards;
 import '../setup/focus.dart';
 import '../setup/setup_wizard.dart';
 import '../prep/prep_screens.dart' show PrepTodayCard;
+import '../vault/vault_screens.dart' show SharedVaultCard;
 import '../rides/rides_widgets.dart' show EventRideRow, TomorrowRidesCard;
 import '../special_days/special_days_screen.dart' show SpecialDayTodayCard;
 import '../tips/tips.dart' show TodayTipCard, tipsProvider;
@@ -133,6 +134,7 @@ class TodayScreen extends ConsumerWidget {
       PrepTodayCard(familyId: familyId),
       if (!caregiver && cherries) ParentAllowanceCard(familyId: familyId),
       if (ref.watch(isCaregiverProvider)) FarewellCard(familyId: familyId),
+      if (caregiver) SharedVaultCard(familyId: familyId),
       if (ref.watch(isCaregiverProvider)) CaregiverHandoffCard(familyId: familyId) else ParentHandoffCards(familyId: familyId),
       if (!caregiver && cherries) FamilyGoalCard(familyId: familyId),
       if (d.waiting.isNotEmpty)

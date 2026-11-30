@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../vault/vault_screens.dart' show HealthVaultSection;
 import '../../core/auth/auth_repository.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
@@ -80,6 +81,7 @@ class _HealthScreenState extends ConsumerState<HealthScreen> {
                           ],
                         ),
                       const SizedBox(height: HallySpace.sm),
+                      HealthVaultSection(familyId: familyId, childId: child.id),
                       // Basics
                       Card(
                         color: HallyColors.softOf(HallyModule.health, Theme.of(context).brightness),

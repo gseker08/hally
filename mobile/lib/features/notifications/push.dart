@@ -31,7 +31,7 @@ class PushEvent {
 /// Where tapping a push should take the user. Pure so it can be unit tested.
 ///
 /// The server sends `kind=Message` + `chatKey` for chat messages, and `targetKind` (Task/Event) for reminders and
-/// the evening summary, `kind=ScreenTimeGoal` when a child's daily screen time goal is reached, `MedicationGiven`/`MedicationDue` for medications, `ShoppingHeadingOut` for the shopping list, `StudyGoal` for homework/reading, `DutyDone` for the school run, `HandoffReport`/`HandoffThanks` for caregiver reports, `FamilyGoalReached` for the weekly family goal, `ChildAsk`/`ChildAskAnswered` for a child's requests, `MorningBriefing` for the spoken morning summary, `ExamStudy`/`ExamResult` for exams, `SchoolBag` for the evening "Yarın çantaya", `WeeklyReport` for the weekly family report, `CaregiverLeft` when a caregiver's access ended, `SpecialDay` for birthdays and anniversaries, `RideMissing`/`RideClaimed` for who drives to a child's event, `PrepListsEvening`/`PrepListDone` for packing lists. Anything else opens the inbox.
+/// the evening summary, `kind=ScreenTimeGoal` when a child's daily screen time goal is reached, `MedicationGiven`/`MedicationDue` for medications, `ShoppingHeadingOut` for the shopping list, `StudyGoal` for homework/reading, `DutyDone` for the school run, `HandoffReport`/`HandoffThanks` for caregiver reports, `FamilyGoalReached` for the weekly family goal, `ChildAsk`/`ChildAskAnswered` for a child's requests, `MorningBriefing` for the spoken morning summary, `ExamStudy`/`ExamResult` for exams, `SchoolBag` for the evening "Yarın çantaya", `WeeklyReport` for the weekly family report, `CaregiverLeft` when a caregiver's access ended, `SpecialDay` for birthdays and anniversaries, `RideMissing`/`RideClaimed` for who drives to a child's event, `PrepListsEvening`/`PrepListDone` for packing lists, `VaultExpiring` for a vault document that expires. Anything else opens the inbox.
 String pushRoute(Map<String, dynamic> data) {
   final chatKey = data['chatKey'];
   if (data['kind'] == 'CallMissed') {
@@ -62,6 +62,7 @@ String pushRoute(Map<String, dynamic> data) {
   if (data['kind'] == 'SpecialDay') return '/special-days';
   if (data['kind'] == 'RideMissing' || data['kind'] == 'RideClaimed') return '/today';
   if (data['kind'] == 'PrepListsEvening' || data['kind'] == 'PrepListDone') return '/prep/tomorrow';
+  if (data['kind'] == 'VaultExpiring') return data['targetId'] is String ? '/vault/${data['targetId']}' : '/vault';
   final familyId = data['familyId'];
   final childId = data['targetId'];
   if (data['kind'] == 'AllowanceRequest' && childId is String && familyId is String) return '/allowance/$childId?familyId=$familyId';

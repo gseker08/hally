@@ -3,3 +3,4 @@
 "NSPhotoLibraryUsageDescription" = "Hally menambahkan tangkapan layar atau foto yang Anda pilih ke rencana Anda.";
 "NSMicrophoneUsageDescription" = "Hally memakai mikrofon saat Anda bertanya dengan suara dan untuk panggilan suara dan video keluarga. Panggilan tidak pernah direkam.";
 "NSSpeechRecognitionUsageDescription" = "Hally memakai pengenalan suara iPhone untuk mengubah ucapan Anda menjadi teks untuk Hally.";
+"NSFaceIDUsageDescription" = "Hally meminta Face ID sebelum membuka brankas dokumen.";

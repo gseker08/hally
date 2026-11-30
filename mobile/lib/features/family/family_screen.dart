@@ -142,6 +142,9 @@ class FamilyScreen extends ConsumerWidget {
                         title: l10n.specialDaysTitle, body: l10n.specialDaysTileBody, route: '/special-days'),
                     _SharedTile(key: const Key('family.prep'), icon: Icons.backpack_rounded, color: HallyColors.apricot,
                         title: l10n.prepTitle, body: l10n.prepTileBody, route: '/prep'),
+                    if (!(ref.watch(meProvider).valueOrNull?.primaryFamily?.isRelative ?? false))
+                      _SharedTile(key: const Key('family.vault'), icon: Icons.lock_rounded, color: HallyColors.cherry,
+                          title: l10n.vaultTitle, body: l10n.vaultTileBody, route: '/vault'),
                     _SharedTile(key: const Key('family.expenses'), icon: Icons.account_balance_wallet_rounded, color: HallyModule.expenses,
                         title: l10n.expensesTitle, body: l10n.expensesBody, route: '/expenses'),
                     _SharedTile(key: const Key('family.weeklyCard'), icon: Icons.auto_awesome_rounded, color: HallyColors.lavender,

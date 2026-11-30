@@ -5,3 +5,4 @@
 "NSSpeechRecognitionUsageDescription" = "Hally는 iPhone의 음성 인식으로 말한 내용을 Hally용 글로 바꿔요.";
 "NSCalendarsUsageDescription" = "선택한 캘린더(Google·iCloud·Outlook)를 Hally에 보여 주고 가족 일정을 \"Hally\" 캘린더에 추가하는 데 사용해요.";
 "NSCalendarsFullAccessUsageDescription" = "선택한 캘린더(Google·iCloud·Outlook)를 Hally에 보여 주고 가족 일정을 \"Hally\" 캘린더에 추가하는 데 사용해요.";
+"NSFaceIDUsageDescription" = "문서 금고를 열기 전에 Face ID로 본인 확인을 해요.";

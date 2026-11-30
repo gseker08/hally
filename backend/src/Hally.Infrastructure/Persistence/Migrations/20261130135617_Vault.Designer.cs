@@ -13,7 +13,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Hally.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(HallyDbContext))]
-    [Migration("20261130134559_Vault")]
+    [Migration("20261130135617_Vault")]
     partial class Vault
     {
         /// <inheritdoc />

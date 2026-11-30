@@ -5,3 +5,4 @@
 "NSSpeechRecognitionUsageDescription" = "Hally nutzt die Spracherkennung des iPhones, um das Gesagte für Hally in Text umzuwandeln.";
 "NSCalendarsUsageDescription" = "Wir nutzen deine Kalender, um die ausgewählten (Google, iCloud, Outlook) in Hally anzuzeigen und Familientermine in einen Kalender „Hally“ einzutragen.";
 "NSCalendarsFullAccessUsageDescription" = "Wir nutzen deine Kalender, um die ausgewählten (Google, iCloud, Outlook) in Hally anzuzeigen und Familientermine in einen Kalender „Hally“ einzutragen.";
+"NSFaceIDUsageDescription" = "Hally fragt vor dem Öffnen des Dokumententresors nach Face ID.";
