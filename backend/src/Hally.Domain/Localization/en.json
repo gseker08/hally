@@ -169,6 +169,8 @@
   "page.sharedBy": "{name} shared this with you",
   "page.sharedTask": "Shared task",
   "page.todo": "To do",
+  "place.arrived": "{place}: {name} arrived",
+  "place.left": "{place}: {name} left",
   "reminder.taskOpen": "This task is still open.",
   "report.body.cherries": "{count} cherries earned.",
   "report.body.childExams.one": "{name} had 1 exam.",

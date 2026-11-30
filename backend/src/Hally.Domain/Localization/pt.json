@@ -169,6 +169,8 @@
   "page.sharedBy": "{name} compartilhou isto com você",
   "page.sharedTask": "Tarefa compartilhada",
   "page.todo": "A fazer",
+  "place.arrived": "{place}: {name} chegou",
+  "place.left": "{place}: {name} saiu",
   "reminder.taskOpen": "Esta tarefa ainda está aberta.",
   "report.body.cherries": "{count} cerejas ganhas.",
   "report.body.childExams.one": "{name} teve 1 prova.",

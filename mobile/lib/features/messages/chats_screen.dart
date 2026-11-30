@@ -9,6 +9,7 @@ import '../../core/auth/auth_repository.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../family/family_repository.dart';
 import 'chat_realtime.dart';
 import 'messages_repository.dart';
 
@@ -60,7 +61,11 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
     final chats = ref.watch(chatListProvider(familyId));
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.chatsTitle)),
+      appBar: AppBar(title: Text(l10n.chatsTitle), actions: [
+        // Caregivers and grandparents reach the family map here (their fourth tab is Messages).
+        if (ref.watch(isCaregiverProvider))
+          IconButton(key: const Key('chats.map'), tooltip: l10n.locTitle, icon: const Icon(Icons.place_rounded), onPressed: () => context.push('/map')),
+      ]),
       body: chats.when(
         skipLoadingOnRefresh: true,
         loading: () => const HallyLoading(),

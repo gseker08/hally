@@ -160,6 +160,9 @@ public class RetentionJob(HallyDbContext db, IDocumentStore store, IOptions<Stor
         // A child's requests ("Bir şey iste") are kept for 90 days too.
         var askCutoff = DateOnly.FromDateTime(now.UtcDateTime).AddDays(-Hally.Domain.Asks.ChildAsk.RetentionDays);
         await db.ChildAsks.Where(a => a.Day < askCutoff).ExecuteDeleteAsync(ct);
+        // Arrive/leave history ("Deniz okula vardı") is kept for 30 days; positions themselves are never kept.
+        var visitCutoff = now.AddDays(-Hally.Domain.Location.PlaceVisit.RetentionDays);
+        await db.PlaceVisits.Where(v => v.At < visitCutoff).ExecuteDeleteAsync(ct);
         logger.LogInformation("Retention: {Count} original(s) deleted", expired.Count);
         return expired.Count;
     }

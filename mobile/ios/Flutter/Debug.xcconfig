@@ -2,4 +2,6 @@
 
 // Google Sign-In URL scheme. A placeholder until Flutter/Secrets.xcconfig (git-ignored) sets the real one: see docs/mobile/ios.md.
 GOOGLE_REVERSED_CLIENT_ID = app.hally.google-not-configured
+// Google Maps key for the family map (Secrets.xcconfig sets it). Empty: the map draws blank, the list still works.
+HALLY_MAPS_API_KEY =
 #include? "Secrets.xcconfig"

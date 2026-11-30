@@ -113,6 +113,14 @@ public class PrivacyController(
                     .ToListAsync(ct),
                 MyCalendarFeed = await db.CalendarFeeds.AsNoTracking().Where(x => x.FamilyId == familyId && x.UserId == userId)
                     .Select(x => new { x.CreatedAt, x.LastFetchedAt, x.FetchCount }).FirstOrDefaultAsync(ct),
+                MyLocationSharing = await db.LocationShares.AsNoTracking()
+                    .Where(s => s.FamilyId == familyId && s.Kind == Hally.Domain.Location.LocationSubject.Member && s.SubjectId == userId)
+                    .Select(s => new { s.Enabled, s.Until, s.Latitude, s.Longitude, s.AccuracyMeters, s.BatteryPercent, s.PositionAt }).FirstOrDefaultAsync(ct),
+                Places = await db.Places.AsNoTracking().Where(p => p.FamilyId == familyId).OrderBy(p => p.CreatedAt)
+                    .Select(p => new { p.Name, p.Emoji, p.Latitude, p.Longitude, p.RadiusMeters }).ToListAsync(ct),
+                MyPlaceVisits = await db.PlaceVisits.AsNoTracking()
+                    .Where(v => v.FamilyId == familyId && v.Kind == Hally.Domain.Location.LocationSubject.Member && v.SubjectId == userId).OrderBy(v => v.At)
+                    .Join(db.Places, v => v.PlaceId, p => p.Id, (v, p) => new { Place = p.Name, v.Transition, v.At }).ToListAsync(ct),
                 Subscription = await db.Subscriptions.AsNoTracking().Where(s => s.FamilyId == familyId)
                     .Select(s => new { s.Source, s.ProductId, s.StartedAt, s.ExpiresAt, s.WillRenew })
                     .FirstOrDefaultAsync(ct),

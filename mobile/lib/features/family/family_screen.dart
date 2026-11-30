@@ -129,6 +129,8 @@ class FamilyScreen extends ConsumerWidget {
                 HallySectionHeader(title: l10n.familyTogether),
                 HallyTileGrid(
                   children: [
+                    _SharedTile(key: const Key('family.map'), icon: Icons.place_rounded, color: HallyColors.cherry,
+                        title: l10n.locTitle, body: l10n.locTileBody, route: '/map'),
                     _SharedTile(key: const Key('family.shopping'), icon: Icons.shopping_basket_rounded, color: HallyModule.shopping,
                         title: l10n.shoppingTitle, body: l10n.shoppingBody, route: '/shopping'),
                     _SharedTile(key: const Key('family.schoolRun'), icon: Icons.directions_car_rounded, color: HallyModule.duties,

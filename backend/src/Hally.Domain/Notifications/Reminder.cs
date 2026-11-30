@@ -168,6 +168,12 @@ public enum NotificationKind
 
     /// <summary>"Haftanın özeti": the weekly family report (Sunday evening or Monday morning).</summary>
     WeeklyReport,
+
+    /// <summary>"🏫 Okul: Deniz vardı" (target = the place).</summary>
+    PlaceArrived,
+
+    /// <summary>"🏠 Ev: Murat çıktı" (target = the place).</summary>
+    PlaceLeft,
 }
 
 /// <summary>An in-app inbox entry; the same content is pushed to the user's devices.
