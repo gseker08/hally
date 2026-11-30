@@ -1603,6 +1603,8 @@
   "kidPlaceHere": "Você está aqui",
   "kidPlaceAlerts": "Sua família fica sabendo quando você chega",
   "privacyPointLocation": "O mapa da família é opcional. Guardamos só a última localização de quem compartilha, nunca um histórico de rotas, enviada com o Hally aberto. Os pais veem todos; babás e familiares só quem permitir. Desligar apaga a localização; registros de chegada e saída são apagados após 30 dias.",
+  "privacyPointCalls": "Chamadas de voz e vídeo são opcionais. As chamadas nunca são gravadas: som e imagem passam criptografados pelo servidor próprio do Hally durante a chamada e não vão para nenhuma outra empresa. A câmera e o microfone ficam ligados só durante a chamada. Guardamos apenas quem ligou e quando, e isso é apagado após 90 dias. Os pais decidem quem pode ligar para quem.",
+  "privacyPointCalendar": "A sincronização de calendário é opcional. Os calendários do telefone marcados como \"Só eu\" ficam no seu telefone e nunca são enviados para nós. Os calendários marcados como \"Minha família\" são copiados para o nosso servidor para que os outros adultos da família os vejam (só como \"ocupado\", se você preferir) e são apagados quando você desconecta. O link de calendário criado para o computador é privado e pode ser renovado a qualquer momento.",
   "locDirections": "Como chegar",
   "specialDaysTitle": "Datas especiais",
   "specialDaysTileBody": "Aniversários e datas",

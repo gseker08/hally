@@ -167,6 +167,10 @@ public class RetentionJob(HallyDbContext db, IDocumentStore store, IOptions<Stor
         // Arrive/leave history ("Deniz okula vardı") is kept for 30 days; positions themselves are never kept.
         var visitCutoff = now.AddDays(-Hally.Domain.Location.PlaceVisit.RetentionDays);
         await db.PlaceVisits.Where(v => v.At < visitCutoff).ExecuteDeleteAsync(ct);
+        // Call history (no audio or video is ever stored) is kept for 90 days; calls still ringing or running stay.
+        var callCutoff = now.AddDays(-Hally.Domain.Calls.Call.RetentionDays);
+        await db.Calls.Where(c => c.CreatedAt < callCutoff && c.Status != Hally.Domain.Calls.CallStatus.Ringing && c.Status != Hally.Domain.Calls.CallStatus.Active)
+            .ExecuteDeleteAsync(ct);
         logger.LogInformation("Retention: {Count} original(s) deleted", expired.Count);
         return expired.Count;
     }

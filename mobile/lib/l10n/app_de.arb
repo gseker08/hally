@@ -1668,6 +1668,7 @@
   "kidPlaceHere": "Du bist hier",
   "kidPlaceAlerts": "Deine Familie erfährt, wenn du ankommst",
   "privacyPointLocation": "Die Familienkarte ist freiwillig. Gespeichert wird nur der letzte Standort der Teilenden, kein Routenverlauf, gesendet solange Hally offen ist. Eltern sehen alle, Betreuungspersonen und Familienmitglieder nur, wer es erlaubt. Ausschalten löscht den Standort; Ankunfts- und Abfahrtseinträge werden nach 30 Tagen gelöscht.",
+  "privacyPointCalls": "Sprach- und Videoanrufe sind freiwillig. Anrufe werden nie aufgezeichnet: Ton und Bild laufen während des Anrufs verschlüsselt über Hallys eigenen Server und gehen an kein anderes Unternehmen. Kamera und Mikrofon sind nur während eines Anrufs an. Gespeichert wird nur, wer wann angerufen hat, und das wird nach 90 Tagen gelöscht. Eltern legen fest, wer wen anrufen darf.",
   "locDirections": "Route",
   "specialDaysTitle": "Besondere Tage",
   "specialDaysTileBody": "Geburtstage, Jahrestage",

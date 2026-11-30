@@ -1737,6 +1737,7 @@
   "kidPlaceHere": "You're here",
   "kidPlaceAlerts": "Your family hears when you arrive",
   "privacyPointLocation": "The family map is optional. Only the last location of people who share is kept, never a route history, and it's sent while Hally is open. Parents see everyone; caregivers and family members only those who allow them. Turning sharing off deletes the location; arrive and leave records are deleted after 30 days.",
+  "privacyPointCalls": "Voice and video calls are optional. Calls are never recorded: sound and picture pass encrypted through Hally's own server during the call and go to no other company. The camera and microphone are on only while you are in a call. Only who called and when is kept, and it is deleted after 90 days. Parents decide who may call whom.",
   "locDirections": "Directions",
   "specialDaysTitle": "Special days",
   "specialDaysTileBody": "Birthdays, anniversaries",

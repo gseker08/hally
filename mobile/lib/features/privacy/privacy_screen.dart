@@ -112,6 +112,7 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
       (Icons.forum_rounded, HallyColors.mint, l10n.privacyPointChat),
       (Icons.event_repeat_rounded, HallyColors.lavender, l10n.privacyPointCalendar),
       (Icons.place_rounded, HallyColors.mist, l10n.privacyPointLocation),
+      (Icons.videocam_rounded, HallyColors.sky, l10n.privacyPointCalls),
       (Icons.link_rounded, HallyColors.rose, l10n.privacyPointLinks),
       (Icons.analytics_rounded, HallyColors.cherry, l10n.privacyPointAnalytics),
     ];

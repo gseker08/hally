@@ -4,6 +4,8 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 
 namespace Hally.Api.Tests;
@@ -115,6 +117,40 @@ public class CallTests(HallyApiFactory api)
         var history = await s.Partner.GetFromJsonAsync<List<CallBody>>($"/api/v1/families/{s.FamilyId}/calls?with={s.OwnerId}");
         history!.Should().ContainSingle(c => c.Id == start.Call.Id && c.Status == "Ended");
         (await s.Partner.GetFromJsonAsync<List<CallBody>>($"/api/v1/families/{s.FamilyId}/calls?with=family"))!.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Call_history_is_deleted_after_90_days()
+    {
+        var s = await FamilyAsync();
+        var call = (await (await s.Owner.PostAsJsonAsync($"/api/v1/families/{s.FamilyId}/calls", new { to = s.PartnerId.ToString() }))
+            .Content.ReadFromJsonAsync<CallJoinBody>())!.Call;
+        await s.Partner.PostAsync($"/api/v1/families/{s.FamilyId}/calls/{call.Id}/decline", null);
+
+        using var scope = api.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<Hally.Infrastructure.Persistence.HallyDbContext>();
+        var retention = scope.ServiceProvider.GetRequiredService<Hally.Api.Features.Notifications.RetentionJob>();
+        api.Clock.Advance(TimeSpan.FromDays(89));
+        try
+        {
+            await retention.RunAsync(CancellationToken.None);
+            (await db.Calls.CountAsync(c => c.Id == call.Id)).Should().Be(1);
+            api.Clock.Advance(TimeSpan.FromDays(2));
+            try
+            {
+                await retention.RunAsync(CancellationToken.None);
+            }
+            finally
+            {
+                api.Clock.Advance(TimeSpan.FromDays(-2));
+            }
+        }
+        finally
+        {
+            api.Clock.Advance(TimeSpan.FromDays(-89));
+        }
+
+        (await db.Calls.CountAsync(c => c.Id == call.Id)).Should().Be(0);
     }
 
     [Fact]
