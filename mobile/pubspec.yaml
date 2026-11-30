@@ -38,6 +38,8 @@ dependencies:
   flutter_tts: ^4.2.5
   # Calendar sync: reads the phone's own calendars (Google/iCloud/Outlook accounts on the phone) and writes a "Hally" calendar.
   device_calendar_plus: ^0.12.0
+  # Calls (docs/calls.md). Pinned below 2.14: 2.14 downloads a Rust library at build time (Native Assets).
+  livekit_client: ">=2.13.2 <2.14.0"
 
 dev_dependencies:
   flutter_test:

@@ -6,6 +6,7 @@ import 'core/auth/auth_repository.dart';
 import 'core/design/widgets.dart';
 import 'features/calendar_sync/calendar_sync.dart';
 import 'features/calendar_sync/calendar_sync_screens.dart';
+import 'features/calls/call_settings_screen.dart';
 import 'features/tips/tips.dart' show TipsSettingsScreen;
 import 'features/tips/weekly_report.dart';
 import 'features/activities/activity_screens.dart' show FamilyActivitiesScreen;
@@ -180,6 +181,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/weekly-card', builder: (_, __) => const WeeklyCardScreen()),
       GoRoute(path: '/weekly-report', builder: (_, s) => WeeklyReportScreen(offset: int.tryParse(s.uri.queryParameters['offset'] ?? ''))),
       GoRoute(path: '/tips-settings', builder: (_, __) => const TipsSettingsScreen()),
+      GoRoute(path: '/call-settings', builder: (_, __) => const CallSettingsScreen()),
       GoRoute(path: '/share-links', builder: (_, __) => const ShareLinksScreen()),
       GoRoute(
         path: '/paywall',

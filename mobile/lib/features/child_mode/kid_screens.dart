@@ -18,10 +18,14 @@ import '../allowance/allowance_screens.dart' show KidSavingsSection;
 import '../asks/ask_screens.dart' show KidAskCard;
 import '../bedtime/bedtime.dart' show bedtimeLaterProvider;
 import '../bedtime/bedtime_screens.dart' show KidBedtimeCard, KidBedtimeScreen, KidNightView;
+import '../calls/call_controller.dart' show callControllerProvider;
+import '../calls/calls_repository.dart' show childCallsApiProvider;
+import '../calls/kid_call.dart';
 import '../exams/exams.dart' show ChildExam;
 import '../goal/goal_widgets.dart' show GoalBody, GoalMiniCard;
 import '../mood/mood.dart' show moodSkippedProvider;
 import '../mood/mood_widgets.dart' show KidMoodCard;
+import '../notifications/push.dart' show pushMessagingProvider;
 import '../school/school_screens.dart' show KidSchoolCards;
 import 'child_mode_repository.dart';
 import 'parent_exit.dart';
@@ -120,14 +124,36 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
   /// The good-night page after the routine was closed (only when the phone does not lock for the night).
   bool _nightClosed = false;
 
+  /// A child's phone has no live channel: it asks for ringing calls every few seconds while the app is open
+  /// (the push wakes it when the app is in the background).
+  Timer? _callPoll;
+  bool _foreground = true;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _callPoll = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (_foreground) ref.read(callControllerProvider.notifier).poll();
+    });
+    unawaited(_registerPush());
+  }
+
+  /// So a parent's call can ring this phone.
+  Future<void> _registerPush() async {
+    final push = ref.read(pushMessagingProvider);
+    try {
+      if (!await push.init() || !await push.requestPermission()) return;
+      final token = await push.token();
+      if (token != null) await ref.read(childCallsApiProvider).registerPushToken(token);
+    } catch (_) {
+      // Next app start tries again; until then calls ring while the app is open.
+    }
   }
 
   @override
   void dispose() {
+    _callPoll?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -135,7 +161,9 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Approvals and extra minutes arrive while the app is in the background.
+    _foreground = state == AppLifecycleState.resumed;
     if (state == AppLifecycleState.resumed) {
+      ref.read(callControllerProvider.notifier).poll();
       ref.invalidate(childHomeProvider);
       // Bedtime steps open again each time the app comes back while they wait.
       ref.read(bedtimeLaterProvider.notifier).state = false;
@@ -169,7 +197,7 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
         if (bed != null && bed.finished && !_nightClosed && DateTime.now().difference(bed.finishedAt!).inHours < 2) {
           return KidNightView(home: h, onClose: () => setState(() => _nightClosed = true));
         }
-        final pages = [_KidToday(home: h), _KidJar(home: h), _KidRewards(home: h)];
+        final pages = [_KidToday(home: h), const KidCallPage(), _KidJar(home: h), _KidRewards(home: h)];
         return Scaffold(
           body: SafeArea(
             child: RefreshIndicator(
@@ -186,6 +214,11 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
                   icon: const Icon(Icons.wb_sunny_outlined),
                   selectedIcon: const Icon(Icons.wb_sunny_rounded),
                   label: l10n.kidTabToday),
+              NavigationDestination(
+                  key: const Key('kid.tab.call'),
+                  icon: const Icon(Icons.call_outlined),
+                  selectedIcon: const Icon(Icons.call_rounded),
+                  label: l10n.kidTabCall),
               NavigationDestination(key: const Key('kid.tab.jar'), icon: const CherryIcon(size: 24), label: l10n.kidTabJar),
               NavigationDestination(
                   key: const Key('kid.tab.rewards'),
@@ -774,6 +807,13 @@ class _KidLockViewState extends ConsumerState<KidLockView> {
                               }
                             },
                       child: Text(_asked ? l10n.kidLockAsked : l10n.kidLockAsk),
+                    ),
+                    const SizedBox(height: HallySpace.sm),
+                    OutlinedButton.icon(
+                      key: const Key('kid.lock.call'),
+                      onPressed: () => showKidCallSheet(context),
+                      icon: const Icon(Icons.videocam_rounded),
+                      label: Text(l10n.kidLockCall),
                     ),
                     const SizedBox(height: HallySpace.sm),
                     Row(children: [

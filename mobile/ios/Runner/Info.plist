@@ -82,9 +82,9 @@
 	<key>NSCalendarsUsageDescription</key>
 	<string>Seçtiğin takvimleri (Google, iCloud, Outlook) Hally takviminde göstermek ve aile etkinliklerini &quot;Hally&quot; takvimine eklemek için kullanırız.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Okul duyurusunu ya da belgeyi çekip planına eklemek için kamerayı kullanırız.</string>
+	<string>Okul duyurusunu çekmek ve aile içi görüntülü görüşmelerde seni göstermek için kamerayı kullanırız.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Hally'ye konuşarak sorabilmen ya da ekleyebilmen için mikrofonu yalnızca mikrofon düğmesine bastığında kullanırız.</string>
+	<string>Hally'ye konuşarak sorabilmen ve aile içi sesli ve görüntülü görüşmeler için mikrofonu kullanırız. Görüşmeler kaydedilmez.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Söylediklerini yazıya çevirip Hally'ye göndermek için iPhone'un konuşma tanımasını kullanırız.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
@@ -117,6 +117,7 @@
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>
+		<string>audio</string>
 	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>

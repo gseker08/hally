@@ -7,6 +7,10 @@ import '../../core/auth/auth_repository.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../calls/call_controller.dart';
+import '../calls/call_screen.dart' show CallCard;
+import '../calls/calls_repository.dart';
+import '../family/family_repository.dart' show isCaregiverProvider;
 import 'chat_photo.dart';
 import 'chat_realtime.dart';
 import 'chats_screen.dart';
@@ -207,9 +211,34 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final myId = ref.watch(meProvider).valueOrNull?.id;
     final isFamily = widget.chatKey == familyChatKey;
     final title = widget.title ?? (isFamily ? l10n.chatFamily : l10n.chatsTitle);
+    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final callsKey = familyId == null ? null : (familyId: familyId, chatKey: widget.chatKey);
+    final calls = callsKey == null ? const <CallInfo>[] : ref.watch(chatCallsProvider(callsKey)).valueOrNull ?? const <CallInfo>[];
+    // A call that just ended gets its card.
+    ref.listen(callControllerProvider.select((s) => s.phase), (prev, next) {
+      if (next == CallPhase.ended && callsKey != null) ref.invalidate(chatCallsProvider(callsKey));
+    });
+    final myIdentity = myId == null ? null : 'u:${myId.replaceAll('-', '')}';
+    // Messages and call cards, oldest first.
+    final timeline = <Object>[..._messages, ...calls]..sort((a, b) => _timeOf(a).compareTo(_timeOf(b)));
+    final canFamilyCall = isFamily && !ref.watch(isCaregiverProvider);
+    void call(bool video) => ref.read(callControllerProvider.notifier).start(isFamily ? familyChatKey : widget.chatKey, video: video);
 
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(
+        title: Text(title),
+        actions: [
+          if (!isFamily)
+            IconButton(key: const Key('chat.voiceCall'), tooltip: l10n.callVoice, onPressed: () => call(false), icon: const Icon(Icons.call_rounded)),
+          if (!isFamily || canFamilyCall)
+            IconButton(
+                key: const Key('chat.videoCall'),
+                tooltip: isFamily ? l10n.callFamily : l10n.callVideo,
+                onPressed: () => call(true),
+                icon: const Icon(Icons.videocam_rounded)),
+          const SizedBox(width: HallySpace.xs),
+        ],
+      ),
       body: Column(
         children: [
           Expanded(
@@ -217,7 +246,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 ? const HallyLoading()
                 : _failed
                     ? HallyErrorState(onRetry: _load)
-                    : _messages.isEmpty
+                    : timeline.isEmpty
                         ? HallyEmptyState(
                             icon: Icons.chat_bubble_outline_rounded,
                             title: isFamily ? l10n.chatFamilyEmpty : l10n.chatDirectEmpty,
@@ -228,16 +257,25 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                             controller: _scroll,
                             reverse: true,
                             padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.md, HallySpace.sm),
-                            itemCount: _messages.length + (_hasOlder ? 1 : 0),
+                            itemCount: timeline.length + (_hasOlder ? 1 : 0),
                             itemBuilder: (context, i) {
-                              if (i == _messages.length) {
+                              if (i == timeline.length) {
                                 return Center(
                                   child: TextButton(key: const Key('chat.older'), onPressed: _loadOlder, child: Text(l10n.chatOlder)),
                                 );
                               }
-                              final index = _messages.length - 1 - i;
-                              final m = _messages[index];
-                              final previous = index > 0 ? _messages[index - 1] : null;
+                              final index = timeline.length - 1 - i;
+                              final entry = timeline[index];
+                              if (entry is CallInfo) {
+                                return CallCard(
+                                  call: entry,
+                                  myIdentity: myIdentity,
+                                  onCallBack: entry.isFamily ? null : () => call(entry.video),
+                                );
+                              }
+                              final m = entry as FamilyChatMessage;
+                              final before = index > 0 ? timeline[index - 1] : null;
+                              final previous = before is FamilyChatMessage ? before : null;
                               final mine = m.senderUserId == myId;
                               final showName = isFamily && !mine && previous?.senderUserId != m.senderUserId;
                               return _Bubble(message: m, mine: mine, showName: showName, familyId: _familyId ?? '', chatKey: widget.chatKey);
@@ -284,6 +322,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     );
   }
 }
+
+DateTime _timeOf(Object entry) => entry is CallInfo ? entry.startedAt : (entry as FamilyChatMessage).createdAt;
 
 class _Bubble extends StatelessWidget {
   const _Bubble({required this.message, required this.mine, required this.showName, required this.familyId, required this.chatKey});

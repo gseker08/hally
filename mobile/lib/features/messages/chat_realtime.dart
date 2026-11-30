@@ -62,6 +62,9 @@ abstract interface class ChatRealtime {
 
   /// Raw `HealthChanged` payloads (`{familyId, childId}`).
   Stream<Map<String, dynamic>> get healthEvents;
+
+  /// Raw `CallChanged` payloads (`{familyId, call}`); the calls feature parses them.
+  Stream<Map<String, dynamic>> get callEvents;
   bool get isConnected;
   Future<void> dispose();
 }
@@ -125,6 +128,10 @@ class SignalRChatRealtime implements ChatRealtime {
       final payload = args?.firstOrNull;
       if (payload is Map) _health.add(Map<String, dynamic>.from(payload));
     });
+    _connection.on('CallChanged', (args) {
+      final payload = args?.firstOrNull;
+      if (payload is Map) _calls.add(Map<String, dynamic>.from(payload));
+    });
     _connection.onclose(({error}) => _scheduleRetry());
     unawaited(_start());
   }
@@ -146,6 +153,7 @@ class SignalRChatRealtime implements ChatRealtime {
   final _duties = StreamController<Map<String, dynamic>>.broadcast();
   final _expenses = StreamController<Map<String, dynamic>>.broadcast();
   final _health = StreamController<Map<String, dynamic>>.broadcast();
+  final _calls = StreamController<Map<String, dynamic>>.broadcast();
   Timer? _retry;
   bool _disposed = false;
 
@@ -184,6 +192,9 @@ class SignalRChatRealtime implements ChatRealtime {
 
   @override
   Stream<Map<String, dynamic>> get healthEvents => _health.stream;
+
+  @override
+  Stream<Map<String, dynamic>> get callEvents => _calls.stream;
 
   @override
   bool get isConnected => _connection.state == HubConnectionState.Connected;
@@ -247,6 +258,7 @@ class SignalRChatRealtime implements ChatRealtime {
     await _duties.close();
     await _expenses.close();
     await _health.close();
+    await _calls.close();
   }
 }
 
@@ -287,6 +299,9 @@ class NoChatRealtime implements ChatRealtime {
 
   @override
   Stream<Map<String, dynamic>> get healthEvents => const Stream.empty();
+
+  @override
+  Stream<Map<String, dynamic>> get callEvents => const Stream.empty();
 
   @override
   bool get isConnected => false;

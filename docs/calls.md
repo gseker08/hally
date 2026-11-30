@@ -65,3 +65,13 @@ Sizing: a CX22 (2 vCPU) carries roughly 10–15 simultaneous small family calls.
 `docker compose up` also starts LiveKit with dev keys on ports 7880–7882. The API tells the app `ws://10.0.2.2:7880`
 (Android emulator). For a real phone on Wi-Fi set `LIVEKIT_URL=ws://<PC LAN IP>:7880` and `LIVEKIT_NODE_IP=<PC LAN IP>`
 in `.env`. Without LiveKit settings the API answers 503 `call.unavailable`.
+
+## App
+
+- `lib/features/calls/`: `CallController` (one call at a time: ringing, connecting, in the room, ended), `CallOverlay`
+  (MaterialApp.builder, covers every screen during a call), the call screens, call cards in chats, child mode "Ara"
+  tab (also on the lock page), "Kim kimi arayabilir" (Profil → Görüşmeler, parents).
+- Media: `livekit_client` pinned below 2.14 (2.14 downloads a Rust library at build time).
+- Ringing: live channel `CallChanged`, `GET calls/open` when the app comes to the front, and the child's phone polls
+  every 4 s while open. With the app closed, Android draws a full-screen ringing notification (Reddet / Kabul et);
+  iPhone shows the server's alert until CallKit/VoIP push is added (needs the Apple developer account).
