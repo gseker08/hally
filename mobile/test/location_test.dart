@@ -42,6 +42,7 @@ FamilyLocations _map({bool meSharing = true, bool childSharing = true}) => Famil
             batteryPercent: 37,
             positionAt: _now.subtract(const Duration(minutes: 1))),
         const LocationPerson(id: 'u3', isChild: false, name: 'Ayşe Hanım', role: 'Caregiver'),
+        const LocationPerson(id: 'u4', isChild: false, name: 'Nermin', role: 'Caregiver', kinship: 'PaternalGrandmother'),
         LocationPerson(
             id: 'c1',
             isChild: true,
@@ -167,7 +168,9 @@ void main() {
     expect(find.textContaining('🏫 Okul · Varış 08:12'), findsOneWidget);
     expect(find.textContaining('dk kaldı'), findsOneWidget);
     expect(find.text('🔋 64%'), findsOneWidget);
-    expect(find.text('Paylaşım kapalı'), findsOneWidget); // Ayşe Hanım
+    expect(find.text('Paylaşım kapalı'), findsNWidgets(2)); // Ayşe Hanım, Nermin
+    expect(find.text('Ayşe · Bakıcı'), findsOneWidget);
+    expect(find.text('Nermin · Babaanne'), findsOneWidget);
     expect(find.byKey(const Key('map.addPlace')), findsOneWidget);
     expect(find.byKey(const Key('map.child.c1')), findsOneWidget);
 
@@ -175,8 +178,10 @@ void main() {
     expect(find.byKey(const Key('map.directions.u1')), findsNothing);
     expect(find.byKey(const Key('map.directions.u3')), findsNothing);
     directions.clear();
+    await tester.drag(find.byKey(const Key('map.person.u1')), const Offset(0, -400));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('map.directions.c1')));
-    await tester.drag(find.byKey(const Key('map.person.c1')), const Offset(0, -400));
+    await tester.drag(find.byKey(const Key('map.person.c1')), const Offset(0, -300));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('map.directions.school')));
     expect(directions, ['40.99,29.03', '40.99,29.03']);
@@ -207,8 +212,13 @@ void main() {
     final repo = _Repo(_map());
     await tester.pumpWidget(_app(const FamilyMapScreen(), repo));
     await tester.pumpAndSettle();
+    await tester.drag(find.byKey(const Key('map.person.u1')), const Offset(0, -400));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('map.child.c1')));
     await tester.pumpAndSettle();
+    final sheet = find.byType(ChildShareSheet);
+    expect(find.descendant(of: sheet, matching: find.text('Ayşe Hanım · Bakıcı')), findsOneWidget);
+    expect(find.descendant(of: sheet, matching: find.text('Nermin · Babaanne')), findsOneWidget);
     await tester.tap(find.byKey(const Key('loc.audience.u3')));
     await tester.pumpAndSettle();
     expect(repo.calls, ['child c1 true u3']);
