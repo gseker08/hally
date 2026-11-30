@@ -8,6 +8,7 @@ import '../../core/auth/auth_repository.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
+import 'family_photos.dart';
 import 'family_repository.dart';
 
 /// Invite token waiting for the user to sign in (from a deep link opened while signed out).
@@ -112,10 +113,15 @@ class _JoinFamilyScreenState extends ConsumerState<JoinFamilyScreen> {
                 )
               : null,
           children: [
-            CircleAvatar(
-              radius: 40,
-              backgroundColor: HallyColors.softOf(HallyColors.cherry, Theme.of(context).brightness),
-              child: Icon(Icons.family_restroom, size: 40, color: HallyColors.readableOn(HallyColors.cherry, Theme.of(context).brightness)),
+            PhotoCircle(
+              key: const Key('join.photo'),
+              url: p.isPending ? p.photoUrl : null,
+              size: 80,
+              fallback: CircleAvatar(
+                radius: 40,
+                backgroundColor: HallyColors.softOf(HallyColors.cherry, Theme.of(context).brightness),
+                child: Icon(Icons.family_restroom, size: 40, color: HallyColors.readableOn(HallyColors.cherry, Theme.of(context).brightness)),
+              ),
             ),
             const SizedBox(height: HallySpace.lg),
             Text(

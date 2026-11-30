@@ -84,6 +84,33 @@ public class Family : Entity
         TimeZoneId = timeZoneId;
     }
 
+    /// <summary>Storage key of the encrypted family profile (set by a parent) photo, or null when there is none.</summary>
+    public string? PhotoKey { get; private set; }
+    public string? PhotoContentType { get; private set; }
+
+    /// <summary>When the photo last changed; part of the photo URL so apps fetch a new one after a change.</summary>
+    public DateTimeOffset? PhotoUpdatedAt { get; private set; }
+
+    /// <summary>Sets the photo and returns the key of the one it replaces (to delete), if any.</summary>
+    public string? SetPhoto(string key, string contentType, DateTimeOffset now)
+    {
+        var old = PhotoKey;
+        PhotoKey = key;
+        PhotoContentType = contentType;
+        PhotoUpdatedAt = now;
+        return old;
+    }
+
+    /// <summary>Removes the photo and returns its key (to delete), if there was one.</summary>
+    public string? RemovePhoto()
+    {
+        var old = PhotoKey;
+        PhotoKey = null;
+        PhotoContentType = null;
+        PhotoUpdatedAt = null;
+        return old;
+    }
+
     public bool IsMember(Guid userId) => _members.Any(m => m.UserId == userId);
 
     public FamilyMember? MemberOf(Guid userId) => _members.FirstOrDefault(m => m.UserId == userId);
@@ -203,6 +230,33 @@ public class FamilyMember : Entity
     public bool CanSeeHealth { get; private set; }
 
     public bool HasAccess(DateTimeOffset now) => AccessUntil is not { } until || until > now;
+
+    /// <summary>Storage key of the encrypted member's own profile (kept per family, so it leaves with them) photo, or null when there is none.</summary>
+    public string? PhotoKey { get; private set; }
+    public string? PhotoContentType { get; private set; }
+
+    /// <summary>When the photo last changed; part of the photo URL so apps fetch a new one after a change.</summary>
+    public DateTimeOffset? PhotoUpdatedAt { get; private set; }
+
+    /// <summary>Sets the photo and returns the key of the one it replaces (to delete), if any.</summary>
+    public string? SetPhoto(string key, string contentType, DateTimeOffset now)
+    {
+        var old = PhotoKey;
+        PhotoKey = key;
+        PhotoContentType = contentType;
+        PhotoUpdatedAt = now;
+        return old;
+    }
+
+    /// <summary>Removes the photo and returns its key (to delete), if there was one.</summary>
+    public string? RemovePhoto()
+    {
+        var old = PhotoKey;
+        PhotoKey = null;
+        PhotoContentType = null;
+        PhotoUpdatedAt = null;
+        return old;
+    }
 
     /// <summary>Sets what a caregiver can reach. Parents always see everything.</summary>
     public void SetCaregiverAccess(CaregiverAccess access)

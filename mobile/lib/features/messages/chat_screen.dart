@@ -7,6 +7,8 @@ import '../../core/auth/auth_repository.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../family/family_photos.dart';
+import '../family/family_repository.dart';
 import 'chat_photo.dart';
 import 'chat_realtime.dart';
 import 'chats_screen.dart';
@@ -209,7 +211,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final title = widget.title ?? (isFamily ? l10n.chatFamily : l10n.chatsTitle);
 
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(title: isFamily ? _FamilyTitle(title: title) : Text(title)),
       body: Column(
         children: [
           Expanded(
@@ -362,6 +364,28 @@ class _Bubble extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The family chat's title with the family photo beside it, once the family has one.
+class _FamilyTitle extends ConsumerWidget {
+  const _FamilyTitle({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final photo = familyId == null ? null : ref.watch(familyProvider(familyId)).valueOrNull?.photoUrl;
+    if (photo == null) return Text(title);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        FamilyPhoto(key: const Key('chat.family.photo'), photoUrl: photo, size: 34),
+        const SizedBox(width: HallySpace.sm),
+        Flexible(child: Text(title, overflow: TextOverflow.ellipsis)),
+      ],
     );
   }
 }

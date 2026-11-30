@@ -1494,5 +1494,11 @@
   "kidLocationShared": "Dein Standort wird mit deiner Familie geteilt. Deine Eltern sehen dich auf der Karte.",
   "kidPlaceHere": "Du bist hier",
   "kidPlaceAlerts": "Deine Familie erfährt, wenn du ankommst",
-  "privacyPointLocation": "Die Familienkarte ist freiwillig. Gespeichert wird nur der letzte Standort der Teilenden, kein Routenverlauf, gesendet solange Hally offen ist. Eltern sehen alle, Betreuungspersonen und Familienmitglieder nur, wer es erlaubt. Ausschalten löscht den Standort; Ankunfts- und Abfahrtseinträge werden nach 30 Tagen gelöscht."
+  "privacyPointLocation": "Die Familienkarte ist freiwillig. Gespeichert wird nur der letzte Standort der Teilenden, kein Routenverlauf, gesendet solange Hally offen ist. Eltern sehen alle, Betreuungspersonen und Familienmitglieder nur, wer es erlaubt. Ausschalten löscht den Standort; Ankunfts- und Abfahrtseinträge werden nach 30 Tagen gelöscht.",
+  "familyPhotoTitle": "Familienfoto",
+  "familyPhotoNote": "Alle in der Familie sehen es. Nur Eltern können es ändern; es wird verschlüsselt gespeichert.",
+  "familyPhotoChange": "Familienfoto ändern",
+  "myPhotoChange": "Dein Foto ändern",
+  "myPhotoHint": "Nur deine Familie sieht dein Foto. Tippe darauf, um es zu ändern.",
+  "photoUploadFailed": "Das Foto konnte nicht hochgeladen werden. Versuche es erneut."
 }

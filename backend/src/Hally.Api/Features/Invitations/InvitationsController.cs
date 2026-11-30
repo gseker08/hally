@@ -20,7 +20,9 @@ namespace Hally.Api.Features.Invitations;
 public record CreateInvitationRequest(string? Role = null, DateTimeOffset? AccessUntil = null, IReadOnlyList<Guid>? ChildIds = null, bool CanSeeHealth = false);
 /// <param name="Role">"parent" or "caregiver": what the invited person becomes.</param>
 public record InvitationCreatedDto(Guid Id, string Token, string Url, string ShareText, string WhatsAppUrl, DateTimeOffset ExpiresAt, string Role = "parent");
-public record InvitationPreviewDto(string FamilyName, string InvitedBy, string Status, DateTimeOffset ExpiresAt, string Role = "parent");
+/// <param name="PhotoUrl">The family photo while the invitation is pending (<c>/api/v1/invitations/{token}/photo</c>), or null.</param>
+public record InvitationPreviewDto(string FamilyName, string InvitedBy, string Status, DateTimeOffset ExpiresAt, string Role = "parent",
+    string? PhotoUrl = null);
 public record InvitationAcceptedDto(Guid FamilyId, string FamilyName);
 
 [ApiController]
@@ -85,8 +87,12 @@ public class InvitationsController(
         var invitation = await Find(token, ct);
         var inviter = await db.Users.AsNoTracking().Where(u => u.Id == invitation.InvitedByUserId)
             .Select(u => u.DisplayName).FirstAsync(ct);
-        return new InvitationPreviewDto(invitation.Family!.Name, inviter,
-            invitation.StatusAt(clock.GetUtcNow()).ToString().ToLowerInvariant(), invitation.ExpiresAt, RoleName(invitation.Role));
+        var status = invitation.StatusAt(clock.GetUtcNow());
+        var photo = status == InvitationStatus.Pending && invitation.Family!.PhotoUpdatedAt is { } at
+            ? $"/api/v1/invitations/{Uri.EscapeDataString(token)}/photo?v={at.ToUnixTimeMilliseconds()}"
+            : null;
+        return new InvitationPreviewDto(invitation.Family!.Name, inviter, status.ToString().ToLowerInvariant(), invitation.ExpiresAt,
+            RoleName(invitation.Role), photo);
     }
 
     [HttpPost("api/v1/invitations/{token}/accept")]

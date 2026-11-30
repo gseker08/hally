@@ -56,6 +56,12 @@ public class AccountService(HallyDbContext db, IDocumentStore store, TimeProvide
             var keys = await db.Captures.Where(c => c.FamilyId == familyId && c.StorageKey != null).Select(c => c.StorageKey!).ToListAsync(ct);
             keys.AddRange(await db.FamilyMessages.Where(m => m.FamilyId == familyId && m.PhotoKey != null).Select(m => m.PhotoKey!).ToListAsync(ct));
             keys.AddRange(await db.Children.Where(c => c.FamilyId == familyId && c.PhotoKey != null).Select(c => c.PhotoKey!).ToListAsync(ct));
+            keys.AddRange(family.Members.Where(m => m.PhotoKey != null).Select(m => m.PhotoKey!));
+            if (family.PhotoKey is { } familyPhoto)
+            {
+                keys.Add(familyPhoto);
+            }
+
             await db.AuditEntries.Where(a => a.FamilyId == familyId).ExecuteDeleteAsync(ct);
             await db.AnalyticsEvents.Where(e => e.FamilyId == familyId).ExecuteUpdateAsync(s => s.SetProperty(e => e.FamilyId, (Guid?)null), ct);
             db.Families.Remove(family); // cascades to tasks, events, captures, proposals, reminders, links, chats, subscription
@@ -63,6 +69,8 @@ public class AccountService(HallyDbContext db, IDocumentStore store, TimeProvide
         }
 
         var now = clock.GetUtcNow();
+        // Their own photo in this family leaves with them.
+        var ownPhoto = family.MemberOf(userId)?.PhotoKey;
         family.RemoveMember(userId);
         foreach (var task in await db.Tasks.Where(t => t.FamilyId == familyId && t.AssigneeUserId == userId && t.State == TaskState.Open).ToListAsync(ct))
         {
@@ -97,6 +105,11 @@ public class AccountService(HallyDbContext db, IDocumentStore store, TimeProvide
         foreach (var share in await db.LocationShares.Where(s => s.FamilyId == familyId && s.VisibleTo.Contains(userId)).ToListAsync(ct))
         {
             share.Set(share.Enabled, share.Until, share.VisibleTo.Where(id => id != userId), now);
+        }
+
+        if (ownPhoto is not null)
+        {
+            photoKeys.Add(ownPhoto);
         }
 
         return photoKeys;

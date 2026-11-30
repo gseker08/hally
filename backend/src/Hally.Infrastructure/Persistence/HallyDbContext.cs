@@ -131,6 +131,8 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.Property(x => x.TimeZoneId).HasMaxLength(64).IsRequired();
             e.Property(x => x.WeatherPlace).HasMaxLength(80);
             e.Property(x => x.ChildExitPinHash).HasMaxLength(120);
+            e.Property(x => x.PhotoKey).HasMaxLength(120);
+            e.Property(x => x.PhotoContentType).HasMaxLength(40);
             e.HasMany(x => x.Members).WithOne().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(x => x.Children).WithOne().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
             e.Navigation(x => x.Members).UsePropertyAccessMode(PropertyAccessMode.Field);
@@ -145,6 +147,8 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.HasIndex(x => new { x.FamilyId, x.UserId }).IsUnique();
             e.HasIndex(x => x.UserId);
             e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(x => x.PhotoKey).HasMaxLength(120);
+            e.Property(x => x.PhotoContentType).HasMaxLength(40);
         });
 
         b.Entity<Child>(e =>

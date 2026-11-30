@@ -30,8 +30,8 @@ final childPhotoPickerProvider = Provider<ChildPhotoPicker>((ref) => pickAndCrop
 
 enum ChildPhotoAction { camera, gallery, remove }
 
-/// Camera, gallery and (when there is a photo) remove.
-Future<ChildPhotoAction?> askChildPhotoAction(BuildContext context, {required bool hasPhoto}) {
+/// Camera, gallery and (when there is a photo) remove. [header] goes above the choices (the family photo sheet uses it).
+Future<ChildPhotoAction?> askChildPhotoAction(BuildContext context, {required bool hasPhoto, Widget? header}) {
   final l10n = AppLocalizations.of(context);
   return showModalBottomSheet<ChildPhotoAction>(
     context: context,
@@ -41,6 +41,7 @@ Future<ChildPhotoAction?> askChildPhotoAction(BuildContext context, {required bo
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (header != null) header,
           ListTile(
             key: const Key('child.photo.camera'),
             leading: const Icon(Icons.photo_camera_rounded),

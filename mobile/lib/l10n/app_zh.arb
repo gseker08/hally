@@ -1494,5 +1494,11 @@
   "kidLocationShared": "你的位置正在与家人共享。爸爸妈妈可以在地图上看到你。",
   "kidPlaceHere": "你在这里",
   "kidPlaceAlerts": "你到达时家人会收到通知",
-  "privacyPointLocation": "家庭地图为可选功能。只保存共享者的最后位置，不保留路线记录，仅在 Hally 打开时发送。父母可看到所有人，看护人和家庭成员只能看到允许他们的人。关闭共享会删除位置；到达和离开记录 30 天后删除。"
+  "privacyPointLocation": "家庭地图为可选功能。只保存共享者的最后位置，不保留路线记录，仅在 Hally 打开时发送。父母可看到所有人，看护人和家庭成员只能看到允许他们的人。关闭共享会删除位置；到达和离开记录 30 天后删除。",
+  "familyPhotoTitle": "家庭照片",
+  "familyPhotoNote": "家里每个人都能看到。只有家长可以更换，照片加密保存。",
+  "familyPhotoChange": "更换家庭照片",
+  "myPhotoChange": "更换你的照片",
+  "myPhotoHint": "只有家人能看到你的照片。点按即可更换。",
+  "photoUploadFailed": "照片上传失败，请重试。"
 }

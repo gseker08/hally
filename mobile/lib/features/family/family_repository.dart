@@ -14,6 +14,7 @@ class FamilyMember {
     this.accessUntil,
     this.childIds = const [],
     this.canSeeHealth = true,
+    this.photoUrl,
   });
 
   factory FamilyMember.fromJson(Map<String, dynamic> m) => FamilyMember(
@@ -23,6 +24,7 @@ class FamilyMember {
         accessUntil: m['accessUntil'] == null ? null : DateTime.parse(m['accessUntil'] as String).toLocal(),
         childIds: [for (final id in m['childIds'] as List? ?? const []) id as String],
         canSeeHealth: m['canSeeHealth'] as bool? ?? true,
+        photoUrl: m['photoUrl'] as String?,
       );
 
   final String userId;
@@ -39,6 +41,9 @@ class FamilyMember {
 
   /// Caregivers: may read the health card. Always true for parents.
   final bool canSeeHealth;
+
+  /// Relative API path of the member's own photo in this family; it changes whenever the photo does. Null shows the initial.
+  final String? photoUrl;
 
   bool get isCaregiver => role == 'Caregiver';
 }
@@ -80,7 +85,8 @@ class ChildProfile {
 }
 
 class FamilyDetails {
-  const FamilyDetails({required this.id, required this.name, required this.timeZoneId, required this.members, this.children = const []});
+  const FamilyDetails(
+      {required this.id, required this.name, required this.timeZoneId, required this.members, this.children = const [], this.photoUrl});
 
   factory FamilyDetails.fromJson(Map<String, dynamic> json) => FamilyDetails(
         id: json['id'] as String,
@@ -90,6 +96,7 @@ class FamilyDetails {
           for (final m in json['members'] as List) FamilyMember.fromJson(m as Map<String, dynamic>),
         ],
         children: [for (final c in json['children'] as List? ?? const []) ChildProfile.fromJson(c as Map<String, dynamic>)],
+        photoUrl: json['photoUrl'] as String?,
       );
 
   final String id;
@@ -97,6 +104,12 @@ class FamilyDetails {
   final String timeZoneId;
   final List<FamilyMember> members;
   final List<ChildProfile> children;
+
+  /// Relative API path of the family's profile photo (parents set it), or null.
+  final String? photoUrl;
+
+  /// The member's photo URL, or null when they have none.
+  String? photoOf(String? userId) => members.where((m) => m.userId == userId).firstOrNull?.photoUrl;
 }
 
 class Invitation {
@@ -108,7 +121,7 @@ class Invitation {
 }
 
 class InvitationPreview {
-  const InvitationPreview({required this.familyName, required this.invitedBy, required this.status, this.role = 'parent'});
+  const InvitationPreview({required this.familyName, required this.invitedBy, required this.status, this.role = 'parent', this.photoUrl});
 
   final String familyName;
   final String invitedBy;
@@ -116,6 +129,9 @@ class InvitationPreview {
 
   /// "parent" or "caregiver".
   final String role;
+
+  /// The family photo while the invitation is pending, or null.
+  final String? photoUrl;
 
   bool get isPending => status == 'pending';
 }
@@ -139,8 +155,16 @@ abstract interface class FamilyRepository {
   Future<ChildProfile> setChildPhoto(String familyId, String childId, Uint8List bytes);
   Future<ChildProfile> deleteChildPhoto(String familyId, String childId);
 
-  /// Downloads a photo from [ChildProfile.photoUrl].
+  /// Downloads a photo from [ChildProfile.photoUrl] (or any family, member or invitation photo URL).
   Future<Uint8List> childPhoto(String photoUrl);
+
+  /// Sets the family photo (parents only) and returns its new URL.
+  Future<String?> setFamilyPhoto(String familyId, Uint8List bytes);
+  Future<void> deleteFamilyPhoto(String familyId);
+
+  /// Sets the signed-in member's own photo in this family and returns its new URL.
+  Future<String?> setMyPhoto(String familyId, Uint8List bytes);
+  Future<void> deleteMyPhoto(String familyId);
 }
 
 class ApiFamilyRepository implements FamilyRepository {
@@ -185,6 +209,7 @@ class ApiFamilyRepository implements FamilyRepository {
           invitedBy: d['invitedBy'] as String,
           status: d['status'] as String,
           role: d['role'] as String? ?? 'parent',
+          photoUrl: d['photoUrl'] as String?,
         );
       });
 
@@ -241,6 +266,24 @@ class ApiFamilyRepository implements FamilyRepository {
         final res = await _api.dio.get<List<int>>(photoUrl, options: Options(responseType: ResponseType.bytes));
         return Uint8List.fromList(res.data!);
       });
+
+  Future<String?> _putPhoto(String path, Uint8List bytes) => _call(() async {
+        final res = await _api.dio.put<Map<String, dynamic>>(path,
+            data: FormData.fromMap({'file': MultipartFile.fromBytes(bytes, filename: 'photo.png', contentType: DioMediaType.parse('image/png'))}));
+        return res.data!['photoUrl'] as String?;
+      });
+
+  @override
+  Future<String?> setFamilyPhoto(String familyId, Uint8List bytes) => _putPhoto('/api/v1/families/$familyId/photo', bytes);
+
+  @override
+  Future<void> deleteFamilyPhoto(String familyId) => _call(() => _api.dio.delete<dynamic>('/api/v1/families/$familyId/photo'));
+
+  @override
+  Future<String?> setMyPhoto(String familyId, Uint8List bytes) => _putPhoto('/api/v1/families/$familyId/members/me/photo', bytes);
+
+  @override
+  Future<void> deleteMyPhoto(String familyId) => _call(() => _api.dio.delete<dynamic>('/api/v1/families/$familyId/members/me/photo'));
 }
 
 final familyRepositoryProvider = Provider<FamilyRepository>((ref) => ApiFamilyRepository(ref.watch(apiClientProvider)));
@@ -260,7 +303,7 @@ final canSeeHealthProvider = Provider<bool>((ref) {
   return details?.members.where((m) => m.userId == me!.id).firstOrNull?.canSeeHealth ?? false;
 });
 
-/// A child's photo by its URL. Kept for the session: the URL changes when the photo does, so it never goes stale.
+/// A child's (or family's, or member's) photo by its URL. Kept for the session: the URL changes when the photo does, so it never goes stale.
 final childPhotoProvider = FutureProvider.family<Uint8List, String>((ref, url) => ref.watch(familyRepositoryProvider).childPhoto(url));
 
 /// Extracts the token from a pasted invite link (https://…/i/{token}) or a bare token.
