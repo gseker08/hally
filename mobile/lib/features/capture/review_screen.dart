@@ -8,6 +8,7 @@ import '../../core/auth/auth_repository.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../family/children.dart';
 import '../family/family_repository.dart';
 import '../planning/planning_repository.dart';
 import 'capture_models.dart';
@@ -117,7 +118,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
 
     final capture = ref.watch(lastCaptureProvider);
     final proposals = ref.watch(pendingProposalsProvider(familyId));
-    final members = ref.watch(familyProvider(familyId)).valueOrNull?.members ?? const <FamilyMember>[];
+    final family = ref.watch(familyProvider(familyId)).valueOrNull;
+    final members = family?.members ?? const <FamilyMember>[];
+    final children = family?.children ?? const <ChildProfile>[];
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.reviewTitle)),
@@ -179,7 +182,12 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                   ),
                 ),
               ),
-              if (capture != null && capture.duplicatesSkipped > 0)
+              if (capture != null && capture.skipped.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.md, 0),
+                  child: Column(children: [for (final item in capture.skipped) _skippedRow(context, item)]),
+                )
+              else if (capture != null && capture.duplicatesSkipped > 0)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.md, 0),
                   child: Row(
@@ -195,7 +203,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                   padding: const EdgeInsets.all(HallySpace.md),
                   children: [
                     for (final (i, p) in open.indexed)
-                      HallyEntrance(key: ValueKey(p.id), index: i, child: _card(context, familyId, p, members)),
+                      HallyEntrance(key: ValueKey(p.id), index: i, child: _card(context, familyId, p, members, children)),
                   ],
                 ),
               ),
@@ -223,7 +231,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     );
   }
 
-  Widget _card(BuildContext context, String familyId, Proposal p, List<FamilyMember> members) {
+  Widget _card(BuildContext context, String familyId, Proposal p, List<FamilyMember> members, List<ChildProfile> children) {
     final l10n = AppLocalizations.of(context);
     final e = _edit(p.id);
     final date = e.date ?? p.payload.date;
@@ -298,6 +306,12 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                       side: date == null ? const BorderSide(color: HallyColors.apricot) : null,
                       onPressed: () => _pickDate(p),
                     ),
+                    for (final c in children.where((c) => p.payload.effectiveChildIds.contains(c.id)))
+                      Chip(
+                        key: Key('review.child.${p.id}.${c.id}'),
+                        avatar: CircleAvatar(radius: 6, backgroundColor: childColor(c.color)),
+                        label: Text(c.firstName),
+                      ),
                     if (p.payload.location != null)
                       Chip(
                         avatar: Icon(Icons.place_rounded, size: 16, color: theme.colorScheme.onSurfaceVariant),
@@ -362,6 +376,41 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                     ),
                   ],
                 ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Something the capture found that is already in the calendar or tasks, shown instead of silently dropped.
+  Widget _skippedRow(BuildContext context, SkippedItem item) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Container(
+      key: Key('review.skipped.${item.title}'),
+      margin: const EdgeInsets.only(bottom: HallySpace.xs + 2),
+      padding: const EdgeInsets.symmetric(horizontal: HallySpace.md - 2, vertical: HallySpace.sm + 2),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(HallyRadius.md),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.replay_rounded, size: 18, color: theme.colorScheme.onSurfaceVariant),
+          const SizedBox(width: HallySpace.sm + 2),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  [item.title, if (item.date != null) _prettyDate(context, item.date!)].join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                ),
+                Text(l10n.reviewAlreadyThere, style: theme.textTheme.bodySmall),
               ],
             ),
           ),

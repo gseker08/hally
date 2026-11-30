@@ -53,7 +53,8 @@ public class AccountService(HallyDbContext db, IDocumentStore store, TimeProvide
         // The last parent takes the family with them; caregivers never keep a family on their own.
         if (family.IsLastParent(userId))
         {
-            var keys = await db.Captures.Where(c => c.FamilyId == familyId && c.StorageKey != null).Select(c => c.StorageKey!).ToListAsync(ct);
+            var captures = await db.Captures.AsNoTracking().Where(c => c.FamilyId == familyId && c.StorageKey != null).ToListAsync(ct);
+            var keys = captures.SelectMany(c => c.Files).Select(f => f.StorageKey).ToList();
             keys.AddRange(await db.FamilyMessages.Where(m => m.FamilyId == familyId && m.PhotoKey != null).Select(m => m.PhotoKey!).ToListAsync(ct));
             keys.AddRange(await db.Children.Where(c => c.FamilyId == familyId && c.PhotoKey != null).Select(c => c.PhotoKey!).ToListAsync(ct));
             await db.AuditEntries.Where(a => a.FamilyId == familyId).ExecuteDeleteAsync(ct);

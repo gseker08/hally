@@ -9,7 +9,12 @@ public enum CaptureSource
     Screenshot,
     Share,
     Text,
+    Clipboard,
+    ChatExport,
 }
+
+/// <summary>One stored original (photo, screenshot or PDF page set) of a capture.</summary>
+public record CaptureFile(string StorageKey, string ContentType);
 
 public enum CaptureStatus
 {
@@ -50,6 +55,52 @@ public class Capture : Entity
     public string? FailureCode { get; private set; }
     public string? Summary { get; private set; }
 
+    /// <summary>Further originals after the first one, as "key|contentType" lines (a share can hold several files).</summary>
+    public string? ExtraFiles { get; private set; }
+
+    public const int MaxFiles = 6;
+
+    /// <summary>Every stored original, the first one included.</summary>
+    public IReadOnlyList<CaptureFile> Files
+    {
+        get
+        {
+            var files = new List<CaptureFile>();
+            if (StorageKey is not null)
+            {
+                files.Add(new CaptureFile(StorageKey, ContentType ?? "image/jpeg"));
+            }
+
+            foreach (var line in (ExtraFiles ?? string.Empty).Split('\n', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var parts = line.Split('|', 2);
+                files.Add(new CaptureFile(parts[0], parts.Length > 1 ? parts[1] : "image/jpeg"));
+            }
+
+            return files;
+        }
+    }
+
+    public void AddFile(CaptureFile file)
+    {
+        if (StorageKey is null)
+        {
+            StorageKey = file.StorageKey;
+            ContentType = file.ContentType;
+            return;
+        }
+
+        if (Files.Count >= MaxFiles)
+        {
+            throw new DomainException("capture.too_many_files", $"A capture holds at most {MaxFiles} files.");
+        }
+
+        ExtraFiles = string.Join('\n', new[] { ExtraFiles, $"{file.StorageKey}|{file.ContentType}" }.Where(x => !string.IsNullOrEmpty(x)));
+    }
+
+    /// <summary>Drops the pasted text once it has been read. Used for exported chats, which hold other people's messages.</summary>
+    public void ForgetText() => Text = null;
+
     public void MarkExtracted(string? summary)
     {
         Status = CaptureStatus.Extracted;
@@ -63,5 +114,9 @@ public class Capture : Entity
         FailureCode = code;
     }
 
-    public void ForgetOriginal() => StorageKey = null;
+    public void ForgetOriginal()
+    {
+        StorageKey = null;
+        ExtraFiles = null;
+    }
 }

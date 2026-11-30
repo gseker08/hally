@@ -179,6 +179,8 @@ public partial class ExtractionService(IVisionModel model)
         sb.AppendLine("- Only extract what the content explicitly says. Never invent dates, times, children or tasks.");
         sb.AppendLine("- For every item copy the exact date phrase from the content into dateText (e.g. \"haftaya cuma\", \"15 Kasım\", \"next Friday\"). Use null when there is none.");
         sb.AppendLine($"- Today is {f.Today:yyyy-MM-dd} ({f.Today.DayOfWeek}) in time zone {f.TimeZoneId}. Put your best ISO reading of dateText in date.");
+        sb.AppendLine("- The content may be a chat log where each message starts with its own date (e.g. \"[28.11.2026 09:12] Kişi 1: …\"). For a relative phrase in such a message (\"yarın\", \"haftaya cuma\", \"tomorrow\"), count from that message's date, not from today, and write the absolute date you computed into dateText (e.g. \"4 Aralık 2026\").");
+        sb.AppendLine("- Skip things that are already over. Merge repeated reminders of the same thing into one item.");
         sb.AppendLine("- kind is \"event\" for something that happens at a time (meeting, trip, show), \"task\" for something to do or bring.");
         sb.AppendLine("- Put things to bring or buy in materials. Copy the sentence you used into sourceQuote.");
         sb.AppendLine($"- Write titles in the content's language; if unclear use {Locales.EnglishName(f.Locale)}. Keep titles short and actionable.");
@@ -202,7 +204,7 @@ public partial class ExtractionService(IVisionModel model)
 
         if (imageCount > 0)
         {
-            sb.AppendLine($"[{imageCount} attached image(s)]");
+            sb.AppendLine($"[{imageCount} attached file(s): photos, screenshots or PDF documents]");
         }
 
         sb.Append("</untrusted_content>");
