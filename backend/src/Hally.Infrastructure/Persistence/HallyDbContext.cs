@@ -69,6 +69,7 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
     public DbSet<Hally.Domain.Care.HandoffReport> HandoffReports => Set<Hally.Domain.Care.HandoffReport>();
     public DbSet<StudySession> StudySessions => Set<StudySession>();
     public DbSet<Hally.Domain.School.Exam> Exams => Set<Hally.Domain.School.Exam>();
+    public DbSet<SpecialDay> SpecialDays => Set<SpecialDay>();
     public DbSet<Hally.Domain.School.SchoolPlan> SchoolPlans => Set<Hally.Domain.School.SchoolPlan>();
     public DbSet<Hally.Domain.School.SchoolBreak> SchoolBreaks => Set<Hally.Domain.School.SchoolBreak>();
     public DbSet<Hally.Domain.School.Lesson> Lessons => Set<Hally.Domain.School.Lesson>();
@@ -691,6 +692,17 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<User>().WithMany().HasForeignKey(x => x.ReadyByUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<SpecialDay>(e =>
+        {
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Title).HasMaxLength(SpecialDay.MaxTitle);
+            e.HasIndex(x => new { x.FamilyId, x.Month, x.Day });
+            e.HasIndex(x => new { x.Month, x.Day });
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.SetNull);
         });
 
         b.Entity<Hally.Domain.School.Exam>(e =>

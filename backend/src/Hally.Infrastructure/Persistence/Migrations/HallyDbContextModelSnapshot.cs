@@ -2938,6 +2938,85 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.ToTable("tasks", (string)null);
                 });
 
+            modelBuilder.Entity("Hally.Domain.Planning.SpecialDay", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("ChildId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("child_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<int>("Day")
+                        .HasColumnType("integer")
+                        .HasColumnName("day");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<int>("Month")
+                        .HasColumnType("integer")
+                        .HasColumnName("month");
+
+                    b.Property<bool>("ParentsOnly")
+                        .HasColumnType("boolean")
+                        .HasColumnName("parents_only");
+
+                    b.Property<bool>("RemindDayBefore")
+                        .HasColumnType("boolean")
+                        .HasColumnName("remind_day_before");
+
+                    b.Property<bool>("RemindOnDay")
+                        .HasColumnType("boolean")
+                        .HasColumnName("remind_on_day");
+
+                    b.Property<bool>("RemindWeekBefore")
+                        .HasColumnType("boolean")
+                        .HasColumnName("remind_week_before");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("title");
+
+                    b.Property<int?>("Year")
+                        .HasColumnType("integer")
+                        .HasColumnName("year");
+
+                    b.HasKey("Id")
+                        .HasName("pk_special_days");
+
+                    b.HasIndex("ChildId")
+                        .HasDatabaseName("ix_special_days_child_id");
+
+                    b.HasIndex("CreatedByUserId")
+                        .HasDatabaseName("ix_special_days_created_by_user_id");
+
+                    b.HasIndex("Month", "Day")
+                        .HasDatabaseName("ix_special_days_month_day");
+
+                    b.HasIndex("FamilyId", "Month", "Day")
+                        .HasDatabaseName("ix_special_days_family_id_month_day");
+
+                    b.ToTable("special_days", (string)null);
+                });
+
             modelBuilder.Entity("Hally.Domain.Points.Chore", b =>
                 {
                     b.Property<Guid>("Id")
@@ -4770,6 +4849,28 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_tasks_families_family_id");
+                });
+
+            modelBuilder.Entity("Hally.Domain.Planning.SpecialDay", b =>
+                {
+                    b.HasOne("Hally.Domain.Families.Child", null)
+                        .WithMany()
+                        .HasForeignKey("ChildId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_special_days_children_child_id");
+
+                    b.HasOne("Hally.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_special_days_users_created_by_user_id");
+
+                    b.HasOne("Hally.Domain.Families.Family", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_special_days_families_family_id");
                 });
 
             modelBuilder.Entity("Hally.Domain.Points.Chore", b =>

@@ -168,6 +168,9 @@ public enum NotificationKind
 
     /// <summary>"Haftanın özeti": the weekly family report (Sunday evening or Monday morning).</summary>
     WeeklyReport,
+
+    /// <summary>"Özel gün": a birthday or anniversary a week before, the day before or on the day (target = the day).</summary>
+    SpecialDay,
 }
 
 /// <summary>An in-app inbox entry; the same content is pushed to the user's devices.
