@@ -40,7 +40,7 @@ public record PlaceDto(Guid Id, string Name, string Emoji, double Latitude, doub
 public record FamilyLocationsDto(IReadOnlyList<LocationPersonDto> People, IReadOnlyList<PlaceDto> Places);
 
 /// <param name="Duration">Hour, Today or Always.</param>
-/// <param name="VisibleTo">Caregivers / grandparents (user ids) who may see me. Parents always do.</param>
+/// <param name="VisibleTo">Caregivers / family members (user ids) who may see me. Parents always do.</param>
 public record ShareRequest(bool Enabled, ShareDuration? Duration, IReadOnlyList<Guid>? VisibleTo);
 
 public record ChildShareRequest(bool Enabled, IReadOnlyList<Guid>? VisibleTo);
@@ -61,7 +61,7 @@ public record LocationEvent(Guid FamilyId);
 
 public class LocationService(HallyDbContext db, NotificationPublisher publisher, IHubContext<ChatHub, IChatClient> hub, TimeProvider clock, ILogger<LocationService> logger)
 {
-    /// <summary>The map as <paramref name="viewer"/> may see it. Parents see everyone; a caregiver or grandparent sees
+    /// <summary>The map as <paramref name="viewer"/> may see it. Parents see everyone; a caregiver or family member sees
     /// themselves plus the people who let them (children only within their child list).</summary>
     public async Task<FamilyLocationsDto> MapAsync(Guid familyId, Guid viewer, FamilyAccessInfo access, CancellationToken ct)
     {
@@ -276,7 +276,7 @@ public class LocationService(HallyDbContext db, NotificationPublisher publisher,
         return ids.ToHashSet();
     }
 
-    /// <summary>"🏫 Okul: Deniz vardı · 08:12" to the parents, and to the caregivers/grandparents who may see that person.</summary>
+    /// <summary>"🏫 Okul: Deniz vardı · 08:12" to the parents, and to the caregivers/family members who may see that person.</summary>
     private async Task AlertAsync(LocationShare share, Place place, PlaceVisit visit, CancellationToken ct)
     {
         var (familyId, kind, subjectId, transition, at) = (visit.FamilyId, visit.Kind, visit.SubjectId, visit.Transition, visit.At);
@@ -328,7 +328,7 @@ public class LocationService(HallyDbContext db, NotificationPublisher publisher,
     }
 }
 
-/// <summary>The family map. Caregivers and grandparents may use it for themselves and see who let them; places and
+/// <summary>The family map. Caregivers and family members may use it for themselves and see who let them; places and
 /// children's sharing are for parents.</summary>
 [ApiController]
 [Authorize(Policy = Policies.FamilyMember)]

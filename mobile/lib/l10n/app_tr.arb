@@ -3466,7 +3466,7 @@
   "locOn": "Açık",
   "locOtherSeesMe": "Açarsan seni haritada görür",
   "locOtherSeesChild": "Sadece sorumlu olduğu çocukları, erişimi sürdükçe görür",
-  "locNoOthers": "Bakıcı ya da aile büyüğü eklediğinde burada seçebilirsin.",
+  "locNoOthers": "Bakıcı ya da aile üyesi eklediğinde burada seçebilirsin.",
   "locBackground": "Uygulama kapalıyken",
   "locSoon": "Yakında",
   "locBackgroundTitle": "Arka planda da paylaş",
@@ -3536,5 +3536,5 @@
   "kidLocationShared": "Konumun ailenle paylaşılıyor. Annen ve baban seni haritada görebilir.",
   "kidPlaceHere": "Buradasın",
   "kidPlaceAlerts": "Varınca ailene haber gider",
-  "privacyPointLocation": "Aile haritası isteğe bağlıdır. Paylaşımı açanın yalnızca son konumu tutulur, rota geçmişi yoktur; konum Hally açıkken gönderilir. Ebeveynler herkesi, bakıcı ve aile büyükleri yalnızca izin verilenleri görür. Paylaşım kapanınca konum silinir, varış ve çıkış kayıtları 30 gün sonra silinir."
+  "privacyPointLocation": "Aile haritası isteğe bağlıdır. Paylaşımı açanın yalnızca son konumu tutulur, rota geçmişi yoktur; konum Hally açıkken gönderilir. Ebeveynler herkesi, bakıcı ve aile üyeleri yalnızca izin verilenleri görür. Paylaşım kapanınca konum silinir, varış ve çıkış kayıtları 30 gün sonra silinir."
 }

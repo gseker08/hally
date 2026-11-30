@@ -55,7 +55,7 @@ public class LocationShare : Entity
     /// <summary>When a temporary share ends (null = until turned off).</summary>
     public DateTimeOffset? Until { get; private set; }
 
-    /// <summary>Caregivers and grandparents (caregiver-role members, by user id) who may see this person. Parents always
+    /// <summary>Caregivers and family members (caregiver-role members, by user id) who may see this person. Parents always
     /// see everyone; a caregiver still only sees the children they look after.</summary>
     public List<Guid> VisibleTo { get; private set; } = [];
 

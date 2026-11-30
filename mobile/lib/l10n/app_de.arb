@@ -1459,7 +1459,7 @@
   "locOn": "An",
   "locOtherSeesMe": "Wenn an, sieht diese Person dich auf der Karte",
   "locOtherSeesChild": "Nur die Kinder, die sie betreut, solange der Zugang gilt",
-  "locNoOthers": "Sobald du eine Betreuungsperson oder Großeltern hinzufügst, kannst du sie hier wählen.",
+  "locNoOthers": "Sobald du eine Betreuungsperson oder ein Familienmitglied hinzufügst, kannst du sie hier wählen.",
   "locBackground": "Wenn die App geschlossen ist",
   "locSoon": "Bald",
   "locBackgroundTitle": "Auch im Hintergrund teilen",
@@ -1494,5 +1494,5 @@
   "kidLocationShared": "Dein Standort wird mit deiner Familie geteilt. Deine Eltern sehen dich auf der Karte.",
   "kidPlaceHere": "Du bist hier",
   "kidPlaceAlerts": "Deine Familie erfährt, wenn du ankommst",
-  "privacyPointLocation": "Die Familienkarte ist freiwillig. Gespeichert wird nur der letzte Standort der Teilenden, kein Routenverlauf, gesendet solange Hally offen ist. Eltern sehen alle, Betreuungspersonen und Großeltern nur, wer es erlaubt. Ausschalten löscht den Standort; Ankunfts- und Abfahrtseinträge werden nach 30 Tagen gelöscht."
+  "privacyPointLocation": "Die Familienkarte ist freiwillig. Gespeichert wird nur der letzte Standort der Teilenden, kein Routenverlauf, gesendet solange Hally offen ist. Eltern sehen alle, Betreuungspersonen und Familienmitglieder nur, wer es erlaubt. Ausschalten löscht den Standort; Ankunfts- und Abfahrtseinträge werden nach 30 Tagen gelöscht."
 }

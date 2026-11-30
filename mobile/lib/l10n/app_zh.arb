@@ -1459,7 +1459,7 @@
   "locOn": "开",
   "locOtherSeesMe": "打开后对方可在地图上看到你",
   "locOtherSeesChild": "仅限其照看的孩子，且在访问期内",
-  "locNoOthers": "添加看护人或祖父母后，可在这里选择。",
+  "locNoOthers": "添加看护人或家庭成员后，可在这里选择。",
   "locBackground": "应用关闭时",
   "locSoon": "即将推出",
   "locBackgroundTitle": "后台也共享",
@@ -1494,5 +1494,5 @@
   "kidLocationShared": "你的位置正在与家人共享。爸爸妈妈可以在地图上看到你。",
   "kidPlaceHere": "你在这里",
   "kidPlaceAlerts": "你到达时家人会收到通知",
-  "privacyPointLocation": "家庭地图为可选功能。只保存共享者的最后位置，不保留路线记录，仅在 Hally 打开时发送。父母可看到所有人，看护人和祖父母只能看到允许他们的人。关闭共享会删除位置；到达和离开记录 30 天后删除。"
+  "privacyPointLocation": "家庭地图为可选功能。只保存共享者的最后位置，不保留路线记录，仅在 Hally 打开时发送。父母可看到所有人，看护人和家庭成员只能看到允许他们的人。关闭共享会删除位置；到达和离开记录 30 天后删除。"
 }

@@ -61,7 +61,7 @@ class LocationPerson {
   final bool isChild;
   final String name;
 
-  /// Members only: Owner, Adult, Caregiver (caregivers and grandparents).
+  /// Members only: Owner, Adult, Caregiver (caregivers and family members).
   final String? role;
   final bool me;
   final bool sharing;
@@ -74,7 +74,7 @@ class LocationPerson {
   final String? placeId;
   final DateTime? placeSince;
 
-  /// Caregivers and grandparents who may see this person; only parents and the person get it.
+  /// Caregivers and family members who may see this person; only parents and the person get it.
   final List<String>? visibleTo;
 
   bool get hasPosition => latitude != null && longitude != null;

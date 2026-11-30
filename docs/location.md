@@ -5,11 +5,11 @@ arka plan konumu yoktur, bu yüzden Play Console'da arka plan konum beyanı gere
 
 ## Nasıl çalışır
 
-- Her yetişkin (ebeveyn, bakıcı, aile büyüğü) kendi paylaşımını **Aile → Aile haritası → ⚙️ (Konumum)** ekranından açar:
+- Her yetişkin (ebeveyn, bakıcı, aile üyesi) kendi paylaşımını **Aile → Aile haritası → ⚙️ (Konumum)** ekranından açar:
   `1 saat`, `Bugün` (ailenin saat diliminde gece yarısına kadar) ya da `Hep`.
 - Çocuğun paylaşımını **ebeveyn** açar (haritada çocuğun satırındaki ayar). Çocuğun telefonunda "Konumun ailenle
   paylaşılıyor" kartı her zaman görünür; çocuk kapatamaz (gizli takip yok, Play'in takip yazılımı kuralı).
-- **Kim kimi görür:** ebeveynler herkesi görür. Bakıcı ve aile büyükleri (ebeveyn olmayan üyeler) yalnızca kendilerini ve
+- **Kim kimi görür:** ebeveynler herkesi görür. Bakıcı ve aile üyeleri (ebeveyn olmayan üyeler) yalnızca kendilerini ve
   paylaşan kişinin "Kimler görsün?" listesinde onları açtığı kişileri görür; çocuklarda ayrıca kendi çocuk listesi
   ve erişim süresi geçerlidir. Liste `LocationShare.VisibleTo` (kullanıcı id'leri).
 - **Yalnızca son konum** tutulur (`location_shares`), rota geçmişi yoktur. Paylaşım kapanınca ya da süresi dolunca
@@ -19,7 +19,7 @@ arka plan konumu yoktur, bu yüzden Play Console'da arka plan konum beyanı gere
 - Varış/çıkış: yeni konum bir yerin çemberine girince "Varış", çember + 50 m dışına çıkınca "Çıkış". 250 m'den kötü
   doğruluktaki konumlar pini taşır ama bildirim tetiklemez. Geç gelen eski konumlar yok sayılır.
 - Bildirim (`PlaceArrived`/`PlaceLeft`, push + gelen kutusu) ebeveynlere ve o kişiyi görmesine izin verilen bakıcı ya
-  da büyüklere gider, kişinin kendisine gitmez. Başlık: "🏫 Okul: Deniz vardı", gövde: saat.
+  da aile üyelerine gider, kişinin kendisine gitmez. Başlık: "🏫 Okul: Deniz vardı", gövde: saat.
 - Varış/çıkış kayıtları (`place_visits`) 30 gün sonra `RetentionJob` ile silinir.
 - Aileden ayrılan ya da silinen üyenin/çocuğun konumu ve kayıtları silinir; dışa aktarma (`/me/export`) kendi
   paylaşımını, ailenin yerlerini ve kendi varış/çıkışlarını içerir.

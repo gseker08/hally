@@ -343,10 +343,10 @@ class _MapSheet extends ConsumerWidget {
   }
 }
 
-/// Non-parent members (caregivers and grandparents) a person can let see them.
+/// Non-parent members (caregivers and family members) a person can let see them.
 List<LocationPerson> _others(FamilyLocations map) => map.people.where((p) => !p.isChild && !p.isParent && !p.me).toList();
 
-/// "Kimler görsün?": parents always, then one switch per caregiver or grandparent.
+/// "Kimler görsün?": parents always, then one switch per caregiver or family member.
 class _AudienceCard extends StatelessWidget {
   const _AudienceCard({required this.others, required this.chosen, required this.onChanged, required this.forChild});
 
@@ -415,7 +415,7 @@ Future<bool> _askPermission(BuildContext context, WidgetRef ref) async {
   return false;
 }
 
-/// "Konumum": share on/off, for how long, and which caregivers or grandparents see it.
+/// "Konumum": share on/off, for how long, and which caregivers or family members see it.
 class MyLocationScreen extends ConsumerStatefulWidget {
   const MyLocationScreen({super.key});
 
@@ -537,7 +537,7 @@ class _MyLocationScreenState extends ConsumerState<MyLocationScreen> {
   }
 }
 
-/// A parent turns a child's sharing on or off and picks which caregivers or grandparents see the child.
+/// A parent turns a child's sharing on or off and picks which caregivers or family members see the child.
 class ChildShareSheet extends ConsumerStatefulWidget {
   const ChildShareSheet({super.key, required this.familyId, required this.child, required this.map});
 
