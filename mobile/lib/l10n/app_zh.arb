@@ -1559,6 +1559,8 @@
   "callSettingsParents": "可以呼叫所有人",
   "callSettingsCaregiver": "仅限父母",
   "callSettingsChild": "仅限父母",
+  "callSettingsRelative": "父母和孩子",
+  "callSettingsChildFamily": "父母和家人",
   "callSettingsCaregiverKids": "保姆可以和孩子视频通话",
   "callSettingsQuiet": "22:00–07:00 孩子的手机不响铃",
   "callSettingsNote": "通话从不录音。音视频只经过 Hally 自己的服务器，不经过第三方。",

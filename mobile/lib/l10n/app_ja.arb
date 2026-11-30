@@ -1559,6 +1559,8 @@
   "callSettingsParents": "全員に発信できます",
   "callSettingsCaregiver": "親のみ",
   "callSettingsChild": "親のみ",
+  "callSettingsRelative": "親と子ども",
+  "callSettingsChildFamily": "親と家族",
   "callSettingsCaregiverKids": "シッターが子どもとビデオ通話できる",
   "callSettingsQuiet": "22:00〜7:00は子どものスマホを鳴らさない",
   "callSettingsNote": "通話は録音されません。音声と映像はHally独自のサーバーを通り、第三者には送られません。",

@@ -1559,6 +1559,8 @@
   "callSettingsParents": "Darf alle anrufen",
   "callSettingsCaregiver": "Nur die Eltern",
   "callSettingsChild": "Nur die Eltern",
+  "callSettingsRelative": "Eltern und Kinder",
+  "callSettingsChildFamily": "Eltern und Familienmitglieder",
   "callSettingsCaregiverKids": "Betreuung darf Kinder per Video anrufen",
   "callSettingsQuiet": "Kinderhandy 22:00–07:00 nicht klingeln lassen",
   "callSettingsNote": "Anrufe werden nie aufgezeichnet. Ton und Bild laufen über Hallys eigenen Server, nie über Dritte.",

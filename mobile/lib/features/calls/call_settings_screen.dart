@@ -41,7 +41,8 @@ class _CallSettingsScreenState extends ConsumerState<CallSettingsScreen> {
     final settings = ref.watch(callSettingsProvider(familyId));
     final family = ref.watch(familyProvider(familyId)).valueOrNull;
     final parents = family?.members.where((m) => m.role != 'Caregiver').toList() ?? const [];
-    final caregivers = family?.members.where((m) => m.role == 'Caregiver').toList() ?? const [];
+    final caregivers = family?.members.where((m) => m.role == 'Caregiver' && !m.isRelative).toList() ?? const [];
+    final relatives = family?.members.where((m) => m.isRelative).toList() ?? const [];
 
     Widget row(String name, String rule, String badge, Color tint) => ListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: HallySpace.md),
@@ -67,7 +68,9 @@ class _CallSettingsScreenState extends ConsumerState<CallSettingsScreen> {
                 for (final c in caregivers)
                   row(c.displayName, s.caregiverCanCallChildren ? l10n.callSettingsParents : l10n.callSettingsCaregiver, l10n.callRoleCaregiver,
                       HallyColors.mist),
-                for (final k in family?.children ?? const <ChildProfile>[]) row(k.firstName, l10n.callSettingsChild, l10n.callRoleChild, HallyColors.peach),
+                for (final r in relatives) row(r.displayName, l10n.callSettingsRelative, l10n.roleRelative, HallyColors.mist),
+                for (final k in family?.children ?? const <ChildProfile>[])
+                  row(k.firstName, relatives.isEmpty ? l10n.callSettingsChild : l10n.callSettingsChildFamily, l10n.callRoleChild, HallyColors.peach),
               ]),
             ),
             const SizedBox(height: HallySpace.md),

@@ -1494,6 +1494,8 @@
   "callSettingsParents": "Bisa menelepon semua",
   "callSettingsCaregiver": "Hanya orang tua",
   "callSettingsChild": "Hanya orang tua",
+  "callSettingsRelative": "Orang tua dan anak-anak",
+  "callSettingsChildFamily": "Orang tua dan anggota keluarga",
   "callSettingsCaregiverKids": "Pengasuh boleh video call dengan anak",
   "callSettingsQuiet": "Ponsel anak tidak berdering 22:00–07:00",
   "callSettingsNote": "Panggilan tidak pernah direkam. Suara dan video lewat server Hally sendiri, tidak ke pihak ketiga.",

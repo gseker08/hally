@@ -179,6 +179,37 @@ public class CallTests(HallyApiFactory api)
     }
 
     [Fact]
+    public async Task A_family_member_calls_the_children_and_joins_family_calls()
+    {
+        var s = await FamilyAsync();
+        var (kid, childId, _) = await ChildPhoneAsync(s);
+        var invite = (await (await s.Owner.PostIdempotentAsync($"/api/v1/families/{s.FamilyId}/invitations",
+                new { role = "relative", kinship = "PaternalGrandmother" }))
+            .Content.ReadFromJsonAsync<InvitationBody>())!;
+        var grandma = await api.SignInAsync($"{Guid.NewGuid():N}@example.com", "Fatma");
+        await grandma.PostIdempotentAsync($"/api/v1/invitations/{invite.Token}/accept", null);
+        var grandmaId = (await grandma.GetFromJsonAsync<MeBody>("/api/v1/me"))!.Id;
+
+        // No "caregiver can call the children" setting needed for a family member.
+        var contacts = await grandma.GetFromJsonAsync<List<CallContactBody>>($"/api/v1/families/{s.FamilyId}/calls/contacts");
+        contacts!.Select(c => c.Party.Name).Should().BeEquivalentTo("Elif Yılmaz", "Murat Yılmaz", "Deniz");
+        (await grandma.PostAsJsonAsync($"/api/v1/families/{s.FamilyId}/calls", new { to = "family" })).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        var toKid = await grandma.PostAsJsonAsync($"/api/v1/families/{s.FamilyId}/calls", new { to = $"child:{childId}" });
+        toKid.StatusCode.Should().Be(HttpStatusCode.Created);
+        await grandma.PostAsync($"/api/v1/families/{s.FamilyId}/calls/{(await toKid.Content.ReadFromJsonAsync<CallJoinBody>())!.Call.Id}/leave", null);
+
+        // The child's phone can call grandma back.
+        var kidContacts = await kid.GetFromJsonAsync<List<CallContactBody>>("/api/v1/child/calls/contacts");
+        kidContacts!.Should().Contain(c => c.Party.Name == "Fatma" && c.Party.Kind == "Relative");
+        (await kid.PostAsJsonAsync("/api/v1/child/calls", new { to = grandmaId })).StatusCode.Should().Be(HttpStatusCode.Created);
+
+        // A family call invites the family member too.
+        var family = (await (await s.Owner.PostAsJsonAsync($"/api/v1/families/{s.FamilyId}/calls", new { to = "family" }))
+            .Content.ReadFromJsonAsync<CallJoinBody>())!.Call;
+        family.Invited.Should().Contain($"u:{grandmaId:N}");
+    }
+
+    [Fact]
     public async Task A_child_phone_calls_its_parents_and_rings_when_they_call()
     {
         var s = await FamilyAsync();

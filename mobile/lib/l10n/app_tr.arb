@@ -3676,6 +3676,8 @@
   "callSettingsParents": "Herkesi arayabilir",
   "callSettingsCaregiver": "Sadece ebeveynleri",
   "callSettingsChild": "Sadece ebeveynleri",
+  "callSettingsRelative": "Ebeveynleri ve çocukları",
+  "callSettingsChildFamily": "Ebeveynleri ve aile üyelerini",
   "callSettingsCaregiverKids": "Bakıcı çocukla görüntülü konuşabilsin",
   "callSettingsQuiet": "Gece 22:00–07:00 arası çocuğun telefonu çalmasın",
   "callSettingsNote": "Görüşmeler kaydedilmez. Ses ve görüntü Hally'nin kendi sunucusundan geçer, üçüncü bir firmaya gitmez.",
