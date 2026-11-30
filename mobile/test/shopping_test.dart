@@ -116,6 +116,9 @@ class _Live implements ChatRealtime {
 
   @override
   Stream<Map<String, dynamic>> get callEvents => const Stream.empty();
+
+  @override
+  Stream<Map<String, dynamic>> get locationEvents => const Stream.empty();
   @override
   bool get isConnected => true;
   @override

@@ -40,6 +40,9 @@ dependencies:
   device_calendar_plus: ^0.12.0
   # Calls (docs/calls.md). Pinned below 2.14: 2.14 downloads a Rust library at build time (Native Assets).
   livekit_client: ">=2.13.2 <2.14.0"
+  google_maps_flutter: ^2.19.0
+  geolocator: ^14.1.2
+  battery_plus: ^7.1.2
 
 dev_dependencies:
   flutter_test:

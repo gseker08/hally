@@ -174,6 +174,8 @@
   "page.sharedBy": "{name} hat das mit dir geteilt",
   "page.sharedTask": "Geteilte Aufgabe",
   "page.todo": "Zu erledigen",
+  "place.arrived": "{place}: {name} ist angekommen",
+  "place.left": "{place}: {name} ist gegangen",
   "reminder.taskOpen": "Diese Aufgabe ist noch offen.",
   "report.body.cherries": "{count} Kirschen verdient.",
   "report.body.childExams.one": "{name} hatte 1 Arbeit.",

@@ -174,6 +174,8 @@
   "page.sharedBy": "{name}さんが共有しました",
   "page.sharedTask": "共有タスク",
   "page.todo": "やること",
+  "place.arrived": "{place}：{name}が到着しました",
+  "place.left": "{place}：{name}が出発しました",
   "reminder.taskOpen": "このタスクはまだ終わっていません。",
   "report.body.cherries": "{count}チェリーをゲット。",
   "report.body.childExams.one": "{name}はテストが1つありました。",

@@ -53,6 +53,9 @@ public interface IChatClient
 
     /// <summary>A call rang, someone joined or left, or it ended (see Calls feature).</summary>
     Task CallChanged(Calls.CallEvent e);
+
+    /// <summary>Someone's position, sharing or the family's places changed; open maps reload.</summary>
+    Task LocationChanged(Location.LocationEvent e);
 }
 
 /// <summary>

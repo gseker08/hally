@@ -38,6 +38,7 @@
 <tr><td>Çocuk takipçileri: uyku, beslenme, ilaç ve doz saatleri, aşılar, boy-kilo, sağlık randevuları, ödev ve okuma süresi, sınav takvimi ve sınav sonuçları (yalnız ebeveynler görür), haftalık ders programı ve okul çantası listesi, ekran süresi, alışkanlıklar, kiraz puanları, okul servisi planı. <strong>Bunların bir kısmı sağlık verisidir.</strong></td><td>Senin kullandığın takip özelliklerini çalıştırmak, hatırlatma göndermek</td></tr>
 <tr><td>Bakıcı gün sonu raporu: o günün yemek, uyku, ilaç ve ekran süresi özeti, olaylar (ör. küçük düşme, ateş), not ve isteğe bağlı fotoğraf</td><td>Bakıcının günü ebeveynlere aktarması. Fotoğraf şifreli saklanır.</td></tr>
 <tr><td>Takvim, görevler, alışveriş listesi, harcamalar</td><td>Aile planı</td></tr>
+<tr><td>Aile haritası (isteğe bağlı): paylaşımı açan kişinin <strong>yalnızca son konumu</strong> (enlem, boylam, doğruluk), pil yüzdesi ve zamanı; ailenin kaydettiği yerler (ad, nokta, çevre); bir yere varış ve çıkış kayıtları. Rota geçmişi tutulmaz. Konum yalnızca Hally telefonda açıkken gönderilir. Çocuğun konum paylaşımını ebeveyn açar; çocuğun telefonunda paylaşıldığı her zaman yazar.</td><td>Ailedeki ebeveynlerin ve paylaşan kişinin izin verdiği bakıcı ya da aile üyelerinin kişiyi haritada görmesi; okul, ev gibi yerlere varış ve çıkışta bildirim. Telefonda konum izni ayrıca istenir; paylaşım her an kapatılabilir, kapatınca son konum silinir.</td></tr>
 <tr><td>Telefon takvimi bağlantısı (isteğe bağlı): "Ailem" olarak seçtiğin telefon takvimlerindeki etkinliklerin başlığı (ya da sadece "meşgul"), zamanı, takvim adı ve rengi; bilgisayar takvim bağlantısının özeti (hash) ve son kullanım zamanı. "Sadece ben" seçtiğin takvimler telefonunda kalır, bize gönderilmez.</td><td>Ailedeki diğer yetişkinlerin, paylaştığın etkinlikleri Hally takviminde görmesi; Hally etkinliklerinin Google, iCloud ya da Outlook takvimine abonelikle aktarılması. Telefonundaki takvimlere erişim için izin istenir; Hally etkinlikleri telefonunda ayrı bir "Hally" takvimine yazılır.</td></tr>
 <tr><td>Hally'ye gönderdiğin fotoğraf ve metinler</td><td>İçinden görev ve etkinlik önerisi çıkarmak. Orijinal fotoğraf şifreli saklanır ve 30 gün sonra silinir; senin onayladığın görev ve etkinlikler kalır.</td></tr>
 <tr><td>Hally asistanına yazdığın mesajlar</td><td>Soruna cevap vermek</td></tr>
@@ -46,7 +47,7 @@
 <tr><td>Kullanım ölçümleri (isim, e-posta ve yazdığın metin olmadan)</td><td>Uygulamayı iyileştirmek</td></tr>
 <tr><td>Hata raporları (açıksa; kimlik, mesaj içeriği ve ekran görüntüsü olmadan)</td><td>Hataları düzeltmek</td></tr>
 </table>
-<p>Konum, rehber, mikrofon ya da reklam kimliği toplamayız.</p>
+<p>Rehber, mikrofon kaydı ya da reklam kimliği toplamayız. Konumu yalnızca aşağıdaki "Aile haritası" özelliğini açtığında işleriz.</p>
 
 <h2>4. Yapay zekâ</h2>
 <p>Fotoğraf okuma ve "Hally'ye sor" özellikleri, gönderdiğin içeriği bir yapay zekâ servisine (OpenAI (ABD)) iletir. Bu, ilk kullanımda senden açıkça onay alınarak yapılır; onayını Profil → Gizlilik ve hesap ekranından geri alabilirsin. İçerik yalnızca isteğini yanıtlamak için kullanılır. Hally hiçbir şeyi senin onayın olmadan takvime ya da görevlere eklemez.</p>
@@ -57,7 +58,7 @@
 <ul>
 <li><strong>Aile üyelerin:</strong> ailene eklediğin bilgiler ailedeki diğer yetişkinlere görünür. Özel (birebir) sohbetler sadece iki kişiye görünür.</li>
 <li><strong>Yardımcı linkleri:</strong> bir işi bakıcı ya da yardımcıyla link olarak paylaşırsan, link sadece o işi gösterir ve süresi dolunca kapanır.</li>
-<li><strong>Hizmet sağlayıcılar</strong> (verini bizim adımıza işler, kendi amaçları için kullanamaz): sunucu barındırma (Hetzner Online GmbH, Almanya), yapay zekâ servisi (OpenAI (ABD)), bildirimler için Google Firebase Cloud Messaging ve Apple Push Notification service, hava durumu için Open-Meteo (yalnızca ailenin seçtiği şehrin yaklaşık konumu gönderilir; ekransız aktivite önerileri için, isteğe bağlı), giriş için Google ve Apple, hata raporları için Sentry (açıksa).</li>
+<li><strong>Hizmet sağlayıcılar</strong> (verini bizim adımıza işler, kendi amaçları için kullanamaz): sunucu barındırma (Hetzner Online GmbH, Almanya), yapay zekâ servisi (OpenAI (ABD)), bildirimler için Google Firebase Cloud Messaging ve Apple Push Notification service, hava durumu için Open-Meteo (yalnızca ailenin seçtiği şehrin yaklaşık konumu gönderilir; ekransız aktivite önerileri için, isteğe bağlı), giriş için Google ve Apple, hata raporları için Sentry (açıksa), aile haritasındaki harita görüntüsü için Google Maps (harita telefonunda Google'dan yüklenir; ailenin konum kayıtları Google'a gönderilmez).</li>
 <li>Yasal zorunluluk olduğunda yetkili kurumlar.</li>
 </ul>
 <p>Verini satmayız, reklam ağlarıyla paylaşmayız.</p>
@@ -73,6 +74,7 @@
 <li>Hesap ve aile verileri: hesabını silene ya da aileden ayrılana kadar.</li>
 <li>Hally'ye gönderilen orijinal fotoğraflar: 30 gün.</li>
 <li>Aileyle paylaştığın telefon takvimi etkinlikleri: takvim bağlantısını kaldırana, aileden ayrılana ya da hesabını silene kadar; telefonunda silinen ya da değişen etkinlikler bir sonraki eşitlemede burada da silinir ya da değişir.</li>
+<li>Aile haritası: yalnızca son konum tutulur, paylaşım kapanınca (ya da "1 saat" / "Bugün" süresi dolunca) silinir; varış ve çıkış kayıtları 30 gün.</li>
 <li>Çocuğun "Bugün nasılsın?" cevapları: 90 gün.</li>
 <li>Çocuğun "Bir şey iste" istekleri ve cevapları: 90 gün.</li>
 <li>Yedekler: en fazla 30 gün.</li>

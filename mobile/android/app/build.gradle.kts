@@ -12,6 +12,14 @@ val keyProperties = Properties().apply {
     if (file.exists()) file.inputStream().use { load(it) }
 }
 
+// Google Maps key for the family map: MAPS_API_KEY in android/local.properties (never committed) or the
+// HALLY_MAPS_API_KEY environment variable in CI. Without it the map draws blank; the list under it still works.
+val mapsApiKey: String = Properties().run {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+    getProperty("MAPS_API_KEY") ?: System.getenv("HALLY_MAPS_API_KEY") ?: ""
+}
+
 android {
     namespace = "app.hally.hally"
     // Plugins such as receive_sharing_intent need API 37 to compile; minSdk and targetSdk stay on Flutter's defaults.
@@ -38,6 +46,7 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["mapsApiKey"] = mapsApiKey
     }
 
     signingConfigs {

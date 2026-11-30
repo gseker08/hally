@@ -30,6 +30,7 @@ workflows:
           set -e
           echo "$GOOGLE_SERVICE_INFO_PLIST" | base64 --decode > mobile/ios/Runner/GoogleService-Info.plist
           echo "GOOGLE_REVERSED_CLIENT_ID = $GOOGLE_REVERSED_CLIENT_ID" > mobile/ios/Flutter/Secrets.xcconfig
+          echo "HALLY_MAPS_API_KEY = ${HALLY_MAPS_API_KEY:-}" >> mobile/ios/Flutter/Secrets.xcconfig
           cat > mobile/release.json <<JSON
           {
             "HALLY_API_URL": "$HALLY_API_URL",
