@@ -199,6 +199,7 @@ public class SchoolService(
     HallyDbContext db,
     SchoolReader reader,
     ChildModeService childMode,
+    Prep.PrepService prep,
     NotificationPublisher publisher,
     IHubContext<ChatHub, IChatClient> hub,
     TimeProvider clock,
@@ -338,7 +339,8 @@ public class SchoolService(
 
     /// <summary>
     /// Every 15 minutes: once the family's reminder time has passed, each parent gets one "🎒 Yarın çantaya" per child
-    /// with lessons tomorrow, unless that bag is already ready. Nothing before weekends, breaks and (when chosen)
+    /// with lessons tomorrow, unless that bag is already ready (or tomorrow has packing lists, whose evening note
+    /// names the bags too). Nothing before weekends, breaks and (when chosen)
     /// official holidays.
     /// </summary>
     public async Task<int> EveningAsync(CancellationToken ct)
@@ -362,6 +364,12 @@ public class SchoolService(
             }
 
             var today = DateOnly.FromDateTime(local.DateTime);
+            if (await prep.HasEveningListsAsync(familyId, today.AddDays(1), zones[familyId], ct))
+            {
+                // Tomorrow has packing lists too: the combined "Yarın için hazırla" covers the bags.
+                continue;
+            }
+
             var breaks = await reader.BreaksAsync(familyId, today, ct);
             var bags = (await reader.BagsAsync(familyId, plan, breaks, today, null, ct)).Where(b => b.ReadyAt is null).ToList();
             if (bags.Count == 0)
