@@ -8,6 +8,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../calendar_sync/calendar_sync_screens.dart';
 import '../capture/capture_sheet.dart';
 import '../family/family_repository.dart';
+import '../location/location_screens.dart';
 import '../share/share_listener.dart';
 
 /// Tabs: Today · Calendar · Add (raised centre action, opens the add sheet) · Kids · Family.
@@ -29,7 +30,7 @@ class HomeShell extends ConsumerWidget {
 
     return Scaffold(
       extendBody: true,
-      body: ShareListener(child: CalendarSyncListener(child: shell)),
+      body: ShareListener(child: CalendarSyncListener(child: LocationReporterScope(child: shell))),
       bottomNavigationBar: HallyNavBar(
         currentIndex: shell.currentIndex,
         items: [

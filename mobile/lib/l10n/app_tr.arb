@@ -3450,5 +3450,91 @@
   },
   "calSyncOnlyYou": "Sadece sen",
   "calSyncFamilySees": "Aile görüyor",
-  "privacyPointCalendar": "Takvim bağlantısı isteğe bağlıdır. \"Sadece ben\" seçtiğin telefon takvimleri telefonunda kalır, bize gönderilmez. \"Ailem\" seçtiklerin ailenin diğer yetişkinleri görsün diye sunucuya kopyalanır (istersen sadece \"meşgul\" olarak) ve bağlantıyı kaldırınca silinir. Bilgisayar için oluşturduğun takvim bağlantısı gizlidir, istediğin an yenilenebilir."
+  "privacyPointCalendar": "Takvim bağlantısı isteğe bağlıdır. \"Sadece ben\" seçtiğin telefon takvimleri telefonunda kalır, bize gönderilmez. \"Ailem\" seçtiklerin ailenin diğer yetişkinleri görsün diye sunucuya kopyalanır (istersen sadece \"meşgul\" olarak) ve bağlantıyı kaldırınca silinir. Bilgisayar için oluşturduğun takvim bağlantısı gizlidir, istediğin an yenilenebilir.",
+  "locTitle": "Aile haritası",
+  "locTileBody": "Kim nerede, bir bakışta",
+  "locMe": "Konumum",
+  "locShareMine": "Konumumu ailemle paylaş",
+  "locShareMineBody": "Kapatınca haritada gri görünürsün",
+  "locHowLong": "Ne kadar süre?",
+  "locHour": "1 saat",
+  "locToday": "Bugün",
+  "locAlways": "Hep",
+  "locWhoSees": "Kimler görsün?",
+  "locParents": "Ebeveynler",
+  "locParentsAlways": "Her zaman görür",
+  "locOn": "Açık",
+  "locOtherSeesMe": "Açarsan seni haritada görür",
+  "locOtherSeesChild": "Sadece sorumlu olduğu çocukları, erişimi sürdükçe görür",
+  "locNoOthers": "Bakıcı ya da aile büyüğü eklediğinde burada seçebilirsin.",
+  "locBackground": "Uygulama kapalıyken",
+  "locSoon": "Yakında",
+  "locBackgroundTitle": "Arka planda da paylaş",
+  "locBackgroundBody": "Şimdilik konumun Hally açıkken gider. Uygulama kapalıyken paylaşım ve yer bildirimleri sonraki sürümde.",
+  "locPrivacy": "Hally sadece son konumu tutar, rota geçmişi yoktur. Varış ve çıkış kayıtları 30 gün sonra silinir.",
+  "locSharingOff": "Paylaşım kapalı",
+  "locSharingOn": "Paylaşım açık",
+  "locNoPosition": "Henüz konum gelmedi",
+  "locMinutesLeft": "{minutes} dk kaldı",
+  "@locMinutesLeft": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "locUntil": "Bitiş: {time}",
+  "@locUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "locArrivedAt": "Varış {time}",
+  "@locArrivedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "locJustNow": "şimdi",
+  "locMinutesAgo": "{minutes} dk önce",
+  "@locMinutesAgo": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "locHoursAgo": "{hours} sa önce",
+  "@locHoursAgo": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "locPeople": "Kişiler",
+  "locPlaces": "Yerler",
+  "locNoPlaces": "Ev, okul gibi yerleri ekle; varış ve çıkışta haber verelim.",
+  "locAddPlace": "Yer ekle",
+  "locEditPlace": "Yeri düzenle",
+  "locPlaceName": "Yerin adı",
+  "locRadius": "Çevre",
+  "locNotifyWho": "Kim için bildirim gelsin?",
+  "locNotifyArrive": "Varınca haber ver",
+  "locNotifyLeave": "Çıkınca haber ver",
+  "locMoveMapHint": "Haritayı kaydır, iğneyi yerine oturt",
+  "locDeletePlace": "Yeri sil",
+  "locSave": "Kaydet",
+  "locChildShare": "Konumunu ailesiyle paylaşsın",
+  "locChildShareBody": "Çocuğun telefonunda bu her zaman yazar; kapatmayı ebeveyn yapar. Konum, Hally çocuğun telefonunda açıkken gelir.",
+  "locPermissionDenied": "Konum izni yok ya da konum kapalı. Telefon ayarlarından Hally'ye konum izni verebilirsin.",
+  "locOpenSettings": "Ayarları aç",
+  "kidLocationShared": "Konumun ailenle paylaşılıyor. Annen ve baban seni haritada görebilir.",
+  "kidPlaceHere": "Buradasın",
+  "kidPlaceAlerts": "Varınca ailene haber gider",
+  "privacyPointLocation": "Aile haritası isteğe bağlıdır. Paylaşımı açanın yalnızca son konumu tutulur, rota geçmişi yoktur; konum Hally açıkken gönderilir. Ebeveynler herkesi, bakıcı ve aile büyükleri yalnızca izin verilenleri görür. Paylaşım kapanınca konum silinir, varış ve çıkış kayıtları 30 gün sonra silinir."
 }

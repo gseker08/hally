@@ -58,6 +58,8 @@ import 'features/planning/calendar_screen.dart';
 import 'features/planning/tasks_screen.dart';
 import 'features/onboarding/trust_screen.dart';
 import 'features/onboarding/welcome_screen.dart';
+import 'features/location/location.dart';
+import 'features/location/location_screens.dart';
 import 'features/setup/focus_settings.dart';
 import 'features/setup/setup_wizard.dart';
 
@@ -161,6 +163,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/child/:id/moods', builder: (_, s) => MoodScreen(childId: s.pathParameters['id']!)),
       GoRoute(path: '/child/:id/insights', builder: (_, s) => InsightsScreen(childId: s.pathParameters['id']!)),
       GoRoute(path: '/shopping', builder: (_, __) => const ShoppingScreen()),
+      GoRoute(path: '/map', builder: (_, __) => const FamilyMapScreen()),
+      GoRoute(path: '/map/me', builder: (_, __) => const MyLocationScreen()),
+      GoRoute(path: '/map/place', builder: (_, s) => PlaceEditScreen(place: s.extra as SavedPlace?)),
       GoRoute(path: '/medications', builder: (_, __) => const MedicationsScreen()),
       GoRoute(path: '/screen-time', builder: (_, __) => const ScreenTimeScreen()),
       GoRoute(path: '/handoff/:childId', builder: (_, s) => HandoffScreen(childId: s.pathParameters['childId']!)),
