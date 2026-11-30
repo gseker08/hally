@@ -50,12 +50,14 @@ public class RemindersController(HallyDbContext db, IAnalytics analytics, Billin
     [ProducesResponseType<ReminderDto>(201)]
     public async Task<IActionResult> Create(Guid familyId, CreateReminderRequest request, CancellationToken ct)
     {
-        var exists = request.Target switch
+        var childIds = request.Target switch
         {
-            ReminderTarget.Task => await db.Tasks.AnyAsync(x => x.Id == request.TargetId && x.FamilyId == familyId && x.State == TaskState.Open, ct),
-            _ => await db.Events.AnyAsync(x => x.Id == request.TargetId && x.FamilyId == familyId, ct),
+            ReminderTarget.Task => await db.Tasks.Where(x => x.Id == request.TargetId && x.FamilyId == familyId && x.State == TaskState.Open)
+                .Select(x => x.ChildIds).FirstOrDefaultAsync(ct),
+            _ => await db.Events.Where(x => x.Id == request.TargetId && x.FamilyId == familyId).Select(x => x.ChildIds).FirstOrDefaultAsync(ct),
         };
-        if (!exists)
+        // A caregiver reminds only about items of the children they look after (or the whole family).
+        if (childIds is null || !HttpContext.Access().SeesTagged(childIds))
         {
             throw new NotFoundException("reminder.target_not_found", "The task or event was not found in this family.");
         }
@@ -85,7 +87,10 @@ public class RemindersController(HallyDbContext db, IAnalytics analytics, Billin
     [HttpDelete("{reminderId:guid}")]
     public async Task<IActionResult> Cancel(Guid familyId, Guid reminderId, CancellationToken ct)
     {
-        var reminder = await db.Reminders.FirstOrDefaultAsync(r => r.Id == reminderId && r.FamilyId == familyId, ct)
+        // Parents may cancel any reminder; a caregiver only the ones they set.
+        var parent = HttpContext.IsParent();
+        var me = User.UserId();
+        var reminder = await db.Reminders.FirstOrDefaultAsync(r => r.Id == reminderId && r.FamilyId == familyId && (parent || r.CreatedByUserId == me), ct)
                        ?? throw new NotFoundException("reminder.not_found", "Reminder not found.");
         reminder.Cancel();
         await db.SaveChangesAsync(ct);

@@ -42,6 +42,57 @@ public class PairRequestValidator : AbstractValidator<PairRequest>
     }
 }
 
+/// <summary>
+/// Server-wide brake on guessing pairing codes. The per-address limit alone does not stop someone with many addresses;
+/// this one counts wrong codes from everyone. While it is exhausted, pairing answers 429 for the rest of the window.
+/// </summary>
+public sealed class PairGuard(int failuresPer10Minutes)
+{
+    private readonly System.Threading.RateLimiting.FixedWindowRateLimiter _failures = new(new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
+    {
+        PermitLimit = Math.Max(1, failuresPer10Minutes),
+        Window = TimeSpan.FromMinutes(10),
+        QueueLimit = 0,
+    });
+
+    /// <summary>True while the window's wrong codes are used up.</summary>
+    public bool Blocked
+    {
+        get
+        {
+            using var lease = _failures.AttemptAcquire(0);
+            return !lease.IsAcquired;
+        }
+    }
+
+    public void Failed() => _failures.AttemptAcquire(1).Dispose();
+
+    /// <summary>The rate limit partition for an address: IPv4 as is, IPv6 by its /64 network.</summary>
+    public static string ClientKey(System.Net.IPAddress? address)
+    {
+        if (address is null)
+        {
+            return "unknown";
+        }
+
+        if (address.IsIPv4MappedToIPv6)
+        {
+            address = address.MapToIPv4();
+        }
+
+        if (address.AddressFamily != System.Net.Sockets.AddressFamily.InterNetworkV6)
+        {
+            return address.ToString();
+        }
+
+        var bytes = address.GetAddressBytes();
+        return Convert.ToHexString(bytes, 0, 8) + "::/64";
+    }
+}
+
+/// <summary>429 <c>pairing.busy</c>: too many wrong codes on the server just now; try again in a few minutes.</summary>
+public class PairingBusyException() : DomainException("pairing.busy", "Too many tries right now. Try again in a few minutes.");
+
 /// <summary>422 <c>child.exit_pin_wrong</c>; the answer carries <c>triesLeft</c>.</summary>
 public class ExitPinWrongException(int triesLeft) : DomainException("child.exit_pin_wrong", "Wrong PIN.")
 {
@@ -185,7 +236,7 @@ public class ChildModeController(HallyDbContext db, ChildModeService childMode, 
 [ApiController]
 [Authorize(Policy = ChildDeviceAuth.Policy)]
 [Route("api/v1/child")]
-public class ChildController(HallyDbContext db, ChildModeService childMode, Asks.AskService asks, TimeProvider clock) : ControllerBase
+public class ChildController(HallyDbContext db, ChildModeService childMode, Asks.AskService asks, PairGuard guard, TimeProvider clock) : ControllerBase
 {
     public const string PairRateLimit = "child-pair";
 
@@ -195,10 +246,20 @@ public class ChildController(HallyDbContext db, ChildModeService childMode, Asks
     [HttpPost("pair")]
     public async Task<PairResultDto> Pair(PairRequest request, CancellationToken ct)
     {
+        if (guard.Blocked)
+        {
+            throw new PairingBusyException();
+        }
+
         var now = clock.GetUtcNow();
         var hash = Crypto.Sha256(request.Code);
-        var code = await db.PairingCodes.FirstOrDefaultAsync(c => c.CodeHash == hash && c.UsedAt == null && c.ExpiresAt > now, ct)
-                   ?? throw new DomainException("pairing.code_invalid", "This code is wrong or expired. Ask for a new one.");
+        var code = await db.PairingCodes.FirstOrDefaultAsync(c => c.CodeHash == hash && c.UsedAt == null && c.ExpiresAt > now, ct);
+        if (code is null)
+        {
+            guard.Failed();
+            throw new DomainException("pairing.code_invalid", "This code is wrong or expired. Ask for a new one.");
+        }
+
         var child = await db.Children.AsNoTracking().FirstAsync(c => c.Id == code.ChildId, ct);
         code.Use(now);
         var token = Crypto.NewToken();

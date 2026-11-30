@@ -517,6 +517,7 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnName("created_at");
 
                     b.Property<int>("Done")
+                        .IsConcurrencyToken()
                         .HasColumnType("integer")
                         .HasColumnName("done");
 
@@ -1156,6 +1157,7 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnName("points");
 
                     b.Property<string>("Status")
+                        .IsConcurrencyToken()
                         .IsRequired()
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)")
@@ -3794,6 +3796,7 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnName("id");
 
                     b.Property<int>("Cherries")
+                        .IsConcurrencyToken()
                         .HasColumnType("integer")
                         .HasColumnName("cherries");
 

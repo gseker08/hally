@@ -96,9 +96,9 @@ public class BedtimeService(HallyDbContext db, NotificationPublisher publisher, 
         {
             await db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException) when (created)
+        catch (DbUpdateException ex) when (created || ex is DbUpdateConcurrencyException)
         {
-            // Two taps at once created tonight twice; the other one counted.
+            // Two taps at once (tonight created twice, or the same step checked twice): the other one counted.
             db.ChangeTracker.Clear();
             return (await ChildAsync(childId, tz, ct))!;
         }
