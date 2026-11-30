@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +7,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/auth/auth_repository.dart';
@@ -111,6 +113,36 @@ class _GoogleFamilyMapState extends State<_GoogleFamilyMap> {
       },
     );
   }
+}
+
+/// "Yol tarifi": opens turn-by-turn directions to a point in the phone's maps app (Google Maps on Android, Apple
+/// Maps on iPhone), falling back to Google Maps on the web. Tests replace it.
+typedef DirectionsLauncher = Future<void> Function(double lat, double lng);
+
+final directionsLauncherProvider = Provider<DirectionsLauncher>((ref) => (lat, lng) async {
+      final web = Uri.parse('https://www.google.com/maps/dir/?api=1&destination=$lat,$lng&travelmode=driving');
+      final app = Platform.isIOS ? Uri.parse('https://maps.apple.com/?daddr=$lat,$lng&dirflg=d') : Uri.parse('google.navigation:q=$lat,$lng');
+      try {
+        if (await launchUrl(app, mode: LaunchMode.externalApplication)) return;
+      } catch (_) {
+        // No maps app for that link: the web page below still gives directions.
+      }
+      await launchUrl(web, mode: LaunchMode.externalApplication);
+    });
+
+class _DirectionsButton extends ConsumerWidget {
+  const _DirectionsButton({super.key, required this.lat, required this.lng});
+
+  final double lat;
+  final double lng;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => IconButton(
+        tooltip: AppLocalizations.of(context).locDirections,
+        color: HallyColors.accent(HallyColors.cherry, Theme.of(context).brightness),
+        icon: const Icon(Icons.directions_rounded),
+        onPressed: () => ref.read(directionsLauncherProvider)(lat, lng),
+      );
 }
 
 /// "3 dk önce", "şimdi".
@@ -288,6 +320,7 @@ class _MapSheet extends ConsumerWidget {
                         if (p.positionAt != null) Text(agoText(l10n, p.positionAt!, now), style: theme.textTheme.bodySmall),
                       ],
                     ),
+                  if (p.hasPosition && !p.me) _DirectionsButton(key: Key('map.directions.${p.id}'), lat: p.latitude!, lng: p.longitude!),
                   if (parent && p.isChild)
                     IconButton(
                       key: Key('map.child.${p.id}'),
@@ -321,7 +354,10 @@ class _MapSheet extends ConsumerWidget {
               leading: Text(place.emoji, style: const TextStyle(fontSize: 26)),
               title: Text(place.name, style: const TextStyle(fontWeight: FontWeight.w600)),
               subtitle: Text(map.people.where((p) => p.placeId == place.id).map((p) => p.firstName).join(', ')),
-              trailing: parent ? const Icon(Icons.chevron_right_rounded) : null,
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                _DirectionsButton(key: Key('map.directions.${place.id}'), lat: place.latitude, lng: place.longitude),
+                if (parent) const Icon(Icons.chevron_right_rounded),
+              ]),
               onTap: parent
                   ? () => context.push('/map/place', extra: place)
                   : () => focus.value = (lat: place.latitude, lng: place.longitude),

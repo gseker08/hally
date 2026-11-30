@@ -11,6 +11,7 @@ import 'package:hally/features/location/location_screens.dart';
 import 'package:hally/l10n/gen/app_localizations.dart';
 
 final _now = DateTime.now();
+final directions = <String>[];
 
 FamilyLocations _map({bool meSharing = true, bool childSharing = true}) => FamilyLocations(
       people: [
@@ -104,6 +105,7 @@ Widget _app(Widget home, _Repo repo, {String role = 'Owner', _Source? source}) =
         locationRepositoryProvider.overrideWithValue(repo),
         positionSourceProvider.overrideWithValue(source ?? _Source()),
         childLocationApiProvider.overrideWithValue(_KidLocation()),
+        directionsLauncherProvider.overrideWithValue((lat, lng) async => directions.add('$lat,$lng')),
         familyMapViewProvider.overrideWithValue((context, spec) => Container(key: const Key('fake.map'), color: const Color(0xFFEEF0E6))),
       ],
       child: MaterialApp(
@@ -139,6 +141,16 @@ void main() {
     expect(find.text('Paylaşım kapalı'), findsOneWidget); // Ayşe Hanım
     expect(find.byKey(const Key('map.addPlace')), findsOneWidget);
     expect(find.byKey(const Key('map.child.c1')), findsOneWidget);
+
+    // One tap starts directions to a person or a place; never to yourself or someone without a position.
+    expect(find.byKey(const Key('map.directions.u1')), findsNothing);
+    expect(find.byKey(const Key('map.directions.u3')), findsNothing);
+    directions.clear();
+    await tester.tap(find.byKey(const Key('map.directions.c1')));
+    await tester.drag(find.byKey(const Key('map.person.c1')), const Offset(0, -400));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('map.directions.school')));
+    expect(directions, ['40.99,29.03', '40.99,29.03']);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(_app(const FamilyMapScreen(), _Repo(_map()), role: 'Caregiver'));
