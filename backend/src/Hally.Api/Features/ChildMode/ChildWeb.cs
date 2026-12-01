@@ -1,6 +1,7 @@
 using FluentValidation;
 using Hally.Api.Auth;
 using Hally.Api.Common;
+using Hally.Api.Features.Notifications;
 using Hally.Domain.ChildMode;
 using Hally.Domain.Common;
 using Hally.Domain.Families;
