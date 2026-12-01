@@ -192,6 +192,9 @@ public enum NotificationKind
 
     /// <summary>"🏊 Yüzme çantası hazır": a packing list was finished (target = the list).</summary>
     PrepListDone,
+
+    /// <summary>"Ela'nın tabletine yeni uygulama: Roblox": blocked until a parent decides (target = the child).</summary>
+    ChildAppInstalled,
 }
 
 /// <summary>An in-app inbox entry; the same content is pushed to the user's devices.

@@ -160,6 +160,30 @@ public class AskService(HallyDbContext db, NotificationPublisher publisher, IHub
         }
     }
 
+    /// <summary>"Açılmasını iste" on a blocked app: a request whose yes allows the app. Asking again while it waits
+    /// does nothing.</summary>
+    public async Task AppAsync(Guid familyId, Guid childId, string package, string label, CancellationToken ct)
+    {
+        var tz = await db.Families.AsNoTracking().Where(f => f.Id == familyId).Select(f => f.TimeZoneId).FirstAsync(ct);
+        var now = clock.GetUtcNow();
+        var today = FamilyTimeZone.LocalDate(now, tz);
+        if (await db.ChildAsks.AnyAsync(a => a.ChildId == childId && a.Day == today && a.Status == AskStatus.Pending && a.AppPackage == package, ct))
+        {
+            return;
+        }
+
+        var title = Texts.Get(await ParentsLanguageAsync(familyId, ct), "ask.openApp", ("app", label));
+        title = title.Length > 60 ? title[..60] : title;
+        try
+        {
+            await AddAsync(ChildAsk.ForApp(familyId, childId, title, package, today, now), ct);
+        }
+        catch (DomainException e) when (e.Code == "ask.too_many")
+        {
+            // The lock page button stays quiet; the open requests are already with the parents.
+        }
+    }
+
     private async Task<ChildAsk> AddAsync(ChildAsk ask, CancellationToken ct)
     {
         var mine = await db.ChildAsks.AsNoTracking().Where(a => a.ChildId == ask.ChildId && a.Day == ask.Day).Select(a => new { a.Status, a.PresetId, a.Title }).ToListAsync(ct);
@@ -208,6 +232,13 @@ public class AskService(HallyDbContext db, NotificationPublisher publisher, IHub
         if (request.Yes && ask.ScreenMinutes is { } minutes)
         {
             db.ScreenBonuses.Add(new ScreenBonus(familyId, ask.ChildId, today, minutes, BonusSource.Parent, userId, now));
+            await db.SaveChangesAsync(ct);
+        }
+
+        if (request.Yes && ask.AppPackage is { } package
+            && await db.ChildApps.FirstOrDefaultAsync(a => a.ChildId == ask.ChildId && a.Package == package, ct) is { } app)
+        {
+            app.Decide(AppRule.Allowed);
             await db.SaveChangesAsync(ct);
         }
 

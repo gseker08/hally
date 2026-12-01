@@ -94,6 +94,7 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
     public DbSet<Hally.Domain.ChildMode.ChildClaim> ChildClaims => Set<Hally.Domain.ChildMode.ChildClaim>();
     public DbSet<Hally.Domain.ChildMode.ScreenUsage> ScreenUsages => Set<Hally.Domain.ChildMode.ScreenUsage>();
     public DbSet<Hally.Domain.ChildMode.ScreenBonus> ScreenBonuses => Set<Hally.Domain.ChildMode.ScreenBonus>();
+    public DbSet<Hally.Domain.ChildMode.ChildApp> ChildApps => Set<Hally.Domain.ChildMode.ChildApp>();
     public DbSet<Habit> Habits => Set<Habit>();
     public DbSet<HabitCheck> HabitChecks => Set<HabitCheck>();
     public DbSet<DutyRule> DutyRules => Set<DutyRule>();
@@ -631,6 +632,16 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);
         });
 
+        b.Entity<Hally.Domain.ChildMode.ChildApp>(e =>
+        {
+            e.Property(x => x.Package).HasMaxLength(Hally.Domain.ChildMode.ChildApp.MaxPackageLength);
+            e.Property(x => x.Label).HasMaxLength(Hally.Domain.ChildMode.ChildApp.MaxLabelLength);
+            e.Property(x => x.Rule).HasConversion<string>().HasMaxLength(10);
+            e.HasIndex(x => new { x.ChildId, x.Package }).IsUnique();
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);
+        });
+
         b.Entity<Hally.Domain.ChildMode.ScreenBonus>(e =>
         {
             e.Property(x => x.Source).HasConversion<string>().HasMaxLength(10);
@@ -895,6 +906,7 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
 
         b.Entity<Hally.Domain.Asks.ChildAsk>(e =>
         {
+            e.Property(x => x.AppPackage).HasMaxLength(Hally.Domain.ChildMode.ChildApp.MaxPackageLength);
             e.Property(x => x.Emoji).HasMaxLength(8);
             e.Property(x => x.Title).HasMaxLength(60);
             e.Property(x => x.Detail).HasMaxLength(40);
