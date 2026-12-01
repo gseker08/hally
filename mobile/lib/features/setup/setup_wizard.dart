@@ -148,7 +148,11 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
     final areas = _areas ?? const <FocusArea>[];
 
     final body = switch (_step) {
-      0 => _KidsStep(kids: _kids, year: _year, onAdd: () => setState(() => _kids.add(_KidDraft(childColorKeys[_kids.length % childColorKeys.length]))), onChanged: () => setState(() {})),
+      0 => _KidsStep(
+          kids: _kids,
+          year: _year,
+          onAdd: () => setState(() => _kids.add(_KidDraft(childColorKeys[_kids.length % childColorKeys.length]))),
+          onChanged: () => setState(() {})),
       1 => _FocusStep(
           selected: areas,
           hint: _hint(l10n, existing),
@@ -156,12 +160,8 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
             final list = [...areas];
             if (list.contains(a)) {
               list.remove(a);
-            } else if (list.length < maxFocusAreas) {
-              list.add(a);
             } else {
-              ScaffoldMessenger.of(context)
-                ..hideCurrentSnackBar()
-                ..showSnackBar(SnackBar(duration: const Duration(seconds: 2), content: Text(l10n.setupFocusMax(maxFocusAreas))));
+              list.add(a);
             }
             _areas = list;
           }),
@@ -365,12 +365,13 @@ class _FocusStep extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: HallySpace.md + 4),
       children: [
-        _StepTitle(title: l10n.setupFocusTitle, body: l10n.setupFocusBody(maxFocusAreas)),
+        _StepTitle(title: l10n.setupFocusTitle, body: l10n.setupFocusPickAny),
         if (hint != null)
           Container(
             margin: const EdgeInsets.only(bottom: HallySpace.sm + 4),
             padding: const EdgeInsets.symmetric(horizontal: HallySpace.sm + 4, vertical: HallySpace.sm + 2),
-            decoration: BoxDecoration(color: HallyColors.softOf(HallyModule.assistant, brightness), borderRadius: BorderRadius.circular(HallyRadius.md)),
+            decoration:
+                BoxDecoration(color: HallyColors.softOf(HallyModule.assistant, brightness), borderRadius: BorderRadius.circular(HallyRadius.md)),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -487,7 +488,8 @@ class _PreviewStep extends ConsumerWidget {
                   ListTile(
                     leading: FocusAreaIcon(area: a, size: 22),
                     title: Text(a.label(l10n)),
-                    subtitle: Text(a.shortcutsFor(hasCaregiver: ref.watch(familyHasCaregiverProvider)).map((s) => shortcutLabel(l10n, s.key)).join(' · ')),
+                    subtitle:
+                        Text(a.shortcutsFor(hasCaregiver: ref.watch(familyHasCaregiverProvider)).map((s) => shortcutLabel(l10n, s.key)).join(' · ')),
                   ),
               ],
             ),
@@ -523,7 +525,10 @@ class FocusShortcutRow extends ConsumerWidget {
     final theme = Theme.of(context);
     final brightness = theme.brightness;
     final hasCaregiver = ref.watch(familyHasCaregiverProvider);
-    final items = [for (final a in areas) for (final s in a.shortcutsFor(hasCaregiver: hasCaregiver)) (a, s)];
+    final items = [
+      for (final a in areas)
+        for (final s in a.shortcutsFor(hasCaregiver: hasCaregiver)) (a, s)
+    ];
     return SizedBox(
       height: 72,
       child: ListView.separated(

@@ -16,6 +16,7 @@ import 'bedtime.dart';
 import '../../core/locale/units.dart';
 import '../child_mode/parent_exit.dart' show ParentExitGesture;
 import '../../core/api/api_error_text.dart';
+import '../../core/design/time_picker.dart';
 
 /// The night palette of the bedtime screens (the same in light and dark mode).
 abstract final class _Night {
@@ -434,7 +435,7 @@ class _BedtimeSettingsScreenState extends ConsumerState<BedtimeSettingsScreen> {
 
   Future<void> _pickTime() async {
     final parts = _r!.time.split(':');
-    final picked = await showTimePicker(context: context, initialTime: TimeOfDay(hour: int.parse(parts[0]), minute: int.parse(parts[1])));
+    final picked = await showHallyTimePicker(context: context, initialTime: TimeOfDay(hour: int.parse(parts[0]), minute: int.parse(parts[1])));
     if (picked == null) return;
     _set(time: '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}');
   }

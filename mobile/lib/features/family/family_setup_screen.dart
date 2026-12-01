@@ -49,7 +49,9 @@ class _FamilySetupScreenState extends ConsumerState<FamilySetupScreen> {
       final family = await ref.read(familyRepositoryProvider).create(_name.text.trim(), timeZone);
       ref.read(analyticsProvider).track(AnalyticsEvent.familyCreated, {'time_zone': timeZone});
       await _saveDemoItems(family.id);
-      ref.invalidate(meProvider);
+      // Wait for the profile with the new family: navigating while it still says "no family" let the router send
+      // the parent back to /family/new and on to Today, so the setup wizard never showed.
+      final _ = await ref.refresh(meProvider.future);
       if (mounted) context.go('/setup?familyId=${family.id}&next=${Uri.encodeComponent('/family/${family.id}/invite')}');
     } catch (e) {
       if (mounted) {

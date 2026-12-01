@@ -8,6 +8,7 @@ import 'core/locale/app_language.dart';
 import 'features/assistant/voice_launch.dart';
 import 'features/billing/billing_repository.dart';
 import 'features/calls/call_screen.dart';
+import 'features/calls/call_sounds.dart';
 import 'features/home/now_widget.dart';
 import 'features/home/today_widget.dart';
 import 'features/notifications/device_notifications.dart';
@@ -32,6 +33,8 @@ class HallyApp extends ConsumerWidget {
     ref.watch(storePurchaseSyncProvider);
     // "Hally'ye söyle" from the app icon shortcut or the widget's microphone.
     ref.watch(voiceLaunchProvider);
+    // The ringtone while a call rings here, the ring-back tone while this phone calls someone.
+    ref.watch(callSoundsProvider);
     return MaterialApp.router(
       scaffoldMessengerKey: hallyMessengerKey,
       title: AppConfig.appName,

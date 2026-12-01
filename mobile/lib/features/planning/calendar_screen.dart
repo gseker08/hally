@@ -67,7 +67,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         _selected = _view == _CalendarView.week
             ? DateTime(_selected.year, _selected.month, _selected.day + 7 * direction)
             // Keep the day where the month has it, otherwise the month's last day (31 Jan → 28 Feb).
-            : DateTime(_selected.year, _selected.month + direction, math.min(_selected.day, DateUtils.getDaysInMonth(_selected.year, _selected.month + direction)));
+            : stepMonth(_selected, direction);
       });
 
   @override
@@ -83,17 +83,15 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final events = ref.watch(calendarEventsProvider(range)).whenData((all) => filterByChild(all, (e) => e.childIds, child));
     final caregiver = ref.watch(isCaregiverProvider);
     // Phone and shared calendars belong to the whole family view: a child filter hides them, like untagged events.
-    final outside = caregiver || child != null ? const <OutsideEvent>[] : ref.watch(outsideEventsProvider(range)).valueOrNull ?? const <OutsideEvent>[];
-    bool hasEvents(DateTime d) =>
-        (events.valueOrNull?.any((e) => DateUtils.isSameDay(e.startsAt, d)) ?? false) || outside.any((e) => _onDay(e, d));
+    final outside =
+        caregiver || child != null ? const <OutsideEvent>[] : ref.watch(outsideEventsProvider(range)).valueOrNull ?? const <OutsideEvent>[];
+    bool hasEvents(DateTime d) => (events.valueOrNull?.any((e) => DateUtils.isSameDay(e.startsAt, d)) ?? false) || outside.any((e) => _onDay(e, d));
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(DateFormat.yMMMM(locale).format(_selected)),
+        title: Text(l10n.tabCalendar),
         actions: [
-          IconButton(key: const Key('calendar.previous'), icon: const Icon(Icons.chevron_left), onPressed: () => _step(-1)),
           TextButton(onPressed: () => setState(() => _selected = DateUtils.dateOnly(DateTime.now())), child: Text(l10n.calendarToday)),
-          IconButton(key: const Key('calendar.next'), icon: const Icon(Icons.chevron_right), onPressed: () => _step(1)),
           IconButton(
             key: const Key('calendar.shareDay'),
             tooltip: l10n.calendarShareDay,
@@ -106,31 +104,33 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           ),
         ],
       ),
-      floatingActionButton: caregiver ? null : Padding(
-        padding: const EdgeInsets.only(bottom: 88),
-        child: FloatingActionButton.extended(
-          key: const Key('calendar.add'),
-          onPressed: () => _addEvent(familyId),
-          icon: const Icon(Icons.add),
-          label: Text(l10n.calendarAdd),
-        ),
-      ),
+      floatingActionButton: caregiver
+          ? null
+          : Padding(
+              padding: const EdgeInsets.only(bottom: 88),
+              child: FloatingActionButton.extended(
+                key: const Key('calendar.add'),
+                onPressed: () => _addEvent(familyId),
+                icon: const Icon(Icons.add),
+                label: Text(l10n.calendarAdd),
+              ),
+            ),
       body: Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(HallySpace.md, 0, HallySpace.md, HallySpace.sm),
             child: Row(children: [
               Expanded(
-              child: SegmentedButton<_CalendarView>(
-                key: const Key('calendar.view'),
-                showSelectedIcon: false,
-                segments: [
-                  ButtonSegment(value: _CalendarView.week, label: Text(l10n.calendarWeek, key: const Key('calendar.view.week'))),
-                  ButtonSegment(value: _CalendarView.month, label: Text(l10n.calendarMonth, key: const Key('calendar.view.month'))),
-                ],
-                selected: {_view},
-                onSelectionChanged: (v) => setState(() => _view = v.first),
-              ),
+                child: SegmentedButton<_CalendarView>(
+                  key: const Key('calendar.view'),
+                  showSelectedIcon: false,
+                  segments: [
+                    ButtonSegment(value: _CalendarView.week, label: Text(l10n.calendarWeek, key: const Key('calendar.view.week'))),
+                    ButtonSegment(value: _CalendarView.month, label: Text(l10n.calendarMonth, key: const Key('calendar.view.month'))),
+                  ],
+                  selected: {_view},
+                  onSelectionChanged: (v) => setState(() => _view = v.first),
+                ),
               ),
               if (!caregiver) ...[
                 const SizedBox(width: HallySpace.xs),
@@ -144,32 +144,44 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             ]),
           ),
           ChildFilterBar(familyId: familyId),
+          _PeriodBar(
+            label: _view == _CalendarView.week ? _weekLabel(range.dates, locale) : DateFormat.yMMMM(locale).format(_selected),
+            previousTooltip: _view == _CalendarView.week ? l10n.calendarPreviousWeek : l10n.calendarPreviousMonth,
+            nextTooltip: _view == _CalendarView.week ? l10n.calendarNextWeek : l10n.calendarNextMonth,
+            onStep: _step,
+          ),
           if (_view == _CalendarView.week)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: HallySpace.sm),
-              child: Row(
-                children: [
-                  for (final d in range.dates)
-                    Expanded(
-                      child: _DayChip(
-                        day: d,
-                        selected: DateUtils.isSameDay(d, _selected),
-                        hasEvents: hasEvents(d),
-                        locale: locale,
-                        onTap: () => setState(() => _selected = d),
+            _Swipe(
+              onStep: _step,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: HallySpace.sm),
+                child: Row(
+                  children: [
+                    for (final d in range.dates)
+                      Expanded(
+                        child: _DayChip(
+                          day: d,
+                          selected: DateUtils.isSameDay(d, _selected),
+                          hasEvents: hasEvents(d),
+                          locale: locale,
+                          onTap: () => setState(() => _selected = d),
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             )
           else
-            _MonthGrid(
-              range: range,
-              month: _selected.month,
-              selected: _selected,
-              hasEvents: hasEvents,
-              locale: locale,
-              onTap: (d) => setState(() => _selected = d),
+            _Swipe(
+              onStep: _step,
+              child: _MonthGrid(
+                range: range,
+                month: _selected.month,
+                selected: _selected,
+                hasEvents: hasEvents,
+                locale: locale,
+                onTap: (d) => setState(() => _selected = d),
+              ),
             ),
           const SizedBox(height: HallySpace.sm),
           Expanded(
@@ -186,7 +198,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 final rows = <(DateTime, bool, Widget)>[
                   for (final e in outsideToday) (e.start, e.allDay, _OutsideEventCard(event: e)),
                   for (final e in today)
-                    (e.startsAt, e.allDay, Card(
+                    (
+                      e.startsAt,
+                      e.allDay,
+                      Card(
                         child: ListTile(
                           key: Key('event.${e.id}'),
                           onTap: ref.watch(isCaregiverProvider) ? null : () => _editEvent(familyId, e),
@@ -215,7 +230,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                                 familyId: familyId, target: 'Event', targetId: e.id, title: e.title, at: e.startsAt, allDay: e.allDay),
                           ),
                         ),
-                      )),
+                      )
+                    ),
                 ];
                 // All-day first, then by time; Hally and outside events interleave.
                 rows.sort((a, b) => a.$2 != b.$2 ? (a.$2 ? -1 : 1) : a.$1.compareTo(b.$1));
@@ -274,9 +290,7 @@ class _OutsideEventCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final e = event;
     final color = colorFromHex(e.colorHex) ?? theme.colorScheme.outline;
-    final time = e.allDay
-        ? l10n.reviewAllDay
-        : '${TimeOfDay.fromDateTime(e.start).format(context)}–${TimeOfDay.fromDateTime(e.end).format(context)}';
+    final time = e.allDay ? l10n.reviewAllDay : '${TimeOfDay.fromDateTime(e.start).format(context)}–${TimeOfDay.fromDateTime(e.end).format(context)}';
     final who = e.mine ? (e.mode == ShareMode.onlyMe ? l10n.calSyncOnlyYou : l10n.calSyncFamilySees) : e.ownerName;
     final muted = e.busyOnly || (e.title?.trim().isEmpty ?? true);
     return Card(
@@ -287,8 +301,12 @@ class _OutsideEventCard extends ConsumerWidget {
         minLeadingWidth: 8,
         title: Text(outsideTitle(l10n, e), style: theme.textTheme.titleSmall?.copyWith(color: muted ? theme.colorScheme.onSurfaceVariant : null)),
         subtitle: Row(children: [
-          if (e.mine && e.mode == ShareMode.onlyMe) ...[Icon(Icons.lock_outline_rounded, size: 13, color: theme.colorScheme.onSurfaceVariant), const SizedBox(width: 3)],
-          Flexible(child: Text([time, e.calendarName, if (who != null && who.isNotEmpty) who].join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis)),
+          if (e.mine && e.mode == ShareMode.onlyMe) ...[
+            Icon(Icons.lock_outline_rounded, size: 13, color: theme.colorScheme.onSurfaceVariant),
+            const SizedBox(width: 3)
+          ],
+          Flexible(
+              child: Text([time, e.calendarName, if (who != null && who.isNotEmpty) who].join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis)),
         ]),
         trailing: Tooltip(message: providerName(l10n, e.provider), child: ProviderMark(provider: e.provider, size: 28)),
       ),
@@ -302,6 +320,79 @@ String repeatLabel(AppLocalizations l10n, EventRepeat repeat) => switch (repeat)
       EventRepeat.weekly => l10n.repeatWeekly,
       EventRepeat.monthly => l10n.repeatMonthly,
     };
+
+/// The same day [direction] months away, or that month's last day (31 Jan → 28 Feb). Works across years:
+/// December → January used to ask for "month 13" and threw, so the arrows did nothing in December.
+@visibleForTesting
+DateTime stepMonth(DateTime day, int direction) {
+  final first = DateTime(day.year, day.month + direction);
+  return DateTime(first.year, first.month, math.min(day.day, DateUtils.getDaysInMonth(first.year, first.month)));
+}
+
+/// "6 – 12 Ara" for the week strip.
+String _weekLabel(List<DateTime> dates, String locale) {
+  final first = dates.first, last = dates.last;
+  if (first.month == last.month) return '${first.day} – ${DateFormat.MMMd(locale).format(last)}';
+  return '${DateFormat.MMMd(locale).format(first)} – ${DateFormat.MMMd(locale).format(last)}';
+}
+
+/// The month (or week) with big arrows on both sides, right above the grid where people look for them.
+class _PeriodBar extends StatelessWidget {
+  const _PeriodBar({required this.label, required this.previousTooltip, required this.nextTooltip, required this.onStep});
+
+  final String label;
+  final String previousTooltip;
+  final String nextTooltip;
+  final void Function(int direction) onStep;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: HallySpace.sm),
+      child: Row(children: [
+        IconButton.filledTonal(
+          key: const Key('calendar.previous'),
+          tooltip: previousTooltip,
+          icon: const Icon(Icons.chevron_left_rounded),
+          onPressed: () => onStep(-1),
+        ),
+        Expanded(
+          child: Text(label,
+              key: const Key('calendar.period'),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        ),
+        IconButton.filledTonal(
+          key: const Key('calendar.next'),
+          tooltip: nextTooltip,
+          icon: const Icon(Icons.chevron_right_rounded),
+          onPressed: () => onStep(1),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Swiping left shows the next month (or week), swiping right the previous one.
+class _Swipe extends StatelessWidget {
+  const _Swipe({required this.onStep, required this.child});
+
+  final void Function(int direction) onStep;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        key: const Key('calendar.swipe'),
+        behavior: HitTestBehavior.translucent,
+        onHorizontalDragEnd: (d) {
+          final v = d.primaryVelocity ?? 0;
+          if (v.abs() < 200) return;
+          onStep(v < 0 ? 1 : -1);
+        },
+        child: child,
+      );
+}
 
 /// Six Monday-first weeks; days outside the month are dimmed but still tappable.
 class _MonthGrid extends StatelessWidget {
@@ -335,7 +426,8 @@ class _MonthGrid extends StatelessWidget {
               for (final d in dates.take(7))
                 Expanded(
                   child: Center(
-                    child: Text(DateFormat.E(locale).format(d), style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                    child:
+                        Text(DateFormat.E(locale).format(d), style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                   ),
                 ),
             ],
@@ -408,7 +500,11 @@ class _MonthCell extends StatelessWidget {
             Container(
               width: 5,
               height: 5,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: hasEvents ? (selected ? Colors.white : HallyColors.accent(HallyModule.calendar, Theme.of(context).brightness)) : Colors.transparent),
+              decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: hasEvents
+                      ? (selected ? Colors.white : HallyColors.accent(HallyModule.calendar, Theme.of(context).brightness))
+                      : Colors.transparent),
             ),
           ],
         ),
@@ -450,7 +546,11 @@ class _DayChip extends StatelessWidget {
             Container(
               width: 5,
               height: 5,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: hasEvents ? (selected ? Colors.white : HallyColors.accent(HallyModule.calendar, Theme.of(context).brightness)) : Colors.transparent),
+              decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: hasEvents
+                      ? (selected ? Colors.white : HallyColors.accent(HallyModule.calendar, Theme.of(context).brightness))
+                      : Colors.transparent),
             ),
           ],
         ),

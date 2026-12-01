@@ -13,6 +13,7 @@ import '../family/family_repository.dart';
 import '../family/children.dart';
 import 'health_repository.dart';
 import '../../core/api/api_error_text.dart';
+import '../../core/design/time_picker.dart';
 
 /// "98,5" or "98.5" to a number; null when empty or invalid.
 double? parseHealthNumber(String text) => double.tryParse(text.trim().replaceAll(',', '.'));
@@ -569,7 +570,7 @@ class _AppointmentSheetState extends _SheetState<_AppointmentSheet> {
         onTap: () async {
           final day = await showDatePicker(context: context, initialDate: _at, firstDate: DateTime(now.year, now.month, now.day), lastDate: now.add(const Duration(days: 400)));
           if (day == null || !context.mounted) return;
-          final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(_at));
+          final time = await showHallyTimePicker(minuteStep: 1, context: context, initialTime: TimeOfDay.fromDateTime(_at));
           if (time == null) return;
           setState(() => _at = DateTime(day.year, day.month, day.day, time.hour, time.minute));
         },

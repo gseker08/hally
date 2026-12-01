@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
@@ -56,7 +58,61 @@ class MapViewSpec {
 
 typedef MapViewBuilder = Widget Function(BuildContext context, MapViewSpec spec);
 
-final familyMapViewProvider = Provider<MapViewBuilder>((ref) => (context, spec) => _GoogleFamilyMap(spec: spec));
+final familyMapViewProvider = Provider<MapViewBuilder>((ref) => (context, spec) => _MapOrNotice(spec: spec));
+
+/// False when this Android build has no Google Maps key: the native map would close the app, so we show a notice.
+/// iPhone draws a blank map without a key instead of crashing, so it always tries.
+final mapsKeyAvailableProvider = FutureProvider<bool>((ref) async {
+  if (kIsWeb || !Platform.isAndroid) return true;
+  try {
+    return await const MethodChannel('hally/maps').invokeMethod<bool>('hasKey') ?? false;
+  } catch (_) {
+    return false;
+  }
+});
+
+class _MapOrNotice extends ConsumerWidget {
+  const _MapOrNotice({required this.spec});
+
+  final MapViewSpec spec;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => switch (ref.watch(mapsKeyAvailableProvider)) {
+        AsyncData(value: true) => _GoogleFamilyMap(spec: spec),
+        AsyncData() || AsyncError() => MapUnavailableNotice(bottomPadding: spec.bottomPadding),
+        _ => ColoredBox(color: Theme.of(context).colorScheme.surfaceContainerHighest),
+      };
+}
+
+/// Where the map would be, when the app was built without a Google Maps key. Everything else on the screen works.
+class MapUnavailableNotice extends StatelessWidget {
+  const MapUnavailableNotice({super.key, this.bottomPadding = 0});
+
+  final double bottomPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return ColoredBox(
+      key: const Key('location.noMap'),
+      color: theme.colorScheme.surfaceContainerHighest,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(HallySpace.lg, HallySpace.lg, HallySpace.lg, bottomPadding + HallySpace.lg),
+        child: Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.map_outlined, size: 48, color: theme.colorScheme.onSurfaceVariant),
+            const SizedBox(height: HallySpace.sm),
+            Text(l10n.locMapUnavailable, textAlign: TextAlign.center, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: HallySpace.xs),
+            Text(l10n.locMapUnavailableBody,
+                textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
 
 class _GoogleFamilyMap extends StatefulWidget {
   const _GoogleFamilyMap({required this.spec});
@@ -333,7 +389,8 @@ class _FamilyMapScreenState extends ConsumerState<FamilyMapScreen> {
                     _MapChip(key: const Key('map.me'), onTap: () => context.push('/map/me'), child: const Icon(Icons.tune_rounded)),
                     if (parent) ...[
                       const SizedBox(width: HallySpace.sm),
-                      _MapChip(key: const Key('map.addPlace'), onTap: () => context.push('/map/place'), child: const Icon(Icons.add_location_alt_rounded)),
+                      _MapChip(
+                          key: const Key('map.addPlace'), onTap: () => context.push('/map/place'), child: const Icon(Icons.add_location_alt_rounded)),
                     ],
                   ],
                 ),
@@ -965,7 +1022,8 @@ class _PlaceEditScreenState extends ConsumerState<PlaceEditScreen> {
                 const SizedBox(height: HallySpace.sm),
                 Wrap(spacing: 6, children: [
                   for (final e in _emojis)
-                    ChoiceChip(label: Text(e, style: const TextStyle(fontSize: 18)), selected: _emoji == e, onSelected: (_) => setState(() => _emoji = e)),
+                    ChoiceChip(
+                        label: Text(e, style: const TextStyle(fontSize: 18)), selected: _emoji == e, onSelected: (_) => setState(() => _emoji = e)),
                 ]),
                 const SizedBox(height: HallySpace.md),
                 Text(l10n.locRadius, style: theme.textTheme.labelLarge),

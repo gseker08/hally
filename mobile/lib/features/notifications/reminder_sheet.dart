@@ -8,6 +8,7 @@ import '../../core/design/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'notifications_repository.dart';
 import '../../core/api/api_error_text.dart';
+import '../../core/design/time_picker.dart';
 
 /// Bottom sheet to remind about a task or event: presets around its time, or a custom date and time.
 Future<void> showReminderSheet(
@@ -73,7 +74,7 @@ class _ReminderSheetState extends State<_ReminderSheet> {
     final now = DateTime.now();
     final date = await showDatePicker(context: context, initialDate: widget.at ?? now, firstDate: now, lastDate: now.add(const Duration(days: 400)));
     if (date == null || !mounted) return;
-    final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(now.add(const Duration(hours: 1))));
+    final time = await showHallyTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(now.add(const Duration(hours: 1))));
     if (time == null || !mounted) return;
     final at = DateTime(date.year, date.month, date.day, time.hour, time.minute);
     if (at.isAfter(DateTime.now())) {
