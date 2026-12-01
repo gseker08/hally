@@ -115,7 +115,16 @@ class ChildReward {
 }
 
 class ChildScreen {
-  const ChildScreen({this.goalMinutes, this.bonusMinutes = 0, this.limitMinutes, this.usedSeconds = 0, this.locked = false, this.bedtime = false});
+  const ChildScreen({
+    this.goalMinutes,
+    this.bonusMinutes = 0,
+    this.limitMinutes,
+    this.usedSeconds = 0,
+    this.locked = false,
+    this.bedtime = false,
+    this.devices = 0,
+    this.lastReportAt,
+  });
 
   factory ChildScreen.fromJson(Map<String, dynamic> j) => ChildScreen(
         goalMinutes: j['goalMinutes'] as int?,
@@ -124,6 +133,8 @@ class ChildScreen {
         usedSeconds: j['usedSeconds'] as int? ?? 0,
         locked: j['locked'] as bool? ?? false,
         bedtime: j['bedtime'] as bool? ?? false,
+        devices: j['devices'] as int? ?? 0,
+        lastReportAt: DateTime.tryParse(j['lastReportAt'] as String? ?? ''),
       );
 
   final int? goalMinutes;
@@ -134,6 +145,15 @@ class ChildScreen {
 
   /// Locked for the night after the bedtime routine (not because time ran out).
   final bool bedtime;
+
+  /// The child's paired phones and tablets.
+  final int devices;
+
+  /// When a paired device's lock last reported (null: today, none did: the lock isn't set up or the device is off).
+  final DateTime? lastReportAt;
+
+  /// The lock on the child's device reported in the last few minutes.
+  bool lockRunningAt(DateTime now) => lastReportAt != null && now.difference(lastReportAt!) < const Duration(minutes: 3);
 
   /// Minutes left today; null without a limit.
   int? get minutesLeft => limitMinutes == null ? null : ((limitMinutes! * 60 - usedSeconds) / 60).ceil().clamp(0, 24 * 60);

@@ -374,7 +374,7 @@
   "languageSystemBody": "スマホがHally未対応の言語の場合は英語",
   "pushOpen": "開く",
   "screenTimeTitle": "スクリーンタイム",
-  "screenTimeBody": "手動で開始・停止するタイマーです。端末はロックされません。両親とも同じ時間をすぐに確認できます。",
+  "screenTimeBody": "1日の時間を使い切ると、子どもモードのスマホやタブレットがロックされます。テレビなど他の画面はタイマーで記録できます。",
   "screenTimeStart": "開始",
   "screenTimeStop": "停止",
   "screenTimeToday": "今日 {time}",
@@ -387,7 +387,7 @@
   "screenTimeGoal": "1日の目標",
   "screenTimeNoGoal": "目標なし",
   "screenTimeSetGoal": "1日の目標を設定",
-  "screenTimeAddMinutes": "時間を追加",
+  "screenTimeAddMinutes": "使った時間を追加",
   "screenTimeAddMinutesBody": "タイマーを忘れた？ここで時間を追加できます。",
   "screenTimeNoChildren": "スクリーンタイムを記録するには、家族タブで子どもを追加してください。",
   "medicationsTitle": "お薬",
@@ -1789,5 +1789,12 @@
   "exitPinCurrent": "現在のPINを入力",
   "exitPinCurrentHint": "変更するには現在のPINが必要です",
   "exitPinReset": "PINを忘れた、リセットする",
-  "exitPinCurrentWrong": "現在のPINが違います。もう一度お試しください。"
+  "exitPinCurrentWrong": "現在のPINが違います。もう一度お試しください。",
+  "screenTimeBonus": "追加の時間をあげる",
+  "screenTimeBonusBody": "今日だけ有効です。子どもの端末はすぐに開き、通知が届きます。",
+  "screenDeviceRunning": "端末のロックは有効です",
+  "screenDeviceLocked": "端末はロック中：時間切れ",
+  "screenDeviceNotRunning": "端末から連絡がありません",
+  "screenDeviceNotRunningBody": "子どもの端末でHallyを開き、2つの許可をオンにして、オンラインにしておいてください。",
+  "screenDeviceLeft": "今日はあと{left}"
 }

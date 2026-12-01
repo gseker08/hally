@@ -28,9 +28,17 @@ public record ChildRewardDto(Guid Id, string Title, int Cost, int? ScreenMinutes
 /// <summary>Today's screen time on the child's phone.</summary>
 /// <param name="GoalMinutes">The parents' daily limit; null means no limit (never locks).</param>
 /// <param name="LimitMinutes">Goal plus today's extra minutes; null without a goal.</param>
-/// <param name="UsedSeconds">What the child's phone measured today.</param>
+/// <param name="UsedSeconds">Today's screen time: what the child's phone measured, or the parents' timer when that
+/// counted more (it can include screens the phone doesn't see).</param>
 /// <param name="Bedtime">Locked because the bedtime routine is done (until the morning), not because time ran out.</param>
-public record ChildScreenDto(DateOnly Day, int? GoalMinutes, int BonusMinutes, int? LimitMinutes, int UsedSeconds, bool Locked, bool Bedtime = false);
+/// <param name="Devices">The child's paired phones and tablets.</param>
+/// <param name="LastReportAt">When a paired device last reported its use (only a device whose lock runs reports).</param>
+public record ChildScreenDto(DateOnly Day, int? GoalMinutes, int BonusMinutes, int? LimitMinutes, int UsedSeconds, bool Locked,
+    bool Bedtime = false, int Devices = 0, DateTimeOffset? LastReportAt = null)
+{
+    /// <summary>Minutes left today; null without a limit.</summary>
+    public int? LeftMinutes => LimitMinutes is { } l ? Math.Max(0, (l * 60 - UsedSeconds + 59) / 60) : null;
+}
 
 /// <param name="NextBonusIn">Days still needed for the next streak bonus.</param>
 public record ChildHomeDto(
@@ -67,6 +75,8 @@ public class ChildModeService(
     Hally.Api.Features.School.SchoolReader school,
     Hally.Api.Features.SpecialDays.SpecialDayService specialDays,
     Hally.Api.Features.Prep.PrepService prep,
+    ScreenTimeService screenTime,
+    ChildDevicePush devicePush,
     ILogger<ChildModeService> logger)
 {
     public async Task<ChildHomeDto> HomeAsync(Guid familyId, Guid childId, CancellationToken ct)
@@ -362,6 +372,7 @@ public class ChildModeService(
         var today = FamilyTimeZone.LocalDate(now, tz);
         db.ScreenBonuses.Add(new ScreenBonus(familyId, childId, today, minutes, BonusSource.Parent, userId, now));
         await db.SaveChangesAsync(ct);
+        await devicePush.BonusGivenAsync(familyId, childId, userId, minutes, ct);
         return await ScreenAsync(child, today, ct);
     }
 
@@ -375,12 +386,19 @@ public class ChildModeService(
 
     private async Task<ChildScreenDto> ScreenAsync(Child child, DateOnly today, CancellationToken ct)
     {
-        var used = await db.ScreenUsages.AsNoTracking().Where(u => u.ChildId == child.Id && u.Day == today).Select(u => u.Seconds).FirstOrDefaultAsync(ct);
+        var usage = await db.ScreenUsages.AsNoTracking().Where(u => u.ChildId == child.Id && u.Day == today)
+            .Select(u => new { u.Seconds, u.UpdatedAt }).FirstOrDefaultAsync(ct);
+        // The parents' timer may count screens the phone doesn't see (TV, another tablet): the larger total counts.
+        // Taking the larger, not the sum, keeps a timed tablet session from counting twice.
+        var timer = (await screenTime.StatusAsync(child.FamilyId, child.Id, ct)).TodaySeconds;
+        var used = Math.Max(usage?.Seconds ?? 0, timer);
+        var devices = await db.ChildDevices.AsNoTracking().CountAsync(d => d.ChildId == child.Id && d.RevokedAt == null, ct);
         var bonus = await db.ScreenBonuses.AsNoTracking().Where(b => b.ChildId == child.Id && b.Day == today).SumAsync(b => b.Minutes, ct);
         int? limit = child.DailyScreenMinutes is { } goal ? goal + bonus : null;
         var tz = await db.Families.AsNoTracking().Where(f => f.Id == child.FamilyId).Select(f => f.TimeZoneId).FirstAsync(ct);
         var night = await bedtime.NightLockedAsync(child.Id, tz, ct);
-        return new ChildScreenDto(today, child.DailyScreenMinutes, bonus, limit, used, night || (limit is { } l && used >= l * 60), night);
+        return new ChildScreenDto(today, child.DailyScreenMinutes, bonus, limit, used, night || (limit is { } l && used >= l * 60), night,
+            devices, usage?.UpdatedAt);
     }
 
     /// <summary>Adds the claim's cherries (and the habit tick) unless a parent already ticked it, then the streak bonus

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using Hally.Api.Features.Notifications;
 using Hally.Domain.ChildMode;
 using Hally.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -14,6 +15,8 @@ public record PairResultBody(string Token, Guid FamilyId, ChildProfileBody Child
 public record ChildItemBody(Guid Id, string Kind, string Title, int Cherries, string State);
 public record ChildRewardBody(Guid Id, string Title, int Cost, int? ScreenMinutes);
 public record ChildScreenStatusBody(DateOnly Day, int? GoalMinutes, int BonusMinutes, int? LimitMinutes, int UsedSeconds, bool Locked);
+
+public record DeviceScreenBody(int Devices, DateTimeOffset? LastReportAt);
 public record ChildHomeBody(ChildProfileBody Child, string FamilyName, int Balance, int WeekCherries, int StreakDays, int NextBonusIn,
     bool RequireApproval, List<ChildItemBody> Today, List<ChildRewardBody> Rewards, ChildScreenStatusBody Screen, string? TodayMood = null);
 public record ClaimBody(Guid Id, Guid ChildId, string ChildName, string Kind, string Title, int Cherries, DateOnly Day);
@@ -176,6 +179,52 @@ public class ChildModeTests(HallyApiFactory api)
         home.Today.Select(i => i.State).Should().Equal("Done", "Done");
         var habits = (await parent.GetFromJsonAsync<HabitsBody>($"{f}/habits"))!;
         habits.Habits.Single().DoneToday.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task The_child_device_hears_about_new_limits_and_extra_minutes_and_the_parents_timer_counts()
+    {
+        var (parent, familyId, childId, kid, _) = await PairedAsync();
+        var f = $"/api/v1/families/{familyId}";
+        var token = $"kid-{Guid.NewGuid():N}";
+        (await kid.PutAsJsonAsync("/api/v1/child/push-token", new { token })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        List<PushMessage> Sent()
+        {
+            lock (api.Push.Sent)
+            {
+                return api.Push.Sent.Where(p => p.Token == token).Select(p => p.Message).ToList();
+            }
+        }
+
+        await parent.PutAsJsonAsync($"{f}/children/{childId}/screen-time/goal", new { dailyMinutes = 90 });
+        var push = Sent().Should().ContainSingle().Subject;
+        push.Data["kind"].Should().Be("ChildScreen");
+        push.Title.Should().Be("Ekran süren değişti");
+        push.Body.Should().Be("Ayşe günlük ekran süreni 1 sa 30 dk yaptı. Bugün 1 sa 30 dk kaldı.");
+
+        // The same goal again tells nobody.
+        await parent.PutAsJsonAsync($"{f}/children/{childId}/screen-time/goal", new { dailyMinutes = 90 });
+        Sent().Should().HaveCount(1);
+
+        // The parents' timer counted more than the tablet saw (say, the TV): the larger total locks the tablet.
+        await kid.PostAsJsonAsync("/api/v1/child/screen", new { usedSeconds = 10 * 60 });
+        (await parent.PostAsJsonAsync($"{f}/children/{childId}/screen-time/entries", new { minutes = 95 })).EnsureSuccessStatusCode();
+        var screen = (await (await kid.PostAsJsonAsync("/api/v1/child/screen", new { usedSeconds = 11 * 60 })).Content.ReadFromJsonAsync<ChildScreenStatusBody>())!;
+        screen.Locked.Should().BeTrue();
+        screen.UsedSeconds.Should().Be(95 * 60);
+
+        screen = (await (await parent.PostAsJsonAsync($"{f}/children/{childId}/screen-bonus", new { minutes = 30 })).Content.ReadFromJsonAsync<ChildScreenStatusBody>())!;
+        screen.Locked.Should().BeFalse();
+        Sent().Last().Title.Should().Be("+30 dk ekstra süre 🎉");
+        Sent().Last().Body.Should().Be("Ayşe sana bugün için 30 dk daha verdi.");
+
+        // The parents see that the tablet's lock reports.
+        var device = (await parent.GetFromJsonAsync<DeviceScreenBody>($"{f}/children/{childId}/device-screen"))!;
+        device.Devices.Should().Be(1);
+        device.LastReportAt.Should().NotBeNull();
+
+        await parent.PutAsJsonAsync($"{f}/children/{childId}/screen-time/goal", new { dailyMinutes = (int?)null });
+        Sent().Last().Body.Should().Be("Ayşe ekran süresi sınırını kaldırdı.");
     }
 
     [Fact]

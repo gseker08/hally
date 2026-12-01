@@ -374,7 +374,7 @@
   "languageSystemBody": "Bahasa Inggris jika ponsel memakai bahasa yang tidak dikuasai Hally",
   "pushOpen": "Buka",
   "screenTimeTitle": "Waktu layar",
-  "screenTimeBody": "Timer yang Anda mulai dan hentikan sendiri. Tidak mengunci perangkat; kedua orang tua langsung melihat waktu yang sama.",
+  "screenTimeBody": "Saat waktu harian habis, ponsel atau tablet dalam mode anak terkunci. Pakai pengatur waktu untuk layar lain seperti TV.",
   "screenTimeStart": "Mulai",
   "screenTimeStop": "Berhenti",
   "screenTimeToday": "Hari ini {time}",
@@ -387,7 +387,7 @@
   "screenTimeGoal": "Target harian",
   "screenTimeNoGoal": "Tanpa target",
   "screenTimeSetGoal": "Atur target harian",
-  "screenTimeAddMinutes": "Tambah waktu",
+  "screenTimeAddMinutes": "Tambah waktu yang sudah dipakai",
   "screenTimeAddMinutesBody": "Lupa menyalakan timer? Tambahkan waktunya di sini.",
   "screenTimeNoChildren": "Tambahkan anak di tab Keluarga untuk melacak waktu layar.",
   "medicationsTitle": "Obat",
@@ -1725,5 +1725,12 @@
   "exitPinCurrent": "Masukkan PIN saat ini",
   "exitPinCurrentHint": "Untuk mengubah, perlu PIN saat ini",
   "exitPinReset": "Lupa PIN, atur ulang",
-  "exitPinCurrentWrong": "PIN saat ini salah, coba lagi."
+  "exitPinCurrentWrong": "PIN saat ini salah, coba lagi.",
+  "screenTimeBonus": "Beri waktu tambahan",
+  "screenTimeBonusBody": "Hanya untuk hari ini. Perangkat anak langsung terbuka dan mendapat notifikasi.",
+  "screenDeviceRunning": "Kunci perangkat aktif",
+  "screenDeviceLocked": "Perangkat terkunci: waktu habis",
+  "screenDeviceNotRunning": "Tidak ada kabar dari perangkat",
+  "screenDeviceNotRunningBody": "Buka Hally di perangkat anak, izinkan kedua izin, dan biarkan tetap online.",
+  "screenDeviceLeft": "Sisa {left} hari ini"
 }

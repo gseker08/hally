@@ -374,7 +374,7 @@
   "languageSystemBody": "Inglês quando o celular estiver em um idioma que o Hally não fala",
   "pushOpen": "Abrir",
   "screenTimeTitle": "Tempo de tela",
-  "screenTimeBody": "Um cronômetro que você inicia e para manualmente. Ele não bloqueia o aparelho; os dois responsáveis veem o mesmo tempo na hora.",
+  "screenTimeBody": "Quando o tempo diário acaba, o celular ou tablet no modo criança bloqueia. Use o cronômetro para contar outras telas, como a TV.",
   "screenTimeStart": "Iniciar",
   "screenTimeStop": "Parar",
   "screenTimeToday": "Hoje {time}",
@@ -387,7 +387,7 @@
   "screenTimeGoal": "Meta diária",
   "screenTimeNoGoal": "Sem meta",
   "screenTimeSetGoal": "Definir meta diária",
-  "screenTimeAddMinutes": "Adicionar tempo",
+  "screenTimeAddMinutes": "Adicionar tempo já usado",
   "screenTimeAddMinutesBody": "Esqueceu de iniciar o cronômetro? Adicione o tempo aqui.",
   "screenTimeNoChildren": "Adicione uma criança na aba Família para registrar o tempo de tela.",
   "medicationsTitle": "Remédios",
@@ -1725,5 +1725,12 @@
   "exitPinCurrent": "Digite o PIN atual",
   "exitPinCurrentHint": "Para mudar, você precisa do PIN atual",
   "exitPinReset": "Não lembro o PIN, redefinir",
-  "exitPinCurrentWrong": "O PIN atual está errado, tente de novo."
+  "exitPinCurrentWrong": "O PIN atual está errado, tente de novo.",
+  "screenTimeBonus": "Dar tempo extra",
+  "screenTimeBonusBody": "Só para hoje. O aparelho da criança desbloqueia na hora e recebe uma notificação.",
+  "screenDeviceRunning": "Bloqueio do aparelho ativo",
+  "screenDeviceLocked": "Aparelho bloqueado: o tempo acabou",
+  "screenDeviceNotRunning": "Sem notícias do aparelho",
+  "screenDeviceNotRunningBody": "Abra o Hally no aparelho da criança, permita as duas permissões e mantenha-o conectado.",
+  "screenDeviceLeft": "Restam {left} hoje"
 }

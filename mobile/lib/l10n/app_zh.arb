@@ -374,7 +374,7 @@
   "languageSystemBody": "如果手机语言 Hally 不支持，则显示英语",
   "pushOpen": "打开",
   "screenTimeTitle": "屏幕时间",
-  "screenTimeBody": "手动开始和停止的计时器。它不会锁定设备；父母双方会立刻看到同样的时间。",
+  "screenTimeBody": "每日时间用完后，儿童模式下的手机或平板会锁定。电视等其他屏幕可以用计时器记录。",
   "screenTimeStart": "开始",
   "screenTimeStop": "停止",
   "screenTimeToday": "今天 {time}",
@@ -387,7 +387,7 @@
   "screenTimeGoal": "每日目标",
   "screenTimeNoGoal": "无目标",
   "screenTimeSetGoal": "设定每日目标",
-  "screenTimeAddMinutes": "补记时间",
+  "screenTimeAddMinutes": "添加已用时间",
   "screenTimeAddMinutesBody": "忘了开计时器？在这里补上时间。",
   "screenTimeNoChildren": "在“家庭”页添加孩子后即可记录屏幕时间。",
   "medicationsTitle": "用药",
@@ -1789,5 +1789,12 @@
   "exitPinCurrent": "输入当前 PIN",
   "exitPinCurrentHint": "更改前需要当前 PIN",
   "exitPinReset": "忘记 PIN 了，重置",
-  "exitPinCurrentWrong": "当前 PIN 不对，请再试一次。"
+  "exitPinCurrentWrong": "当前 PIN 不对，请再试一次。",
+  "screenTimeBonus": "给额外时间",
+  "screenTimeBonusBody": "仅限今天。孩子的设备会立即解锁并收到通知。",
+  "screenDeviceRunning": "设备锁已开启",
+  "screenDeviceLocked": "设备已锁定：时间到了",
+  "screenDeviceNotRunning": "设备没有回应",
+  "screenDeviceNotRunningBody": "在孩子的设备上打开 Hally，允许两项权限并保持联网。",
+  "screenDeviceLeft": "今天还剩{left}"
 }

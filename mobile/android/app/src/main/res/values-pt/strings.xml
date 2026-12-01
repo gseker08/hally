@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="child_lock_title">O tempo de tela acabou</string>
+    <string name="child_lock_title">Seu tempo acabou</string>
     <string name="child_lock_used">Você usou %1$s hoje.\nLibera de novo amanhã.</string>
     <string name="child_lock_hint">No Hally você pode comprar tempo com cerejas ou pedir para seus pais.</string>
-    <string name="child_lock_open">Abrir o Hally</string>
-    <string name="child_lock_emergency">Emergência</string>
+    <string name="child_lock_open">Comprar tempo com cerejas ou pedir</string>
+    <string name="child_lock_emergency">Ligar para a família / emergência</string>
     <string name="child_lock_hours_minutes">%1$d h %2$d min</string>
     <string name="child_lock_minutes">%1$d min</string>
     <string name="child_lock_notice_title">Tempo de tela sendo registrado</string>
@@ -17,4 +17,12 @@
     <string name="now_widget_title">Agora</string>
     <string name="now_widget_empty">Nenhum cronômetro rodando</string>
     <string name="today_widget_voice">Falar com o Hally</string>
+    <string name="child_lock_bedtime_title">Boa noite</string>
+    <string name="child_lock_bedtime_body">Hora de dormir. O tablet abre de novo de manhã.</string>
+    <string name="child_warn_channel">Alertas de tempo de tela</string>
+    <string name="child_warn_body">Depois o tablet bloqueia. Salve agora o que precisar.</string>
+    <plurals name="child_warn_title">
+        <item quantity="one">Falta %d minuto</item>
+        <item quantity="other">Faltam %d minutos</item>
+    </plurals>
 </resources>

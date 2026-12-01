@@ -34,7 +34,7 @@ public class ScreenTimeEntryRequestValidator : AbstractValidator<ScreenTimeEntry
 [ApiController]
 [Authorize(Policy = Policies.FamilyMember)]
 [Route("api/v1/families/{familyId:guid}")]
-public class ScreenTimeController(HallyDbContext db, ScreenTimeService screenTime, TimeProvider clock) : ControllerBase
+public class ScreenTimeController(HallyDbContext db, ScreenTimeService screenTime, ChildMode.ChildModeService childMode, ChildMode.ChildDevicePush devicePush, TimeProvider clock) : ControllerBase
 {
     /// <summary>Today's totals (family-local day) and running timers for every child.</summary>
     [CaregiverAllowed]
@@ -112,9 +112,18 @@ public class ScreenTimeController(HallyDbContext db, ScreenTimeService screenTim
     {
         var child = await db.Children.FirstOrDefaultAsync(c => c.FamilyId == familyId && c.Id == childId, ct)
                     ?? throw new NotFoundException("child.not_found", "Child not found.");
+        var before = child.DailyScreenMinutes;
         child.SetScreenTimeGoal(request.DailyMinutes);
         await db.SaveChangesAsync(ct);
-        return await Changed(familyId, childId, ct);
+        var status = await Changed(familyId, childId, ct);
+        if (before != child.DailyScreenMinutes)
+        {
+            // Tell the child's own phone or tablet; its lock picks up the new limit at its next check.
+            var screen = await childMode.ScreenAsync(familyId, childId, ct);
+            await devicePush.GoalChangedAsync(familyId, childId, User.UserId(), child.DailyScreenMinutes, screen.LeftMinutes, ct);
+        }
+
+        return status;
     }
 
     private async Task EnsureChild(Guid familyId, Guid childId, CancellationToken ct)

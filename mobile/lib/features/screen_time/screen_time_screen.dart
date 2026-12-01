@@ -11,6 +11,7 @@ import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../family/children.dart';
 import '../family/family_repository.dart';
+import '../child_mode/child_mode_repository.dart';
 import 'screen_time_repository.dart';
 import '../../core/locale/units.dart';
 import '../../core/api/api_error_text.dart';
@@ -257,12 +258,20 @@ class _ChildActions extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final goal = status?.dailyGoalMinutes;
+    final parent = !ref.watch(isCaregiverProvider);
+    final device = ref.watch(childDeviceScreenProvider((familyId, child.id))).valueOrNull;
+    // A start/stop or new goal changes what the device may use.
+    ref.listen(screenTimeProvider(familyId), (_, __) => ref.invalidate(childDeviceScreenProvider((familyId, child.id))));
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: HallySpace.sm),
-      child: Wrap(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (device != null && device.devices > 0) _DeviceStatus(screen: device),
+          Wrap(
         spacing: HallySpace.xs,
         children: [
-          if (!ref.watch(isCaregiverProvider))
+          if (parent)
           TextButton.icon(
             key: Key('screenTime.goal.${child.id}'),
             onPressed: () => _showGoalSheet(context, ref, familyId, child, goal),
@@ -274,6 +283,61 @@ class _ChildActions extends ConsumerWidget {
             onPressed: () => _showAddSheet(context, ref, familyId, child),
             icon: const Icon(Icons.more_time_rounded),
             label: Text(l10n.screenTimeAddMinutes),
+          ),
+          if (parent && goal != null)
+            TextButton.icon(
+              key: Key('screenTime.bonus.${child.id}'),
+              onPressed: () => _showBonusSheet(context, ref, familyId, child),
+              icon: const Icon(Icons.add_circle_outline_rounded),
+              label: Text(l10n.screenTimeBonus),
+            ),
+        ],
+      ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Whether the lock on the child's phone or tablet runs, and how much is left there today.
+class _DeviceStatus extends StatelessWidget {
+  const _DeviceStatus({required this.screen});
+
+  final ChildScreen screen;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final running = screen.lockRunningAt(DateTime.now());
+    final left = screen.minutesLeft;
+    final (Color dot, String title) = !running
+        ? (HallyColors.apricot, l10n.screenDeviceNotRunning)
+        : screen.locked
+            ? (HallyColors.apricot, l10n.screenDeviceLocked)
+            : (HallyColors.sage, l10n.screenDeviceRunning);
+    final detail = !running
+        ? l10n.screenDeviceNotRunningBody
+        : left != null && !screen.locked
+            ? l10n.screenDeviceLeft(formatScreenDuration(left * 60, lang: langOf(context)))
+            : null;
+    return Container(
+      key: const Key('screenTime.device'),
+      margin: const EdgeInsets.fromLTRB(HallySpace.sm, HallySpace.xs, HallySpace.sm, 0),
+      padding: const EdgeInsets.symmetric(horizontal: HallySpace.md, vertical: HallySpace.sm),
+      decoration: BoxDecoration(color: theme.colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(14)),
+      child: Row(
+        children: [
+          Container(width: 9, height: 9, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
+          const SizedBox(width: HallySpace.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: theme.textTheme.labelLarge),
+                if (detail != null) Text(detail, style: theme.textTheme.bodySmall),
+              ],
+            ),
           ),
         ],
       ),
@@ -442,5 +506,48 @@ class _WeekBars extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+const _bonusChoices = [15, 30, 60];
+
+/// Extra minutes for today only; the child's device opens again at its next check and gets a notification.
+Future<void> _showBonusSheet(BuildContext context, WidgetRef ref, String familyId, ChildProfile child) async {
+  final l10n = AppLocalizations.of(context);
+  final lang = langOf(context);
+  final picked = await showModalBottomSheet<int>(
+    context: context,
+    useRootNavigator: true,
+    showDragHandle: true,
+    builder: (context) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(HallySpace.lg, 0, HallySpace.lg, HallySpace.lg),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('${child.firstName} · ${l10n.screenTimeBonus}', style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: HallySpace.xs),
+            Text(l10n.screenTimeBonusBody, style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: HallySpace.md),
+            Wrap(
+              spacing: HallySpace.sm,
+              runSpacing: HallySpace.sm,
+              children: [
+                for (final m in _bonusChoices)
+                  ActionChip(key: Key('screenTime.bonus.$m'), label: Text('+${formatScreenDuration(m * 60, lang: lang)}'), onPressed: () => Navigator.pop(context, m)),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  if (picked == null || !context.mounted) return;
+  try {
+    await ref.read(childModeRepositoryProvider).grant(familyId, child.id, picked);
+    ref.invalidate(childDeviceScreenProvider((familyId, child.id)));
+  } catch (e) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
   }
 }
