@@ -29,7 +29,7 @@ import '../special_days/special_days_screen.dart' show SpecialDayCountdownBox, s
 import '../goal/goal_widgets.dart' show GoalBody, GoalMiniCard;
 import '../mood/mood.dart' show moodSkippedProvider;
 import '../mood/mood_widgets.dart' show KidMoodCard;
-import '../notifications/push.dart' show pushMessagingProvider;
+import '../notifications/push.dart' show PushEvent, hallyMessengerKey, pushMessagingProvider;
 import '../school/school_screens.dart' show KidSchoolCards;
 import 'child_mode_repository.dart';
 import 'parent_exit.dart';
@@ -133,6 +133,7 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
   /// (the push wakes it when the app is in the background).
   Timer? _callPoll;
   bool _foreground = true;
+  StreamSubscription<PushEvent>? _pushes;
 
   @override
   void initState() {
@@ -149,6 +150,13 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
     final push = ref.read(pushMessagingProvider);
     try {
       if (!await push.init() || !await push.requestPermission()) return;
+      // While the app is open Android doesn't show pushes: show a parent's screen time change here and refresh.
+      _pushes ??= push.foreground.listen((e) {
+        if (e.data['kind'] != 'ChildScreen' || !mounted) return;
+        ref.invalidate(childHomeProvider);
+        final text = [e.title, e.body].whereType<String>().join(' · ');
+        if (text.isNotEmpty) hallyMessengerKey.currentState?.showSnackBar(SnackBar(content: Text(text)));
+      });
       final token = await push.token();
       if (token != null) await ref.read(childCallsApiProvider).registerPushToken(token);
     } catch (_) {
@@ -159,6 +167,7 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
   @override
   void dispose() {
     _callPoll?.cancel();
+    _pushes?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }

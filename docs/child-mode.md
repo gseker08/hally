@@ -31,7 +31,9 @@ Cherries are the existing chore-points ledger (`point_entries`), shown as cherri
 - The phone measures its own use and reports today's running total: `POST /api/v1/child/screen { usedSeconds }`. The stored value only grows.
 - The answer has `GoalMinutes` (the child's daily limit, null = no limit), `BonusMinutes`, `LimitMinutes`, `UsedSeconds`, `Locked`. The phone locks when `Locked` is true (see Android screen lock below).
 - The first report over the limit notifies the parents. The child can ask for more: `POST /api/v1/child/screen/request { minutes }` (one note per 10 minutes).
-- Parents give extra minutes for today: `POST /families/{f}/children/{c}/screen-bonus { minutes }` and see the phone's numbers at `GET .../device-screen`.
+- Parents give extra minutes for today: `POST /families/{f}/children/{c}/screen-bonus { minutes }` and see the phone's numbers at `GET .../device-screen` (`devices`: paired devices, `lastReportAt`: when a device's lock last reported; the app shows "lock is on" when that was in the last 3 minutes).
+- `UsedSeconds` is the larger of what the phone measured and the parents' manual timer for today (the timer can count the TV or another screen; the larger, not the sum, so a timed tablet session doesn't count twice).
+- The child's own devices get a push (`kind=ChildScreen`, in the first parent's language) when a parent sets, changes or removes the daily limit and when a parent gives extra minutes (`ChildDevicePush`). The token comes from `PUT /api/v1/child/push-token`.
 
 ## Child home
 
@@ -47,6 +49,8 @@ The child's phone stores only the device token. The server keeps the device name
 
 - **Usage access** (`PACKAGE_USAGE_STATS`): adds up today's foreground time since local midnight from usage events. Hally itself, the system bars and the home screen don't count. Only the total goes to the server.
 - **Display over other apps** (`SYSTEM_ALERT_WINDOW`): when the limit is used up, a full-screen lock page covers every app except Hally, the phone app and emergency calls. Its buttons open Hally (buy minutes with cherries, ask a parent) or the dialer.
-- A foreground service (`specialUse`, parental control) checks every 15 seconds and reports to `POST /api/v1/child/screen` every minute with the device token. Offline it keeps enforcing the last limit it heard. A 401 (parent unpaired the phone) stops it. It starts again after a restart or an app update.
+- A foreground service (`specialUse`, parental control) checks every 15 seconds (every 2 seconds while locked or in the last minute) and reports to `POST /api/v1/child/screen` every 30 seconds with the device token. It locks when its own count reaches the limit or when the server says `locked` (the parents' timer, bedtime).
+- Five minutes before the limit the device itself shows a "5 minutes left" notification (once per day and limit, works offline).
+- The lock page hides the status and navigation bars (immersive). The notification shade can still be pulled down, but whatever opens from it is covered again within 2 seconds. At bedtime it says "Good night" instead. Offline it keeps enforcing the last limit it heard. A 401 (parent unpaired the phone) stops it. It starts again after a restart or an app update.
 
 Not done: Device admin (to make uninstalling harder) and iPhone (needs Apple's Screen Time / FamilyControls entitlement and a Mac). Play Console needs the Usage access and special-use foreground service declarations (parental control).

@@ -386,7 +386,7 @@
   "pushChannelMessages": "메시지",
   "pushChannelMessagesBody": "가족 채팅과 1:1 메시지",
   "screenTimeTitle": "스크린 타임",
-  "screenTimeBody": "직접 시작하고 멈추는 타이머예요. 기기를 잠그지 않으며, 부모 모두 같은 시간을 바로 봐요.",
+  "screenTimeBody": "하루 시간이 다 되면 자녀 모드의 휴대폰이나 태블릿이 잠겨요. TV 같은 다른 화면은 타이머로 셀 수 있어요.",
   "screenTimeStart": "시작",
   "screenTimeStop": "멈추기",
   "screenTimeToday": "오늘 {time}",
@@ -399,7 +399,7 @@
   "screenTimeGoal": "하루 목표",
   "screenTimeNoGoal": "목표 없음",
   "screenTimeSetGoal": "하루 목표 정하기",
-  "screenTimeAddMinutes": "시간 추가",
+  "screenTimeAddMinutes": "이미 쓴 시간 추가",
   "screenTimeAddMinutesBody": "타이머 시작을 잊으셨나요? 여기에서 시간을 추가하세요.",
   "screenTimeNoChildren": "가족 탭에서 아이를 추가하면 스크린 타임을 기록할 수 있어요.",
   "medicationsTitle": "약",
@@ -1806,5 +1806,12 @@
   "exitPinCurrent": "현재 PIN 입력",
   "exitPinCurrentHint": "변경하려면 현재 PIN이 필요해요",
   "exitPinReset": "PIN이 기억나지 않아요, 재설정",
-  "exitPinCurrentWrong": "현재 PIN이 틀렸어요. 다시 시도하세요."
+  "exitPinCurrentWrong": "현재 PIN이 틀렸어요. 다시 시도하세요.",
+  "screenTimeBonus": "추가 시간 주기",
+  "screenTimeBonusBody": "오늘만 적용돼요. 자녀 기기가 바로 열리고 알림을 받아요.",
+  "screenDeviceRunning": "기기 잠금이 켜져 있어요",
+  "screenDeviceLocked": "기기 잠김: 시간 종료",
+  "screenDeviceNotRunning": "기기에서 소식이 없어요",
+  "screenDeviceNotRunningBody": "자녀 기기에서 Hally를 열고 두 가지 권한을 허용한 뒤 인터넷에 연결해 두세요.",
+  "screenDeviceLeft": "오늘 {left} 남음"
 }

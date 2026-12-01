@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Indonesian. Android uses the legacy folder code "in" for Indonesian. -->
 <resources>
-    <string name="child_lock_title">Waktu layar habis</string>
+    <string name="child_lock_title">Waktumu habis</string>
     <string name="child_lock_used">Hari ini kamu memakai %1$s.\nBesok terbuka lagi.</string>
     <string name="child_lock_hint">Di Hally kamu bisa membeli waktu dengan ceri atau meminta ke orang tuamu.</string>
-    <string name="child_lock_open">Buka Hally</string>
-    <string name="child_lock_emergency">Darurat</string>
+    <string name="child_lock_open">Beli waktu dengan ceri atau minta</string>
+    <string name="child_lock_emergency">Telepon keluarga / darurat</string>
     <string name="child_lock_hours_minutes">%1$d j %2$d mnt</string>
     <string name="child_lock_minutes">%1$d mnt</string>
     <string name="child_lock_notice_title">Waktu layar sedang dihitung</string>
@@ -18,4 +18,11 @@
     <string name="now_widget_title">Saat ini</string>
     <string name="now_widget_empty">Tidak ada timer berjalan</string>
     <string name="today_widget_voice">Bicara ke Hally</string>
+    <string name="child_lock_bedtime_title">Selamat tidur</string>
+    <string name="child_lock_bedtime_body">Waktunya tidur. Tablet terbuka lagi besok pagi.</string>
+    <string name="child_warn_channel">Peringatan waktu layar</string>
+    <string name="child_warn_body">Setelah itu tablet terkunci. Simpan yang perlu sekarang.</string>
+    <plurals name="child_warn_title">
+        <item quantity="other">Sisa %d menit</item>
+    </plurals>
 </resources>

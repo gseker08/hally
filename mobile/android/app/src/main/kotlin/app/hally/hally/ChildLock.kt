@@ -128,10 +128,13 @@ class ChildLockService : Service() {
     private var lastReport = 0L
     private var lastReported = -1
 
+    // Every 15 seconds normally; every 2 seconds while locked or in the last minute, so an app opened over the lock
+    // page is covered again at once.
+    private var fast = false
     private val tick = object : Runnable {
         override fun run() {
             check()
-            handler.postDelayed(this, 15_000)
+            handler.postDelayed(this, if (fast) 2_000 else 15_000)
         }
     }
 
@@ -166,10 +169,15 @@ class ChildLockService : Service() {
             worker.execute {
                 if (!ChildLock.hasUsageAccess(this)) return@execute
                 val (used, front) = ChildLock.measure(this)
-                val limit = ChildLock.prefs(this).getInt("limitMinutes", -1)
-                val locked = limit >= 0 && used >= limit * 60
+                val prefs = ChildLock.prefs(this)
+                val limit = prefs.getInt("limitMinutes", -1)
+                // The server also says "locked" when the parents' timer counted more than this device saw, and at
+                // bedtime. It answers every 30 seconds, so extra minutes from a parent open the lock quickly.
+                val serverLocked = prefs.getBoolean("locked", false)
+                val locked = (limit >= 0 && used >= limit * 60) || serverLocked
                 val cover = locked && !allowed(front)
-                handler.post { enforce(used, locked, cover) }
+                val left = if (limit >= 0) limit * 60 - used else Int.MAX_VALUE
+                handler.post { enforce(used, locked, cover, left, limit) }
             }
         } catch (_: RejectedExecutionException) {
             // The service is being destroyed.
@@ -177,13 +185,15 @@ class ChildLockService : Service() {
     }
 
     /** Main thread: show or hide the lock page, and report to the server when something changed. */
-    private fun enforce(used: Int, locked: Boolean, cover: Boolean) {
+    private fun enforce(used: Int, locked: Boolean, cover: Boolean, left: Int, limit: Int) {
         if (!ChildLock.isEnabled(this)) return
         val prefs = ChildLock.prefs(this)
-        if (cover) showOverlay(used) else hideOverlay()
+        if (cover) showOverlay(used, prefs.getBoolean("bedtime", false)) else hideOverlay()
+        fast = locked || left in 1..60
+        if (!locked && left in 1..WARN_SECONDS) warnOnce(left, limit)
 
         val now = System.currentTimeMillis()
-        if (now - lastReport >= 60_000 || (locked != prefs.getBoolean("locked", false)) || used - lastReported >= 300) {
+        if (now - lastReport >= 30_000 || (locked != prefs.getBoolean("locked", false)) || used - lastReported >= 300) {
             lastReport = now
             lastReported = used
             report(used)
@@ -217,7 +227,8 @@ class ChildLockService : Service() {
                     200 -> {
                         val body = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
                         val limit = if (body.isNull("limitMinutes")) -1 else body.getInt("limitMinutes")
-                        prefs.edit().putInt("limitMinutes", limit).putBoolean("locked", body.optBoolean("locked")).apply()
+                        prefs.edit().putInt("limitMinutes", limit).putBoolean("locked", body.optBoolean("locked"))
+                            .putBoolean("bedtime", body.optBoolean("bedtime")).apply()
                     }
                     // A parent unpaired this phone: stop locking it.
                     401 -> handler.post { ChildLock.stop(this) }
@@ -229,7 +240,36 @@ class ChildLockService : Service() {
         }
     }
 
-    private fun showOverlay(usedSeconds: Int) {
+    /** "5 minutes left": once a day per limit, so new extra minutes can warn again. Shown by the device itself, so it
+     * works offline too. */
+    private fun warnOnce(left: Int, limit: Int) {
+        val prefs = ChildLock.prefs(this)
+        val key = "${Calendar.getInstance().get(Calendar.DAY_OF_YEAR)}:$limit"
+        if (prefs.getString("warned", null) == key) return
+        prefs.edit().putString("warned", key).apply()
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= 26) {
+            manager.createNotificationChannel(NotificationChannel(ALERT_CHANNEL, getString(R.string.child_warn_channel), NotificationManager.IMPORTANCE_HIGH))
+        }
+        @Suppress("DEPRECATION")
+        val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, ALERT_CHANNEL) else Notification.Builder(this).setPriority(Notification.PRIORITY_HIGH)
+        val minutes = ((left + 59) / 60).coerceAtLeast(1)
+        val notification = builder
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setColor(Color.parseColor("#B8743E"))
+            .setContentTitle(resources.getQuantityString(R.plurals.child_warn_title, minutes, minutes))
+            .setContentText(getString(R.string.child_warn_body))
+            .setStyle(Notification.BigTextStyle().bigText(getString(R.string.child_warn_body)))
+            .setAutoCancel(true)
+            .build()
+        try {
+            manager.notify(WARN_NOTIFICATION_ID, notification)
+        } catch (_: SecurityException) {
+            // No notification permission: the lock still works.
+        }
+    }
+
+    private fun showOverlay(usedSeconds: Int, bedtime: Boolean) {
         if (overlay != null || !ChildLock.canDrawOverlays(this)) return
         val cherry = Color.parseColor("#AD5268")
         fun dp(v: Int) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt()
@@ -266,9 +306,14 @@ class ChildLockService : Service() {
             setBackgroundColor(Color.parseColor("#F3E4E7"))
             setPadding(dp(28), dp(48), dp(28), dp(36))
             addView(text("🍒", 64f))
-            addView(text(getString(R.string.child_lock_title), 26f, bold = true, color = cherry))
-            addView(text(getString(R.string.child_lock_used, used), 16f))
-            addView(text(getString(R.string.child_lock_hint), 14f))
+            if (bedtime) {
+                addView(text(getString(R.string.child_lock_bedtime_title), 34f, bold = true, color = cherry))
+                addView(text(getString(R.string.child_lock_bedtime_body), 17f))
+            } else {
+                addView(text(getString(R.string.child_lock_title), 34f, bold = true, color = cherry))
+                addView(text(getString(R.string.child_lock_used, used), 17f))
+            }
+            addView(text(getString(R.string.child_lock_hint), 14f, color = Color.parseColor("#5E6F63")))
             addView(button(getString(R.string.child_lock_open), true) {
                 packageManager.getLaunchIntentForPackage(packageName)?.let {
                     it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -281,12 +326,17 @@ class ChildLockService : Service() {
                 hideOverlay()
             })
         }
+        // Hide the status and navigation bars while the lock page is up (they come back for a moment on a swipe).
+        @Suppress("DEPRECATION")
+        view.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
         @Suppress("DEPRECATION")
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
             if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE,
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_FULLSCREEN or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.OPAQUE,
         )
         try {
@@ -327,6 +377,9 @@ class ChildLockService : Service() {
     companion object {
         private const val CHANNEL = "hally_child_lock"
         private const val NOTIFICATION_ID = 4711
+        private const val ALERT_CHANNEL = "hally_child_alerts"
+        private const val WARN_NOTIFICATION_ID = 4712
+        private const val WARN_SECONDS = 5 * 60
     }
 }
 

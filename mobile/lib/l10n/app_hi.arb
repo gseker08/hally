@@ -386,7 +386,7 @@
   "pushChannelMessages": "संदेश",
   "pushChannelMessagesBody": "परिवार चैट और सीधे संदेश",
   "screenTimeTitle": "स्क्रीन टाइम",
-  "screenTimeBody": "एक टाइमर जिसे आप खुद शुरू और बंद करते हैं। यह डिवाइस लॉक नहीं करता; दोनों माता-पिता तुरंत एक ही समय देखते हैं।",
+  "screenTimeBody": "रोज़ का समय पूरा होने पर बच्चे मोड वाला फ़ोन या टैबलेट लॉक हो जाता है। टीवी जैसी दूसरी स्क्रीन टाइमर से गिनें।",
   "screenTimeStart": "शुरू करें",
   "screenTimeStop": "रोकें",
   "screenTimeToday": "आज {time}",
@@ -399,7 +399,7 @@
   "screenTimeGoal": "रोज़ का लक्ष्य",
   "screenTimeNoGoal": "कोई लक्ष्य नहीं",
   "screenTimeSetGoal": "रोज़ का लक्ष्य तय करें",
-  "screenTimeAddMinutes": "समय जोड़ें",
+  "screenTimeAddMinutes": "इस्तेमाल हुआ समय जोड़ें",
   "screenTimeAddMinutesBody": "टाइमर शुरू करना भूल गए? समय यहाँ जोड़ें।",
   "screenTimeNoChildren": "स्क्रीन टाइम ट्रैक करने के लिए परिवार टैब में बच्चा जोड़ें।",
   "medicationsTitle": "दवाएँ",
@@ -1742,5 +1742,12 @@
   "exitPinCurrent": "मौजूदा PIN डालें",
   "exitPinCurrentHint": "बदलने के लिए मौजूदा PIN चाहिए",
   "exitPinReset": "PIN याद नहीं, रीसेट करें",
-  "exitPinCurrentWrong": "मौजूदा PIN ग़लत है, फिर से कोशिश करें।"
+  "exitPinCurrentWrong": "मौजूदा PIN ग़लत है, फिर से कोशिश करें।",
+  "screenTimeBonus": "अतिरिक्त समय दें",
+  "screenTimeBonusBody": "सिर्फ़ आज के लिए। बच्चे का डिवाइस तुरंत खुल जाएगा और सूचना मिलेगी।",
+  "screenDeviceRunning": "डिवाइस लॉक चालू है",
+  "screenDeviceLocked": "डिवाइस लॉक है: समय पूरा",
+  "screenDeviceNotRunning": "डिवाइस से कोई खबर नहीं",
+  "screenDeviceNotRunningBody": "बच्चे के डिवाइस पर Hally खोलें, दोनों अनुमतियाँ दें और उसे ऑनलाइन रखें।",
+  "screenDeviceLeft": "आज {left} बाकी"
 }

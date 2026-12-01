@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="child_lock_title">スクリーンタイムは終わりです</string>
+    <string name="child_lock_title">時間になりました</string>
     <string name="child_lock_used">今日は%1$s使いました。\nまた明日ね。</string>
     <string name="child_lock_hint">Hallyでチェリーを使って時間を買うか、お父さんお母さんにおねがいできます。</string>
-    <string name="child_lock_open">Hallyを開く</string>
-    <string name="child_lock_emergency">緊急通報</string>
+    <string name="child_lock_open">さくらんぼで時間を買う・おねがいする</string>
+    <string name="child_lock_emergency">家族に電話 / 緊急通報</string>
     <string name="child_lock_hours_minutes">%1$d時間%2$d分</string>
     <string name="child_lock_minutes">%1$d分</string>
     <string name="child_lock_notice_title">スクリーンタイムを記録中</string>
@@ -17,4 +17,11 @@
     <string name="now_widget_title">いま</string>
     <string name="now_widget_empty">動いているタイマーはありません</string>
     <string name="today_widget_voice">Hallyに話しかける</string>
+    <string name="child_lock_bedtime_title">おやすみなさい</string>
+    <string name="child_lock_bedtime_body">寝る時間です。タブレットは朝にまた使えます。</string>
+    <string name="child_warn_channel">スクリーンタイムのお知らせ</string>
+    <string name="child_warn_body">そのあとタブレットはロックされます。保存したいものは今保存してね。</string>
+    <plurals name="child_warn_title">
+        <item quantity="other">あと%d分</item>
+    </plurals>
 </resources>

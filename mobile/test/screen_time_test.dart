@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hally/core/auth/auth_repository.dart';
 import 'package:hally/core/design/theme.dart';
+import 'package:hally/features/child_mode/child_mode_repository.dart';
 import 'package:hally/features/family/family_repository.dart';
 import 'package:hally/features/messages/chat_realtime.dart';
 import 'package:hally/features/notifications/push.dart';
@@ -119,6 +120,14 @@ Widget _app(Widget home, _FakeScreenTime repo, _FakeRealtime realtime) => Provid
         screenTimeRepositoryProvider.overrideWithValue(repo),
         chatRealtimeProvider.overrideWithValue(realtime),
         familyProvider.overrideWith((ref, id) async => const FamilyDetails(id: 'f1', name: 'Yılmaz', timeZoneId: 'Europe/Istanbul', members: [], children: [_ela])),
+        // Ela's tablet reported a minute ago: 70 of 90 minutes used.
+        childDeviceScreenProvider.overrideWith((ref, key) async => ChildScreen(
+              goalMinutes: 90,
+              limitMinutes: 90,
+              usedSeconds: 70 * 60,
+              devices: 1,
+              lastReportAt: DateTime.now().subtract(const Duration(minutes: 1)),
+            )),
       ],
       child: MaterialApp(
         theme: buildHallyTheme(Brightness.light),
@@ -219,6 +228,10 @@ void main() {
 
     expect(find.text('Toplam 1 sa 16 dk · günlük ortalama 38 dk'), findsOneWidget);
     expect(find.text('1 gün hedef aşıldı'), findsOneWidget);
+    // The lock on Ela's tablet runs and shows what is left there.
+    expect(find.text('Cihaz kilidi çalışıyor'), findsOneWidget);
+    expect(find.text('Bugün 20 dk kaldı'), findsOneWidget);
+    expect(find.text('Kullanılan süreyi ekle'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('screenTime.goal.c1')));
     await tester.pumpAndSettle();

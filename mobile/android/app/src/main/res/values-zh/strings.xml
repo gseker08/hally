@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="child_lock_title">屏幕时间到了</string>
+    <string name="child_lock_title">时间到了</string>
     <string name="child_lock_used">你今天用了 %1$s。\n明天会再打开。</string>
     <string name="child_lock_hint">在 Hally 里可以用樱桃换时间，或者问问爸爸妈妈。</string>
-    <string name="child_lock_open">打开 Hally</string>
-    <string name="child_lock_emergency">紧急呼叫</string>
+    <string name="child_lock_open">用樱桃换时间或请求</string>
+    <string name="child_lock_emergency">打给家人 / 紧急呼叫</string>
     <string name="child_lock_hours_minutes">%1$d 小时 %2$d 分钟</string>
     <string name="child_lock_minutes">%1$d 分钟</string>
     <string name="child_lock_notice_title">正在记录屏幕时间</string>
@@ -17,4 +17,11 @@
     <string name="now_widget_title">现在</string>
     <string name="now_widget_empty">没有计时器在运行</string>
     <string name="today_widget_voice">对 Hally 说</string>
+    <string name="child_lock_bedtime_title">晚安</string>
+    <string name="child_lock_bedtime_body">该睡觉了。平板早上会再打开。</string>
+    <string name="child_warn_channel">屏幕时间提醒</string>
+    <string name="child_warn_body">之后平板会锁定。需要保存的东西现在保存吧。</string>
+    <plurals name="child_warn_title">
+        <item quantity="other">还剩%d分钟</item>
+    </plurals>
 </resources>

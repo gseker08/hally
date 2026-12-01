@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="child_lock_title">스크린 타임이 끝났어</string>
+    <string name="child_lock_title">시간이 다 됐어요</string>
     <string name="child_lock_used">오늘 %1$s 사용했어.\n내일 다시 열려.</string>
     <string name="child_lock_hint">Hally에서 체리로 시간을 사거나 엄마 아빠에게 부탁할 수 있어.</string>
-    <string name="child_lock_open">Hally 열기</string>
-    <string name="child_lock_emergency">긴급 전화</string>
+    <string name="child_lock_open">체리로 시간 사기 또는 요청하기</string>
+    <string name="child_lock_emergency">가족에게 전화 / 긴급 전화</string>
     <string name="child_lock_hours_minutes">%1$d시간 %2$d분</string>
     <string name="child_lock_minutes">%1$d분</string>
     <string name="child_lock_notice_title">스크린 타임 기록 중</string>
@@ -17,4 +17,11 @@
     <string name="now_widget_title">지금</string>
     <string name="now_widget_empty">작동 중인 타이머 없음</string>
     <string name="today_widget_voice">Hally에게 말하기</string>
+    <string name="child_lock_bedtime_title">잘 자요</string>
+    <string name="child_lock_bedtime_body">잘 시간이에요. 태블릿은 아침에 다시 열려요.</string>
+    <string name="child_warn_channel">화면 시간 알림</string>
+    <string name="child_warn_body">그다음 태블릿이 잠겨요. 저장할 게 있으면 지금 저장하세요.</string>
+    <plurals name="child_warn_title">
+        <item quantity="other">%d분 남았어요</item>
+    </plurals>
 </resources>

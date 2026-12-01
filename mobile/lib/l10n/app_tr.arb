@@ -712,7 +712,7 @@
   "pushChannelMessages": "Mesajlar",
   "pushChannelMessagesBody": "Aile sohbeti ve birebir mesajlar",
   "screenTimeTitle": "Ekran süresi",
-  "screenTimeBody": "Elle başlatıp durdurduğunuz sayaç. Telefonu kısıtlamaz; iki ebeveyn de aynı süreyi anında görür.",
+  "screenTimeBody": "Günlük süre dolunca çocuk modundaki telefon ya da tablet kilitlenir. Sayaçla TV gibi başka ekranları da sayabilirsiniz.",
   "screenTimeStart": "Başlat",
   "screenTimeStop": "Durdur",
   "screenTimeToday": "Bugün {time}",
@@ -725,7 +725,7 @@
   "screenTimeGoal": "Günlük hedef",
   "screenTimeNoGoal": "Hedef yok",
   "screenTimeSetGoal": "Günlük hedef koy",
-  "screenTimeAddMinutes": "Süre ekle",
+  "screenTimeAddMinutes": "Kullanılan süreyi ekle",
   "screenTimeAddMinutesBody": "Sayacı başlatmayı unuttuysanız geçen süreyi buradan ekleyin.",
   "screenTimeNoChildren": "Ekran süresini takip etmek için Aile sekmesinden çocuk ekleyin.",
   "@screenTimeToday": {
@@ -4117,5 +4117,19 @@
   "exitPinCurrent": "Şu anki PIN'i gir",
   "exitPinCurrentHint": "Değiştirmek için önce şu anki PIN gerekir",
   "exitPinReset": "PIN'i hatırlamıyorum, sıfırla",
-  "exitPinCurrentWrong": "Şu anki PIN yanlış, tekrar dene."
+  "exitPinCurrentWrong": "Şu anki PIN yanlış, tekrar dene.",
+  "screenTimeBonus": "Ekstra süre ver",
+  "screenTimeBonusBody": "Sadece bugün için. Çocuğun cihazı hemen açılır ve bildirim alır.",
+  "screenDeviceRunning": "Cihaz kilidi çalışıyor",
+  "screenDeviceLocked": "Cihaz kilitli: süre doldu",
+  "screenDeviceNotRunning": "Cihazdan haber yok",
+  "screenDeviceNotRunningBody": "Çocuğun cihazında Hally'yi açın, iki izni verin ve internete bağlı tutun.",
+  "screenDeviceLeft": "Bugün {left} kaldı",
+  "@screenDeviceLeft": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      }
+    }
+  }
 }

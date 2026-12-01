@@ -393,7 +393,7 @@
   "pushChannelMessages": "Messages",
   "pushChannelMessagesBody": "Family chat and direct messages",
   "screenTimeTitle": "Screen time",
-  "screenTimeBody": "A timer you start and stop by hand. It does not lock the device; both parents see the same time right away.",
+  "screenTimeBody": "When the daily time is up, the phone or tablet in child mode locks. Use the timer to count other screens such as the TV.",
   "screenTimeStart": "Start",
   "screenTimeStop": "Stop",
   "screenTimeToday": "Today {time}",
@@ -406,7 +406,7 @@
   "screenTimeGoal": "Daily goal",
   "screenTimeNoGoal": "No goal",
   "screenTimeSetGoal": "Set a daily goal",
-  "screenTimeAddMinutes": "Add time",
+  "screenTimeAddMinutes": "Add time already used",
   "screenTimeAddMinutesBody": "Forgot to start the timer? Add the time here.",
   "screenTimeNoChildren": "Add a child on the Family tab to track screen time.",
   "medicationsTitle": "Medications",
@@ -1875,5 +1875,12 @@
   "exitPinCurrent": "Enter the current PIN",
   "exitPinCurrentHint": "You need the current PIN to change it",
   "exitPinReset": "I don't remember the PIN, reset it",
-  "exitPinCurrentWrong": "The current PIN is wrong, try again."
+  "exitPinCurrentWrong": "The current PIN is wrong, try again.",
+  "screenTimeBonus": "Give extra time",
+  "screenTimeBonusBody": "For today only. The child's device opens at once and gets a notification.",
+  "screenDeviceRunning": "Device lock is on",
+  "screenDeviceLocked": "Device locked: time is up",
+  "screenDeviceNotRunning": "No news from the device",
+  "screenDeviceNotRunningBody": "Open Hally on the child's device, allow both permissions and keep it online.",
+  "screenDeviceLeft": "{left} left today"
 }
