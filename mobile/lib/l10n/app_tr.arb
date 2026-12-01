@@ -77,7 +77,7 @@
   "captureCamera": "Fotoğraf çek",
   "captureGallery": "Galeriden seç",
   "captureText": "Mesaj yapıştır",
-  "captureTextHint": "WhatsApp mesajını veya duyuruyu buraya yapıştır",
+  "captureTextHint": "Mesajı veya duyuruyu buraya yapıştır",
   "captureAnalyze": "Görevleri çıkar",
   "captureWorking": "Hally okuyor…",
   "captureFailed": "Şu an okuyamadım. Birazdan tekrar dener misin?",
@@ -90,7 +90,6 @@
       }
     }
   },
-  "captureWhatsAppShort": "WhatsApp",
   "clipboardReadTitle": "Kopyaladığın mesajı oku",
   "clipboardReadHint": "Panoda metin var · dokununca okunur",
   "intakeTitle": "Hally'ye gelenler",
@@ -118,82 +117,6 @@
   "intakeFind": "Duyuruları bul",
   "intakeFileMissing": "Paylaşılan içerik açılamadı. Tekrar paylaşır mısın?",
   "reviewAlreadyThere": "Bu zaten takvimde, tekrar eklemiyorum",
-  "chatGuideTitle": "WhatsApp sohbeti ekle",
-  "chatGuideStep1": "WhatsApp'ta okul grubunu aç",
-  "chatGuideStep2Android": "⋮ → Diğer → Sohbeti dışa aktar",
-  "chatGuideStep2Ios": "iPhone: grup adına dokun → Sohbeti dışa aktar",
-  "chatGuideStep3": "\"Medya olmadan\"ı seç",
-  "chatGuideStep4": "Paylaşım listesinden Hally'yi seç",
-  "chatPrivacyTitle": "Gizliliğin",
-  "chatPrivacy1": "Hally sadece son günlerin mesajlarına bakar",
-  "chatPrivacy2": "Telefon numaraları ve kişi adları telefonunda silinir",
-  "chatPrivacy3": "Mesajlar okunduktan sonra saklanmaz",
-  "chatPrivacy4": "Grup üyelerine hiçbir şey gönderilmez",
-  "chatHaveFile": "Dosyan zaten varsa:",
-  "chatPickFile": "Dosya seç",
-  "chatOpenWhatsApp": "WhatsApp'ı aç",
-  "chatWhatsAppMissing": "WhatsApp açılamadı. WhatsApp'ı kendin açıp adımları izleyebilirsin.",
-  "chatFileUnreadable": "Bu dosyada WhatsApp sohbeti bulamadım.",
-  "chatDefaultGroup": "WhatsApp grubu",
-  "chatBadge": "Sohbet dosyası",
-  "chatStatMessages": "mesaj",
-  "chatStatRecent": "son {days} gün",
-  "@chatStatRecent": {
-    "placeholders": {
-      "days": {
-        "type": "int"
-      }
-    }
-  },
-  "chatStatDated": "tarihli",
-  "chatRange": "Ne kadar geriye bakayım?",
-  "chatDays": "{days} gün",
-  "@chatDays": {
-    "placeholders": {
-      "days": {
-        "type": "int"
-      }
-    }
-  },
-  "chatGroupWhose": "Bu grup kimin?",
-  "chatRemember": "\"{group}\" için bu seçimi hatırla, bir dahakine sorma",
-  "@chatRemember": {
-    "placeholders": {
-      "group": {
-        "type": "String"
-      }
-    }
-  },
-  "chatScrubbed": "Telefonunda temizlendi: {numbers} numara, {names} kişi adı → \"{person} 1, {person} 2…\". Sunucuya yalnızca bu {count} mesaj gider.",
-  "@chatScrubbed": {
-    "placeholders": {
-      "numbers": {
-        "type": "int"
-      },
-      "names": {
-        "type": "int"
-      },
-      "person": {
-        "type": "String"
-      },
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "chatPerson": "Kişi",
-  "chatNumber": "numara",
-  "chatNothingNew": "Bu aralıkta okunacak yeni mesaj yok.",
-  "chatOnlyNew": "Bu grubu daha önce ekledin; sadece {date} sonrasına bakıyorum.",
-  "@chatOnlyNew": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "chatThenReview": "Sonra onay listesi açılır; sen onaylamadan hiçbir şey eklenmez.",
-  "privacyPointWhatsApp": "WhatsApp'tan Hally'ye sadece senin paylaştığın mesaj, görsel ve dosyalar gelir; Hally WhatsApp'a bağlanmaz, bildirimlerini okumaz. Dışa aktardığın sohbetten yalnızca seçtiğin son günler alınır, telefon numaraları ve kişi adları telefonunda silinir ve metin okunduktan sonra saklanmaz.",
   "reviewTitle": "Kontrol et ve onayla",
   "reviewSubtitle": "Senin onayın olmadan hiçbir şey eklenmez.",
   "reviewApprove": "Onayla",
@@ -276,7 +199,7 @@
   "captureSubtitle": "Fotoğraf, ekran görüntüsü ya da mesaj. Gerisini ben hallederim.",
   "captureCameraHint": "Duyuru, afiş, karne",
   "captureGalleryHint": "Ekran görüntüsü, fotoğraf",
-  "captureTextShort": "WhatsApp, e-posta",
+  "captureTextShort": "Mesaj, e-posta",
   "captureStepRead": "Metni okuyorum…",
   "captureStepDates": "Tarihleri buluyorum…",
   "captureStepTasks": "Görevleri hazırlıyorum…",

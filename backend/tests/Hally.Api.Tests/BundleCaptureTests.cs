@@ -17,10 +17,10 @@ public record TaggedPayloadBody(string Title, string? Date, List<Guid>? ChildIds
 public record TaggedProposalBody(Guid Id, string Kind, TaggedPayloadBody Payload);
 public record BundleCaptureBody(Guid Id, string Status, List<TaggedProposalBody> Proposals, int DuplicatesSkipped, List<SkippedBody>? Skipped);
 
-/// <summary>School announcements from WhatsApp: several files (photos + PDF) in one capture, "for whom" tagging,
-/// visible duplicates, and chat exports that are read once and not kept.</summary>
+/// <summary>Shared school announcements: several files (photos + PDF) in one capture, "for whom" tagging,
+/// visible duplicates; the removed WhatsApp chat import source is refused.</summary>
 [Collection(ApiCollection.Name)]
-public class WhatsAppCaptureTests(HallyApiFactory api)
+public class BundleCaptureTests(HallyApiFactory api)
 {
     private static string Items(params object[] items) => JsonSerializer.Serialize(new { summary = "Okul", items });
 
@@ -142,24 +142,11 @@ public class WhatsAppCaptureTests(HallyApiFactory api)
     }
 
     [Fact]
-    public async Task Chat_exports_drop_past_items_and_forget_the_text_after_reading()
+    public async Task Chat_export_source_is_rejected()
     {
-        var (client, familyId, elif, _) = await Family();
-        api.Ai.Respond = _ => Items(Item("Eski gezi", "3 Ocak 2020"), Item("Veli toplantısı", "yarın"));
-
-        var res = await Send(client, familyId, "ChatExport", "[28.11.2026 09:12] Kişi 1: Yarın veli toplantısı", childIds: [elif]);
-        res.StatusCode.Should().Be(HttpStatusCode.Created, await res.Content.ReadAsStringAsync());
-        var body = (await res.Content.ReadFromJsonAsync<BundleCaptureBody>())!;
-        body.Proposals.Select(p => p.Payload.Title).Should().Equal("Veli toplantısı");
-        body.Proposals.Single().Payload.ChildIds.Should().Equal(elif);
-
-        api.Ai.Requests.Last().SystemPrompt.Should().Contain("chat log");
-
-        using var scope = api.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<HallyDbContext>();
-        var capture = await db.Captures.SingleAsync(c => c.Id == body.Id);
-        capture.Source.Should().Be(CaptureSource.ChatExport);
-        capture.Text.Should().BeNull("other parents' messages are not kept");
+        var (client, familyId, _, _) = await Family();
+        var res = await Send(client, familyId, "ChatExport", "[28.11.2026 09:12] Kişi 1: Yarın veli toplantısı");
+        res.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
     [Fact]

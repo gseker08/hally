@@ -107,7 +107,6 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
         info?.aiProviderNoTraining == true ? l10n.privacyPointAiNoTraining : l10n.privacyPointAiProcessing,
       ),
       (Icons.mic_rounded, HallyModule.assistant, l10n.privacyPointVoice),
-      (Icons.groups_rounded, HallyColors.sage, l10n.privacyPointWhatsApp),
       (Icons.lock_rounded, HallyColors.mint, l10n.privacyPointPhotos(info?.originalsRetentionDays ?? 30)),
       (Icons.child_care_rounded, HallyColors.apricot, l10n.privacyPointChildren),
       (Icons.forum_rounded, HallyColors.mint, l10n.privacyPointChat),

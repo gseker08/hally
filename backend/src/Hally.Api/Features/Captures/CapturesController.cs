@@ -1,4 +1,3 @@
-using System.Globalization;
 using Hally.Api.Auth;
 using Hally.Api.Common;
 using Hally.Api.Features.Proposals;
@@ -53,6 +52,11 @@ public class CapturesController(
         }
 
         uploads.AddRange(files ?? []);
+        if (source == CaptureSource.ChatExport)
+        {
+            return Problem(statusCode: 400, title: "WhatsApp chat import is no longer supported.", type: "https://hally.app/problems/capture.source_unsupported");
+        }
+
         if (uploads.Count == 0 && string.IsNullOrWhiteSpace(text))
         {
             return Problem(statusCode: 400, title: "Send a file or text.", type: "https://hally.app/problems/capture.empty");
@@ -172,13 +176,6 @@ public class CapturesController(
         }
 
         var drafts = TagChildren(result.Drafts, childIds);
-        if (capture.Source == CaptureSource.ChatExport)
-        {
-            // An exported chat reaches back weeks: drop what is already over instead of offering it.
-            var today = context.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            drafts = drafts.Where(d => d.Payload.Date is null || string.CompareOrdinal(d.Payload.Date, today) >= 0).ToList();
-        }
-
         // Duplicate prevention across captures: skip items already pending or approved in this family.
         var fingerprints = drafts.Select(d => ProposalPayload.FingerprintOf(d.Kind, d.Payload.Title, d.Payload.Date)).ToList();
         var existing = await db.Proposals.AsNoTracking()
@@ -200,10 +197,6 @@ public class CapturesController(
         }
 
         capture.MarkExtracted(result.Summary);
-        if (capture.Source == CaptureSource.ChatExport)
-        {
-            capture.ForgetText(); // other parents' messages are read once, never kept
-        }
 
         analytics.Track(AnalyticsEvents.DocumentScanned, capture.CreatedByUserId, capture.FamilyId,
             new Dictionary<string, object?> { ["type"] = images.Count == 0 ? "text" : images.Any(i => i.IsPdf) ? "pdf" : "image" });

@@ -114,7 +114,7 @@ by the deletion URL). Sold: no. Used for ads: no. Service providers (Hetzner, Op
 | Photos and videos | Photos | Captures, chat photos, child and family photos, caregiver report photos | Stored encrypted |
 | Photos and videos | Videos | Video calls | Processed ephemerally, never stored |
 | Audio | Other audio files | Voice calls (sound of the call) | Processed ephemerally, never stored. Voice commands are turned into text on the phone, so no audio from them reaches us |
-| Files and docs | Files and docs | PDFs and WhatsApp chat exports you share to Hally | Chat export text is not kept after reading |
+| Files and docs | Files and docs | PDFs you share to Hally | Stored encrypted, deleted after 30 days |
 | Calendar | Calendar events | Phone calendars shared as "Ailem" | |
 | Location | Precise location, Approximate location | Family map (last position only, arrive/leave for 30 days); weather city (~10 km) | Only while the app is open |
 | App activity | App interactions, Other user-generated content | Usage metrics without names; tasks, events, lists | |
