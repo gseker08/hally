@@ -532,6 +532,18 @@ public class Child : Entity
     /// <summary>Daily screen time goal in minutes (family-local day), or null for no goal.</summary>
     public int? DailyScreenMinutes { get; private set; }
 
+    /// <summary>Child mode site filter: harmful sites (adult, gambling, malware) blocked and safe search on. On by default.</summary>
+    public bool WebFilterSafe { get; private set; } = true;
+
+    /// <summary>Child mode site filter: only the sites the parents allowed open.</summary>
+    public bool WebAllowListOnly { get; private set; }
+
+    public void SetWebFilter(bool safe, bool allowListOnly)
+    {
+        WebFilterSafe = safe;
+        WebAllowListOnly = allowListOnly;
+    }
+
     /// <summary>Storage key of the encrypted profile photo, or null when the child has none.</summary>
     public string? PhotoKey { get; private set; }
     public string? PhotoContentType { get; private set; }
