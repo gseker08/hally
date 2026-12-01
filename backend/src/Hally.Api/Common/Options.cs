@@ -7,6 +7,11 @@ public class AppOptions
     public string Name { get; set; } = "Hally";
     /// <summary>Base for Universal Links / App Links, e.g. https://hally.app</summary>
     public string PublicBaseUrl { get; set; } = "http://localhost:8080";
+
+    /// <summary>Store pages shown on the invite page (/i/{token}); empty hides the button.</summary>
+    public string PlayStoreUrl { get; set; } = "";
+
+    public string AppStoreUrl { get; set; } = "";
 }
 
 public class JwtOptions

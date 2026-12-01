@@ -82,7 +82,7 @@ public static class SharedPage
         $"<h1>{Texts.Get(lang, "page.gone.heading")}</h1><p class=\"empty\">{Texts.Get(lang, "page.gone.body")}</p>",
         lang);
 
-    private static string Layout(string appName, string title, string body, string lang) => $$$"""
+    internal static string Layout(string appName, string title, string body, string lang, string extraCss = "", string script = "") => $$$"""
         <!doctype html>
         <html lang="{{{lang}}}">
         <head>
@@ -100,9 +100,10 @@ public static class SharedPage
         li.done .t{text-decoration:line-through;color:var(--muted)}.ok{color:var(--ok);font-weight:600;font-size:14px}
         form{margin:6px 0 0}button{font:inherit;font-weight:600;border:0;border-radius:999px;padding:10px 16px;background:var(--brand);color:var(--onbrand);cursor:pointer;width:100%}
         .empty,.foot{color:var(--muted)}.foot{font-size:13px;margin-top:28px}
+        {{{extraCss}}}
         </style>
         </head>
-        <body><main><div class="brand">{{{Html.Encode(appName)}}}</div>{{{body}}}</main></body>
+        <body><main><div class="brand">{{{Html.Encode(appName)}}}</div>{{{body}}}</main>{{{script}}}</body>
         </html>
         """;
 }

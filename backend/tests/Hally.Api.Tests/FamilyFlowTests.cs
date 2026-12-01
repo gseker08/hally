@@ -34,9 +34,22 @@ public class FamilyFlowTests(HallyApiFactory api)
         preview!["familyName"].ToString().Should().Be("Yılmaz Ailesi");
         preview["status"].ToString().Should().Be("pending");
 
+        // The link itself opens a page in a browser (it used to be a JSON 404): who invites, "open in Hally", the code.
+        var browser = api.CreateClient();
+        browser.DefaultRequestHeaders.AcceptLanguage.ParseAdd("tr-TR");
+        var page = await browser.GetAsync($"/i/{invite.Token}");
+        page.StatusCode.Should().Be(HttpStatusCode.OK);
+        page.Content.Headers.ContentType!.MediaType.Should().Be("text/html");
+        var html = await page.Content.ReadAsStringAsync();
+        html.Should().Contain("Ayşe seni").And.Contain("Yılmaz Ailesi").And.Contain($"hally://open/i/{invite.Token}").And.Contain(invite.Token)
+            .And.Contain("Davet linkim var");
+        page.Headers.GetValues("Content-Security-Policy").Single().Should().Contain("script-src 'sha256-");
+        (await browser.GetAsync("/i/not-a-real-token")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
         var mehmet = await api.SignInAsync(Email(), "Mehmet");
         var accept = await mehmet.PostIdempotentAsync($"/api/v1/invitations/{invite.Token}/accept", null);
         accept.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await browser.GetAsync($"/i/{invite.Token}")).StatusCode.Should().Be(HttpStatusCode.Gone, "a used invitation says so");
 
         var members = await mehmet.GetFromJsonAsync<List<MemberBody>>($"/api/v1/families/{family.Id}/members");
         members!.Select(m => (m.DisplayName, m.Role)).Should().Equal(("Ayşe", "Owner"), ("Mehmet", "Adult"));
