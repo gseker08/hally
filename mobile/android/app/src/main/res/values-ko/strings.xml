@@ -24,4 +24,9 @@
     <plurals name="child_warn_title">
         <item quantity="other">%d분 남았어요</item>
     </plurals>
+    <string name="child_app_blocked_title">이 앱은 닫혀 있어요</string>
+    <string name="child_app_blocked_body">부모님이 %1$s을(를) 잠시 닫았어요.</string>
+    <string name="child_app_ask">열어 달라고 요청하기</string>
+    <string name="child_app_asked">요청을 보냈어요</string>
+    <string name="child_app_back">돌아가기</string>
 </resources>

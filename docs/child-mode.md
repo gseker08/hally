@@ -54,3 +54,11 @@ The child's phone stores only the device token. The server keeps the device name
 - The lock page hides the status and navigation bars (immersive). The notification shade can still be pulled down, but whatever opens from it is covered again within 2 seconds. At bedtime it says "Good night" instead. Offline it keeps enforcing the last limit it heard. A 401 (parent unpaired the phone) stops it. It starts again after a restart or an app update.
 
 Not done: Device admin (to make uninstalling harder) and iPhone (needs Apple's Screen Time / FamilyControls entitlement and a Mac). Play Console needs the Usage access and special-use foreground service declarations (parental control).
+
+## Apps on the child's device
+
+- With the lock running, the device posts its launcher apps every 30 seconds: `POST /api/v1/child/apps { apps: [{ package, label, seconds }] }` (today's foreground seconds per app). The answer is `rules`: the apps that are not simply allowed, `Blocked` or `Free`.
+- Apps found at the first report are allowed. An app installed later is `Blocked` and `pending` until a parent decides; the parents get one `ChildAppInstalled` note (target = the child, opens `/child/{id}/apps`). An uninstalled app leaves the list.
+- Parents: `GET /families/{f}/children/{c}/apps`, `PUT .../apps/{package} { rule: Allowed | Blocked | Free }`. A change pushes a note to the child's device (`kind=ChildScreen`).
+- On the device: a blocked app in front is covered with "Bu uygulama kapalı" (its icon, "Açılmasını iste", "Geri dön") within 2 seconds. Free apps don't count toward screen time and stay usable when the time is up.
+- "Açılmasını iste": `POST /api/v1/child/apps/ask { package }` adds a child request (`ChildAsk.AppPackage`, "Roblox açılsın mı?"); a parent's yes allows the app. Asking again while it waits does nothing.

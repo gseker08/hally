@@ -29,8 +29,10 @@ import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -76,8 +78,47 @@ object ChildLock {
 
     fun isEnabled(context: Context) = prefs(context).getBoolean("enabled", false)
 
-    /** Seconds of screen time today (since local midnight) in other apps, and the app in front now. */
-    fun measure(context: Context): Pair<Int, String?> {
+    /** Today's use: [total] counts every app except Hally, the system bars, the home screen and the parents' "free"
+     * apps; [perApp] has each app's seconds (for the parents' app list). */
+    class Usage(val total: Int, val front: String?, val perApp: Map<String, Int>)
+
+    fun blocked(context: Context): Set<String> = prefs(context).getStringSet("blockedApps", emptySet()) ?: emptySet()
+
+    fun free(context: Context): Set<String> = prefs(context).getStringSet("freeApps", emptySet()) ?: emptySet()
+
+    /** The app that came to the front between [since] and [now]: a package, "" when the screen went off or the front
+     * app left, null when nothing happened. Cheap enough to ask every two seconds. */
+    fun recentFront(context: Context, since: Long, now: Long, current: String?): String? {
+        val usage = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+        val events = usage.queryEvents(since - 1_000, now)
+        val event = UsageEvents.Event()
+        var result: String? = null
+        var front = current
+        while (events.hasNextEvent()) {
+            events.getNextEvent(event)
+            when (event.eventType) {
+                UsageEvents.Event.ACTIVITY_RESUMED -> { front = event.packageName; result = front }
+                UsageEvents.Event.ACTIVITY_PAUSED -> if (event.packageName == front) { front = null; result = "" }
+                UsageEvents.Event.SCREEN_NON_INTERACTIVE -> { front = null; result = "" }
+            }
+        }
+        return result
+    }
+
+    /** Launcher apps on this device (package to label), without Hally itself. */
+    fun launcherApps(context: Context): Map<String, String> {
+        val pm = context.packageManager
+        val list = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+        val result = LinkedHashMap<String, String>()
+        for (info in list) {
+            val pkg = info.activityInfo?.packageName ?: continue
+            if (pkg == context.packageName || result.containsKey(pkg)) continue
+            result[pkg] = info.loadLabel(pm)?.toString()?.take(80) ?: pkg
+        }
+        return result
+    }
+
+    fun measure(context: Context): Usage {
         val usage = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         val now = System.currentTimeMillis()
         val midnight = Calendar.getInstance().apply {
@@ -86,12 +127,18 @@ object ChildLock {
         val home = context.packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)
             ?.activityInfo?.packageName
         // Hally itself, the system bars and the home screen don't count as screen time.
-        val ignored = setOfNotNull(context.packageName, "com.android.systemui", home)
+        // Free apps (homework, a dictionary) don't count either.
+        val ignored = setOfNotNull(context.packageName, "com.android.systemui", home) + free(context)
         val events = usage.queryEvents(midnight, now)
         val event = UsageEvents.Event()
         val openSince = HashMap<String, Long>()
+        val perApp = HashMap<String, Long>()
         var total = 0L
         var front: String? = null
+        fun add(p: String, ms: Long) {
+            perApp[p] = (perApp[p] ?: 0L) + ms
+            if (p !in ignored) total += ms
+        }
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
             val pkg = event.packageName ?: continue
@@ -102,19 +149,19 @@ object ChildLock {
                 }
                 UsageEvents.Event.ACTIVITY_PAUSED, UsageEvents.Event.ACTIVITY_STOPPED -> {
                     val since = openSince.remove(pkg)
-                    if (since != null && pkg !in ignored) total += event.timeStamp - since
+                    if (since != null) add(pkg, event.timeStamp - since)
                     if (front == pkg) front = null
                 }
                 UsageEvents.Event.SCREEN_NON_INTERACTIVE -> {
                     // Screen off: whatever was open stops counting.
-                    for ((p, since) in openSince) if (p !in ignored) total += event.timeStamp - since
+                    for ((p, since) in openSince) add(p, event.timeStamp - since)
                     openSince.clear()
                     front = null
                 }
             }
         }
-        for ((p, since) in openSince) if (p !in ignored) total += now - since
-        return Pair((total / 1000).toInt(), front)
+        for ((p, since) in openSince) add(p, now - since)
+        return Usage((total / 1000).toInt(), front, perApp.mapValues { (it.value / 1000).toInt() })
     }
 }
 
@@ -128,15 +175,23 @@ class ChildLockService : Service() {
     private var lastReport = 0L
     private var lastReported = -1
 
-    // Every 15 seconds normally; every 2 seconds while locked or in the last minute, so an app opened over the lock
-    // page is covered again at once.
-    private var fast = false
+    // Every 2 seconds: which app is in front (a cheap look at the last seconds' events), so a blocked app or an app
+    // opened over the lock page is covered at once. Today's full count every 15 seconds. Worker thread only.
     private val tick = object : Runnable {
         override fun run() {
             check()
-            handler.postDelayed(this, if (fast) 2_000 else 15_000)
+            handler.postDelayed(this, 2_000)
         }
     }
+    private var front: String? = null
+    private var used = 0
+    private var perApp: Map<String, Int> = emptyMap()
+    private var lastFull = 0L
+    private var lastLook = 0L
+    // The launcher apps, read again every 5 minutes (io thread).
+    private var apps: Map<String, String> = emptyMap()
+    private var appsRead = 0L
+    private var overlayMode: String? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -168,16 +223,37 @@ class ChildLockService : Service() {
         try {
             worker.execute {
                 if (!ChildLock.hasUsageAccess(this)) return@execute
-                val (used, front) = ChildLock.measure(this)
+                val now = System.currentTimeMillis()
+                if (now - lastFull >= 15_000) {
+                    val usage = ChildLock.measure(this)
+                    used = usage.total
+                    front = usage.front
+                    perApp = usage.perApp
+                    lastFull = now
+                } else {
+                    ChildLock.recentFront(this, lastLook, now, front)?.let { front = it.ifEmpty { null } }
+                }
+                lastLook = now
+                val inFront = front
                 val prefs = ChildLock.prefs(this)
                 val limit = prefs.getInt("limitMinutes", -1)
                 // The server also says "locked" when the parents' timer counted more than this device saw, and at
                 // bedtime. It answers every 30 seconds, so extra minutes from a parent open the lock quickly.
                 val serverLocked = prefs.getBoolean("locked", false)
                 val locked = (limit >= 0 && used >= limit * 60) || serverLocked
-                val cover = locked && !allowed(front)
-                val left = if (limit >= 0) limit * 60 - used else Int.MAX_VALUE
-                handler.post { enforce(used, locked, cover, left, limit) }
+                // A blocked app is covered at any time; when the time is up, everything but Hally, the phone and the
+                // parents' free apps.
+                val blockedApp = inFront?.takeIf { it in ChildLock.blocked(this) && !allowed(it) }
+                val isFree = inFront != null && inFront in ChildLock.free(this)
+                val cover = when {
+                    blockedApp != null -> "app:$blockedApp"
+                    locked && !allowed(inFront) && !isFree -> "time"
+                    else -> null
+                }
+                val total = used
+                val left = if (limit >= 0) limit * 60 - total else Int.MAX_VALUE
+                val counts = perApp
+                handler.post { enforce(total, locked, cover, left, limit, counts) }
             }
         } catch (_: RejectedExecutionException) {
             // The service is being destroyed.
@@ -185,18 +261,22 @@ class ChildLockService : Service() {
     }
 
     /** Main thread: show or hide the lock page, and report to the server when something changed. */
-    private fun enforce(used: Int, locked: Boolean, cover: Boolean, left: Int, limit: Int) {
+    private fun enforce(used: Int, locked: Boolean, cover: String?, left: Int, limit: Int, perApp: Map<String, Int>) {
         if (!ChildLock.isEnabled(this)) return
         val prefs = ChildLock.prefs(this)
-        if (cover) showOverlay(used, prefs.getBoolean("bedtime", false)) else hideOverlay()
-        fast = locked || left in 1..60
+        if (cover != overlayMode) hideOverlay()
+        when {
+            cover == null -> {}
+            cover.startsWith("app:") -> showAppOverlay(cover.removePrefix("app:"))
+            else -> showOverlay(used, prefs.getBoolean("bedtime", false))
+        }
         if (!locked && left in 1..WARN_SECONDS) warnOnce(left, limit)
 
         val now = System.currentTimeMillis()
         if (now - lastReport >= 30_000 || (locked != prefs.getBoolean("locked", false)) || used - lastReported >= 300) {
             lastReport = now
             lastReported = used
-            report(used)
+            report(used, perApp)
         }
     }
 
@@ -208,11 +288,12 @@ class ChildLockService : Service() {
         return front == dialer || front.contains("emergency") || front == "com.android.phone" || front == "com.android.server.telecom"
     }
 
-    private fun report(used: Int) {
+    private fun report(used: Int, perApp: Map<String, Int>) {
         val prefs = ChildLock.prefs(this)
         val token = prefs.getString("token", null) ?: return
         val base = prefs.getString("baseUrl", null) ?: return
         io.execute {
+            reportApps(base, token, perApp)
             try {
                 val conn = URL("${base.trimEnd('/')}/api/v1/child/screen").openConnection() as HttpURLConnection
                 conn.requestMethod = "POST"
@@ -269,63 +350,132 @@ class ChildLockService : Service() {
         }
     }
 
-    private fun showOverlay(usedSeconds: Int, bedtime: Boolean) {
-        if (overlay != null || !ChildLock.canDrawOverlays(this)) return
-        val cherry = Color.parseColor("#AD5268")
-        fun dp(v: Int) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt()
-        fun text(value: String, size: Float, bold: Boolean = false, color: Int = Color.parseColor("#374B45")) = TextView(this).apply {
-            this.text = value
-            textSize = size
-            gravity = Gravity.CENTER
-            setTextColor(color)
-            if (bold) setTypeface(typeface, Typeface.BOLD)
-            setPadding(0, dp(6), 0, dp(6))
-        }
-        fun button(label: String, filled: Boolean, onClick: () -> Unit) = Button(this).apply {
-            text = label
-            isAllCaps = false
-            textSize = 16f
-            setTextColor(if (filled) Color.WHITE else cherry)
-            background = GradientDrawable().apply {
-                cornerRadius = dp(28).toFloat()
-                setColor(if (filled) Color.parseColor("#914057") else Color.WHITE)
+    /** The launcher apps with today's seconds; the answer is the apps to block and the free ones (io thread). */
+    private fun reportApps(base: String, token: String, perApp: Map<String, Int>) {
+        try {
+            val now = System.currentTimeMillis()
+            if (apps.isEmpty() || now - appsRead >= 5 * 60_000) {
+                apps = ChildLock.launcherApps(this)
+                appsRead = now
             }
-            setOnClickListener { onClick() }
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(10) }
+            val list = JSONArray()
+            for ((pkg, label) in apps) {
+                list.put(JSONObject().put("package", pkg).put("label", label).put("seconds", perApp[pkg] ?: 0))
+            }
+            val conn = URL("${base.trimEnd('/')}/api/v1/child/apps").openConnection() as HttpURLConnection
+            conn.requestMethod = "POST"
+            conn.connectTimeout = 10_000
+            conn.readTimeout = 10_000
+            conn.doOutput = true
+            conn.setRequestProperty("Content-Type", "application/json")
+            conn.setRequestProperty("X-Hally-Child", token)
+            conn.setRequestProperty("Idempotency-Key", UUID.randomUUID().toString())
+            conn.outputStream.use { it.write(JSONObject().put("apps", list).toString().toByteArray()) }
+            if (conn.responseCode == 200) {
+                val rules = JSONObject(conn.inputStream.bufferedReader().use { it.readText() }).getJSONArray("rules")
+                val blocked = HashSet<String>()
+                val free = HashSet<String>()
+                for (i in 0 until rules.length()) {
+                    val r = rules.getJSONObject(i)
+                    when (r.optString("rule")) {
+                        "Blocked" -> blocked.add(r.getString("package"))
+                        "Free" -> free.add(r.getString("package"))
+                    }
+                }
+                ChildLock.prefs(this).edit().putStringSet("blockedApps", blocked).putStringSet("freeApps", free).apply()
+            }
+            conn.disconnect()
+        } catch (_: Exception) {
+            // Offline: keep the last rules.
         }
+    }
 
-        val minutes = usedSeconds / 60
-        val used = if (minutes >= 60) {
-            getString(R.string.child_lock_hours_minutes, minutes / 60, minutes % 60)
-        } else {
-            getString(R.string.child_lock_minutes, minutes)
+    /** "Açılmasını iste": the parents get a yes/no request (io thread). */
+    private fun askForApp(pkg: String) {
+        val prefs = ChildLock.prefs(this)
+        val token = prefs.getString("token", null) ?: return
+        val base = prefs.getString("baseUrl", null) ?: return
+        io.execute {
+            try {
+                val conn = URL("${base.trimEnd('/')}/api/v1/child/apps/ask").openConnection() as HttpURLConnection
+                conn.requestMethod = "POST"
+                conn.connectTimeout = 10_000
+                conn.readTimeout = 10_000
+                conn.doOutput = true
+                conn.setRequestProperty("Content-Type", "application/json")
+                conn.setRequestProperty("X-Hally-Child", token)
+                conn.setRequestProperty("Idempotency-Key", UUID.randomUUID().toString())
+                conn.outputStream.use { it.write(JSONObject().put("package", pkg).toString().toByteArray()) }
+                conn.responseCode
+                conn.disconnect()
+            } catch (_: Exception) {
+            }
         }
+    }
+
+    private fun dp(v: Int) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt()
+
+    private fun lockText(value: String, size: Float, bold: Boolean = false, color: Int = Color.parseColor("#374B45")) = TextView(this).apply {
+        this.text = value
+        textSize = size
+        gravity = Gravity.CENTER
+        setTextColor(color)
+        if (bold) setTypeface(typeface, Typeface.BOLD)
+        setPadding(0, dp(6), 0, dp(6))
+    }
+
+    private fun lockButton(label: String, filled: Boolean, onClick: () -> Unit) = Button(this).apply {
+        text = label
+        isAllCaps = false
+        textSize = 16f
+        setTextColor(if (filled) Color.WHITE else Color.parseColor("#AD5268"))
+        background = GradientDrawable().apply {
+            cornerRadius = dp(28).toFloat()
+            setColor(if (filled) Color.parseColor("#914057") else Color.WHITE)
+        }
+        setOnClickListener { onClick() }
+        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(10) }
+    }
+
+    /** "Bu uygulama kapalı" over an app the parents blocked. */
+    private fun showAppOverlay(pkg: String) {
+        if (overlay != null || !ChildLock.canDrawOverlays(this)) return
+        val label = apps[pkg] ?: try {
+            packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
+        } catch (_: Exception) {
+            pkg
+        }
+        val cherry = Color.parseColor("#AD5268")
+        var asked: Button? = null
         val view = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setBackgroundColor(Color.parseColor("#F3E4E7"))
             setPadding(dp(28), dp(48), dp(28), dp(36))
-            addView(text("🍒", 64f))
-            if (bedtime) {
-                addView(text(getString(R.string.child_lock_bedtime_title), 34f, bold = true, color = cherry))
-                addView(text(getString(R.string.child_lock_bedtime_body), 17f))
-            } else {
-                addView(text(getString(R.string.child_lock_title), 34f, bold = true, color = cherry))
-                addView(text(getString(R.string.child_lock_used, used), 17f))
+            try {
+                addView(ImageView(this@ChildLockService).apply {
+                    setImageDrawable(packageManager.getApplicationIcon(pkg))
+                    layoutParams = LinearLayout.LayoutParams(dp(96), dp(96)).apply { bottomMargin = dp(16) }
+                })
+            } catch (_: Exception) {
             }
-            addView(text(getString(R.string.child_lock_hint), 14f, color = Color.parseColor("#5E6F63")))
-            addView(button(getString(R.string.child_lock_open), true) {
-                packageManager.getLaunchIntentForPackage(packageName)?.let {
-                    it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    startActivity(it)
-                }
-                hideOverlay()
-            })
-            addView(button(getString(R.string.child_lock_emergency), false) {
-                startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:112")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            addView(lockText(getString(R.string.child_app_blocked_title), 30f, bold = true, color = cherry))
+            addView(lockText(getString(R.string.child_app_blocked_body, label), 17f))
+            asked = lockButton(getString(R.string.child_app_ask), true) {
+                askForApp(pkg)
+                asked?.isEnabled = false
+                asked?.text = getString(R.string.child_app_asked)
+            }
+            addView(asked)
+            addView(lockButton(getString(R.string.child_app_back), false) {
+                startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 hideOverlay()
             })
         }
+        addOverlay(view, "app:$pkg")
+    }
+
+    private fun addOverlay(view: View, mode: String) {
         // Hide the status and navigation bars while the lock page is up (they come back for a moment on a swipe).
         @Suppress("DEPRECATION")
         view.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
@@ -342,13 +492,53 @@ class ChildLockService : Service() {
         try {
             (getSystemService(Context.WINDOW_SERVICE) as WindowManager).addView(view, params)
             overlay = view
+            overlayMode = mode
         } catch (_: Exception) {
         }
+    }
+
+    private fun showOverlay(usedSeconds: Int, bedtime: Boolean) {
+        if (overlay != null || !ChildLock.canDrawOverlays(this)) return
+        val cherry = Color.parseColor("#AD5268")
+        val minutes = usedSeconds / 60
+        val used = if (minutes >= 60) {
+            getString(R.string.child_lock_hours_minutes, minutes / 60, minutes % 60)
+        } else {
+            getString(R.string.child_lock_minutes, minutes)
+        }
+        val view = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setBackgroundColor(Color.parseColor("#F3E4E7"))
+            setPadding(dp(28), dp(48), dp(28), dp(36))
+            addView(lockText("🍒", 64f))
+            if (bedtime) {
+                addView(lockText(getString(R.string.child_lock_bedtime_title), 34f, bold = true, color = cherry))
+                addView(lockText(getString(R.string.child_lock_bedtime_body), 17f))
+            } else {
+                addView(lockText(getString(R.string.child_lock_title), 34f, bold = true, color = cherry))
+                addView(lockText(getString(R.string.child_lock_used, used), 17f))
+            }
+            addView(lockText(getString(R.string.child_lock_hint), 14f, color = Color.parseColor("#5E6F63")))
+            addView(lockButton(getString(R.string.child_lock_open), true) {
+                packageManager.getLaunchIntentForPackage(packageName)?.let {
+                    it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    startActivity(it)
+                }
+                hideOverlay()
+            })
+            addView(lockButton(getString(R.string.child_lock_emergency), false) {
+                startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:112")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                hideOverlay()
+            })
+        }
+        addOverlay(view, "time")
     }
 
     private fun hideOverlay() {
         val view = overlay ?: return
         overlay = null
+        overlayMode = null
         try {
             (getSystemService(Context.WINDOW_SERVICE) as WindowManager).removeView(view)
         } catch (_: Exception) {

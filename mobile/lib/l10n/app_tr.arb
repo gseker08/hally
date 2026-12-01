@@ -578,7 +578,7 @@
       }
     }
   },
-  "privacyPointChildren": "Çocukların için senin eklediğin bilgiler tutulur: ad, doğum yılı, isteğe bağlı fotoğraf ve kullandığın takipçilerin kayıtları (uyku, beslenme, ilaç, aşı, boy-kilo, ödev gibi). Bunlar sadece ailende görünür, reklam için kullanılmaz ve hesabınla birlikte silinir. Çocuk modunda çocuğun telefonu sadece günlük toplam ekran süresini gönderir; hangi uygulamaları kullandığı gönderilmez.",
+  "privacyPointChildren": "Çocukların için senin eklediğin bilgiler tutulur: ad, doğum yılı, isteğe bağlı fotoğraf ve kullandığın takipçilerin kayıtları (uyku, beslenme, ilaç, aşı, boy-kilo, ödev gibi). Bunlar sadece ailende görünür, reklam için kullanılmaz ve hesabınla birlikte silinir. Çocuk modunda çocuğun cihazı günlük ekran süresini ve yüklü uygulamaların adlarıyla her birinde bugün geçen süreyi gönderir; böylece uygulamalara izin verebilir ya da kapatabilirsin. Uygulamaların içinde ne yapıldığı gönderilmez.",
   "privacyPointLinks": "Yardımcı linkleri sadece paylaştığın işi gösterir, kısa sürede kendiliğinden kapanır ve istediğinde kapatılabilir.",
   "privacyPointAnalytics": "Kullanım ölçümlerinde isim, e-posta ya da yazdığın metinler yer almaz.",
   "privacyPointChat": "Aile sohbetini sadece aile üyeleri görür. Sohbet fotoğrafları şifreli saklanır ve hesabını sildiğinde gönderdiğin fotoğraflar da silinir.",
@@ -4128,6 +4128,25 @@
   "@screenDeviceLeft": {
     "placeholders": {
       "left": {
+        "type": "String"
+      }
+    }
+  },
+  "childAppsTitle": "Uygulamalar",
+  "childAppsEmpty": "Çocuğun cihazında kilit açılınca uygulamalar burada görünür.",
+  "childAppsBody": "Çocuğun cihazındaki uygulamalar. Yeni bir uygulama yüklenince sana haber veririz. Değişiklik en geç 30 saniyede cihazda geçerli olur.",
+  "childAppsLegend": "Açık: süreye sayılır · Kapalı: hiç açılmaz · Serbest: süre dolsa da açılır, süreye sayılmaz (ödev, sözlük).",
+  "childAppsFreeDetail": "Süreye sayılmaz",
+  "childAppsAllowed": "Açık",
+  "childAppsBlocked": "Kapalı",
+  "childAppsFree": "Serbest",
+  "childAppsNew": "Yeni uygulama: {app}",
+  "childAppsNewBody": "Sen karar verene kadar kapalı.",
+  "childAppsAllow": "İzin ver",
+  "childAppsKeepBlocked": "Kapalı kalsın",
+  "@childAppsNew": {
+    "placeholders": {
+      "app": {
         "type": "String"
       }
     }

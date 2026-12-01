@@ -304,7 +304,7 @@
   "privacyPointAiNoTraining": "Os dados da sua família nunca são usados para treinar modelos de IA.",
   "privacyPointAiProcessing": "Fotos e mensagens vão para o serviço de IA só para responder ao seu pedido. O Hally não usa seus dados para treinar modelos.",
   "privacyPointPhotos": "As fotos ficam guardadas com criptografia e são apagadas após {days} dias. As tarefas e eventos tirados delas continuam.",
-  "privacyPointChildren": "Dos seus filhos guardamos o que você adiciona: o primeiro nome, o ano de nascimento, uma foto opcional e os registros que você usa (sono, alimentação, remédios, vacinas, crescimento, lição de casa etc.). Só a sua família vê, nunca é usado para anúncios e é apagado junto com a sua conta. No modo criança, o celular da criança envia só o tempo total de tela por dia, nunca quais apps foram usados.",
+  "privacyPointChildren": "Dos seus filhos guardamos o que você adiciona: o primeiro nome, o ano de nascimento, uma foto opcional e os registros que você usa (sono, alimentação, remédios, vacinas, crescimento, lição de casa etc.). Só a sua família vê, nunca é usado para anúncios e é apagado junto com a sua conta. No modo criança, o aparelho da criança envia o tempo de tela de hoje e os nomes dos apps instalados com o tempo de hoje em cada um, para você liberar ou bloquear apps. O que é feito dentro de um app nunca é enviado.",
   "privacyPointLinks": "Os links de ajudante mostram só o que você compartilhou, expiram sozinhos e podem ser desativados a qualquer momento.",
   "privacyPointAnalytics": "As métricas de uso nunca incluem nomes, e-mails ou o que você escreve.",
   "privacyPointChat": "Só os membros da família veem o chat da família. As fotos do chat ficam criptografadas, e as que você enviou são apagadas com a sua conta.",
@@ -1749,5 +1749,17 @@
   "screenDeviceLocked": "Aparelho bloqueado: o tempo acabou",
   "screenDeviceNotRunning": "Sem notícias do aparelho",
   "screenDeviceNotRunningBody": "Abra o Hally no aparelho da criança, permita as duas permissões e mantenha-o conectado.",
-  "screenDeviceLeft": "Restam {left} hoje"
+  "screenDeviceLeft": "Restam {left} hoje",
+  "childAppsTitle": "Apps",
+  "childAppsEmpty": "Os apps aparecem aqui quando o bloqueio estiver ativo no aparelho da criança.",
+  "childAppsBody": "Os apps do aparelho da criança. Avisamos quando um novo for instalado. As mudanças chegam ao aparelho em até 30 segundos.",
+  "childAppsLegend": "Liberado: conta como tempo de tela · Bloqueado: nunca abre · Livre: abre mesmo quando o tempo acaba e não conta (lição, dicionário).",
+  "childAppsFreeDetail": "Não conta",
+  "childAppsAllowed": "Liberado",
+  "childAppsBlocked": "Bloqueado",
+  "childAppsFree": "Livre",
+  "childAppsNew": "Novo app: {app}",
+  "childAppsNewBody": "Bloqueado até você decidir.",
+  "childAppsAllow": "Liberar",
+  "childAppsKeepBlocked": "Manter bloqueado"
 }

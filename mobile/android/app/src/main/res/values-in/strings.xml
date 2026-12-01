@@ -25,4 +25,9 @@
     <plurals name="child_warn_title">
         <item quantity="other">Sisa %d menit</item>
     </plurals>
+    <string name="child_app_blocked_title">Aplikasi ini ditutup</string>
+    <string name="child_app_blocked_body">Orang tuamu menutup %1$s untuk sementara.</string>
+    <string name="child_app_ask">Minta dibuka</string>
+    <string name="child_app_asked">Permintaan terkirim</string>
+    <string name="child_app_back">Kembali</string>
 </resources>

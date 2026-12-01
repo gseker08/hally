@@ -25,4 +25,9 @@
         <item quantity="one">Noch %d Minute</item>
         <item quantity="other">Noch %d Minuten</item>
     </plurals>
+    <string name="child_app_blocked_title">Diese App ist gesperrt</string>
+    <string name="child_app_blocked_body">Deine Eltern haben %1$s vorerst gesperrt.</string>
+    <string name="child_app_ask">Um Freigabe bitten</string>
+    <string name="child_app_asked">Anfrage gesendet</string>
+    <string name="child_app_back">Zurück</string>
 </resources>
