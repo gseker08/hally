@@ -30,4 +30,13 @@
     <string name="child_app_ask">खोलने के लिए कहो</string>
     <string name="child_app_asked">अनुरोध भेजा गया</string>
     <string name="child_app_back">वापस जाओ</string>
+    <string name="child_web_session">Hally साइट फ़िल्टर</string>
+    <string name="child_admin_disable_warning">सुरक्षा बंद होने की खबर तुम्हारे माता-पिता को दी जाएगी।</string>
+    <string name="child_admin_explanation">चाइल्ड मोड में Hally को हटाए जाने से रोकता है। Hally कोई और डिवाइस एडमिन अधिकार इस्तेमाल नहीं करता।</string>
+    <string name="child_pin_title">अपने माता-पिता से पूछो</string>
+    <string name="child_pin_body">सेटिंग्स माता-पिता के PIN से खुलती हैं।</string>
+    <string name="child_pin_wrong">गलत PIN, फिर कोशिश करो।</string>
+    <string name="child_pin_blocked">बहुत सारे गलत PIN। 15 मिनट बाद फिर कोशिश करो।</string>
+    <string name="child_pin_none">तुम्हारे माता-पिता ने अभी PIN नहीं बनाया है।</string>
+    <string name="child_pin_offline">इंटरनेट नहीं है। फिर कोशिश करो।</string>
 </resources>

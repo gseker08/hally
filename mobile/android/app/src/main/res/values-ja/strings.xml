@@ -29,4 +29,13 @@
     <string name="child_app_ask">使えるようにおねがいする</string>
     <string name="child_app_asked">おねがいを送りました</string>
     <string name="child_app_back">もどる</string>
+    <string name="child_web_session">Hally サイトフィルター</string>
+    <string name="child_admin_disable_warning">保護がオフにされたことはおうちの人に知らされます。</string>
+    <string name="child_admin_explanation">子どもモードでHallyが削除されないようにします。Hallyはほかのデバイス管理権限を使いません。</string>
+    <string name="child_pin_title">おうちの人に聞いてね</string>
+    <string name="child_pin_body">設定はおうちの人のPINで開きます。</string>
+    <string name="child_pin_wrong">PINがちがいます。もう一度。</string>
+    <string name="child_pin_blocked">まちがいが多すぎます。15分後にもう一度。</string>
+    <string name="child_pin_none">おうちの人がまだPINを決めていません。</string>
+    <string name="child_pin_offline">インターネットにつながっていません。もう一度。</string>
 </resources>

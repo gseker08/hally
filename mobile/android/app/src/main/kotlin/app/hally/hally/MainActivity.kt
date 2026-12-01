@@ -8,6 +8,7 @@ import android.media.RingtoneManager
 import android.media.ToneGenerator
 import android.os.Build
 import android.net.Uri
+import android.net.VpnService
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -43,14 +44,34 @@ class MainActivity : FlutterFragmentActivity() {
                         "usageAccess" to ChildLock.hasUsageAccess(this),
                         "overlay" to ChildLock.canDrawOverlays(this),
                         "running" to ChildLock.isEnabled(this),
+                        "web" to (ChildWebFilter.isEnabled(this) && ChildWebFilter.isPrepared(this)),
+                        "admin" to ChildAdminReceiver.isActive(this),
                     ),
                 )
+                // Settings are guarded by the parents' PIN in child mode; opening them from Hally's setup card is fine.
                 "openUsageAccess" -> {
+                    ChildLock.openSettings(this, 3)
                     startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
                     result.success(null)
                 }
                 "openOverlay" -> {
+                    ChildLock.openSettings(this, 3)
                     startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                    result.success(null)
+                }
+                // Site filter: the system asks once whether Hally may set up a VPN.
+                "startWeb" -> {
+                    val consent = VpnService.prepare(this)
+                    if (consent == null) {
+                        ChildWebFilter.start(this)
+                    } else {
+                        startActivityForResult(consent, VPN_REQUEST)
+                    }
+                    result.success(null)
+                }
+                "requestAdmin" -> {
+                    ChildLock.openSettings(this, 3)
+                    startActivity(ChildAdminReceiver.requestIntent(this))
                     result.success(null)
                 }
                 "start" -> {
@@ -64,6 +85,13 @@ class MainActivity : FlutterFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    @Deprecated("Deprecated in Android, still the way to get the VPN consent result")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == VPN_REQUEST && resultCode == RESULT_OK) ChildWebFilter.start(this)
     }
 
     private fun hasMapsKey(): Boolean = try {
@@ -106,5 +134,9 @@ class MainActivity : FlutterFragmentActivity() {
     override fun onDestroy() {
         stopCallSounds()
         super.onDestroy()
+    }
+
+    companion object {
+        private const val VPN_REQUEST = 4721
     }
 }

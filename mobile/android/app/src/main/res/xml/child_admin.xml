@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hally uses no device admin policy: being an active admin only keeps it from being uninstalled in child mode. -->
+<device-admin>
+    <uses-policies />
+</device-admin>

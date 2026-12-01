@@ -134,6 +134,25 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Parental control: measures the child's screen time on this phone and locks it when the daily limit set by the parents is reached."/>
         </service>
+        <!-- Child mode site filter: a VPN that only carries name lookups (ChildWebFilter.kt). -->
+        <service
+            android:name=".ChildWebFilterService"
+            android:exported="false"
+            android:permission="android.permission.BIND_VPN_SERVICE">
+            <intent-filter>
+                <action android:name="android.net.VpnService"/>
+            </intent-filter>
+        </service>
+        <!-- Child mode uninstall protection (device admin without any policy). -->
+        <receiver
+            android:name=".ChildAdminReceiver"
+            android:exported="true"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data android:name="android.app.device_admin" android:resource="@xml/child_admin"/>
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED"/>
+            </intent-filter>
+        </receiver>
         <receiver android:name=".ChildLockBootReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>

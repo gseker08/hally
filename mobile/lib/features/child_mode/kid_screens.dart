@@ -214,50 +214,41 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
     final l10n = AppLocalizations.of(context);
     final home = ref.watch(childHomeProvider);
     ref.listen(childLockStatusProvider, (_, next) => _startLock(next.valueOrNull));
-    return LocationReporterScope(kid: true, child: home.when(
-      loading: () => const Scaffold(body: HallyLoading()),
-      error: (e, _) => Scaffold(body: HallyErrorState(onRetry: () => ref.invalidate(childHomeProvider))),
-      data: (h) {
-        if (h.screen.locked && h.screen.bedtime) return KidNightView(home: h);
-        if (h.screen.locked) return KidLockView(home: h);
-        final bed = h.bedtime;
-        if (bed != null && bed.due && !ref.watch(bedtimeLaterProvider)) return KidBedtimeScreen(key: ValueKey(bed.done), bedtime: bed);
-        if (bed != null && bed.finished && !_nightClosed && DateTime.now().difference(bed.finishedAt!).inHours < 2) {
-          return KidNightView(home: h, onClose: () => setState(() => _nightClosed = true));
-        }
-        final pages = [_KidToday(home: h), const KidCallPage(), _KidJar(home: h), _KidRewards(home: h)];
-        return Scaffold(
-          body: SafeArea(
-            child: RefreshIndicator(
-              onRefresh: () => ref.refresh(childHomeProvider.future),
-              child: pages[_tab],
-            ),
-          ),
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: _tab,
-            onDestinationSelected: (i) => setState(() => _tab = i),
-            destinations: [
-              NavigationDestination(
-                  key: const Key('kid.tab.today'),
-                  icon: const Icon(Icons.wb_sunny_outlined),
-                  selectedIcon: const Icon(Icons.wb_sunny_rounded),
-                  label: l10n.kidTabToday),
-              NavigationDestination(
-                  key: const Key('kid.tab.call'),
-                  icon: const Icon(Icons.call_outlined),
-                  selectedIcon: const Icon(Icons.call_rounded),
-                  label: l10n.kidTabCall),
-              NavigationDestination(key: const Key('kid.tab.jar'), icon: const CherryIcon(size: 24), label: l10n.kidTabJar),
-              NavigationDestination(
-                  key: const Key('kid.tab.rewards'),
-                  icon: const Icon(Icons.card_giftcard_outlined),
-                  selectedIcon: const Icon(Icons.card_giftcard_rounded),
-                  label: l10n.kidTabRewards),
-            ],
-          ),
-        );
-      },
-    ));
+    return LocationReporterScope(
+        kid: true,
+        child: home.when(
+          loading: () => const Scaffold(body: HallyLoading()),
+          error: (e, _) => Scaffold(body: HallyErrorState(onRetry: () => ref.invalidate(childHomeProvider))),
+          data: (h) {
+            if (h.screen.locked && h.screen.bedtime) return KidNightView(home: h);
+            if (h.screen.locked) return KidLockView(home: h);
+            final bed = h.bedtime;
+            if (bed != null && bed.due && !ref.watch(bedtimeLaterProvider)) return KidBedtimeScreen(key: ValueKey(bed.done), bedtime: bed);
+            if (bed != null && bed.finished && !_nightClosed && DateTime.now().difference(bed.finishedAt!).inHours < 2) {
+              return KidNightView(home: h, onClose: () => setState(() => _nightClosed = true));
+            }
+            final pages = [_KidToday(home: h), const KidCallPage(), _KidJar(home: h), _KidRewards(home: h)];
+            return Scaffold(
+              body: SafeArea(
+                child: RefreshIndicator(
+                  onRefresh: () => ref.refresh(childHomeProvider.future),
+                  child: pages[_tab],
+                ),
+              ),
+              bottomNavigationBar: NavigationBar(
+                selectedIndex: _tab,
+                onDestinationSelected: (i) => setState(() => _tab = i),
+                destinations: [
+                  NavigationDestination(key: const Key('kid.tab.today'), icon: const Icon(Icons.wb_sunny_outlined), selectedIcon: const Icon(Icons.wb_sunny_rounded), label: l10n.kidTabToday),
+                  NavigationDestination(key: const Key('kid.tab.call'), icon: const Icon(Icons.call_outlined), selectedIcon: const Icon(Icons.call_rounded), label: l10n.kidTabCall),
+                  NavigationDestination(key: const Key('kid.tab.jar'), icon: const CherryIcon(size: 24), label: l10n.kidTabJar),
+                  NavigationDestination(
+                      key: const Key('kid.tab.rewards'), icon: const Icon(Icons.card_giftcard_outlined), selectedIcon: const Icon(Icons.card_giftcard_rounded), label: l10n.kidTabRewards),
+                ],
+              ),
+            );
+          },
+        ));
   }
 }
 
@@ -318,8 +309,7 @@ class _KidToday extends ConsumerWidget {
                       const CherryIcon(size: 28),
                       const SizedBox(width: 4),
                       Text('${home.balance}',
-                          key: const Key('kid.balance'),
-                          style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800, color: HallyColors.accent(HallyColors.cherry, b))),
+                          key: const Key('kid.balance'), style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800, color: HallyColors.accent(HallyColors.cherry, b))),
                     ]),
                     Text(l10n.kidCherries, style: theme.textTheme.bodySmall),
                     if (home.streakDays > 0) Text('🔥 ${l10n.kidStreak(home.streakDays)}', style: theme.textTheme.labelSmall),
@@ -355,10 +345,8 @@ class _KidToday extends ConsumerWidget {
                       const SizedBox(width: 2),
                       const CherryIcon(size: 18),
                     ]),
-                    onTap: item.isDone || item.isPending
-                        ? null
-                        : () =>
-                            _act(context, ref, (api) => api.markDone(item), (h) => h.requireApproval ? l10n.kidDoneSent : l10n.kidDoneCherry(item.cherries)),
+                    onTap:
+                        item.isDone || item.isPending ? null : () => _act(context, ref, (api) => api.markDone(item), (h) => h.requireApproval ? l10n.kidDoneSent : l10n.kidDoneCherry(item.cherries)),
                   ),
               ],
             ),
@@ -476,8 +464,7 @@ class _KidExamCard extends ConsumerWidget {
                     FilledButton(
                       key: Key('kid.exam.${exam.id}.studied'),
                       style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
-                      onPressed: () =>
-                          _act(context, ref, (api) => api.examStudied(exam.id), (h) => h.requireApproval ? l10n.kidDoneSent : l10n.kidDoneCherry(1)),
+                      onPressed: () => _act(context, ref, (api) => api.examStudied(exam.id), (h) => h.requireApproval ? l10n.kidDoneSent : l10n.kidDoneCherry(1)),
                       child: Text(l10n.kidExamStudyButton),
                     ),
                 ]),
@@ -585,9 +572,7 @@ class _KidJar extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.baseline,
           textBaseline: TextBaseline.alphabetic,
           children: [
-            Text('${home.balance}',
-                key: const Key('kid.jar.count'),
-                style: theme.textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800, color: HallyColors.accent(HallyColors.cherry, b))),
+            Text('${home.balance}', key: const Key('kid.jar.count'), style: theme.textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800, color: HallyColors.accent(HallyColors.cherry, b))),
             const SizedBox(width: 6),
             Text(l10n.kidCherryUnit),
           ],
@@ -768,10 +753,8 @@ class _KidRewards extends ConsumerWidget {
                     trailing: FilledButton(
                       key: Key('kid.buy.${r.id}'),
                       style: FilledButton.styleFrom(minimumSize: const Size(72, 40), padding: const EdgeInsets.symmetric(horizontal: 12)),
-                      onPressed: r.cost > home.balance
-                          ? null
-                          : () => _act(context, ref, (api) => api.redeem(r.id),
-                              (_) => r.screenMinutes != null ? l10n.kidBoughtScreen(r.screenMinutes!) : l10n.kidBought),
+                      onPressed:
+                          r.cost > home.balance ? null : () => _act(context, ref, (api) => api.redeem(r.id), (_) => r.screenMinutes != null ? l10n.kidBoughtScreen(r.screenMinutes!) : l10n.kidBought),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [Text('${r.cost} '), const CherryIcon(size: 16)]),
                     ),
                   ),
@@ -832,9 +815,7 @@ class _KidLockViewState extends ConsumerState<KidLockView> {
                       ),
                     ),
                     const SizedBox(height: HallySpace.md),
-                    Text(l10n.kidLockTitle,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, color: HallyColors.accent(HallyColors.cherry, b))),
+                    Text(l10n.kidLockTitle, textAlign: TextAlign.center, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, color: HallyColors.accent(HallyColors.cherry, b))),
                     const SizedBox(height: HallySpace.sm),
                     Text('${l10n.kidLockUsed(_duration(l10n, used))}\n${l10n.kidLockTomorrow}', textAlign: TextAlign.center),
                     const SizedBox(height: HallySpace.lg),
@@ -913,16 +894,16 @@ class _LockSetupCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final status = ref.watch(childLockStatusProvider).valueOrNull;
-    if (status == null || !status.supported || status.ready) return const SizedBox.shrink();
+    if (status == null || !status.supported || status.complete) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final lock = ref.read(childLockProvider);
-    Widget step(Key key, String title, bool done, Future<void> Function() open) => ListTile(
+    Widget step(Key key, String title, bool done, Future<void> Function() open, {String? subtitle}) => ListTile(
           key: key,
           contentPadding: EdgeInsets.zero,
-          leading: Icon(done ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-              color: done ? HallyColors.accent(HallyColors.sage, theme.brightness) : null),
+          leading: Icon(done ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, color: done ? HallyColors.accent(HallyColors.sage, theme.brightness) : null),
           title: Text(title),
+          subtitle: subtitle == null ? null : Text(subtitle),
           trailing: done ? null : TextButton(onPressed: open, child: Text(l10n.kidLockSetupOpen)),
         );
     return Card(
@@ -938,6 +919,8 @@ class _LockSetupCard extends ConsumerWidget {
             Text(l10n.kidLockSetupBody, style: theme.textTheme.bodySmall),
             step(const Key('kid.lockSetup.usage'), l10n.kidLockSetupUsage, status.usageAccess, lock.openUsageAccess),
             step(const Key('kid.lockSetup.overlay'), l10n.kidLockSetupOverlay, status.overlay, lock.openOverlay),
+            step(const Key('kid.lockSetup.web'), l10n.kidLockSetupWeb, status.web, lock.startWeb, subtitle: l10n.kidLockSetupWebBody),
+            step(const Key('kid.lockSetup.admin'), l10n.kidLockSetupAdmin, status.admin, lock.requestAdmin, subtitle: l10n.kidLockSetupAdminBody),
           ],
         ),
       ),

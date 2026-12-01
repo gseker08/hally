@@ -1928,7 +1928,7 @@
     }
   },
   "kidLockSetupTitle": "Ekran kilidini aç",
-  "kidLockSetupBody": "Süre dolunca telefonun kilitlenmesi için iki izin gerekiyor. Bunu annen ya da baban ayarlasın.",
+  "kidLockSetupBody": "Süre, uygulama ve site kontrolü için bu izinler gerekiyor. Bunu annen ya da baban ayarlasın.",
   "kidLockSetupUsage": "Kullanım erişimi",
   "kidLockSetupOverlay": "Diğer uygulamaların üstünde göster",
   "kidLockSetupOpen": "Aç",
@@ -4148,5 +4148,22 @@
         "type": "String"
       }
     }
-  }
+  },
+  "kidLockSetupWeb": "Site filtresi (VPN)",
+  "kidLockSetupWebBody": "Sadece site adlarını kontrol eder, trafiği okumaz",
+  "kidLockSetupAdmin": "Silinmeye karşı koruma",
+  "kidLockSetupAdminBody": "Hally'yi silmek için önce ebeveyn PIN'i gerekir",
+  "childControlTitle": "Uygulamalar ve siteler",
+  "childWebTab": "Siteler",
+  "childWebSafe": "Zararlı siteleri engelle",
+  "childWebSafeBody": "Yetişkin içerik, kumar ve zararlı yazılım siteleri. Google ve YouTube güvenli arama açık.",
+  "childWebAllowOnly": "Sadece izin verdiğim siteler",
+  "childWebAllowOnlyBody": "Küçük çocuklar için: listede olmayan hiçbir site açılmaz.",
+  "childWebBlocked": "Engellediğim siteler",
+  "childWebAllowed": "İzin verdiğim siteler",
+  "childWebAdd": "Site ekle",
+  "childWebAddAllowed": "İzin verilen site ekle",
+  "childWebAddHint": "ör. youtube.com",
+  "childWebRemove": "Kaldır",
+  "childWebNote": "Engellenen site tarayıcıda \"bu siteye ulaşılamıyor\" diye açılmaz. Filtre cihazın kendisinde çalışır; ziyaret edilen siteler kaydedilmez ve sunucuya gönderilmez."
 }
