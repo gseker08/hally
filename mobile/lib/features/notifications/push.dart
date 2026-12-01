@@ -318,6 +318,16 @@ final pushControllerProvider = Provider<PushController?>((ref) {
         return;
       }
       ref.invalidate(inboxProvider);
+      // A real notification with sound and a pop-up (FCM stays silent while the app is open); the snack bar is
+      // only for builds without device notifications.
+      final device = ref.read(deviceNotificationsProvider);
+      final title = e.title ?? '';
+      if (device is! NoDeviceNotifications && (title.isNotEmpty || (e.body ?? '').isNotEmpty)) {
+        final language = ref.read(languageProvider);
+        final l10n = lookupAppLocalizations(language.locale ?? resolveDeviceLocale(ref.read(deviceLocaleProvider)));
+        unawaited(device.showPush(pushRoute(e.data), title, e.body ?? '', l10n).catchError((Object err) => debugPrint('push: $err')));
+        return;
+      }
       final text = [e.title, e.body].whereType<String>().where((s) => s.isNotEmpty).join('\n');
       final messenger = hallyMessengerKey.currentState;
       if (text.isEmpty || messenger == null) return;

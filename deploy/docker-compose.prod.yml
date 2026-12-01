@@ -32,6 +32,9 @@ services:
       ConnectionStrings__Hally: Host=postgres;Database=hally;Username=hally;Password=${POSTGRES_PASSWORD}
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY in deploy/.env}
       App__PublicBaseUrl: https://${API_DOMAIN}
+      # Store pages for the invite link page; leave empty until the app is listed.
+      App__PlayStoreUrl: ${PLAY_STORE_URL:-}
+      App__AppStoreUrl: ${APP_STORE_URL:-}
       ReverseProxy__TrustForwardedHeaders: "true"
       ExternalAuth__GoogleClientIds__0: ${GOOGLE_CLIENT_ID:-}
       ExternalAuth__AppleAudiences__0: ${APPLE_AUDIENCE:-app.hally}

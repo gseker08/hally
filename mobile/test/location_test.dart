@@ -128,15 +128,19 @@ class _KidLocation implements ChildLocationApi {
   Future<ChildLocation> report(Fix fix) => get();
 }
 
-Widget _app(Widget home, _Repo repo, {String role = 'Owner', _Source? source}) => ProviderScope(
+Widget _app(Widget home, _Repo repo, {String role = 'Owner', _Source? source, bool realMap = false}) => ProviderScope(
       overrides: [
-        meProvider
-            .overrideWith((ref) async => Me(id: 'u1', displayName: 'Güler Şeker', locale: 'tr', families: [FamilyRef(id: 'f1', name: 'Şeker', role: role)])),
+        meProvider.overrideWith(
+            (ref) async => Me(id: 'u1', displayName: 'Güler Şeker', locale: 'tr', families: [FamilyRef(id: 'f1', name: 'Şeker', role: role)])),
         locationRepositoryProvider.overrideWithValue(repo),
         positionSourceProvider.overrideWithValue(source ?? _Source()),
         childLocationApiProvider.overrideWithValue(_KidLocation()),
         directionsLauncherProvider.overrideWithValue((lat, lng) async => directions.add('$lat,$lng')),
-        familyMapViewProvider.overrideWithValue((context, spec) => (lastSpec = spec, Container(key: const Key('fake.map'), color: const Color(0xFFEEF0E6))).$2),
+        if (realMap)
+          mapsKeyAvailableProvider.overrideWith((ref) async => false)
+        else
+          familyMapViewProvider
+              .overrideWithValue((context, spec) => (lastSpec = spec, Container(key: const Key('fake.map'), color: const Color(0xFFEEF0E6))).$2),
       ],
       child: MaterialApp(
         theme: buildHallyTheme(Brightness.light),
@@ -205,6 +209,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('map.addPlace')), findsNothing);
     expect(find.byKey(const Key('map.child.c1')), findsNothing);
+  });
+
+  testWidgets('without a Google Maps key the map says so instead of closing the app; the list still works', (tester) async {
+    _phone(tester);
+    await tester.pumpWidget(_app(const FamilyMapScreen(), _Repo(_map()), realMap: true));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('location.noMap')), findsOneWidget);
+    expect(find.text('Harita henüz açık değil'), findsOneWidget);
+    expect(find.textContaining('🏫 Okul · Varış 08:12'), findsOneWidget);
   });
 
   testWidgets('a parent lets the caregiver see the child', (tester) async {

@@ -317,6 +317,10 @@
   "calendarEmptyBody": "Okul duyurularını yakala, etkinlikler buraya gelsin.",
   "calendarAdd": "Etkinlik ekle",
   "calendarToday": "Bugün",
+  "calendarPreviousMonth": "Önceki ay",
+  "calendarNextMonth": "Sonraki ay",
+  "calendarPreviousWeek": "Önceki hafta",
+  "calendarNextWeek": "Sonraki hafta",
   "eventTitle": "Başlık",
   "eventDate": "Tarih",
   "eventTime": "Saat",
@@ -557,6 +561,10 @@
   },
   "joinFamilyFull": "Bu aile ücretsiz planın yetişkin sınırına ulaştı. Seni davet eden kişi Family Plus'a geçince katılabilirsin.",
   "cancel": "Vazgeç",
+  "timePickerTitle": "Saat seç",
+  "timePickerQuick": "Sık kullanılanlar",
+  "timePickerScroll": "Ya da kaydır",
+  "timePickerDone": "Tamam",
   "privacyTitle": "Gizlilik ve hesap",
   "familyPrivacyBody": "Verilerin, indirme ve hesap silme",
   "privacyPointApproval": "Hally senin onayın olmadan takvime ya da görevlere hiçbir şey eklemez.",
@@ -699,6 +707,10 @@
   "@pushOpen": {
     "description": "Snack bar action that opens what a notification is about"
   },
+  "pushChannelReminders": "Hatırlatmalar",
+  "pushChannelRemindersBody": "Etkinlik ve görev hatırlatmaları, özetler, aileden gelen haberler",
+  "pushChannelMessages": "Mesajlar",
+  "pushChannelMessagesBody": "Aile sohbeti ve birebir mesajlar",
   "screenTimeTitle": "Ekran süresi",
   "screenTimeBody": "Elle başlatıp durdurduğunuz sayaç. Telefonu kısıtlamaz; iki ebeveyn de aynı süreyi anında görür.",
   "screenTimeStart": "Başlat",
@@ -2887,22 +2899,7 @@
   "setupKidAdd": "Bir çocuk daha",
   "setupKidsNone": "Henüz çocuğun yok ya da bebek bekliyorsan atlayabilirsin.",
   "setupFocusTitle": "Hally en çok neyde yardım etsin?",
-  "setupFocusBody": "En fazla {max} tane seç. Sonra Profil'den değiştirebilirsin.",
-  "@setupFocusBody": {
-    "placeholders": {
-      "max": {
-        "type": "int"
-      }
-    }
-  },
-  "setupFocusMax": "En fazla {max} alan seçebilirsin. Diğerleri Aile sekmesinde duruyor.",
-  "@setupFocusMax": {
-    "placeholders": {
-      "max": {
-        "type": "int"
-      }
-    }
-  },
+  "setupFocusPickAny": "İstediğin kadar seç. Sonra Profil'den değiştirebilirsin.",
   "setupHint": "{children}: önerdiklerimizi seçtik, değiştirebilirsin.",
   "@setupHint": {
     "placeholders": {
@@ -3861,6 +3858,8 @@
   "locPlaces": "Yerler",
   "locNoPlaces": "Ev, okul gibi yerleri ekle; varış ve çıkışta haber verelim.",
   "locAddPlace": "Yer ekle",
+  "locMapUnavailable": "Harita henüz açık değil",
+  "locMapUnavailableBody": "Bu sürümde harita anahtarı yok. Aile listesi, yerler ve yol tarifi aşağıda çalışmaya devam ediyor.",
   "locEditPlace": "Yeri düzenle",
   "locPlaceName": "Yerin adı",
   "locRadius": "Çevre",
@@ -4030,6 +4029,17 @@
   "prepSave": "Kaydet",
   "prepDelete": "Şablonu sil",
   "prepDeleteBody": "Şablon silinir. Kimsenin işaretlemediği yaklaşan listeler de kalkar.",
+  "prepDeleteNamed": "\"{title}\" silinsin mi?",
+  "@prepDeleteNamed": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "prepDeleted": "Şablon silindi",
+  "prepEditTemplate": "Düzenle",
+  "prepDeleteHint": "Kullanmadığın şablonu sola kaydırarak ya da yanındaki menüden silebilirsin.",
   "prepOpenForDay": "Bir güne liste aç",
   "prepOpened": "Liste açıldı",
   "prepAddToEvent": "Hazırlık ekle",

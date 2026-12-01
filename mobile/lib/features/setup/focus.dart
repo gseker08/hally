@@ -71,8 +71,7 @@ enum FocusArea {
   static FocusArea? byId(String id) => values.where((a) => a.id == id).firstOrNull;
 
   /// The shortcuts that make sense for this family: "Devir teslim" only when someone hands the day over.
-  List<FocusShortcut> shortcutsFor({required bool hasCaregiver}) =>
-      hasCaregiver ? shortcuts : shortcuts.where((s) => s.key != 'handoffs').toList();
+  List<FocusShortcut> shortcutsFor({required bool hasCaregiver}) => hasCaregiver ? shortcuts : shortcuts.where((s) => s.key != 'handoffs').toList();
 
   String label(AppLocalizations l10n) => switch (this) {
         school => l10n.focusSchool,
@@ -111,11 +110,8 @@ String shortcutLabel(AppLocalizations l10n, String key) => switch (key) {
       _ => key,
     };
 
-/// The most the wizard lets a parent pick, so Today stays short.
-const maxFocusAreas = 4;
-
 /// A first guess from the children's ages; the parent changes it. Babies → sleep and feeding, school age → school,
-/// 9+ → screen time, preschoolers → routines. Tasks always fit. Never more than [maxFocusAreas].
+/// 9+ → screen time, preschoolers → routines. Tasks always fit. The parent can pick as many as they like.
 List<FocusArea> suggestFocus(List<int> ages) {
   final out = <FocusArea>[];
   if (ages.any((a) => a >= 6)) out.add(FocusArea.school);
@@ -124,7 +120,7 @@ List<FocusArea> suggestFocus(List<int> ages) {
   if (ages.any((a) => a >= 9)) out.add(FocusArea.screen);
   if (ages.any((a) => a >= 3 && a <= 5)) out.add(FocusArea.routines);
   if (ages.isEmpty) out.addAll([FocusArea.shopping, FocusArea.teamwork]);
-  return out.take(maxFocusAreas).toList();
+  return out;
 }
 
 /// This parent's choice. [areas] empty = Today shows everything (skipped, or chose nothing).

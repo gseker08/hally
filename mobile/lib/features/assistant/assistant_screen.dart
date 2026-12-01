@@ -14,6 +14,7 @@ import '../privacy/ai_consent.dart';
 import 'assistant_repository.dart';
 import 'briefing.dart';
 import 'voice_input.dart';
+import '../../core/design/time_picker.dart';
 
 /// Chat with Hally. Answers come from the family's own data; anything to add arrives as a suggestion to approve.
 ///
@@ -559,7 +560,7 @@ class _MorningSheetState extends State<_MorningSheet> {
               title: Text(l10n.briefingMorningTime),
               trailing: Text(_format(_at), style: theme.textTheme.titleMedium),
               onTap: () async {
-                final picked = await showTimePicker(context: context, initialTime: _at);
+                final picked = await showHallyTimePicker(context: context, initialTime: _at);
                 if (picked == null || !context.mounted) return;
                 if (!_inWindow(picked)) {
                   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.briefingMorningWindow)));

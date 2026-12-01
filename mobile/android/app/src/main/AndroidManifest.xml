@@ -54,6 +54,14 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- "Hally'de aç" on the invite page (https://{api}/i/{token}) opens hally://open/i/{token}; Flutter routes
+                 the path /i/{token} to the join screen. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="hally" android:host="open"/>
+            </intent-filter>
             <!-- The microphone on the home screen widget (home_widget's widgetClicked). -->
             <intent-filter>
                 <action android:name="es.antonborri.home_widget.action.LAUNCH"/>
@@ -134,6 +142,8 @@
             </intent-filter>
         </receiver>
         <meta-data android:name="com.google.android.geo.API_KEY" android:value="${mapsApiKey}"/>
+        <!-- Pushes without their own channel ring on "Hatırlatmalar" (created by the app, high importance, with sound). -->
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="reminders"/>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

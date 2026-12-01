@@ -8,6 +8,7 @@ import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'duties_repository.dart';
 import '../../core/api/api_error_text.dart';
+import '../../core/design/time_picker.dart';
 
 String dutyKindLabel(AppLocalizations l10n, String kind) => kind == 'DropOff' ? l10n.dutiesDropOff : l10n.dutiesPickUp;
 
@@ -298,7 +299,7 @@ class _DutySheetState extends State<_DutySheet> {
               title: Text(l10n.feedingTime),
               trailing: Text(_time?.format(context) ?? '–', style: theme.textTheme.titleMedium),
               onTap: () async {
-                final picked = await showTimePicker(context: context, initialTime: _time ?? (widget.kind == 'DropOff' ? const TimeOfDay(hour: 8, minute: 0) : const TimeOfDay(hour: 15, minute: 30)));
+                final picked = await showHallyTimePicker(context: context, initialTime: _time ?? (widget.kind == 'DropOff' ? const TimeOfDay(hour: 8, minute: 0) : const TimeOfDay(hour: 15, minute: 30)));
                 if (picked != null) setState(() => _time = picked);
               },
             ),

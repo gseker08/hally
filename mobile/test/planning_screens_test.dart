@@ -22,7 +22,8 @@ class _FakeReminders implements NotificationsRepository {
   final reminders = <(String, String, DateTime)>[];
 
   @override
-  Future<void> createReminder(String familyId, {required String target, required String targetId, required DateTime fireAt, required bool forEveryone}) async =>
+  Future<void> createReminder(String familyId,
+          {required String target, required String targetId, required DateTime fireAt, required bool forEveryone}) async =>
       reminders.add((target, targetId, fireAt));
 
   @override
@@ -88,7 +89,11 @@ class _FakePlanning implements PlanningRepository {
 
   @override
   Future<SavedEvent> createEvent(String familyId,
-      {required String title, required DateTime startsAt, required bool allDay, EventRepeat repeat = EventRepeat.none, List<String> childIds = const []}) async {
+      {required String title,
+      required DateTime startsAt,
+      required bool allDay,
+      EventRepeat repeat = EventRepeat.none,
+      List<String> childIds = const []}) async {
     final e = EventItem(id: 'e${saved.length}', title: title, startsAt: startsAt, allDay: allDay, repeat: repeat, childIds: childIds);
     final conflicts = saved.where((x) => x.startsAt == startsAt).toList();
     saved.add(e);
@@ -126,7 +131,8 @@ const _kids = FamilyDetails(id: 'f1', name: 'Yılmaz', timeZoneId: 'Europe/Istan
   ChildProfile(id: 'c2', firstName: 'Can', color: 'mint'),
 ]);
 
-Widget _app(Widget child, List<Override> overrides, {FamilyDetails family = const FamilyDetails(id: 'f1', name: 'Yılmaz', timeZoneId: 'Europe/Istanbul', members: [])}) =>
+Widget _app(Widget child, List<Override> overrides,
+        {FamilyDetails family = const FamilyDetails(id: 'f1', name: 'Yılmaz', timeZoneId: 'Europe/Istanbul', members: [])}) =>
     ProviderScope(
       overrides: [meProvider.overrideWith((ref) async => _me), familyProvider.overrideWith((ref, id) async => family), ...overrides],
       child: MaterialApp(
@@ -325,8 +331,8 @@ void main() {
   testWidgets('calendar: a new timed event gets a reminder unless it is turned off', (tester) async {
     final repo = _FakePlanning();
     final reminders = _FakeReminders();
-    await tester.pumpWidget(_app(const CalendarScreen(),
-        [planningRepositoryProvider.overrideWithValue(repo), notificationsRepositoryProvider.overrideWithValue(reminders)]));
+    await tester.pumpWidget(_app(
+        const CalendarScreen(), [planningRepositoryProvider.overrideWithValue(repo), notificationsRepositoryProvider.overrideWithValue(reminders)]));
     await tester.pumpAndSettle();
 
     Future<void> addAtNine(String title, {bool noReminder = false}) async {
@@ -337,7 +343,7 @@ void main() {
       expect(find.byKey(const Key('event.reminder')), findsNothing);
       await tester.tap(find.byIcon(Icons.schedule));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(MaterialLocalizations.of(tester.element(find.byType(TimePickerDialog))).okButtonLabel));
+      await tester.tap(find.byKey(const Key('timePicker.quick.0900')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('event.reminder')), findsOneWidget);
       if (noReminder) {
@@ -432,7 +438,8 @@ void main() {
   testWidgets('calendar: deleting a repeating event asks first and removes the series', (tester) async {
     final repo = _FakePlanning();
     final day = DateTime.now();
-    repo.saved.add(EventItem(id: 'e0', title: 'Piyano', startsAt: DateTime(day.year, day.month, day.day, 16), allDay: false, repeat: EventRepeat.weekly));
+    repo.saved
+        .add(EventItem(id: 'e0', title: 'Piyano', startsAt: DateTime(day.year, day.month, day.day, 16), allDay: false, repeat: EventRepeat.weekly));
     await tester.pumpWidget(_app(const CalendarScreen(), [planningRepositoryProvider.overrideWithValue(repo)]));
     await tester.pumpAndSettle();
 
@@ -468,6 +475,22 @@ void main() {
     await tester.pumpAndSettle();
     final next = DateTime(now.year, now.month + 1, 1);
     expect(find.byKey(Key('calendar.day.${next.year}-${next.month}-1')), findsOneWidget);
+
+    // Swiping left goes one more month ahead, swiping right comes back.
+    await tester.fling(find.byKey(const Key('calendar.swipe')), const Offset(-300, 0), 1000);
+    await tester.pumpAndSettle();
+    final after = DateTime(now.year, now.month + 2, 1);
+    expect(find.byKey(Key('calendar.day.${after.year}-${after.month}-1')), findsOneWidget);
+    await tester.fling(find.byKey(const Key('calendar.swipe')), const Offset(300, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(find.byKey(Key('calendar.day.${next.year}-${next.month}-1')), findsOneWidget);
+  });
+
+  test('month arrows cross the year and keep the day where the month has it', () {
+    expect(stepMonth(DateTime(2026, 12, 1), 1), DateTime(2027, 1, 1));
+    expect(stepMonth(DateTime(2027, 1, 31), -1), DateTime(2026, 12, 31));
+    expect(stepMonth(DateTime(2026, 12, 31), 2), DateTime(2027, 2, 28));
+    expect(stepMonth(DateTime(2028, 1, 31), 1), DateTime(2028, 2, 29));
   });
 
   testWidgets('demo: scanning the sample shows what Hally found', (tester) async {

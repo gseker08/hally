@@ -101,19 +101,20 @@ public class FcmPushSender(HttpClient http, IOptions<PushOptions> options, ILogg
         var apns = Apns(message);
         if (!message.AppDrawsOnAndroid)
         {
-            var normal = new Dictionary<string, object>
+            // Android: the app's sound channels ("reminders", "messages"); iPhone: the default sound. Without them a
+            // push landed on FCM's quiet fallback channel on Android and played no sound on iPhone.
+            return new Dictionary<string, object>
             {
                 ["token"] = token,
                 ["notification"] = new { title = message.Title, body = message.Body },
                 ["data"] = message.Data,
-                ["android"] = new { priority = "HIGH" },
+                ["android"] = new
+                {
+                    priority = "HIGH",
+                    notification = new { channel_id = AndroidChannel(message), sound = "default" },
+                },
+                ["apns"] = apns ?? new { payload = new { aps = Aps(message, category: null) } },
             };
-            if (apns is not null)
-            {
-                normal["apns"] = apns;
-            }
-
-            return normal;
         }
 
         var data = new Dictionary<string, string>(message.Data) { ["title"] = message.Title, ["body"] = message.Body };
@@ -125,6 +126,10 @@ public class FcmPushSender(HttpClient http, IOptions<PushOptions> options, ILogg
             ["apns"] = apns ?? new { payload = new { aps = Aps(message, category: null) } },
         };
     }
+
+    /// <summary>Chat messages ring on "Mesajlar", everything else on "Hatırlatmalar" (the app creates both).</summary>
+    public static string AndroidChannel(PushMessage message) =>
+        message.Data.GetValueOrDefault("kind") is "Message" ? "messages" : "reminders";
 
     private static object Aps(PushMessage message, string? category) => category is null
         ? new { alert = new { title = message.Title, body = message.Body }, sound = "default" }

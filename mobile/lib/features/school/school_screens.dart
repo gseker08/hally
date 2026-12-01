@@ -15,6 +15,7 @@ import '../family/children.dart';
 import '../family/family_repository.dart';
 import 'school.dart';
 import '../../core/api/api_error_text.dart';
+import '../../core/design/time_picker.dart';
 
 String _locale(BuildContext context) => Localizations.localeOf(context).toLanguageTag();
 
@@ -656,7 +657,7 @@ class SchoolSettingsScreen extends ConsumerWidget {
 
     Future<String?> pickTime(String current) async {
       final p = current.split(':');
-      final t = await showTimePicker(context: context, initialTime: TimeOfDay(hour: int.parse(p[0]), minute: int.parse(p[1])));
+      final t = await showHallyTimePicker(context: context, initialTime: TimeOfDay(hour: int.parse(p[0]), minute: int.parse(p[1])));
       if (t == null) return null;
       return '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
     }

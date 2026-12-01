@@ -38,7 +38,9 @@ Future<bool> handleCallPush(Map<String, dynamic> data, AppLocalizations l10n) as
         payload: target.toPayload(),
         notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
-            'calls',
+            // A new id: Android keeps a channel's sound from its first creation, and "calls" was made without
+            // the ringtone (it played the short notification sound).
+            'call_ringing',
             l10n.callChannel,
             channelDescription: l10n.callChannelDescription,
             icon: notificationIcon,
@@ -51,6 +53,9 @@ Future<bool> handleCallPush(Map<String, dynamic> data, AppLocalizations l10n) as
             autoCancel: true,
             visibility: NotificationVisibility.public,
             audioAttributesUsage: AudioAttributesUsage.notificationRingtone,
+            playSound: true,
+            sound: const UriAndroidNotificationSound('content://settings/system/ringtone'),
+            enableVibration: true,
             additionalFlags: Int32List.fromList([_insistent]),
             timeoutAfter: CallInfo.ringFor.inMilliseconds,
             actions: [
