@@ -96,7 +96,8 @@ String? resolveRedirect({
   if (isInvite) return null;
 
   if (me.primaryFamily == null) {
-    return location == '/family/new' ? null : '/family/new';
+    // The wizard right after creating or joining a family may open a moment before the profile shows the family.
+    return location == '/family/new' || location == '/setup' ? null : '/family/new';
   }
 
   final onboarding = location == '/' || _publicRoutes.contains(location) || location == '/family/new';
@@ -135,7 +136,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/kid', builder: (_, __) => const KidShell()),
       GoRoute(path: '/i/:token', builder: (_, s) => JoinFamilyScreen(token: s.pathParameters['token']!)),
       GoRoute(path: '/family/new', builder: (_, __) => const FamilySetupScreen()),
-      GoRoute(path: '/setup', builder: (_, s) => SetupWizardScreen(familyId: s.uri.queryParameters['familyId'] ?? '', next: s.uri.queryParameters['next'])),
+      GoRoute(
+          path: '/setup',
+          builder: (_, s) => SetupWizardScreen(familyId: s.uri.queryParameters['familyId'] ?? '', next: s.uri.queryParameters['next'])),
       GoRoute(path: '/today-focus', builder: (_, __) => const TodayFocusScreen()),
       GoRoute(path: '/features', builder: (_, __) => const AllFeaturesScreen()),
       GoRoute(
@@ -232,12 +235,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/plan', builder: (_, __) => const PlanScreen()),
       GoRoute(
           path: '/assistant',
-          builder: (_, s) => AssistantScreen(startVoice: s.uri.queryParameters['voice'] == '1', startBriefing: s.uri.queryParameters['briefing'] == '1')),
+          builder: (_, s) =>
+              AssistantScreen(startVoice: s.uri.queryParameters['voice'] == '1', startBriefing: s.uri.queryParameters['briefing'] == '1')),
       GoRoute(path: '/profile', builder: (_, __) => const ProfileScreen()),
       GoRoute(path: '/calendar-sync', builder: (_, __) => const ConnectedCalendarsScreen()),
       GoRoute(
           path: '/calendar-sync/:provider',
-          builder: (_, s) => CalendarConnectScreen(provider: CalendarProvider.values.firstWhere((p) => p.name == s.pathParameters['provider'], orElse: () => CalendarProvider.other))),
+          builder: (_, s) => CalendarConnectScreen(
+              provider: CalendarProvider.values.firstWhere((p) => p.name == s.pathParameters['provider'], orElse: () => CalendarProvider.other))),
       GoRoute(path: '/privacy', builder: (_, __) => const PrivacyScreen()),
       StatefulShellRoute.indexedStack(
         builder: (_, __, shell) => HomeShell(shell: shell),

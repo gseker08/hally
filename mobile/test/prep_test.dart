@@ -31,7 +31,13 @@ class _FakePrep implements PrepRepository {
         PrepItem(id: 'i3', text: 'Terlik'),
       ],
     ),
-    PrepList(id: 'l2', title: 'Doğum günü partisi', emoji: '🎈', day: prepTomorrow(), childIds: const ['c2'], items: const [PrepItem(id: 'j1', text: 'Hediye')]),
+    PrepList(
+        id: 'l2',
+        title: 'Doğum günü partisi',
+        emoji: '🎈',
+        day: prepTomorrow(),
+        childIds: const ['c2'],
+        items: const [PrepItem(id: 'j1', text: 'Hediye')]),
   ];
 
   @override
@@ -43,11 +49,19 @@ class _FakePrep implements PrepRepository {
     return data.first;
   }
 
+  final saved = [
+    const PrepTemplate(id: 't1', title: 'Yüzme çantası', emoji: '🏊', items: ['Mayo', 'Havlu'], keyword: 'yüzme'),
+    const PrepTemplate(id: 't2', title: 'Hastane çantası', emoji: '🏥', items: ['Pijama']),
+  ];
+
   @override
-  Future<List<PrepTemplate>> templates(String familyId) async => const [
-        PrepTemplate(id: 't1', title: 'Yüzme çantası', emoji: '🏊', items: ['Mayo', 'Havlu'], keyword: 'yüzme'),
-        PrepTemplate(id: 't2', title: 'Hastane çantası', emoji: '🏥', items: ['Pijama']),
-      ];
+  Future<List<PrepTemplate>> templates(String familyId) async => [...saved];
+
+  @override
+  Future<void> deleteTemplate(String familyId, String id) async {
+    calls.add('delete $id');
+    saved.removeWhere((t) => t.id == id);
+  }
 
   @override
   Future<PrepTemplate> attach(String familyId, String templateId, String eventId, {bool attach = true}) async {
@@ -124,6 +138,32 @@ void main() {
     await tester.tap(find.byKey(const Key('prep.filter.c1')));
     await tester.pumpAndSettle();
     expect(find.text('Doğum günü partisi · Can'), findsNothing);
+  });
+
+  testWidgets('a template the family does not use is deleted from the list, by swipe or menu', (tester) async {
+    _phone(tester);
+    final repo = _FakePrep();
+    await tester.pumpWidget(_app(repo, const PrepScreen()));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('sola kaydırarak'), findsOneWidget);
+
+    await tester.drag(find.byKey(const Key('prep.template.t2')), const Offset(-600, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('"Hastane çantası" silinsin mi?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('prep.deleteConfirm')));
+    await tester.pumpAndSettle();
+    expect(repo.calls, ['delete t2']);
+    expect(find.text('Hastane çantası'), findsNothing);
+    expect(find.text('Şablon silindi'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('prep.templateMenu.t1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('prep.templateDelete')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('prep.deleteConfirm')));
+    await tester.pumpAndSettle();
+    expect(repo.calls, ['delete t2', 'delete t1']);
+    expect(find.byKey(const Key('prep.template.t1')), findsNothing);
   });
 
   testWidgets('Today sums up tomorrow\'s lists', (tester) async {

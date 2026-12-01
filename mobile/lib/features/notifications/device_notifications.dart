@@ -48,6 +48,7 @@ class NotificationTarget {
         'ask' => '/asks',
         'call' => '/chats',
         'ride' => '/today',
+        'push' when id.startsWith('/') => id,
         _ => '/notifications',
       };
 }
@@ -91,6 +92,10 @@ abstract interface class DeviceNotifications {
 
   /// "Yarın götüren yok" from the server (`kind=RideMissing`, data-only on Android) with "Ben alırım".
   Future<void> showRideMissing(NotificationTarget target, String title, String body, AppLocalizations l10n);
+
+  /// A push that arrived while the app is open (reminders, summaries…), as a normal notification with sound;
+  /// tapping it opens [route]. FCM itself stays silent while the app is in the foreground.
+  Future<void> showPush(String route, String title, String body, AppLocalizations l10n, {bool message = false});
   Future<void> cancel(NotificationTarget target);
 
   /// Targets of the notifications of [type] this app shows now.
@@ -110,6 +115,8 @@ class NoDeviceNotifications implements DeviceNotifications {
   @override
   Future<void> showRideMissing(NotificationTarget target, String title, String body, AppLocalizations l10n) async {}
   @override
+  Future<void> showPush(String route, String title, String body, AppLocalizations l10n, {bool message = false}) async {}
+  @override
   Future<void> cancel(NotificationTarget target) async {}
   @override
   Future<List<NotificationTarget>> active(String type) async => const [];
@@ -127,6 +134,21 @@ const giveMedicationAction = 'med.given';
 const askYesAction = 'ask.yes';
 const askNoAction = 'ask.no';
 const takeRideAction = 'ride.take';
+
+/// Android channels for the server's ordinary pushes (PushSender sets them, AndroidManifest names the default).
+/// High importance: they make a sound and pop up. The user can still change each one in the system settings.
+const remindersChannelId = 'reminders';
+const messagesChannelId = 'messages';
+
+/// Creates the sound channels before the first push needs them. Names follow the app language.
+Future<void> createPushChannels(FlutterLocalNotificationsPlugin plugin, AppLocalizations l10n) async {
+  final android = plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+  if (android == null) return;
+  await android.createNotificationChannel(AndroidNotificationChannel(remindersChannelId, l10n.pushChannelReminders,
+      description: l10n.pushChannelRemindersBody, importance: Importance.high));
+  await android.createNotificationChannel(AndroidNotificationChannel(messagesChannelId, l10n.pushChannelMessages,
+      description: l10n.pushChannelMessagesBody, importance: Importance.high));
+}
 
 /// iPhone action category of "götüren yok" (PushSender.RideCategory on the server).
 const rideCategory = 'hally.ride';
@@ -148,7 +170,7 @@ class LocalDeviceNotifications implements DeviceNotifications {
   Future<void>? _ready;
 
   @override
-  Future<void> init(void Function(NotificationTarget target) onTap, AppLocalizations l10n) => _ready ??= _init(onTap);
+  Future<void> init(void Function(NotificationTarget target) onTap, AppLocalizations l10n) => _ready ??= _init(onTap, l10n);
 
   /// For a background isolate (a push while the app is closed): no tap handling, no permission prompt.
   Future<void> initBackground() => _ready ??= _plugin
@@ -158,7 +180,7 @@ class LocalDeviceNotifications implements DeviceNotifications {
       )
       .then((_) {});
 
-  Future<void> _init(void Function(NotificationTarget target) onTap) async {
+  Future<void> _init(void Function(NotificationTarget target) onTap, AppLocalizations l10n) async {
     void open(NotificationResponse r) {
       final payload = r.payload;
       if (payload != null && r.actionId == null) onTap(NotificationTarget.fromPayload(payload));
@@ -173,6 +195,30 @@ class LocalDeviceNotifications implements DeviceNotifications {
     if (launch?.didNotificationLaunchApp == true && launch!.notificationResponse != null) open(launch.notificationResponse!);
     // Android 13+ asks once; push asks too, this covers phones without Firebase.
     await _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestNotificationsPermission();
+    await createPushChannels(_plugin, l10n);
+  }
+
+  @override
+  Future<void> showPush(String route, String title, String body, AppLocalizations l10n, {bool message = false}) async {
+    await _ready;
+    await _plugin.show(
+      id: notificationIdFor('push', '$route|$title|$body'),
+      title: title,
+      body: body,
+      payload: NotificationTarget(type: 'push', familyId: '', id: route).toPayload(),
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          message ? messagesChannelId : remindersChannelId,
+          message ? l10n.pushChannelMessages : l10n.pushChannelReminders,
+          channelDescription: message ? l10n.pushChannelMessagesBody : l10n.pushChannelRemindersBody,
+          icon: notificationIcon,
+          color: _cherry,
+          importance: Importance.high,
+          priority: Priority.high,
+          category: message ? AndroidNotificationCategory.message : AndroidNotificationCategory.reminder,
+        ),
+      ),
+    );
   }
 
   @override
@@ -387,6 +433,18 @@ class IosDeviceNotifications implements DeviceNotifications {
       body: body,
       payload: target.toPayload(),
       notificationDetails: const NotificationDetails(iOS: DarwinNotificationDetails(categoryIdentifier: rideCategory)),
+    );
+  }
+
+  @override
+  Future<void> showPush(String route, String title, String body, AppLocalizations l10n, {bool message = false}) async {
+    await _ready;
+    await _plugin.show(
+      id: notificationIdFor('push', '$route|$title|$body'),
+      title: title,
+      body: body,
+      payload: NotificationTarget(type: 'push', familyId: '', id: route).toPayload(),
+      notificationDetails: const NotificationDetails(iOS: DarwinNotificationDetails(presentAlert: true, presentBanner: true, presentSound: true)),
     );
   }
 
@@ -640,7 +698,8 @@ Future<void> hallyNotificationAction(NotificationResponse response) async {
     body: notice.body,
     payload: target.toPayload(),
     notificationDetails: NotificationDetails(
-      android: AndroidNotificationDetails('actions', notice.channel, icon: notificationIcon, color: _cherry, importance: Importance.defaultImportance),
+      android:
+          AndroidNotificationDetails('actions', notice.channel, icon: notificationIcon, color: _cherry, importance: Importance.defaultImportance),
       iOS: const DarwinNotificationDetails(),
     ),
   );

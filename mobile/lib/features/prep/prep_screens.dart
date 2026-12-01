@@ -15,11 +15,14 @@ import '../family/family_repository.dart';
 import '../school/school.dart';
 import '../school/school_screens.dart' show BagCard;
 import 'prep.dart';
+import '../../core/design/time_picker.dart';
 
 String _locale(BuildContext context) => Localizations.localeOf(context).toLanguageTag();
 
-String _childNames(List<String> ids, List<ChildProfile> children) =>
-    [for (final c in children) if (ids.contains(c.id)) c.firstName].join(', ');
+String _childNames(List<String> ids, List<ChildProfile> children) => [
+      for (final c in children)
+        if (ids.contains(c.id)) c.firstName
+    ].join(', ');
 
 /// "Yüzme çantası · Ela".
 String prepListLabel(PrepList l, List<ChildProfile> children) {
@@ -37,6 +40,41 @@ Future<void> _guard(BuildContext context, Future<void> Function() fn) async {
   }
 }
 
+/// "Şablonu sil?" with the template's name. True when the parent confirmed.
+Future<bool?> confirmDeletePrepTemplate(BuildContext context, String title) {
+  final l10n = AppLocalizations.of(context);
+  return showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text(title.isEmpty ? l10n.prepDelete : l10n.prepDeleteNamed(title)),
+      content: Text(l10n.prepDeleteBody),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(l10n.cancel)),
+        FilledButton(key: const Key('prep.deleteConfirm'), onPressed: () => Navigator.pop(c, true), child: Text(l10n.prepDelete)),
+      ],
+    ),
+  );
+}
+
+/// Templates swiped away, hidden at once while the server deletes them (a dismissed row must leave the tree).
+final _removedTemplatesProvider = StateProvider.autoDispose<Set<String>>((ref) => const {});
+
+Future<void> _deleteTemplate(BuildContext context, WidgetRef ref, String familyId, String id) async {
+  ref.read(_removedTemplatesProvider.notifier).update((s) => {...s, id});
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    await ref.read(prepRepositoryProvider).deleteTemplate(familyId, id);
+    messenger.showSnackBar(SnackBar(content: Text(l10n.prepDeleted)));
+  } catch (_) {
+    // Not deleted: show the row again.
+    ref.read(_removedTemplatesProvider.notifier).update((s) => {...s}..remove(id));
+    messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+  }
+  ref.invalidate(prepTemplatesProvider(familyId));
+  ref.invalidate(prepListsProvider);
+}
+
 /// Ailem → Hazırlık listeleri: tomorrow's open lists on top, then the templates.
 class PrepScreen extends ConsumerWidget {
   const PrepScreen({super.key});
@@ -50,6 +88,7 @@ class PrepScreen extends ConsumerWidget {
     final caregiver = ref.watch(isCaregiverProvider);
     final children = watchChildren(ref, familyId);
     final templates = ref.watch(prepTemplatesProvider(familyId));
+    final removed = ref.watch(_removedTemplatesProvider);
     final tomorrow = ref.watch(prepListsProvider(prepKey(familyId, prepTomorrow()))).valueOrNull ?? const <PrepList>[];
     final bags = ref.watch(schoolProvider(familyId)).valueOrNull?.bags ?? const <Bag>[];
 
@@ -84,22 +123,64 @@ class PrepScreen extends ConsumerWidget {
               ),
             ],
             HallySectionHeader(title: l10n.prepTemplates),
+            if (!caregiver && all.any((t) => !removed.contains(t.id)))
+              Padding(
+                padding: const EdgeInsets.only(bottom: HallySpace.sm),
+                child: Text(l10n.prepDeleteHint, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              ),
             Card(
+              clipBehavior: Clip.antiAlias,
               child: Column(children: [
-                for (final t in all)
-                  ListTile(
-                    key: Key('prep.template.${t.id}'),
-                    leading: Text(t.emoji, style: const TextStyle(fontSize: 24)),
-                    title: Text(t.title),
-                    subtitle: Text([l10n.prepItemCount(t.items.length), if (t.attached) l10n.prepLinked].join(' · ')),
-                    trailing: caregiver ? null : const Icon(Icons.chevron_right_rounded),
-                    onTap: caregiver ? null : () => context.push('/prep/template?id=${t.id}'),
-                  ),
+                for (final t in all.where((t) => !removed.contains(t.id)))
+                  if (caregiver)
+                    ListTile(
+                      key: Key('prep.template.${t.id}'),
+                      leading: Text(t.emoji, style: const TextStyle(fontSize: 24)),
+                      title: Text(t.title),
+                      subtitle: Text([l10n.prepItemCount(t.items.length), if (t.attached) l10n.prepLinked].join(' · ')),
+                    )
+                  else
+                    // Swipe left, or the ⋮ menu, removes a template the family does not use.
+                    Dismissible(
+                      key: Key('prep.dismiss.${t.id}'),
+                      direction: DismissDirection.endToStart,
+                      confirmDismiss: (_) => confirmDeletePrepTemplate(context, t.title),
+                      onDismissed: (_) => _deleteTemplate(context, ref, familyId, t.id),
+                      background: Container(
+                        color: HallyColors.error,
+                        alignment: Alignment.centerRight,
+                        padding: const EdgeInsets.symmetric(horizontal: HallySpace.lg),
+                        child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
+                      ),
+                      child: ListTile(
+                        key: Key('prep.template.${t.id}'),
+                        leading: Text(t.emoji, style: const TextStyle(fontSize: 24)),
+                        title: Text(t.title),
+                        subtitle: Text([l10n.prepItemCount(t.items.length), if (t.attached) l10n.prepLinked].join(' · ')),
+                        trailing: PopupMenuButton<String>(
+                          key: Key('prep.templateMenu.${t.id}'),
+                          icon: const Icon(Icons.more_vert_rounded),
+                          onSelected: (v) async {
+                            if (v == 'edit') {
+                              context.push('/prep/template?id=${t.id}');
+                            } else if (await confirmDeletePrepTemplate(context, t.title) == true && context.mounted) {
+                              await _deleteTemplate(context, ref, familyId, t.id);
+                            }
+                          },
+                          itemBuilder: (_) => [
+                            PopupMenuItem(value: 'edit', child: Text(l10n.prepEditTemplate)),
+                            PopupMenuItem(key: const Key('prep.templateDelete'), value: 'delete', child: Text(l10n.prepDelete)),
+                          ],
+                        ),
+                        onTap: () => context.push('/prep/template?id=${t.id}'),
+                      ),
+                    ),
                 if (!caregiver)
                   ListTile(
                     key: const Key('prep.new'),
                     leading: Icon(Icons.add_rounded, color: HallyColors.accent(HallyColors.cherry, theme.brightness)),
-                    title: Text(l10n.prepNew, style: TextStyle(color: HallyColors.accent(HallyColors.cherry, theme.brightness), fontWeight: FontWeight.w700)),
+                    title: Text(l10n.prepNew,
+                        style: TextStyle(color: HallyColors.accent(HallyColors.cherry, theme.brightness), fontWeight: FontWeight.w700)),
                     onTap: () => context.push('/prep/template'),
                   ),
               ]),
@@ -198,18 +279,7 @@ class _PrepTemplateScreenState extends ConsumerState<PrepTemplateScreen> {
   }
 
   Future<void> _delete(String familyId) async {
-    final l10n = AppLocalizations.of(context);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(l10n.prepDelete),
-        content: Text(l10n.prepDeleteBody),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(l10n.cancel)),
-          FilledButton(key: const Key('prep.deleteConfirm'), onPressed: () => Navigator.pop(c, true), child: Text(l10n.prepDelete)),
-        ],
-      ),
-    );
+    final ok = await confirmDeletePrepTemplate(context, _title.text.trim());
     if (ok != true || !mounted) return;
     await _guard(context, () async {
       await ref.read(prepRepositoryProvider).deleteTemplate(familyId, widget.templateId!);
@@ -223,7 +293,11 @@ class _PrepTemplateScreenState extends ConsumerState<PrepTemplateScreen> {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final now = DateTime.now();
-    final day = await showDatePicker(context: context, initialDate: prepTomorrow(), firstDate: DateTime(now.year, now.month, now.day), lastDate: now.add(const Duration(days: 365)));
+    final day = await showDatePicker(
+        context: context,
+        initialDate: prepTomorrow(),
+        firstDate: DateTime(now.year, now.month, now.day),
+        lastDate: now.add(const Duration(days: 365)));
     if (day == null || !mounted) return;
     var chosen = <String>{};
     if (children.isNotEmpty) {
@@ -253,7 +327,7 @@ class _PrepTemplateScreenState extends ConsumerState<PrepTemplateScreen> {
 
   Future<void> _pickReminder() async {
     final current = (_reminder ?? '20:00').split(':');
-    final t = await showTimePicker(context: context, initialTime: TimeOfDay(hour: int.parse(current[0]), minute: int.parse(current[1])));
+    final t = await showHallyTimePicker(context: context, initialTime: TimeOfDay(hour: int.parse(current[0]), minute: int.parse(current[1])));
     if (t == null) return;
     setState(() => _reminder = '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}');
   }
@@ -372,7 +446,8 @@ class _PrepTemplateScreenState extends ConsumerState<PrepTemplateScreen> {
                   key: const Key('prep.keyword'),
                   controller: _keyword,
                   maxLength: 40,
-                  decoration: InputDecoration(labelText: l10n.prepKeyword, hintText: l10n.prepKeywordHint, counterText: '', prefixIcon: const Icon(Icons.event_rounded)),
+                  decoration: InputDecoration(
+                      labelText: l10n.prepKeyword, hintText: l10n.prepKeywordHint, counterText: '', prefixIcon: const Icon(Icons.event_rounded)),
                 ),
               ),
               if (_events.isNotEmpty)
@@ -748,7 +823,8 @@ class KidPrepCards extends ConsumerWidget {
                       Expanded(
                         child: Text(item.text,
                             style: theme.textTheme.titleMedium?.copyWith(
-                                decoration: item.done ? TextDecoration.lineThrough : null, color: item.done ? theme.colorScheme.onSurfaceVariant : null)),
+                                decoration: item.done ? TextDecoration.lineThrough : null,
+                                color: item.done ? theme.colorScheme.onSurfaceVariant : null)),
                       ),
                     ]),
                   ),

@@ -8,6 +8,7 @@ import '../family/children.dart';
 import '../family/family_repository.dart';
 import 'planning_repository.dart';
 import '../../core/api/api_error_text.dart';
+import '../../core/design/time_picker.dart';
 
 enum _TaskAction { save, toggle, delete }
 
@@ -126,7 +127,7 @@ class _TaskSheetState extends ConsumerState<_TaskSheet> {
   }
 
   Future<void> _pickTime() async {
-    final picked = await showTimePicker(context: context, initialTime: _time ?? const TimeOfDay(hour: 9, minute: 0));
+    final picked = await showHallyTimePicker(context: context, initialTime: _time ?? const TimeOfDay(hour: 9, minute: 0));
     if (picked != null) setState(() => _time = picked);
   }
 

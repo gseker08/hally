@@ -46,7 +46,7 @@ class _Briefing extends Fake implements BriefingRepository {
 void main() {
   test('suggestions follow the children\'s ages and never pass four', () {
     expect(suggestFocus([8, 2]), [FocusArea.school, FocusArea.tasks, FocusArea.baby]);
-    expect(suggestFocus([12, 4, 1]), [FocusArea.school, FocusArea.tasks, FocusArea.baby, FocusArea.screen]);
+    expect(suggestFocus([12, 4, 1]), [FocusArea.school, FocusArea.tasks, FocusArea.baby, FocusArea.screen, FocusArea.routines]);
     expect(suggestFocus([]), [FocusArea.tasks, FocusArea.shopping, FocusArea.teamwork]);
     expect(const FocusSettings(areas: [], setupDone: true).shows(FocusArea.cherries), isTrue);
     expect(const FocusSettings(areas: [FocusArea.school], setupDone: true).shows(FocusArea.cherries), isFalse);
@@ -62,8 +62,8 @@ void main() {
     final year = DateTime.now().year;
     final c = ProviderContainer(overrides: [
       familyRepositoryProvider.overrideWithValue(family),
-      familyProvider.overrideWith((ref, id) async =>
-          FamilyDetails(id: id, name: 'Yılmaz', timeZoneId: 'Europe/Istanbul', members: const [], children: const [])),
+      familyProvider.overrideWith(
+          (ref, id) async => FamilyDetails(id: id, name: 'Yılmaz', timeZoneId: 'Europe/Istanbul', members: const [], children: const [])),
       focusRepositoryProvider.overrideWithValue(focus),
       briefingRepositoryProvider.overrideWithValue(briefing),
     ]);
@@ -113,13 +113,9 @@ void main() {
     await tester.tap(find.byKey(const Key('setup.area.health')));
     await tester.pump();
     await tester.ensureVisible(find.byKey(const Key('setup.area.shopping')));
-    await tester.tap(find.byKey(const Key('setup.area.shopping'))); // a fifth is refused
+    await tester.tap(find.byKey(const Key('setup.area.shopping'))); // no limit: a fifth is fine
     await tester.pump();
-    expect(find.text('Devam · 4 seçili'), findsOneWidget);
-    expect(find.text('En fazla 4 alan seçebilirsin. Diğerleri Aile sekmesinde duruyor.'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 1));
-    await tester.pump(const Duration(seconds: 3));
-    await tester.pumpAndSettle();
+    expect(find.text('Devam · 5 seçili'), findsOneWidget);
     await tester.tap(find.byKey(const Key('setup.next')));
     await tester.pumpAndSettle();
 
@@ -128,7 +124,7 @@ void main() {
     await tester.tap(find.byKey(const Key('setup.next')));
     await tester.pumpAndSettle();
 
-    expect(focus.saved, [FocusArea.school, FocusArea.tasks, FocusArea.baby, FocusArea.health]);
+    expect(focus.saved, [FocusArea.school, FocusArea.tasks, FocusArea.baby, FocusArea.health, FocusArea.shopping]);
     expect(briefing.value, '07:30');
     expect(find.text('INVITE'), findsOneWidget);
   });

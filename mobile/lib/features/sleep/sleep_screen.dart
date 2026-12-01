@@ -13,6 +13,7 @@ import '../family/family_repository.dart';
 import 'sleep_repository.dart';
 import '../../core/locale/units.dart';
 import '../../core/api/api_error_text.dart';
+import '../../core/design/time_picker.dart';
 
 /// "1 sa 05 dk" / "1 h 05 min", "45 dk" under an hour.
 String formatSleepMinutes(int minutes, {required String lang}) {
@@ -302,7 +303,7 @@ class _AddSleepSheetState extends ConsumerState<_AddSleepSheet> {
   }
 
   Future<void> _pick(bool start) async {
-    final picked = await showTimePicker(context: context, initialTime: start ? _start : _end);
+    final picked = await showHallyTimePicker(minuteStep: 1, context: context, initialTime: start ? _start : _end);
     if (picked != null) setState(() => start ? _start = picked : _end = picked);
   }
 

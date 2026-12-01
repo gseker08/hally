@@ -15,7 +15,17 @@ public class FcmMessageTests
         var m = Build(appDraws: false);
         m.GetProperty("notification").GetProperty("title").GetString().Should().Be("Ela: Ateş şurubu zamanı");
         m.GetProperty("data").GetProperty("kind").GetString().Should().Be("MedicationDue");
-        m.TryGetProperty("apns", out _).Should().BeFalse();
+        m.GetProperty("android").GetProperty("notification").GetProperty("channel_id").GetString().Should().Be("reminders");
+        m.GetProperty("android").GetProperty("notification").GetProperty("sound").GetString().Should().Be("default");
+        m.GetProperty("apns").GetProperty("payload").GetProperty("aps").GetProperty("sound").GetString().Should().Be("default");
+    }
+
+    [Fact]
+    public void Chat_messages_ring_on_the_messages_channel()
+    {
+        var m = JsonSerializer.SerializeToElement(FcmPushSender.BuildMessage("tok",
+            new PushMessage("Güler", "Geliyorum", new Dictionary<string, string> { ["kind"] = "Message", ["chatKey"] = "family" })));
+        m.GetProperty("android").GetProperty("notification").GetProperty("channel_id").GetString().Should().Be("messages");
     }
 
     [Fact]

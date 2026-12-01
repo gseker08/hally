@@ -76,11 +76,15 @@ class _JoinFamilyScreenState extends ConsumerState<JoinFamilyScreen> {
 
     setState(() => _busy = true);
     try {
-      await ref.read(familyRepositoryProvider).accept(widget.token);
+      final familyId = await ref.read(familyRepositoryProvider).accept(widget.token);
       ref.read(analyticsProvider).track(AnalyticsEvent.invitationAccepted);
       ref.read(pendingInviteTokenProvider.notifier).state = null;
-      ref.invalidate(meProvider);
-      if (mounted) context.go('/today');
+      final me = await ref.refresh(meProvider.future);
+      if (!mounted) return;
+      // A parent who joins sets up their own Today too (the wizard starts at the areas, the children are there).
+      final joined = me?.families.where((f) => f.id == familyId).firstOrNull;
+      final parent = joined != null && !joined.isCaregiver;
+      context.go(parent ? '/setup?familyId=$familyId&next=${Uri.encodeComponent('/today')}' : '/today');
     } catch (e) {
       if (mounted) {
         final l10n = AppLocalizations.of(context);
@@ -128,7 +132,8 @@ class _JoinFamilyScreenState extends ConsumerState<JoinFamilyScreen> {
             ),
             if (p.isPending && p.role == 'caregiver') ...[
               const SizedBox(height: HallySpace.md),
-              Text(p.kinship != null ? l10n.joinAsRelative : l10n.joinAsCaregiver, key: const Key('join.caregiver'), style: Theme.of(context).textTheme.bodyLarge),
+              Text(p.kinship != null ? l10n.joinAsRelative : l10n.joinAsCaregiver,
+                  key: const Key('join.caregiver'), style: Theme.of(context).textTheme.bodyLarge),
             ],
           ],
         ),

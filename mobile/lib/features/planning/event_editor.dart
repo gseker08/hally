@@ -11,6 +11,7 @@ import '../prep/prep_screens.dart' show showPrepPicker;
 import 'calendar_screen.dart' show repeatLabel;
 import 'planning_repository.dart';
 import '../../core/api/api_error_text.dart';
+import '../../core/design/time_picker.dart';
 
 /// Adds an event, or edits / deletes [event] when given. For a repeating event the edit and the delete apply to the
 /// whole series. Refreshes the calendar and Today. Returns the day to show afterwards, or null if nothing changed.
@@ -232,7 +233,7 @@ class _EventDialogState extends State<_EventDialog> {
                     onPressed: () => setState(() => _time = null),
                   ),
             onTap: () async {
-              final picked = await showTimePicker(context: context, initialTime: _time ?? const TimeOfDay(hour: 9, minute: 0));
+              final picked = await showHallyTimePicker(context: context, initialTime: _time ?? const TimeOfDay(hour: 9, minute: 0));
               if (picked != null) setState(() => _time = picked);
             },
           ),

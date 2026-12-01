@@ -9,6 +9,7 @@ import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../exams/exams.dart' show examsRepositoryProvider;
 import '../../core/api/api_error_text.dart';
+import '../../core/design/time_picker.dart';
 
 /// One "Hally fark etti" line (server: TipsService). Worked out from the family's data on every read; no AI.
 class Tip {
@@ -515,7 +516,7 @@ class TipsSettingsScreen extends ConsumerWidget {
                           onTap: () async {
                             final parts = s.reportTime!.split(':');
                             final picked =
-                                await showTimePicker(context: context, initialTime: TimeOfDay(hour: int.parse(parts[0]), minute: int.parse(parts[1])));
+                                await showHallyTimePicker(context: context, initialTime: TimeOfDay(hour: int.parse(parts[0]), minute: int.parse(parts[1])));
                             if (picked == null) return;
                             await report(time: '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}');
                           },

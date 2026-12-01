@@ -13,6 +13,7 @@ import '../family/family_repository.dart';
 import 'feeding_repository.dart';
 import '../../core/locale/units.dart';
 import '../../core/api/api_error_text.dart';
+import '../../core/design/time_picker.dart';
 
 String _hm(BuildContext context, DateTime t) => DateFormat.Hm(Localizations.localeOf(context).toLanguageTag()).format(t);
 
@@ -390,7 +391,7 @@ class _AddFeedingSheetState extends ConsumerState<_AddFeedingSheet> {
             title: Text(l10n.feedingTime),
             trailing: Text(_time == null ? l10n.feedingNow : _time!.format(context), style: theme.textTheme.titleMedium),
             onTap: () async {
-              final picked = await showTimePicker(context: context, initialTime: _time ?? TimeOfDay.now());
+              final picked = await showHallyTimePicker(minuteStep: 1, context: context, initialTime: _time ?? TimeOfDay.now());
               if (picked != null) setState(() => _time = picked);
             },
           ),

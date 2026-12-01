@@ -1,6 +1,7 @@
 package app.hally.hally
 
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterFragmentActivity
@@ -11,6 +12,10 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // The family map needs a Google Maps key; without one the native map crashes the app, so Flutter asks first.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hally/maps").setMethodCallHandler { call, result ->
+            if (call.method == "hasKey") result.success(hasMapsKey()) else result.notImplemented()
+        }
         // Child mode screen lock (ChildLock.kt).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hally/child_lock").setMethodCallHandler { call, result ->
             when (call.method) {
@@ -40,5 +45,12 @@ class MainActivity : FlutterFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    private fun hasMapsKey(): Boolean = try {
+        val info = packageManager.getApplicationInfo(packageName, PackageManager.GET_META_DATA)
+        !info.metaData?.getString("com.google.android.geo.API_KEY").isNullOrBlank()
+    } catch (e: Exception) {
+        false
     }
 }
