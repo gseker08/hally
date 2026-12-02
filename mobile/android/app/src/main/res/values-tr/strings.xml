@@ -25,4 +25,9 @@
         <item quantity="one">%d dakikan kaldı</item>
         <item quantity="other">%d dakikan kaldı</item>
     </plurals>
+    <string name="child_app_blocked_title">Bu uygulama kapalı</string>
+    <string name="child_app_blocked_body">Annen ya da baban %1$s uygulamasını şimdilik kapattı.</string>
+    <string name="child_app_ask">Açılmasını iste</string>
+    <string name="child_app_asked">İsteğin gitti</string>
+    <string name="child_app_back">Geri dön</string>
 </resources>

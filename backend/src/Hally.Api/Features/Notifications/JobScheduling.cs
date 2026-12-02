@@ -25,6 +25,7 @@ public static class JobScheduling
         services.AddScoped<SpecialDays.SpecialDayService>();
         services.AddScoped<Rides.RideService>();
         services.AddScoped<Prep.PrepService>();
+        services.AddScoped<Album.AlbumService>();
         services.AddScoped<School.SchoolReader>();
         services.AddScoped<School.SchoolService>();
         services.AddScoped<Briefing.BriefingService>();
@@ -32,6 +33,7 @@ public static class JobScheduling
         services.AddScoped<Summary.WeeklyReportService>();
         services.AddScoped<ChildMode.ChildModeService>();
         services.AddScoped<ChildMode.ChildDevicePush>();
+        services.AddScoped<ChildMode.ChildAppService>();
         services.AddScoped<ScreenTime.ScreenTimeGoalJob>();
         services.AddScoped<Medications.MedicationService>();
         services.AddScoped<Medications.MedicationDueJob>();

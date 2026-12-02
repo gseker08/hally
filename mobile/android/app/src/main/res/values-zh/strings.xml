@@ -24,4 +24,9 @@
     <plurals name="child_warn_title">
         <item quantity="other">还剩%d分钟</item>
     </plurals>
+    <string name="child_app_blocked_title">这个应用已关闭</string>
+    <string name="child_app_blocked_body">爸爸妈妈暂时关闭了%1$s。</string>
+    <string name="child_app_ask">请求打开</string>
+    <string name="child_app_asked">请求已发送</string>
+    <string name="child_app_back">返回</string>
 </resources>

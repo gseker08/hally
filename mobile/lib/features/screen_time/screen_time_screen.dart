@@ -284,6 +284,13 @@ class _ChildActions extends ConsumerWidget {
             icon: const Icon(Icons.more_time_rounded),
             label: Text(l10n.screenTimeAddMinutes),
           ),
+          if (parent && device != null && device.devices > 0)
+            TextButton.icon(
+              key: Key('screenTime.apps.${child.id}'),
+              onPressed: () => context.push('/child/${child.id}/apps'),
+              icon: const Icon(Icons.apps_rounded),
+              label: Text(l10n.childAppsTitle),
+            ),
           if (parent && goal != null)
             TextButton.icon(
               key: Key('screenTime.bonus.${child.id}'),

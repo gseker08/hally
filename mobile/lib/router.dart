@@ -38,6 +38,7 @@ import 'features/balance/balance_screen.dart';
 import 'features/handoff/handoff_cards.dart';
 import 'features/handoff/handoff_screen.dart';
 import 'features/insights/insights_screen.dart';
+import 'features/child_mode/child_apps.dart' show ChildAppsScreen;
 import 'features/mood/mood_widgets.dart';
 import 'features/feeding/feeding_screen.dart';
 import 'features/family/family_setup_screen.dart';
@@ -47,6 +48,7 @@ import 'features/habits/habits_screen.dart';
 import 'features/home/home_shell.dart';
 import 'features/medications/medications_screen.dart';
 import 'features/messages/chat_screen.dart';
+import 'features/album/album_screen.dart';
 import 'features/messages/chats_screen.dart';
 import 'features/assistant/assistant_screen.dart';
 import 'features/home/today_screen.dart';
@@ -171,6 +173,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/notifications', builder: (_, __) => const NotificationsScreen()),
       GoRoute(path: '/tasks', builder: (_, __) => const TasksScreen()),
       GoRoute(path: '/chats', builder: (_, __) => const ChatsScreen()),
+      GoRoute(path: '/album', builder: (_, __) => const AlbumScreen()),
       GoRoute(
           path: '/chats/:key',
           builder: (_, s) => ChatScreen(chatKey: s.pathParameters['key']!, title: s.extra as String?, draft: s.uri.queryParameters['draft'])),
@@ -196,6 +199,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/child/:id/moods', builder: (_, s) => MoodScreen(childId: s.pathParameters['id']!)),
       GoRoute(path: '/child/:id/insights', builder: (_, s) => InsightsScreen(childId: s.pathParameters['id']!)),
+      GoRoute(path: '/child/:id/apps', builder: (_, s) => ChildAppsScreen(childId: s.pathParameters['id']!)),
       GoRoute(path: '/shopping', builder: (_, __) => const ShoppingScreen()),
       GoRoute(path: '/map', builder: (_, __) => const FamilyMapScreen()),
       GoRoute(path: '/map/me', builder: (_, __) => const MyLocationScreen()),

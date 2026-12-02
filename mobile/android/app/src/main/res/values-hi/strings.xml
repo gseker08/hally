@@ -25,4 +25,9 @@
         <item quantity="one">%d मिनट बाकी</item>
         <item quantity="other">%d मिनट बाकी</item>
     </plurals>
+    <string name="child_app_blocked_title">यह ऐप बंद है</string>
+    <string name="child_app_blocked_body">तुम्हारे माता-पिता ने %1$s को अभी के लिए बंद किया है।</string>
+    <string name="child_app_ask">खोलने के लिए कहो</string>
+    <string name="child_app_asked">अनुरोध भेजा गया</string>
+    <string name="child_app_back">वापस जाओ</string>
 </resources>

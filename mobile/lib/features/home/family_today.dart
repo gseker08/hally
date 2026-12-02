@@ -6,6 +6,7 @@ import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../family/children.dart';
+import '../family/family_photos.dart';
 import '../family/family_repository.dart';
 import '../kids/kids_screen.dart' show kidsSelectedProvider;
 import '../planning/planning_repository.dart';
@@ -51,7 +52,7 @@ class FamilyTodayCard extends ConsumerWidget {
       for (final m in adults)
         _Person(
           key: Key('today.family.member.${m.userId}'),
-          avatar: HallyAvatar(name: m.displayName, size: 36),
+          avatar: MemberAvatar(name: m.displayName, photoUrl: m.photoUrl, size: 36),
           name: m.displayName.trim().split(' ').first,
           ring: theme.colorScheme.outlineVariant,
           line: _line(l10n, tasks.where((t) => t.assigneeUserId == m.userId).length, 0),
@@ -66,8 +67,13 @@ class FamilyTodayCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.favorite_rounded, size: 16, color: HallyColors.accent(HallyColors.cherry, theme.brightness)),
-              const SizedBox(width: 6),
+              if (family.photoUrl != null) ...[
+                FamilyPhoto(key: const Key('today.family.photo'), photoUrl: family.photoUrl, size: 24),
+                const SizedBox(width: 8),
+              ] else ...[
+                Icon(Icons.favorite_rounded, size: 16, color: HallyColors.accent(HallyColors.cherry, theme.brightness)),
+                const SizedBox(width: 6),
+              ],
               Expanded(child: Text(l10n.familyTodayTitle, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800))),
               if (!caregiver)
                 TextButton(

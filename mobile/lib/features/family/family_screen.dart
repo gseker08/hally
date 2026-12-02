@@ -10,6 +10,7 @@ import '../care/departure_screens.dart';
 import '../messages/messages_repository.dart';
 import '../profile/profile_screen.dart';
 import '../messages/chats_screen.dart';
+import 'family_photos.dart';
 import 'family_repository.dart';
 import 'invite_partner_screen.dart';
 import 'kinship.dart';
@@ -77,7 +78,7 @@ class FamilyScreen extends ConsumerWidget {
                         padding: const EdgeInsets.symmetric(horizontal: HallySpace.md - 2, vertical: HallySpace.sm + 2),
                         child: Row(
                           children: [
-                            HallyAvatar(name: m.displayName, size: 40),
+                            MemberAvatar(name: m.displayName, photoUrl: m.photoUrl, size: 40),
                             const SizedBox(width: HallySpace.md),
                             Expanded(
                               child: Column(
@@ -140,6 +141,8 @@ class FamilyScreen extends ConsumerWidget {
                         title: l10n.dutiesTitle, body: l10n.dutiesBody, route: '/school-run'),
                     _SharedTile(key: const Key('family.specialDays'), icon: Icons.cake_rounded, color: HallyColors.cherry,
                         title: l10n.specialDaysTitle, body: l10n.specialDaysTileBody, route: '/special-days'),
+                    _SharedTile(key: const Key('family.album'), icon: Icons.photo_library_rounded, color: HallyColors.mint,
+                        title: l10n.albumTitle, body: l10n.albumTileBody, route: '/album'),
                     _SharedTile(key: const Key('family.prep'), icon: Icons.backpack_rounded, color: HallyColors.apricot,
                         title: l10n.prepTitle, body: l10n.prepTileBody, route: '/prep'),
                     _SharedTile(key: const Key('family.expenses'), icon: Icons.account_balance_wallet_rounded, color: HallyModule.expenses,
@@ -222,14 +225,14 @@ class _SharedTile extends StatelessWidget {
   }
 }
 
-/// Soft powder card with the family name and overlapping member avatars.
-class _FamilyHero extends StatelessWidget {
+/// Soft powder card with the family photo, the family name and overlapping member avatars.
+class _FamilyHero extends ConsumerWidget {
   const _FamilyHero({required this.family});
 
   final FamilyDetails family;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final shown = family.members.take(5).toList();
@@ -255,27 +258,49 @@ class _FamilyHero extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Row(
+                  children: [
+                    // The family screen is parents only (a caregiver's tab is Messages), so this can always edit.
+                    EditablePhoto(
+                      key: const Key('family.photo'),
+                      size: 84,
+                      label: l10n.familyPhotoChange,
+                      onTap: () => changeFamilyPhoto(context, ref, family),
+                      child: FamilyPhoto(photoUrl: family.photoUrl, size: 84, ring: true),
+                    ),
+                    const SizedBox(width: HallySpace.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(family.name, style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
+                          const SizedBox(height: HallySpace.xs),
+                          Row(
+                            children: [
+                              Icon(Icons.favorite_rounded, size: 16, color: HallyColors.accent(HallyColors.cherry, b)),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  l10n.familyHeroBody(family.members.length),
+                                  style: TextStyle(color: HallyColors.readableOn(HallyColors.powder, b), fontWeight: FontWeight.w600),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: HallySpace.md),
                 SizedBox(
-                  height: 48,
+                  height: 40,
                   child: Stack(
                     children: [
                       for (final (i, m) in shown.indexed)
-                        Positioned(left: i * 32.0, child: HallyAvatar(name: m.displayName, size: 48, ring: true)),
+                        Positioned(left: i * 28.0, child: MemberAvatar(name: m.displayName, photoUrl: m.photoUrl, size: 40, ring: true)),
                     ],
                   ),
-                ),
-                const SizedBox(height: HallySpace.md),
-                Text(family.name, style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
-                const SizedBox(height: HallySpace.xs),
-                Row(
-                  children: [
-                    Icon(Icons.favorite_rounded, size: 16, color: HallyColors.accent(HallyColors.cherry, b)),
-                    const SizedBox(width: 6),
-                    Text(
-                      l10n.familyHeroBody(family.members.length),
-                      style: TextStyle(color: HallyColors.readableOn(HallyColors.powder, b), fontWeight: FontWeight.w600),
-                    ),
-                  ],
                 ),
               ],
             ),

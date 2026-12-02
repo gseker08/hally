@@ -91,6 +91,9 @@ abstract interface class MessagesRepository {
 
   /// The photo of a message. Photos never change, so implementations may cache them.
   Future<Uint8List> photo(String familyId, String key, String messageId);
+
+  /// Deletes one of my own messages for everyone (a photo also leaves the family album).
+  Future<void> deleteMessage(String familyId, String key, String messageId);
 }
 
 class ApiMessagesRepository implements MessagesRepository {
@@ -147,6 +150,10 @@ class ApiMessagesRepository implements MessagesRepository {
             }));
         return FamilyChatMessage.fromJson(res.data!);
       });
+
+  @override
+  Future<void> deleteMessage(String familyId, String key, String messageId) =>
+      _guard(() => _api.dio.delete<dynamic>('${_base(familyId)}/$key/messages/$messageId'));
 
   /// Recently viewed photos, so scrolling back and forth does not download them again.
   final _photos = LinkedHashMap<String, Future<Uint8List>>();

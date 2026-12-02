@@ -25,4 +25,9 @@
         <item quantity="one">Falta %d minuto</item>
         <item quantity="other">Faltam %d minutos</item>
     </plurals>
+    <string name="child_app_blocked_title">Este app está bloqueado</string>
+    <string name="child_app_blocked_body">Seus pais bloquearam %1$s por enquanto.</string>
+    <string name="child_app_ask">Pedir para liberar</string>
+    <string name="child_app_asked">Pedido enviado</string>
+    <string name="child_app_back">Voltar</string>
 </resources>

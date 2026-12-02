@@ -9,10 +9,15 @@ namespace Hally.Api.Features.Messages;
 /// ("family", or the other adult's id).</summary>
 public record ChatMessageEvent(Guid FamilyId, string ChatKey, MessageDto Message);
 
+/// <summary>The sender deleted a message; apps drop it from the open chat (and the album).</summary>
+public record ChatMessageDeletedEvent(Guid FamilyId, string ChatKey, Guid MessageId);
+
 /// <summary>Methods the server calls on connected apps (strongly typed, so a typo is a compile error).</summary>
 public interface IChatClient
 {
     Task MessageReceived(ChatMessageEvent e);
+
+    Task MessageDeleted(ChatMessageDeletedEvent e);
 
     /// <summary>A child's screen time timer started, stopped or changed (see ScreenTime feature).</summary>
     Task ScreenTimeChanged(ScreenTime.ScreenTimeEvent e);
@@ -88,10 +93,7 @@ public class ChatRealtime(IHubContext<ChatHub, IChatClient> hub, ILogger<ChatRea
         {
             foreach (var userId in participants)
             {
-                var key = thread.Kind == MessageThreadKind.Family
-                    ? MessageThread.FamilyKey
-                    : (thread.UserA == userId ? thread.UserB : thread.UserA).ToString()!;
-                await hub.Clients.Group(ChatHub.UserGroup(userId)).MessageReceived(new ChatMessageEvent(familyId, key, message));
+                await hub.Clients.Group(ChatHub.UserGroup(userId)).MessageReceived(new ChatMessageEvent(familyId, KeyFor(thread, userId), message));
             }
         }
         catch (Exception ex)
@@ -99,4 +101,23 @@ public class ChatRealtime(IHubContext<ChatHub, IChatClient> hub, ILogger<ChatRea
             logger.LogWarning(ex, "Realtime chat event failed");
         }
     }
+
+    public async Task MessageDeletedAsync(Guid familyId, MessageThread thread, Guid messageId, IEnumerable<Guid> participants)
+    {
+        try
+        {
+            foreach (var userId in participants)
+            {
+                await hub.Clients.Group(ChatHub.UserGroup(userId)).MessageDeleted(new ChatMessageDeletedEvent(familyId, KeyFor(thread, userId), messageId));
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Realtime chat event failed");
+        }
+    }
+
+    /// <summary>The key <paramref name="userId"/> uses for the chat: "family", or the other adult's id.</summary>
+    public static string KeyFor(MessageThread thread, Guid userId) =>
+        thread.Kind == MessageThreadKind.Family ? MessageThread.FamilyKey : (thread.UserA == userId ? thread.UserB : thread.UserA).ToString()!;
 }

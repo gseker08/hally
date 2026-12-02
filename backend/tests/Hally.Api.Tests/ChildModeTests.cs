@@ -17,6 +17,9 @@ public record ChildRewardBody(Guid Id, string Title, int Cost, int? ScreenMinute
 public record ChildScreenStatusBody(DateOnly Day, int? GoalMinutes, int BonusMinutes, int? LimitMinutes, int UsedSeconds, bool Locked);
 
 public record DeviceScreenBody(int Devices, DateTimeOffset? LastReportAt);
+public record AppRuleBody(string Package, string Rule);
+public record AppRulesBody(List<AppRuleBody> Rules);
+public record ChildAppBody(string Package, string Label, string Rule, bool Pending, int TodaySeconds);
 public record ChildHomeBody(ChildProfileBody Child, string FamilyName, int Balance, int WeekCherries, int StreakDays, int NextBonusIn,
     bool RequireApproval, List<ChildItemBody> Today, List<ChildRewardBody> Rewards, ChildScreenStatusBody Screen, string? TodayMood = null);
 public record ClaimBody(Guid Id, Guid ChildId, string ChildName, string Kind, string Title, int Cherries, DateOnly Day);
@@ -225,6 +228,71 @@ public class ChildModeTests(HallyApiFactory api)
 
         await parent.PutAsJsonAsync($"{f}/children/{childId}/screen-time/goal", new { dailyMinutes = (int?)null });
         Sent().Last().Body.Should().Be("Ayşe ekran süresi sınırını kaldırdı.");
+    }
+
+    [Fact]
+    public async Task Apps_found_first_are_allowed_new_ones_wait_blocked_and_a_yes_to_the_childs_ask_opens_them()
+    {
+        var (parent, familyId, childId, kid, _) = await PairedAsync();
+        var f = $"/api/v1/families/{familyId}";
+        var token = $"kid-{Guid.NewGuid():N}";
+        await kid.PutAsJsonAsync("/api/v1/child/push-token", new { token });
+
+        // The first report is the tablet as the parents handed it over: everything allowed, nobody is told.
+        var rules = (await (await kid.PostAsJsonAsync("/api/v1/child/apps", new
+        {
+            apps = new[] { new { package = "com.google.android.youtube", label = "YouTube", seconds = 600 }, new { package = "com.duolingo", label = "Duolingo", seconds = 60 } },
+        })).Content.ReadFromJsonAsync<AppRulesBody>())!;
+        rules.Rules.Should().BeEmpty();
+
+        // Later Roblox appears: blocked until a parent decides, and the parents hear about it once.
+        for (var i = 0; i < 2; i++)
+        {
+            rules = (await (await kid.PostAsJsonAsync("/api/v1/child/apps", new
+            {
+                apps = new[]
+                {
+                    new { package = "com.google.android.youtube", label = "YouTube", seconds = 900 },
+                    new { package = "com.duolingo", label = "Duolingo", seconds = 60 },
+                    new { package = "com.roblox.client", label = "Roblox", seconds = 0 },
+                },
+            })).Content.ReadFromJsonAsync<AppRulesBody>())!;
+        }
+
+        rules.Rules.Should().ContainSingle().Which.Should().Be(new AppRuleBody("com.roblox.client", "Blocked"));
+        using (var scope = api.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<HallyDbContext>();
+            var note = await db.Notifications.SingleAsync(n => n.FamilyId == familyId && n.Kind == Domain.Notifications.NotificationKind.ChildAppInstalled);
+            note.Title.Should().Be("Ela: yeni uygulama Roblox");
+        }
+
+        var list = (await parent.GetFromJsonAsync<List<ChildAppBody>>($"{f}/children/{childId}/apps"))!;
+        list.Select(a => a.Label).Should().Equal("Roblox", "YouTube", "Duolingo");
+        list[0].Pending.Should().BeTrue();
+        list[1].TodaySeconds.Should().Be(900);
+
+        // Duolingo doesn't count and opens after the time is up; the tablet hears about it.
+        list = (await (await parent.PutAsJsonAsync($"{f}/children/{childId}/apps/com.duolingo", new { rule = "Free" })).Content.ReadFromJsonAsync<List<ChildAppBody>>())!;
+        list.Single(a => a.Package == "com.duolingo").Rule.Should().Be("Free");
+        lock (api.Push.Sent)
+        {
+            api.Push.Sent.Last(p => p.Token == token).Message.Body.Should().Be("Ayşe Duolingo uygulamasını serbest bıraktı: süre dolsa da açılır, süreye sayılmaz.");
+        }
+
+        // Ela asks for Roblox on the lock page; a yes opens it.
+        (await kid.PostAsJsonAsync("/api/v1/child/apps/ask", new { package = "com.roblox.client" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await kid.PostAsJsonAsync("/api/v1/child/apps/ask", new { package = "com.roblox.client" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var ask = (await parent.GetFromJsonAsync<List<AskBody>>($"{f}/asks"))!.Should().ContainSingle().Subject;
+        ask.Title.Should().Be("Roblox açılsın mı?");
+        (await parent.PostAsJsonAsync($"{f}/asks/{ask.Id}/answer", new { yes = true })).EnsureSuccessStatusCode();
+        rules = (await kid.GetFromJsonAsync<AppRulesBody>("/api/v1/child/apps"))!;
+        rules.Rules.Should().ContainSingle().Which.Should().Be(new AppRuleBody("com.duolingo", "Free"));
+
+        // An uninstalled app leaves the list.
+        await kid.PostAsJsonAsync("/api/v1/child/apps", new { apps = new[] { new { package = "com.duolingo", label = "Duolingo", seconds = 60 } } });
+        (await parent.GetFromJsonAsync<List<ChildAppBody>>($"{f}/children/{childId}/apps"))!.Should().ContainSingle();
+        (await parent.PutAsJsonAsync($"{f}/children/{childId}/apps/com.roblox.client", new { rule = "Allowed" })).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     [Fact]

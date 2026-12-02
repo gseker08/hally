@@ -66,6 +66,12 @@ public class AccountService(HallyDbContext db, IDocumentStore store, CaregiverDe
             var keys = captures.SelectMany(c => c.Files).Select(f => f.StorageKey).ToList();
             keys.AddRange(await db.FamilyMessages.Where(m => m.FamilyId == familyId && m.PhotoKey != null).Select(m => m.PhotoKey!).ToListAsync(ct));
             keys.AddRange(await db.Children.Where(c => c.FamilyId == familyId && c.PhotoKey != null).Select(c => c.PhotoKey!).ToListAsync(ct));
+            keys.AddRange(family.Members.Where(m => m.PhotoKey != null).Select(m => m.PhotoKey!));
+            if (family.PhotoKey is { } familyPhoto)
+            {
+                keys.Add(familyPhoto);
+            }
+
             await db.AuditEntries.Where(a => a.FamilyId == familyId).ExecuteDeleteAsync(ct);
             await db.AnalyticsEvents.Where(e => e.FamilyId == familyId).ExecuteUpdateAsync(s => s.SetProperty(e => e.FamilyId, (Guid?)null), ct);
             db.Families.Remove(family); // cascades to tasks, events, captures, proposals, reminders, links, chats, subscription
@@ -73,6 +79,8 @@ public class AccountService(HallyDbContext db, IDocumentStore store, CaregiverDe
         }
 
         var now = clock.GetUtcNow();
+        // Their own photo in this family leaves with them.
+        var ownPhoto = family.MemberOf(userId)?.PhotoKey;
         // A caregiver's handover is applied (tasks and school runs move as planned) before the generic clean-up below.
         await departures.OnLeaveAsync(family, userId, actorUserId, ct);
         // Saved now so the queries below see the handed-over items as no longer theirs.
@@ -111,6 +119,11 @@ public class AccountService(HallyDbContext db, IDocumentStore store, CaregiverDe
         foreach (var share in await db.LocationShares.Where(s => s.FamilyId == familyId && s.VisibleTo.Contains(userId)).ToListAsync(ct))
         {
             share.Set(share.Enabled, share.Until, share.VisibleTo.Where(id => id != userId), now);
+        }
+
+        if (ownPhoto is not null)
+        {
+            photoKeys.Add(ownPhoto);
         }
 
         return photoKeys;

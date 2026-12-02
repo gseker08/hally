@@ -51,6 +51,7 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
     public DbSet<MessageThread> MessageThreads => Set<MessageThread>();
     public DbSet<FamilyMessage> FamilyMessages => Set<FamilyMessage>();
     public DbSet<MessageReadState> MessageReadStates => Set<MessageReadState>();
+    public DbSet<AlbumPhoto> AlbumPhotos => Set<AlbumPhoto>();
     public DbSet<ScreenTimeSession> ScreenTimeSessions => Set<ScreenTimeSession>();
     public DbSet<Medication> Medications => Set<Medication>();
     public DbSet<MedicationDose> MedicationDoses => Set<MedicationDose>();
@@ -94,6 +95,7 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
     public DbSet<Hally.Domain.ChildMode.ChildClaim> ChildClaims => Set<Hally.Domain.ChildMode.ChildClaim>();
     public DbSet<Hally.Domain.ChildMode.ScreenUsage> ScreenUsages => Set<Hally.Domain.ChildMode.ScreenUsage>();
     public DbSet<Hally.Domain.ChildMode.ScreenBonus> ScreenBonuses => Set<Hally.Domain.ChildMode.ScreenBonus>();
+    public DbSet<Hally.Domain.ChildMode.ChildApp> ChildApps => Set<Hally.Domain.ChildMode.ChildApp>();
     public DbSet<Habit> Habits => Set<Habit>();
     public DbSet<HabitCheck> HabitChecks => Set<HabitCheck>();
     public DbSet<DutyRule> DutyRules => Set<DutyRule>();
@@ -140,6 +142,8 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.Property(x => x.TimeZoneId).HasMaxLength(64).IsRequired();
             e.Property(x => x.WeatherPlace).HasMaxLength(80);
             e.Property(x => x.ChildExitPinHash).HasMaxLength(120);
+            e.Property(x => x.PhotoKey).HasMaxLength(120);
+            e.Property(x => x.PhotoContentType).HasMaxLength(40);
             e.Property(x => x.ChildCallQuietHours).HasDefaultValue(true);
             e.HasMany(x => x.Members).WithOne().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(x => x.Children).WithOne().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
@@ -156,6 +160,8 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.HasIndex(x => new { x.FamilyId, x.UserId }).IsUnique();
             e.HasIndex(x => x.UserId);
             e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(x => x.PhotoKey).HasMaxLength(120);
+            e.Property(x => x.PhotoContentType).HasMaxLength(40);
         });
 
         b.Entity<Child>(e =>
@@ -356,6 +362,17 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.Property(x => x.Key).HasMaxLength(80).IsRequired();
             e.HasIndex(x => new { x.FamilyId, x.Key }).IsUnique();
             e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<AlbumPhoto>(e =>
+        {
+            e.HasIndex(x => x.MessageId).IsUnique();
+            e.HasIndex(x => new { x.FamilyId, x.TakenAt });
+            e.Property(x => x.ChildIds).HasDefaultValueSql("'{}'::uuid[]");
+            // Deleting the chat message (or the chat, the sender's account, the family) takes the photo out of the album.
+            e.HasOne<FamilyMessage>().WithMany().HasForeignKey(x => x.MessageId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.AddedByUserId).OnDelete(DeleteBehavior.SetNull);
         });
 
         b.Entity<FamilyMessage>(e =>
@@ -631,6 +648,16 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);
         });
 
+        b.Entity<Hally.Domain.ChildMode.ChildApp>(e =>
+        {
+            e.Property(x => x.Package).HasMaxLength(Hally.Domain.ChildMode.ChildApp.MaxPackageLength);
+            e.Property(x => x.Label).HasMaxLength(Hally.Domain.ChildMode.ChildApp.MaxLabelLength);
+            e.Property(x => x.Rule).HasConversion<string>().HasMaxLength(10);
+            e.HasIndex(x => new { x.ChildId, x.Package }).IsUnique();
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);
+        });
+
         b.Entity<Hally.Domain.ChildMode.ScreenBonus>(e =>
         {
             e.Property(x => x.Source).HasConversion<string>().HasMaxLength(10);
@@ -895,6 +922,7 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
 
         b.Entity<Hally.Domain.Asks.ChildAsk>(e =>
         {
+            e.Property(x => x.AppPackage).HasMaxLength(Hally.Domain.ChildMode.ChildApp.MaxPackageLength);
             e.Property(x => x.Emoji).HasMaxLength(8);
             e.Property(x => x.Title).HasMaxLength(60);
             e.Property(x => x.Detail).HasMaxLength(40);

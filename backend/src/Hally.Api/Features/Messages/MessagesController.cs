@@ -209,6 +209,31 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
         return File(bytes, message.PhotoContentType ?? "image/jpeg");
     }
 
+    /// <summary>Deletes one of the caller's own messages for everyone. Its photo is deleted too, and so leaves the family album.</summary>
+    [HttpDelete("{key}/messages/{messageId:guid}")]
+    public async Task<IActionResult> Delete(Guid familyId, string key, Guid messageId, CancellationToken ct)
+    {
+        var me = User.UserId();
+        var members = await Members(familyId, ct);
+        var thread = await FindThread(familyId, me, key, members, ct) ?? throw new NotFoundException("message.not_found", "Message not found.");
+        var message = await db.FamilyMessages.FirstOrDefaultAsync(m => m.Id == messageId && m.ThreadId == thread.Id, ct)
+                      ?? throw new NotFoundException("message.not_found", "Message not found.");
+        if (message.SenderUserId != me)
+        {
+            throw new ForbiddenException("message.not_yours", "Only the sender can delete a message.");
+        }
+
+        db.FamilyMessages.Remove(message); // the album row goes with it (cascade)
+        await db.SaveChangesAsync(ct);
+        if (message.PhotoKey is { } photoKey)
+        {
+            await store.DeleteAsync(photoKey, CancellationToken.None);
+        }
+
+        await realtime.MessageDeletedAsync(familyId, thread, messageId, members.Where(m => thread.Includes(m.UserId)).Select(m => m.UserId));
+        return NoContent();
+    }
+
     private async Task<IActionResult> Store(Guid familyId, string key, Guid me, List<Member> members, Func<MessageThread, FamilyMessage> create,
         CancellationToken ct)
     {

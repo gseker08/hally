@@ -9,6 +9,7 @@ import '../../core/auth/auth_repository.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../family/family_photos.dart';
 import '../family/family_repository.dart';
 import 'chat_realtime.dart';
 import 'messages_repository.dart';
@@ -62,6 +63,8 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.chatsTitle), actions: [
+        IconButton(
+            key: const Key('chats.album'), tooltip: l10n.albumTitle, icon: const Icon(Icons.photo_library_rounded), onPressed: () => context.push('/album')),
         // Caregivers and grandparents reach the family map here (their fourth tab is Messages).
         if (ref.watch(isCaregiverProvider))
           IconButton(key: const Key('chats.map'), tooltip: l10n.locTitle, icon: const Icon(Icons.place_rounded), onPressed: () => context.push('/map')),
@@ -109,6 +112,8 @@ class _ChatTile extends ConsumerWidget {
     final theme = Theme.of(context);
     final last = chat.lastMessage;
     final title = chat.isFamily ? l10n.chatFamily : (chat.otherName ?? l10n.chatFormerMember);
+    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyPhoto = familyId == null ? null : ref.watch(familyProvider(familyId)).valueOrNull?.photoUrl;
     // A photo shows as "📷 Fotoğraf", or "📷 caption" when it has one.
     final text = last == null || !last.hasPhoto ? last?.body ?? '' : '📷 ${last.body.isEmpty ? l10n.chatPhoto : last.body}';
     final preview = last == null
@@ -122,8 +127,8 @@ class _ChatTile extends ConsumerWidget {
       child: ListTile(
         key: Key('chat.${chat.key}'),
         leading: chat.isFamily
-            ? const HallyIconBadge(icon: Icons.forum_rounded, color: HallyColors.cherry, size: 44)
-            : HallyAvatar(name: chat.otherName ?? '?', size: 44),
+            ? _FamilyChatBadge(photoUrl: familyPhoto)
+            : MemberAvatar(name: chat.otherName ?? '?', photoUrl: ref.watch(memberPhotoUrlProvider(chat.otherUserId)), size: 44),
         title: Text(title, style: theme.textTheme.titleMedium),
         subtitle: Text(
           preview,
@@ -221,4 +226,18 @@ class _ChatsButtonState extends ConsumerState<ChatsButton> {
       ),
     );
   }
+}
+
+/// The family chat shows the family photo, or the chat icon when there is none.
+class _FamilyChatBadge extends StatelessWidget {
+  const _FamilyChatBadge({required this.photoUrl});
+
+  final String? photoUrl;
+
+  @override
+  Widget build(BuildContext context) => PhotoCircle(
+        url: photoUrl,
+        size: 44,
+        fallback: const HallyIconBadge(icon: Icons.forum_rounded, color: HallyColors.cherry, size: 44),
+      );
 }

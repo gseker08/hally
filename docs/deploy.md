@@ -118,6 +118,7 @@ by the deletion URL). Sold: no. Used for ads: no. Service providers (Hetzner, Op
 | Calendar | Calendar events | Phone calendars shared as "Ailem" | |
 | Location | Precise location, Approximate location | Family map (last position only, arrive/leave for 30 days); weather city (~10 km) | Only while the app is open |
 | App activity | App interactions, Other user-generated content | Usage metrics without names; tasks, events, lists | |
+| App activity | Installed apps | Child mode: launcher apps on the child's device with today's time in each, so parents allow or close them | Child devices only |
 | App info and performance | Crash logs, Diagnostics | Sentry, if `SENTRY_DSN` is set | |
 | Device or other IDs | Device or other IDs | Push token, child-phone device key (hashed) | |
 
@@ -130,7 +131,7 @@ Each needs a short declaration (and often a video) in Play Console → App conte
 | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | Family map, only while the app is open | Location permissions form; no background location |
 | `CAMERA`, `RECORD_AUDIO` | Photo capture, voice command, voice and video calls | Explained in the store description and in the permission prompt |
 | `USE_FULL_SCREEN_INTENT` | Incoming-call screen | "Calling" use case (Android 14+ grants it only to calling and alarm apps) |
-| `PACKAGE_USAGE_STATS` | Child mode: today's total screen time on the child's phone | Usage access declaration: parental control |
+| `PACKAGE_USAGE_STATS` | Child mode: today's screen time and the app in front on the child's device (time limit, blocked apps) | Usage access declaration: parental control |
 | `SYSTEM_ALERT_WINDOW` | Child mode: lock page over other apps when the limit is reached | Parental control |
 | `FOREGROUND_SERVICE_SPECIAL_USE` | Child mode screen-time service (`ChildLockService`) | Foreground service declaration, special use: parental control, with a short video |
 | `READ_CALENDAR`, `WRITE_CALENDAR` | Calendar sync | No form; must match Data safety (Calendar events) |
