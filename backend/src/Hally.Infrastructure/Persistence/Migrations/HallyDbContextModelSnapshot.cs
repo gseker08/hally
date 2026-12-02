@@ -2837,6 +2837,67 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.ToTable("place_visits", (string)null);
                 });
 
+            modelBuilder.Entity("Hally.Domain.Messaging.AlbumPhoto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("AddedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("added_by_user_id");
+
+                    b.Property<List<Guid>>("ChildIds")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("child_ids")
+                        .HasDefaultValueSql("'{}'::uuid[]");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<bool>("Favorite")
+                        .HasColumnType("boolean")
+                        .HasColumnName("favorite");
+
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("message_id");
+
+                    b.Property<bool>("Removed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("removed");
+
+                    b.Property<DateTimeOffset>("TakenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("taken_at");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_album_photos");
+
+                    b.HasIndex("AddedByUserId")
+                        .HasDatabaseName("ix_album_photos_added_by_user_id");
+
+                    b.HasIndex("MessageId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_album_photos_message_id");
+
+                    b.HasIndex("FamilyId", "TakenAt")
+                        .HasDatabaseName("ix_album_photos_family_id_taken_at");
+
+                    b.ToTable("album_photos", (string)null);
+                });
+
             modelBuilder.Entity("Hally.Domain.Messaging.FamilyMessage", b =>
                 {
                     b.Property<Guid>("Id")
@@ -5679,6 +5740,29 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_place_visits_places_place_id");
+                });
+
+            modelBuilder.Entity("Hally.Domain.Messaging.AlbumPhoto", b =>
+                {
+                    b.HasOne("Hally.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("AddedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_album_photos_users_added_by_user_id");
+
+                    b.HasOne("Hally.Domain.Families.Family", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_album_photos_families_family_id");
+
+                    b.HasOne("Hally.Domain.Messaging.FamilyMessage", null)
+                        .WithMany()
+                        .HasForeignKey("MessageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_album_photos_family_messages_message_id");
                 });
 
             modelBuilder.Entity("Hally.Domain.Messaging.FamilyMessage", b =>

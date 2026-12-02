@@ -17,7 +17,8 @@ App A ──POST /chats/{key}/messages──▶ MessagesController ──save─
 - Clients only listen. Sending stays on REST, so validation, idempotency, storage and push live in one place and a
   dropped socket never loses a message.
 - `ChatRealtime.MessageSentAsync` sends `MessageReceived(ChatMessageEvent)` to each participant with *their* chat
-  key (`family`, or the other adult's id).
+  key (`family`, or the other adult's id). When a sender deletes a message, `MessageDeleted(ChatMessageDeletedEvent)`
+  (`familyId`, `chatKey`, `messageId`) goes the same way and open chats drop it (see `docs/family-album.md`).
 - Auth: WebSocket clients cannot send headers, so `Program.cs` reads `access_token` from the query string for
   `/hubs/*` only. Serilog request logging records the path without the query string.
 - Scale-out: with more than one API instance, add a backplane (Redis: `AddStackExchangeRedis`) so a message stored on

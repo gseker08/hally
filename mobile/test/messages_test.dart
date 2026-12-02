@@ -70,6 +70,14 @@ class _FakeMessages implements MessagesRepository {
 
   @override
   Future<Uint8List> photo(String familyId, String key, String messageId) async => _png;
+
+  final deleted = <String>[];
+
+  @override
+  Future<void> deleteMessage(String familyId, String key, String messageId) async {
+    deleted.add(messageId);
+    byKey[key]?.removeWhere((m) => m.id == messageId);
+  }
 }
 
 // 1x1 transparent PNG.
@@ -110,6 +118,11 @@ class _FakeRealtime implements ChatRealtime {
 
   @override
   Stream<Map<String, dynamic>> get locationEvents => const Stream.empty();
+
+  final deletions = StreamController<Map<String, dynamic>>.broadcast();
+
+  @override
+  Stream<Map<String, dynamic>> get messageDeletedEvents => deletions.stream;
 
   @override
   Stream<Map<String, dynamic>> get screenTimeEvents => const Stream.empty();
@@ -200,6 +213,34 @@ void main() {
     expect(find.text('Yoldayım'), findsOneWidget);
     expect(find.text('Başka sohbet'), findsNothing);
     expect(repo.read, ['u2']);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('my own message can be deleted for everyone, and a live deletion drops one at once', (tester) async {
+    _phone(tester);
+    final repo = _FakeMessages()
+      ..add(familyChatKey, 'u2', 'Akşam pizza?', name: 'Mehmet')
+      ..add(familyChatKey, 'u1', 'Yanlış mesaj');
+    final live = _FakeRealtime()..isConnected = true;
+    await tester.pumpWidget(_app(const ChatScreen(chatKey: familyChatKey), repo, realtime: live));
+    await tester.pumpAndSettle();
+
+    // Someone else's text message has nothing to offer.
+    await tester.longPress(find.text('Akşam pizza?'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('chat.action.delete')), findsNothing);
+
+    await tester.longPress(find.text('Yanlış mesaj'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('chat.action.delete')));
+    await tester.pumpAndSettle();
+    expect(repo.deleted, ['m1']);
+    expect(find.text('Yanlış mesaj'), findsNothing);
+
+    live.deletions.add({'familyId': 'f1', 'chatKey': familyChatKey, 'messageId': 'm0'});
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Akşam pizza?'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 

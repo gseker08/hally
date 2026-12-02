@@ -9,6 +9,7 @@ import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../calls/call_controller.dart';
 import '../calls/call_screen.dart' show CallCard;
+import '../album/album.dart';
 import '../calls/calls_repository.dart';
 import '../family/family_photos.dart';
 import '../family/family_repository.dart';
@@ -37,6 +38,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   final _messages = <FamilyChatMessage>[];
   Timer? _timer;
   StreamSubscription<ChatMessageEvent>? _live;
+  StreamSubscription<Map<String, dynamic>>? _deleted;
   int _ticks = 0;
   bool _loading = true;
   bool _failed = false;
@@ -53,6 +55,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     if (widget.draft case final draft? when draft.isNotEmpty) _input.text = draft;
     _load();
     _live = ref.read(chatRealtimeProvider).events.listen(_onLive);
+    _deleted = ref.read(chatRealtimeProvider).messageDeletedEvents.listen((e) {
+      if (e['chatKey'] != widget.chatKey || e['familyId'] != _familyId) return;
+      if (mounted) setState(() => _messages.removeWhere((m) => m.id == e['messageId']));
+    });
     _timer = Timer.periodic(chatPollInterval, (_) {
       // With a live connection a slow safety poll is enough; without one, poll every tick.
       if (!ref.read(chatRealtimeProvider).isConnected || ++_ticks % 6 == 0) _poll();
@@ -70,6 +76,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   void dispose() {
     _timer?.cancel();
     _live?.cancel();
+    _deleted?.cancel();
     _input.dispose();
     _scroll.dispose();
     super.dispose();
@@ -201,6 +208,58 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
   }
 
+  /// Long press on a message: "Albüme ekle" for a direct-chat photo (family-chat photos are in the album already),
+  /// "Sil" for my own messages.
+  Future<void> _actions(FamilyChatMessage m, bool mine) async {
+    final familyId = _familyId;
+    final l10n = AppLocalizations.of(context);
+    final toAlbum = m.hasPhoto && widget.chatKey != familyChatKey;
+    if (familyId == null || (!toAlbum && !mine)) return;
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      useRootNavigator: true,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (toAlbum)
+              ListTile(
+                key: const Key('chat.action.album'),
+                leading: const Icon(Icons.photo_library_rounded),
+                title: Text(l10n.albumAdd),
+                subtitle: Text(l10n.albumAddBody),
+                onTap: () => Navigator.of(context).pop('album'),
+              ),
+            if (mine)
+              ListTile(
+                key: const Key('chat.action.delete'),
+                leading: const Icon(Icons.delete_outline_rounded),
+                title: Text(l10n.chatDeleteMessage),
+                subtitle: m.hasPhoto && widget.chatKey == familyChatKey ? Text(l10n.chatDeletePhotoBody) : null,
+                onTap: () => Navigator.of(context).pop('delete'),
+              ),
+            const SizedBox(height: HallySpace.sm),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || action == null) return;
+    try {
+      if (action == 'album') {
+        await ref.read(albumRepositoryProvider).add(familyId, m.id);
+        ref.invalidate(albumProvider(familyId));
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.albumAdded)));
+      } else {
+        await _repo.deleteMessage(familyId, widget.chatKey, m.id);
+        ref.invalidate(albumProvider(familyId));
+        if (mounted) setState(() => _messages.removeWhere((x) => x.id == m.id));
+      }
+    } catch (_) {
+      _showError();
+    }
+  }
+
   void _showError([String? text]) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text ?? AppLocalizations.of(context).errorGeneric)));
@@ -279,7 +338,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                               final previous = before is FamilyChatMessage ? before : null;
                               final mine = m.senderUserId == myId;
                               final showName = isFamily && !mine && previous?.senderUserId != m.senderUserId;
-                              return _Bubble(message: m, mine: mine, showName: showName, familyId: _familyId ?? '', chatKey: widget.chatKey);
+                              return GestureDetector(
+                                key: Key('chat.message.${m.id}'),
+                                onLongPress: () => _actions(m, mine),
+                                child: _Bubble(message: m, mine: mine, showName: showName, familyId: _familyId ?? '', chatKey: widget.chatKey),
+                              );
                             },
                           ),
           ),
