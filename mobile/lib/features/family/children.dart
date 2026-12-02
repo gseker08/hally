@@ -29,15 +29,15 @@ final childFilterProvider = StateProvider<String?>((ref) => null);
 
 /// Keeps only items tagged with [childId]. Untagged (whole-family) items show under "Hepsi" only: mixing them
 /// into every child's list made one child look like they had everything.
-List<T> filterByChild<T>(
-        List<T> items, List<String> Function(T) childIdsOf, String? childId) =>
-    childId == null
-        ? items
-        : items.where((i) => childIdsOf(i).contains(childId)).toList();
+List<T> filterByChild<T>(List<T> items, List<String> Function(T) childIdsOf, String? childId) =>
+    childId == null ? items : items.where((i) => childIdsOf(i).contains(childId)).toList();
 
-/// Children of the family, or an empty list while it loads.
-List<ChildProfile> watchChildren(WidgetRef ref, String familyId) =>
-    ref.watch(familyProvider(familyId)).valueOrNull?.children ?? const [];
+/// Children of the family (never a "Yakınım" profile), or an empty list while it loads.
+List<ChildProfile> watchChildren(WidgetRef ref, String familyId) => ref.watch(familyProvider(familyId)).valueOrNull?.children ?? const [];
+
+/// Everyone the family looks after, children and "Yakınım" profiles: for shared features (medicines, health card,
+/// tags, album, documents…).
+List<ChildProfile> watchPeople(WidgetRef ref, String familyId) => ref.watch(familyProvider(familyId)).valueOrNull?.people ?? const [];
 
 /// The child opened from a timer (notification, widget, "Şu an" card, Çocuklar tab) first, the others after.
 List<ChildProfile> focusFirst(List<ChildProfile> children, String? focusId) {
@@ -54,9 +54,7 @@ ShapeBorder? focusCardShape(BuildContext context, bool focused) {
   final theme = Theme.of(context);
   return RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(HallyRadius.lg),
-    side: BorderSide(
-        color: HallyColors.accent(HallyColors.cherry, theme.brightness),
-        width: 2),
+    side: BorderSide(color: HallyColors.accent(HallyColors.cherry, theme.brightness), width: 2),
   );
 }
 
@@ -77,8 +75,7 @@ class ChildBadge extends StatelessWidget {
           : Consumer(builder: (context, ref, _) {
               final photo = ref.watch(childPhotoProvider(url)).valueOrNull;
               if (photo == null) return ChildInitial(child: child, size: size);
-              return ChildPhotoCircle(
-                  bytes: photo, color: childColor(child.color), size: size);
+              return ChildPhotoCircle(bytes: photo, color: childColor(child.color), size: size);
             }),
     );
   }
@@ -93,32 +90,20 @@ class ChildInitial extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final initial = child.firstName.trim().isEmpty
-        ? '?'
-        : child.firstName.trim().characters.first.toUpperCase();
+    final initial = child.firstName.trim().isEmpty ? '?' : child.firstName.trim().characters.first.toUpperCase();
     return Container(
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration:
-          BoxDecoration(shape: BoxShape.circle, color: childColor(child.color)),
-      child: Text(initial,
-          style: TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w700,
-              fontSize: size * 0.5,
-              height: 1)),
+      decoration: BoxDecoration(shape: BoxShape.circle, color: childColor(child.color)),
+      child: Text(initial, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: size * 0.5, height: 1)),
     );
   }
 }
 
 /// A photo in a circle with a ring of [color].
 class ChildPhotoCircle extends StatelessWidget {
-  const ChildPhotoCircle(
-      {super.key,
-      required this.bytes,
-      required this.color,
-      required this.size});
+  const ChildPhotoCircle({super.key, required this.bytes, required this.color, required this.size});
 
   final Uint8List bytes;
   final Color color;
@@ -134,12 +119,7 @@ class ChildPhotoCircle extends StatelessWidget {
       padding: EdgeInsets.all(ring),
       decoration: BoxDecoration(shape: BoxShape.circle, color: color),
       child: ClipOval(
-        child: Image.memory(bytes,
-            fit: BoxFit.cover,
-            gaplessPlayback: true,
-            cacheWidth: decode,
-            width: size,
-            height: size),
+        child: Image.memory(bytes, fit: BoxFit.cover, gaplessPlayback: true, cacheWidth: decode, width: size, height: size),
       ),
     );
   }
@@ -147,11 +127,7 @@ class ChildPhotoCircle extends StatelessWidget {
 
 /// Small overlapping badges for the children an item is tagged with. Renders nothing for whole-family items.
 class ChildBadges extends ConsumerWidget {
-  const ChildBadges(
-      {super.key,
-      required this.familyId,
-      required this.childIds,
-      this.size = 22});
+  const ChildBadges({super.key, required this.familyId, required this.childIds, this.size = 22});
 
   final String familyId;
   final List<String> childIds;
@@ -160,11 +136,8 @@ class ChildBadges extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (childIds.isEmpty) return const SizedBox.shrink();
-    final byId = {for (final c in watchChildren(ref, familyId)) c.id: c};
-    final tagged = [
-      for (final id in childIds)
-        if (byId[id] != null) byId[id]!
-    ];
+    final byId = {for (final c in watchPeople(ref, familyId)) c.id: c};
+    final tagged = [for (final id in childIds) if (byId[id] != null) byId[id]!];
     if (tagged.isEmpty) return const SizedBox.shrink();
     final shown = tagged.take(3).toList();
     return SizedBox(
@@ -176,11 +149,7 @@ class ChildBadges extends ConsumerWidget {
             Positioned(
               left: i * size * 0.6,
               child: DecoratedBox(
-                decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                        color: Theme.of(context).colorScheme.surface,
-                        width: 1.5)),
+                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Theme.of(context).colorScheme.surface, width: 1.5)),
                 child: ChildBadge(child: c, size: size),
               ),
             ),
@@ -194,23 +163,25 @@ class ChildBadges extends ConsumerWidget {
 /// nothing to tell apart.
 class ChildFilterBar extends ConsumerWidget {
   const ChildFilterBar(
-      {super.key,
-      required this.familyId,
-      this.padding = const EdgeInsets.symmetric(horizontal: HallySpace.md)});
+      {super.key, required this.familyId, this.padding = const EdgeInsets.symmetric(horizontal: HallySpace.md), this.includeElders = false, this.nameOf});
 
   final String familyId;
   final EdgeInsets padding;
 
+  /// Shared screens (medicines) also list "Yakınım" profiles.
+  final bool includeElders;
+
+  /// How a person is named on the chip (a relative's relation); defaults to the first name.
+  final String Function(ChildProfile)? nameOf;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final children = watchChildren(ref, familyId);
+    final children = includeElders ? watchPeople(ref, familyId) : watchChildren(ref, familyId);
     if (children.length < 2) return const SizedBox.shrink();
     var selected = ref.watch(childFilterProvider);
-    if (selected != null && !children.any((c) => c.id == selected))
-      selected = null;
-    void select(String? id) =>
-        ref.read(childFilterProvider.notifier).state = id;
+    if (selected != null && !children.any((c) => c.id == selected)) selected = null;
+    void select(String? id) => ref.read(childFilterProvider.notifier).state = id;
 
     return SizedBox(
       height: 48,
@@ -230,10 +201,9 @@ class ChildFilterBar extends ConsumerWidget {
             ChoiceChip(
               key: Key('childFilter.${c.id}'),
               avatar: ChildBadge(child: c, size: 20),
-              label: Text(c.firstName),
+              label: Text(nameOf?.call(c) ?? c.firstName),
               selected: selected == c.id,
-              selectedColor: HallyColors.softOf(
-                  childColor(c.color), Theme.of(context).brightness),
+              selectedColor: HallyColors.softOf(childColor(c.color), Theme.of(context).brightness),
               onSelected: (on) => select(on ? c.id : null),
             ),
           ],
@@ -245,11 +215,7 @@ class ChildFilterBar extends ConsumerWidget {
 
 /// Multi-select chips for tagging a task or event with children. Nothing selected means the whole family.
 class ChildPicker extends StatelessWidget {
-  const ChildPicker(
-      {super.key,
-      required this.children,
-      required this.selected,
-      required this.onChanged});
+  const ChildPicker({super.key, required this.children, required this.selected, required this.onChanged});
 
   final List<ChildProfile> children;
   final Set<String> selected;
@@ -277,41 +243,33 @@ class ChildPicker extends StatelessWidget {
                 label: Text(c.firstName),
                 selected: selected.contains(c.id),
                 showCheckmark: false,
-                selectedColor:
-                    HallyColors.softOf(childColor(c.color), theme.brightness),
-                onSelected: (on) => onChanged(
-                    on ? {...selected, c.id} : ({...selected}..remove(c.id))),
+                selectedColor: HallyColors.softOf(childColor(c.color), theme.brightness),
+                onSelected: (on) => onChanged(on ? {...selected, c.id} : ({...selected}..remove(c.id))),
               ),
           ],
         ),
-        Text(selected.isEmpty ? l10n.childPickerWholeFamily : '',
-            style: theme.textTheme.bodySmall),
+        Text(selected.isEmpty ? l10n.childPickerWholeFamily : '', style: theme.textTheme.bodySmall),
       ],
     );
   }
 }
 
 /// Add or edit a child: first name, optional birth year and colour. Returns true when something changed.
-Future<bool> showChildSheet(BuildContext context, WidgetRef ref,
-    {required String familyId,
-    ChildProfile? child,
-    required List<ChildProfile> siblings}) async {
+Future<bool> showChildSheet(BuildContext context, WidgetRef ref, {required String familyId, ChildProfile? child, required List<ChildProfile> siblings}) async {
   final changed = await showModalBottomSheet<bool>(
     context: context,
     useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
-    builder: (_) =>
-        _ChildSheet(familyId: familyId, child: child, siblings: siblings),
+    builder: (_) => _ChildSheet(familyId: familyId, child: child, siblings: siblings),
   );
   if (changed == true) ref.invalidate(familyProvider(familyId));
   return changed == true;
 }
 
 class _ChildSheet extends ConsumerStatefulWidget {
-  const _ChildSheet(
-      {required this.familyId, required this.child, required this.siblings});
+  const _ChildSheet({required this.familyId, required this.child, required this.siblings});
 
   final String familyId;
   final ChildProfile? child;
@@ -323,12 +281,9 @@ class _ChildSheet extends ConsumerStatefulWidget {
 
 class _ChildSheetState extends ConsumerState<_ChildSheet> {
   late final _name = TextEditingController(text: widget.child?.firstName ?? '');
-  late final _year =
-      TextEditingController(text: widget.child?.birthYear?.toString() ?? '');
+  late final _year = TextEditingController(text: widget.child?.birthYear?.toString() ?? '');
   late String _color = widget.child?.color ??
-      childColorKeys.firstWhere(
-          (k) => !widget.siblings.any((s) => s.color == k),
-          orElse: () => childColorKeys.first);
+      childColorKeys.firstWhere((k) => !widget.siblings.any((s) => s.color == k), orElse: () => childColorKeys.first);
   bool _busy = false;
   String? _error;
 
@@ -338,8 +293,7 @@ class _ChildSheetState extends ConsumerState<_ChildSheet> {
   /// The parent chose to remove the current photo.
   bool _removePhoto = false;
 
-  bool get _hasPhoto =>
-      _newPhoto != null || (widget.child?.photoUrl != null && !_removePhoto);
+  bool get _hasPhoto => _newPhoto != null || (widget.child?.photoUrl != null && !_removePhoto);
 
   Future<void> _pickPhoto() async {
     final action = await askChildPhotoAction(context, hasPhoto: _hasPhoto);
@@ -351,16 +305,13 @@ class _ChildSheetState extends ConsumerState<_ChildSheet> {
       });
       return;
     }
-    final source = action == ChildPhotoAction.camera
-        ? ImageSource.camera
-        : ImageSource.gallery;
+    final source = action == ChildPhotoAction.camera ? ImageSource.camera : ImageSource.gallery;
     final Uint8List? bytes;
     try {
       bytes = await ref.read(childPhotoPickerProvider)(context, source);
     } catch (e) {
       // No camera permission or the picker failed: say so, keep the sheet.
-      if (mounted)
-        setState(() => _error = apiErrorText(AppLocalizations.of(context), e));
+      if (mounted) setState(() => _error = apiErrorText(AppLocalizations.of(context), e));
       return;
     }
     if (bytes == null || !mounted) return;
@@ -413,8 +364,7 @@ class _ChildSheetState extends ConsumerState<_ChildSheet> {
       setState(() => _error = l10n.childNameRequired);
       return;
     }
-    if (yearText.isNotEmpty &&
-        (year == null || year < now - 25 || year > now)) {
+    if (yearText.isNotEmpty && (year == null || year < now - 25 || year > now)) {
       setState(() => _error = l10n.childBirthYearInvalid);
       return;
     }
@@ -424,10 +374,8 @@ class _ChildSheetState extends ConsumerState<_ChildSheet> {
     final remove = _removePhoto && child?.photoUrl != null;
     _run(() async {
       final saved = child == null
-          ? await repo.addChild(widget.familyId,
-              firstName: name, birthYear: year, color: _color)
-          : await repo.updateChild(widget.familyId, child.id,
-              firstName: name, birthYear: year, color: _color);
+          ? await repo.addChild(widget.familyId, firstName: name, birthYear: year, color: _color)
+          : await repo.updateChild(widget.familyId, child.id, firstName: name, birthYear: year, color: _color);
       try {
         if (photo != null) {
           await repo.setChildPhoto(widget.familyId, saved.id, photo);
@@ -450,20 +398,12 @@ class _ChildSheetState extends ConsumerState<_ChildSheet> {
         title: Text(l10n.childDeleteTitle(child.firstName)),
         content: Text(l10n.childDeleteBody),
         actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(MaterialLocalizations.of(context).cancelButtonLabel)),
-          FilledButton(
-              key: const Key('child.deleteConfirm'),
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(l10n.childDelete)),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(MaterialLocalizations.of(context).cancelButtonLabel)),
+          FilledButton(key: const Key('child.deleteConfirm'), onPressed: () => Navigator.pop(context, true), child: Text(l10n.childDelete)),
         ],
       ),
     );
-    if (ok == true)
-      await _run(() => ref
-          .read(familyRepositoryProvider)
-          .deleteChild(widget.familyId, child.id));
+    if (ok == true) await _run(() => ref.read(familyRepositoryProvider).deleteChild(widget.familyId, child.id));
   }
 
   @override
@@ -479,13 +419,10 @@ class _ChildSheetState extends ConsumerState<_ChildSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding:
-                const EdgeInsets.fromLTRB(HallySpace.lg, 0, HallySpace.sm, 0),
+            padding: const EdgeInsets.fromLTRB(HallySpace.lg, 0, HallySpace.sm, 0),
             child: Row(
               children: [
-                Expanded(
-                    child: Text(child == null ? l10n.childAdd : l10n.childEdit,
-                        style: theme.textTheme.titleLarge)),
+                Expanded(child: Text(child == null ? l10n.childAdd : l10n.childEdit, style: theme.textTheme.titleLarge)),
                 IconButton(
                   key: const Key('child.close'),
                   tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
@@ -497,107 +434,87 @@ class _ChildSheetState extends ConsumerState<_ChildSheet> {
           ),
           Flexible(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
-                  HallySpace.lg, HallySpace.sm, HallySpace.lg, HallySpace.md),
+              padding: const EdgeInsets.fromLTRB(HallySpace.lg, HallySpace.sm, HallySpace.lg, HallySpace.md),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _PhotoField(
-                    child: child,
-                    name: _name,
-                    color: childColor(_color),
-                    newPhoto: _newPhoto,
-                    removed: _removePhoto,
-                    onTap: _busy ? null : _pickPhoto,
-                  ),
-                  const SizedBox(height: HallySpace.md),
-                  TextField(
-                    key: const Key('child.name'),
-                    controller: _name,
-                    autofocus: child == null,
-                    maxLength: 40,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: InputDecoration(labelText: l10n.childName),
-                  ),
-                  TextField(
-                    key: const Key('child.birthYear'),
-                    controller: _year,
-                    keyboardType: TextInputType.number,
-                    maxLength: 4,
-                    decoration: InputDecoration(labelText: l10n.childBirthYear),
-                  ),
-                  Text(l10n.childColor, style: theme.textTheme.labelLarge),
-                  const SizedBox(height: HallySpace.sm),
-                  Wrap(
-                    spacing: HallySpace.sm,
-                    children: [
-                      for (final key in childColorKeys)
-                        Semantics(
-                          selected: key == _color,
-                          button: true,
-                          child: InkResponse(
-                            key: Key('child.color.$key'),
-                            onTap: () => setState(() => _color = key),
-                            child: AnimatedContainer(
-                              duration: HallyMotion.fast,
-                              width: 40,
-                              height: 40,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: childColor(key),
-                                border: Border.all(
-                                    color: key == _color
-                                        ? theme.colorScheme.onSurface
-                                        : Colors.transparent,
-                                    width: 3),
-                              ),
-                              child: key == _color
-                                  ? const Icon(Icons.check_rounded,
-                                      color: Colors.white, size: 20)
-                                  : null,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  if (_error != null) ...[
-                    const SizedBox(height: HallySpace.sm),
-                    Row(
-                      children: [
-                        const Icon(Icons.info_outline_rounded,
-                            size: 18, color: HallyColors.error),
-                        const SizedBox(width: HallySpace.xs),
-                        Expanded(
-                            child: Text(_error!,
-                                style: theme.textTheme.bodySmall
-                                    ?.copyWith(color: HallyColors.error))),
-                      ],
+          _PhotoField(
+            child: child,
+            name: _name,
+            color: childColor(_color),
+            newPhoto: _newPhoto,
+            removed: _removePhoto,
+            onTap: _busy ? null : _pickPhoto,
+          ),
+          const SizedBox(height: HallySpace.md),
+          TextField(
+            key: const Key('child.name'),
+            controller: _name,
+            autofocus: child == null,
+            maxLength: 40,
+            textCapitalization: TextCapitalization.words,
+            decoration: InputDecoration(labelText: l10n.childName),
+          ),
+          TextField(
+            key: const Key('child.birthYear'),
+            controller: _year,
+            keyboardType: TextInputType.number,
+            maxLength: 4,
+            decoration: InputDecoration(labelText: l10n.childBirthYear),
+          ),
+          Text(l10n.childColor, style: theme.textTheme.labelLarge),
+          const SizedBox(height: HallySpace.sm),
+          Wrap(
+            spacing: HallySpace.sm,
+            children: [
+              for (final key in childColorKeys)
+                Semantics(
+                  selected: key == _color,
+                  button: true,
+                  child: InkResponse(
+                    key: Key('child.color.$key'),
+                    onTap: () => setState(() => _color = key),
+                    child: AnimatedContainer(
+                      duration: HallyMotion.fast,
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: childColor(key),
+                        border: Border.all(color: key == _color ? theme.colorScheme.onSurface : Colors.transparent, width: 3),
+                      ),
+                      child: key == _color ? const Icon(Icons.check_rounded, color: Colors.white, size: 20) : null,
                     ),
-                  ],
-                  if (child != null)
-                    TextButton.icon(
-                      key: const Key('child.delete'),
-                      onPressed: _busy ? null : () => _delete(child),
-                      icon: const Icon(Icons.delete_outline_rounded),
-                      label: Text(l10n.childDelete),
-                    ),
+                  ),
+                ),
+            ],
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: HallySpace.sm),
+            Row(
+              children: [
+                const Icon(Icons.info_outline_rounded, size: 18, color: HallyColors.error),
+                const SizedBox(width: HallySpace.xs),
+                Expanded(child: Text(_error!, style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.error))),
+              ],
+            ),
+          ],
+          if (child != null)
+            TextButton.icon(
+              key: const Key('child.delete'),
+              onPressed: _busy ? null : () => _delete(child),
+              icon: const Icon(Icons.delete_outline_rounded),
+              label: Text(l10n.childDelete),
+            ),
                 ],
               ),
             ),
           ),
           Padding(
             padding: EdgeInsets.fromLTRB(
-                HallySpace.lg,
-                0,
-                HallySpace.lg,
-                MediaQuery.viewInsetsOf(context).bottom > 0
-                    ? HallySpace.sm
-                    : MediaQuery.paddingOf(context).bottom + HallySpace.md),
-            child: FilledButton(
-                key: const Key('child.save'),
-                onPressed: _busy ? null : _save,
-                child: Text(l10n.eventSave)),
+                HallySpace.lg, 0, HallySpace.lg, MediaQuery.viewInsetsOf(context).bottom > 0 ? HallySpace.sm : MediaQuery.paddingOf(context).bottom + HallySpace.md),
+            child: FilledButton(key: const Key('child.save'), onPressed: _busy ? null : _save, child: Text(l10n.eventSave)),
           ),
         ],
       ),
@@ -610,13 +527,7 @@ class _PhotoUploadFailed implements Exception {}
 /// Round photo area at the top of the child sheet: the photo (new, current or none) in a ring of the chosen colour,
 /// with a camera badge. Tapping it offers camera, gallery and remove.
 class _PhotoField extends ConsumerWidget {
-  const _PhotoField(
-      {required this.child,
-      required this.name,
-      required this.color,
-      required this.newPhoto,
-      required this.removed,
-      required this.onTap});
+  const _PhotoField({required this.child, required this.name, required this.color, required this.newPhoto, required this.removed, required this.onTap});
 
   final ChildProfile? child;
   final TextEditingController name;
@@ -631,8 +542,7 @@ class _PhotoField extends ConsumerWidget {
     final theme = Theme.of(context);
     const size = 88.0;
     final url = removed ? null : child?.photoUrl;
-    final current =
-        url == null ? null : ref.watch(childPhotoProvider(url)).valueOrNull;
+    final current = url == null ? null : ref.watch(childPhotoProvider(url)).valueOrNull;
     final bytes = newPhoto ?? current;
     final hasPhoto = newPhoto != null || url != null;
 
@@ -648,18 +558,10 @@ class _PhotoField extends ConsumerWidget {
             width: size,
             height: size,
             alignment: Alignment.center,
-            decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: HallyColors.softOf(color, theme.brightness),
-                border: Border.all(color: color, width: 3)),
+            decoration: BoxDecoration(shape: BoxShape.circle, color: HallyColors.softOf(color, theme.brightness), border: Border.all(color: color, width: 3)),
             child: text.isEmpty
                 ? Icon(Icons.add_a_photo_rounded, color: color, size: 32)
-                : Text(text.characters.first.toUpperCase(),
-                    style: TextStyle(
-                        color: color,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 36,
-                        height: 1)),
+                : Text(text.characters.first.toUpperCase(), style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 36, height: 1)),
           );
         },
       );
@@ -686,13 +588,8 @@ class _PhotoField extends ConsumerWidget {
                     child: Container(
                       width: 30,
                       height: 30,
-                      decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: theme.colorScheme.surface,
-                          border: Border.all(
-                              color: theme.colorScheme.outlineVariant)),
-                      child: Icon(Icons.photo_camera_rounded,
-                          size: 16, color: theme.colorScheme.onSurfaceVariant),
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: theme.colorScheme.surface, border: Border.all(color: theme.colorScheme.outlineVariant)),
+                      child: Icon(Icons.photo_camera_rounded, size: 16, color: theme.colorScheme.onSurfaceVariant),
                     ),
                   ),
                 ],
@@ -705,8 +602,7 @@ class _PhotoField extends ConsumerWidget {
           onPressed: onTap,
           child: Text(hasPhoto ? l10n.childPhotoChange : l10n.childPhotoAdd),
         ),
-        Text(l10n.childPhotoPrivacy,
-            style: theme.textTheme.bodySmall, textAlign: TextAlign.center),
+        Text(l10n.childPhotoPrivacy, style: theme.textTheme.bodySmall, textAlign: TextAlign.center),
       ],
     );
   }

@@ -15,8 +15,18 @@ namespace Hally.Api.Features.Families;
 
 public record CreateFamilyRequest(string Name, string? TimeZoneId);
 /// <param name="Color">One of <see cref="ChildColors.All"/>; when omitted a colour no sibling uses is picked.</param>
-public record AddChildRequest(string FirstName, int? BirthYear, string? Color = null);
-public record UpdateChildRequest(string FirstName, int? BirthYear, string Color);
+/// <param name="Kind">"Child" (default) or "Elder" for a "Yakınım" profile.</param>
+/// <param name="Relation">Elders: "Mother", "Father", "MaternalGrandmother", "PaternalGrandmother", "Grandfather",
+/// "MotherInLaw", "FatherInLaw" or "Other".</param>
+/// <param name="Consent">Elders: the relative knows and agreed to their health data being kept (required).</param>
+public record AddChildRequest(string FirstName, int? BirthYear, string? Color = null, string? Kind = null, string? Relation = null, bool Consent = false)
+{
+    public bool IsElder => string.Equals(Kind, nameof(CareKind.Elder), StringComparison.OrdinalIgnoreCase);
+}
+/// <param name="Relation">Elders only; null keeps it.</param>
+public record UpdateChildRequest(string FirstName, int? BirthYear, string Color, string? Relation = null);
+/// <summary>Setup wizard "Hally ile kime bakıyorsun?".</summary>
+public record CareForRequest(bool Children, bool Elders);
 /// <param name="AccessUntil">Caregivers: when access ends (null = no end).</param>
 /// <param name="ChildIds">Caregivers: the children they look after (empty = all). Always empty for parents.</param>
 /// <param name="CanSeeHealth">Caregivers: may read the health card. Always true for parents.</param>
@@ -33,14 +43,19 @@ public record MemberDto(Guid UserId, string DisplayName, string Role, DateTimeOf
 /// <param name="Kinship">Null keeps the current kinship; "None" turns a relative into a hired caregiver.</param>
 public record CaregiverAccessRequest(DateTimeOffset? AccessUntil, IReadOnlyList<Guid>? ChildIds, bool CanSeeHealth, string? Kinship = null);
 /// <param name="PhotoUrl">Relative URL of the profile photo (it changes when the photo does), or null for none.</param>
-public record ChildDto(Guid Id, string FirstName, int? BirthYear, string Color, string? PhotoUrl = null)
+/// <param name="Kind">"Child" or "Elder" ("Yakınım").</param>
+/// <param name="Relation">Elders: how they are related, e.g. "Mother". Null for children.</param>
+public record ChildDto(Guid Id, string FirstName, int? BirthYear, string Color, string? PhotoUrl = null, string Kind = "Child", string? Relation = null)
 {
     public static ChildDto From(Child c) => new(c.Id, c.FirstName, c.BirthYear, c.Color,
-        c.PhotoUpdatedAt is { } at ? $"/api/v1/families/{c.FamilyId}/children/{c.Id}/photo?v={at.ToUnixTimeMilliseconds()}" : null);
+        c.PhotoUpdatedAt is { } at ? $"/api/v1/families/{c.FamilyId}/children/{c.Id}/photo?v={at.ToUnixTimeMilliseconds()}" : null,
+        c.Kind.ToString(), c.Relation?.ToString());
 }
 /// <param name="PhotoUrl">Relative URL of the family's profile photo, or null for none.</param>
+/// <param name="CaresForChildren">Setup wizard answer: the family looks after children.</param>
+/// <param name="CaresForElders">Setup wizard answer: the family looks after an elderly relative ("Yakınım").</param>
 public record FamilyDto(Guid Id, string Name, string TimeZoneId, IReadOnlyList<MemberDto> Members, IReadOnlyList<ChildDto> Children,
-    string? PhotoUrl = null);
+    string? PhotoUrl = null, bool CaresForChildren = true, bool CaresForElders = false);
 
 public class CreateFamilyRequestValidator : AbstractValidator<CreateFamilyRequest>
 {
@@ -57,7 +72,10 @@ public class AddChildRequestValidator : AbstractValidator<AddChildRequest>
     public AddChildRequestValidator()
     {
         RuleFor(x => x.FirstName).NotEmpty().MaximumLength(40);
-        RuleFor(x => x.BirthYear).InclusiveBetween(DateTime.UtcNow.Year - 25, DateTime.UtcNow.Year).When(x => x.BirthYear.HasValue);
+        RuleFor(x => x.BirthYear).InclusiveBetween(DateTime.UtcNow.Year - 25, DateTime.UtcNow.Year).When(x => x.BirthYear.HasValue && !x.IsElder);
+        RuleFor(x => x.BirthYear).InclusiveBetween(1900, DateTime.UtcNow.Year).When(x => x.BirthYear.HasValue && x.IsElder);
+        RuleFor(x => x.Kind).Must(k => k is null || Enum.TryParse<CareKind>(k, true, out _)).WithMessage("Kind must be Child or Elder.");
+        RuleFor(x => x.Relation).Must(r => r is null || Enum.TryParse<ElderRelation>(r, true, out _)).WithMessage("Unknown relation.");
         RuleFor(x => x.Color).Must(ChildColors.IsValid).When(x => x.Color is not null)
             .WithMessage($"Color must be one of: {string.Join(", ", ChildColors.All)}.");
     }
@@ -68,7 +86,8 @@ public class UpdateChildRequestValidator : AbstractValidator<UpdateChildRequest>
     public UpdateChildRequestValidator()
     {
         RuleFor(x => x.FirstName).NotEmpty().MaximumLength(40);
-        RuleFor(x => x.BirthYear).InclusiveBetween(DateTime.UtcNow.Year - 25, DateTime.UtcNow.Year).When(x => x.BirthYear.HasValue);
+        RuleFor(x => x.BirthYear).InclusiveBetween(1900, DateTime.UtcNow.Year).When(x => x.BirthYear.HasValue);
+        RuleFor(x => x.Relation).Must(r => r is null || Enum.TryParse<ElderRelation>(r, true, out _)).WithMessage("Unknown relation.");
         RuleFor(x => x.Color).Must(ChildColors.IsValid).WithMessage($"Color must be one of: {string.Join(", ", ChildColors.All)}.");
     }
 }
@@ -116,8 +135,13 @@ public class FamiliesController(HallyDbContext db, IAnalytics analytics, IDocume
     public async Task<IActionResult> AddChild(Guid familyId, AddChildRequest request, CancellationToken ct)
     {
         var family = await db.Families.Include(f => f.Children).FirstAsync(f => f.Id == familyId, ct);
-        var child = family.AddChild(request.FirstName, request.BirthYear, request.Color);
-        analytics.Track(AnalyticsEvents.ChildAdded, User.UserId(), familyId);
+        var child = request.IsElder
+            ? family.AddElder(request.FirstName, request.BirthYear,
+                Enum.TryParse<ElderRelation>(request.Relation, true, out var rel) ? rel : ElderRelation.Other,
+                request.Consent ? clock.GetUtcNow() : null, request.Color)
+            : family.AddChild(request.FirstName, request.BirthYear, request.Color);
+        analytics.Track(AnalyticsEvents.ChildAdded, User.UserId(), familyId,
+            new Dictionary<string, object?> { ["kind"] = child.Kind.ToString() });
         await db.SaveChangesAsync(ct);
         return StatusCode(201, ChildDto.From(child));
     }
@@ -129,8 +153,24 @@ public class FamiliesController(HallyDbContext db, IAnalytics analytics, IDocume
         var child = await db.Children.FirstOrDefaultAsync(c => c.FamilyId == familyId && c.Id == childId, ct)
                     ?? throw new NotFoundException("child.not_found", "Child not found.");
         child.Update(request.FirstName, request.BirthYear, request.Color);
+        if (child.IsElder && Enum.TryParse<ElderRelation>(request.Relation, true, out var rel))
+        {
+            child.SetRelation(rel);
+        }
+
         await db.SaveChangesAsync(ct);
         return ChildDto.From(child);
+    }
+
+    /// <summary>Setup wizard "Hally ile kime bakıyorsun?": children, a relative ("Yakınım") or both. Parents only.</summary>
+    [HttpPut("{familyId:guid}/care-for")]
+    [Authorize(Policy = Policies.FamilyMember)]
+    public async Task<ActionResult<FamilyDto>> SetCareFor(Guid familyId, CareForRequest request, CancellationToken ct)
+    {
+        var family = await db.Families.FirstAsync(f => f.Id == familyId, ct);
+        family.SetCareFor(request.Children, request.Elders);
+        await db.SaveChangesAsync(ct);
+        return await LoadDto(familyId, ct);
     }
 
     /// <summary>Removes a child profile and untags it from every task and event (the items themselves stay).</summary>
@@ -294,6 +334,6 @@ public class FamiliesController(HallyDbContext db, IAnalytics analytics, IDocume
                 : new MemberDto(m.UserId, m.DisplayName, m.Role.ToString(), null, [], true,
                     PhotoUrl: PhotoUrls.Member(familyId, m.UserId, m.PhotoUpdatedAt))).ToList(),
             family.Children.Where(c => access?.SeesChild(c.Id) ?? true).OrderBy(c => c.CreatedAt).Select(ChildDto.From).ToList(),
-            PhotoUrls.Family(family));
+            PhotoUrls.Family(family), family.CaresForChildren, family.CaresForElders);
     }
 }

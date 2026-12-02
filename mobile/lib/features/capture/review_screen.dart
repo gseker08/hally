@@ -122,7 +122,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     final proposals = ref.watch(pendingProposalsProvider(familyId));
     final family = ref.watch(familyProvider(familyId)).valueOrNull;
     final members = family?.members ?? const <FamilyMember>[];
-    final children = family?.children ?? const <ChildProfile>[];
+    final children = family?.people ?? const <ChildProfile>[];
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.reviewTitle)),

@@ -25,7 +25,7 @@ class CaregiverHandoffCard extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final b = theme.brightness;
-    final children = watchChildren(ref, familyId);
+    final children = watchPeople(ref, familyId);
     if (children.isEmpty) return const SizedBox.shrink();
 
     return Container(

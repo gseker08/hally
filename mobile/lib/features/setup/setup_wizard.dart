@@ -6,12 +6,14 @@ import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../assistant/briefing.dart';
+import '../elder/elder.dart';
+import '../elder/elder_screens.dart' show ElderFields;
 import '../family/children.dart';
 import '../family/family_repository.dart';
 import 'focus.dart';
 import '../../core/api/api_error_text.dart';
 
-/// A child typed in step 1, before it is saved.
+/// A child typed in the people step, before it is saved.
 class _KidDraft {
   _KidDraft(this.color);
 
@@ -20,8 +22,19 @@ class _KidDraft {
   int? birthYear;
 }
 
-/// "İlk kurulum": three short, skippable steps after a family is created (or later from Today/Profile).
-/// 1 · children (only when the family has none yet), 2 · focus areas, 3 · Today preview + morning summary.
+/// A relative ("Yakınım") typed in the people step, before it is saved.
+class _ElderDraft {
+  final TextEditingController name = TextEditingController();
+  String relation = 'Mother';
+  int? birthYear;
+  bool consent = false;
+}
+
+enum _Step { who, people, focus, preview }
+
+/// "İlk kurulum": short, skippable steps after a family is created (or later from Today/Profile).
+/// 1 · "Hally ile kime bakıyorsun?" (children, a relative or both), 2 · the people (only those not added yet),
+/// 3 · focus areas grouped per person, 4 · Today preview + morning summary.
 /// [next] is where to go when done: the partner invite after a new family, else back.
 class SetupWizardScreen extends ConsumerStatefulWidget {
   const SetupWizardScreen({super.key, required this.familyId, this.next});
@@ -35,16 +48,20 @@ class SetupWizardScreen extends ConsumerStatefulWidget {
 
 class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
   final _kids = <_KidDraft>[];
+  final _elders = <_ElderDraft>[];
   List<FocusArea>? _areas;
   bool _morning = true;
-  int _step = 0;
+  _Step _step = _Step.who;
   bool _busy = false;
   bool? _hadChildren;
+  bool _forKids = true;
+  bool _forElders = false;
 
   @override
   void initState() {
     super.initState();
     _kids.add(_KidDraft(childColorKeys[0]));
+    _elders.add(_ElderDraft());
   }
 
   @override
@@ -52,8 +69,22 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
     for (final k in _kids) {
       k.name.dispose();
     }
+    for (final e in _elders) {
+      e.name.dispose();
+    }
     super.dispose();
   }
+
+  /// The steps for this family: the people step only asks for whoever is not in the family yet.
+  List<_Step> _steps(FamilyDetails? f) => [
+        _Step.who,
+        if (_needsKids(f) || _needsElders(f)) _Step.people,
+        _Step.focus,
+        _Step.preview,
+      ];
+
+  bool _needsKids(FamilyDetails? f) => _forKids && (f?.children.isEmpty ?? true);
+  bool _needsElders(FamilyDetails? f) => _forElders && (f?.elders.isEmpty ?? true);
 
   int get _year => DateTime.now().year;
 
@@ -88,26 +119,54 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
     _finish();
   }
 
-  Future<void> _saveKids() async {
+  Future<void> _savePeople(FamilyDetails? f) async {
     final repo = ref.read(familyRepositoryProvider);
-    for (final k in _kids) {
-      final name = k.name.text.trim();
-      if (name.isEmpty) continue;
-      await repo.addChild(widget.familyId, firstName: name, birthYear: k.birthYear, color: k.color);
+    if (_needsKids(f)) {
+      for (final k in _kids) {
+        final name = k.name.text.trim();
+        if (name.isEmpty) continue;
+        await repo.addChild(widget.familyId, firstName: name, birthYear: k.birthYear, color: k.color);
+      }
+    }
+    if (_needsElders(f)) {
+      final elders = ref.read(elderRepositoryProvider);
+      String? first;
+      for (final e in _elders) {
+        final name = e.name.text.trim();
+        if (name.isEmpty) continue;
+        final added = await elders.addElder(widget.familyId, firstName: name, relation: e.relation, birthYear: e.birthYear, consent: e.consent);
+        first ??= added.id;
+      }
+      // An elder-only family opens on the relative's day.
+      if (first != null && !_forKids) ref.read(careProfileProvider.notifier).select(first);
     }
     ref.invalidate(familyProvider(widget.familyId));
   }
 
-  Future<void> _next(List<ChildProfile> existing) async {
+  void _go(List<_Step> steps, int by) => setState(() => _step = steps[(steps.indexOf(_step) + by).clamp(0, steps.length - 1)]);
+
+  Future<void> _next(FamilyDetails? family) async {
     final l10n = AppLocalizations.of(context);
+    final existing = family?.children ?? const <ChildProfile>[];
+    final steps = _steps(family);
+    if (_step == _Step.people && _needsElders(family) && _elders.any((e) => e.name.text.trim().isNotEmpty && !e.consent)) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.elderConsentRequired)));
+      return;
+    }
     setState(() => _busy = true);
     try {
-      if (_step == 0) {
-        await _saveKids();
-        _areas ??= suggestFocus(_ages(existing));
-        setState(() => _step = 1);
-      } else if (_step == 1) {
-        setState(() => _step = 2);
+      if (_step == _Step.who) {
+        await ref.read(elderRepositoryProvider).setCareFor(widget.familyId, children: _forKids, elders: _forElders);
+        ref.invalidate(familyProvider(widget.familyId));
+        _areas = null;
+        if (!steps.contains(_Step.people)) _areas = _suggest(existing);
+        _go(steps, 1);
+      } else if (_step == _Step.people) {
+        await _savePeople(family);
+        _areas = _suggest(existing);
+        _go(steps, 1);
+      } else if (_step == _Step.focus) {
+        _go(steps, 1);
       } else {
         await ref.read(focusRepositoryProvider).set(widget.familyId, _areas ?? const []);
         try {
@@ -128,33 +187,52 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
     }
   }
 
+  List<FocusArea> _suggest(List<ChildProfile> existing) =>
+      suggestFocus(_forKids ? _ages(existing) : const [], elders: _forElders, kids: _forKids);
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final family = ref.watch(familyProvider(widget.familyId));
-    final existing = family.valueOrNull?.children ?? const <ChildProfile>[];
+    final f = family.valueOrNull;
+    final existing = f?.children ?? const <ChildProfile>[];
     if (family.isLoading && _hadChildren == null) return const Scaffold(body: HallyLoading());
     if (_hadChildren == null) {
-      _hadChildren = existing.isNotEmpty;
-      // Children already there (an invited parent, or Profile → "Sihirbazı yeniden aç"): start at the areas.
+      _hadChildren = (f?.people ?? const []).isNotEmpty;
+      _forKids = f?.caresForChildren ?? true;
+      _forElders = (f?.caresForElders ?? false) || (f?.elders.isNotEmpty ?? false);
+      // People already there (an invited parent, or Profile → "Sihirbazı yeniden aç"): keep their areas.
       if (_hadChildren!) {
-        _step = 1;
         _areas ??= ref.read(focusProvider(widget.familyId)).valueOrNull?.areas.toList();
-        if (_areas == null || _areas!.isEmpty) _areas = suggestFocus(_ages(existing));
+        if (_areas == null || _areas!.isEmpty) _areas = _suggest(existing);
       }
     }
-    final first = _hadChildren! ? 1 : 0;
-    final steps = 3 - first;
+    final steps = _steps(f);
+    if (!steps.contains(_step)) _step = steps.last;
+    final index = steps.indexOf(_step);
     final areas = _areas ?? const <FocusArea>[];
 
     final body = switch (_step) {
-      0 => _KidsStep(
-          kids: _kids,
+      _Step.who => _WhoStep(
+          kids: _forKids,
+          elders: _forElders,
+          onChanged: (kids, elders) => setState(() {
+            _forKids = kids;
+            _forElders = elders;
+          })),
+      _Step.people => _PeopleStep(
+          kids: _needsKids(f) ? _kids : const [],
+          elders: _needsElders(f) ? _elders : const [],
           year: _year,
-          onAdd: () => setState(() => _kids.add(_KidDraft(childColorKeys[_kids.length % childColorKeys.length]))),
+          onAddKid: () => setState(() => _kids.add(_KidDraft(childColorKeys[_kids.length % childColorKeys.length]))),
+          onAddElder: () => setState(() => _elders.add(_ElderDraft())),
           onChanged: () => setState(() {})),
-      1 => _FocusStep(
+      _Step.focus => _FocusStep(
           selected: areas,
+          kids: _forKids,
+          elders: _forElders,
+          kidName: _onlyName(existing.map((c) => c.firstName), _kids.map((k) => k.name.text.trim())),
+          elderName: _elderGroupName(l10n, f),
           hint: _hint(l10n, existing),
           onToggle: (a) => setState(() {
             final list = [...areas];
@@ -166,22 +244,22 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
             _areas = list;
           }),
         ),
-      _ => _PreviewStep(areas: areas, morning: _morning, onMorning: (v) => setState(() => _morning = v)),
+      _Step.preview => _PreviewStep(areas: areas, morning: _morning, onMorning: (v) => setState(() => _morning = v)),
     };
 
     return PopScope(
-      canPop: _step == first,
+      canPop: index == 0,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) setState(() => _step--);
+        if (!didPop) _go(steps, -1);
       },
       child: Scaffold(
         appBar: AppBar(
           automaticallyImplyLeading: false,
-          leading: _step > first
-              ? IconButton(key: const Key('setup.back'), icon: const Icon(Icons.chevron_left_rounded), onPressed: () => setState(() => _step--))
+          leading: index > 0
+              ? IconButton(key: const Key('setup.back'), icon: const Icon(Icons.chevron_left_rounded), onPressed: () => _go(steps, -1))
               : const Padding(padding: EdgeInsets.only(left: HallySpace.md), child: Center(child: HallyMark(size: 24))),
           actions: [
-            if (_step < 2) TextButton(key: const Key('setup.skip'), onPressed: _busy ? null : _skip, child: Text(l10n.setupSkip)),
+            if (_step != _Step.preview) TextButton(key: const Key('setup.skip'), onPressed: _busy ? null : _skip, child: Text(l10n.setupSkip)),
           ],
         ),
         body: SafeArea(
@@ -192,14 +270,14 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
                 padding: const EdgeInsets.fromLTRB(HallySpace.md + 4, 0, HallySpace.md + 4, HallySpace.md),
                 child: Row(
                   children: [
-                    for (var i = 0; i < steps; i++) ...[
+                    for (var i = 0; i < steps.length; i++) ...[
                       if (i > 0) const SizedBox(width: 6),
                       Expanded(
                         child: AnimatedContainer(
                           duration: HallyMotion.medium,
                           height: 6,
                           decoration: BoxDecoration(
-                            color: i <= _step - first ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.outlineVariant,
+                            color: i <= index ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.outlineVariant,
                             borderRadius: BorderRadius.circular(3),
                           ),
                         ),
@@ -213,13 +291,13 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
                 padding: const EdgeInsets.fromLTRB(HallySpace.md + 4, HallySpace.sm, HallySpace.md + 4, HallySpace.md),
                 child: FilledButton(
                   key: const Key('setup.next'),
-                  onPressed: _busy ? null : () => _next(existing),
+                  onPressed: _busy || (_step == _Step.who && !_forKids && !_forElders) ? null : () => _next(f),
                   child: _busy
                       ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
                       : Text(switch (_step) {
-                          0 => l10n.setupContinue,
-                          1 => areas.isEmpty ? l10n.setupContinue : l10n.setupContinueCount(areas.length),
-                          _ => l10n.setupStart,
+                          _Step.who || _Step.people => l10n.setupContinue,
+                          _Step.focus => areas.isEmpty ? l10n.setupContinue : l10n.setupContinueCount(areas.length),
+                          _Step.preview => l10n.setupStart,
                         }),
                 ),
               ),
@@ -230,8 +308,28 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
     );
   }
 
+  /// The group title's name when there is exactly one child ("Ela için"), else null ("Çocuklar için").
+  String? _onlyName(Iterable<String> saved, Iterable<String> typed) {
+    final all = [...saved, ...typed.where((n) => n.isNotEmpty)];
+    return all.length == 1 ? all.first : null;
+  }
+
+  String? _elderGroupName(AppLocalizations l10n, FamilyDetails? f) {
+    final saved = f?.elders ?? const <ChildProfile>[];
+    if (saved.length == 1) return elderName(l10n, saved.first);
+    if (saved.isEmpty) {
+      final typed = _elders.where((e) => e.name.text.trim().isNotEmpty).toList();
+      if (typed.length == 1) {
+        final e = typed.first;
+        return e.relation == 'Other' ? e.name.text.trim() : relationLabel(l10n, e.relation);
+      }
+    }
+    return null;
+  }
+
   /// "Ela 8, Deniz 2 yaşında diye … seçtik": why the areas came pre-selected.
   String? _hint(AppLocalizations l10n, List<ChildProfile> existing) {
+    if (!_forKids) return null;
     final named = <String>[
       for (final c in existing)
         if (c.birthYear != null) l10n.setupHintAge(c.firstName, _year - c.birthYear!),
@@ -264,22 +362,123 @@ class _StepTitle extends StatelessWidget {
   }
 }
 
-class _KidsStep extends StatelessWidget {
-  const _KidsStep({required this.kids, required this.year, required this.onAdd, required this.onChanged});
+/// "Hally ile kime bakıyorsun?": children, a relative ("Yakınım") or both.
+class _WhoStep extends StatelessWidget {
+  const _WhoStep({required this.kids, required this.elders, required this.onChanged});
+
+  final bool kids;
+  final bool elders;
+  final void Function(bool kids, bool elders) onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    Widget option(String key, IconData icon, Color color, String title, String body, bool selected, VoidCallback onTap) => Padding(
+          padding: const EdgeInsets.only(bottom: HallySpace.sm + 4),
+          child: Semantics(
+            selected: selected,
+            button: true,
+            child: HallyPressable(
+              key: Key('setup.who.$key'),
+              onTap: onTap,
+              child: AnimatedContainer(
+                duration: HallyMotion.fast,
+                padding: const EdgeInsets.all(HallySpace.md),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surface,
+                  borderRadius: BorderRadius.circular(HallyRadius.lg),
+                  border: Border.all(color: selected ? theme.colorScheme.primary : theme.colorScheme.outlineVariant, width: selected ? 2 : 1),
+                ),
+                child: Row(
+                  children: [
+                    HallyIconBadge(icon: icon, color: color, size: 54),
+                    const SizedBox(width: HallySpace.md),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                        const SizedBox(height: 2),
+                        Text(body, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                      ]),
+                    ),
+                    if (selected) Icon(Icons.check_circle_rounded, color: theme.colorScheme.primary),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+    return ListView(
+      padding: const EdgeInsets.symmetric(horizontal: HallySpace.md + 4),
+      children: [
+        _StepTitle(title: l10n.setupWhoTitle, body: l10n.setupWhoBody),
+        option('kids', Icons.child_care_rounded, HallyModule.kids, l10n.setupWhoKids, l10n.setupWhoKidsBody, kids && !elders, () => onChanged(true, false)),
+        option('elder', Icons.favorite_rounded, HallyColors.mist, l10n.setupWhoElder, l10n.setupWhoElderBody, elders && !kids, () => onChanged(false, true)),
+        option('both', Icons.home_rounded, HallyColors.lavender, l10n.setupWhoBoth, l10n.setupWhoBothBody, kids && elders, () => onChanged(true, true)),
+        if (elders)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: HallySpace.sm + 4, vertical: HallySpace.sm + 2),
+            decoration: BoxDecoration(color: HallyColors.softOf(HallyModule.assistant, theme.brightness), borderRadius: BorderRadius.circular(HallyRadius.md)),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(Icons.lightbulb_outline_rounded, size: 20, color: HallyColors.readableOn(HallyModule.assistant, theme.brightness)),
+              const SizedBox(width: HallySpace.sm),
+              Expanded(child: Text(l10n.setupWhoSiblings, style: theme.textTheme.bodyMedium)),
+            ]),
+          ),
+        const SizedBox(height: HallySpace.lg),
+      ],
+    );
+  }
+}
+
+/// Children and/or relatives the family has not added yet.
+class _PeopleStep extends StatelessWidget {
+  const _PeopleStep(
+      {required this.kids, required this.elders, required this.year, required this.onAddKid, required this.onAddElder, required this.onChanged});
 
   final List<_KidDraft> kids;
+  final List<_ElderDraft> elders;
   final int year;
-  final VoidCallback onAdd;
+  final VoidCallback onAddKid;
+  final VoidCallback onAddElder;
   final VoidCallback onChanged;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final onlyKids = elders.isEmpty;
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: HallySpace.md + 4),
       children: [
-        _StepTitle(title: l10n.setupKidsTitle, body: l10n.setupKidsBody),
+        _StepTitle(title: onlyKids ? l10n.setupKidsTitle : l10n.setupPeopleTitle, body: onlyKids ? l10n.setupKidsBody : l10n.setupPeopleBody),
+        for (final (i, e) in elders.indexed)
+          Card(
+            margin: const EdgeInsets.only(bottom: HallySpace.sm + 4),
+            child: Padding(
+              padding: const EdgeInsets.all(HallySpace.md - 2),
+              child: ElderFields(
+                keyPrefix: 'setup.elder.$i',
+                name: e.name,
+                relation: e.relation,
+                year: e.birthYear,
+                consent: e.consent,
+                onRelation: (r) {
+                  e.relation = r;
+                  onChanged();
+                },
+                onYear: (y) {
+                  e.birthYear = y;
+                  onChanged();
+                },
+                onConsent: (v) {
+                  e.consent = v;
+                  onChanged();
+                },
+                onChanged: onChanged,
+              ),
+            ),
+          ),
         for (final (i, k) in kids.indexed)
           Card(
             margin: const EdgeInsets.only(bottom: HallySpace.sm + 4),
@@ -336,14 +535,30 @@ class _KidsStep extends StatelessWidget {
               ),
             ),
           ),
-        OutlinedButton.icon(
-          key: const Key('setup.addKid'),
-          onPressed: kids.length >= 8 ? null : onAdd,
-          icon: const Icon(Icons.add_rounded),
-          label: Text(l10n.setupKidAdd),
-        ),
+        Row(children: [
+          if (kids.isNotEmpty)
+            Expanded(
+              child: OutlinedButton.icon(
+                key: const Key('setup.addKid'),
+                onPressed: kids.length >= 8 ? null : onAddKid,
+                icon: const Icon(Icons.add_rounded),
+                label: Text(onlyKids ? l10n.setupKidAdd : l10n.setupAddKidShort),
+              ),
+            ),
+          if (kids.isNotEmpty && elders.isNotEmpty) const SizedBox(width: HallySpace.sm),
+          if (elders.isNotEmpty)
+            Expanded(
+              child: OutlinedButton.icon(
+                key: const Key('setup.addElder'),
+                onPressed: elders.length >= 4 ? null : onAddElder,
+                icon: const Icon(Icons.add_rounded),
+                label: Text(l10n.elderAddShort),
+              ),
+            ),
+        ]),
         const SizedBox(height: HallySpace.md),
-        Text(l10n.setupKidsNone, textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        if (onlyKids)
+          Text(l10n.setupKidsNone, textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
         const SizedBox(height: HallySpace.lg),
       ],
     );
@@ -351,11 +566,26 @@ class _KidsStep extends StatelessWidget {
 }
 
 class _FocusStep extends StatelessWidget {
-  const _FocusStep({required this.selected, required this.hint, required this.onToggle});
+  const _FocusStep(
+      {required this.selected,
+      required this.hint,
+      required this.onToggle,
+      this.kids = true,
+      this.elders = false,
+      this.kidName,
+      this.elderName});
 
   final List<FocusArea> selected;
   final String? hint;
   final ValueChanged<FocusArea> onToggle;
+
+  /// Which groups to show: child areas, relative areas; shared areas always.
+  final bool kids;
+  final bool elders;
+
+  /// Names for the group titles ("Ela için", "Annem için"); null uses "Çocuklar için" / "Yakınım için".
+  final String? kidName;
+  final String? elderName;
 
   @override
   Widget build(BuildContext context) {
@@ -381,22 +611,42 @@ class _FocusStep extends StatelessWidget {
               ],
             ),
           ),
-        GridView.count(
-          crossAxisCount: 3,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 9,
-          crossAxisSpacing: 9,
-          childAspectRatio: 0.92,
-          children: [
-            for (final a in FocusArea.values)
-              _AreaTile(key: Key('setup.area.${a.id}'), area: a, selected: selected.contains(a), onTap: () => onToggle(a)),
-          ],
-        ),
+        if (!elders)
+          _grid([...FocusArea.childAreas.take(1), FocusArea.tasks, ...FocusArea.childAreas.skip(1), ...FocusArea.sharedAreas.skip(1)])
+        else ...[
+          _group(theme, elderName == null ? l10n.focusGroupElders : l10n.focusGroupFor(elderName!), FocusArea.elderAreas),
+          if (kids) _group(theme, kidName == null ? l10n.focusGroupKids : l10n.focusGroupFor(kidName!), FocusArea.childAreas),
+          _group(theme, l10n.focusGroupAll, FocusArea.sharedAreas),
+        ],
         const SizedBox(height: HallySpace.lg),
       ],
     );
   }
+}
+
+extension on _FocusStep {
+  Widget _grid(List<FocusArea> areas) => GridView.count(
+        crossAxisCount: 3,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        mainAxisSpacing: 9,
+        crossAxisSpacing: 9,
+        childAspectRatio: 0.92,
+        children: [
+          for (final a in areas) _AreaTile(key: Key('setup.area.${a.id}'), area: a, selected: selected.contains(a), onTap: () => onToggle(a)),
+        ],
+      );
+
+  Widget _group(ThemeData theme, String title, List<FocusArea> areas) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: HallySpace.sm, bottom: HallySpace.sm - 2),
+            child: Text(title, style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800, color: theme.colorScheme.onSurfaceVariant)),
+          ),
+          _grid(areas),
+        ],
+      );
 }
 
 class _AreaTile extends StatelessWidget {

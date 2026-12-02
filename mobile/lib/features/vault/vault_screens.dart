@@ -124,7 +124,7 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final caregiver = ref.watch(isCaregiverProvider);
     final unlocked = vaultUnlocked(ref.watch(vaultUnlockedAtProvider));
-    final children = watchChildren(ref, familyId);
+    final children = watchPeople(ref, familyId);
 
     return Scaffold(
       appBar: AppBar(
@@ -294,7 +294,7 @@ class VaultDocScreen extends ConsumerWidget {
     final caregiver = ref.watch(isCaregiverProvider);
     final unlocked = vaultUnlocked(ref.watch(vaultUnlockedAtProvider));
     final doc = unlocked ? ref.watch(vaultProvider(familyId)).valueOrNull?.where((d) => d.id == docId).firstOrNull : null;
-    final children = watchChildren(ref, familyId);
+    final children = watchPeople(ref, familyId);
     final members = ref.watch(familyProvider(familyId)).valueOrNull?.members ?? const <FamilyMember>[];
     final caregivers = members.where((m) => m.isCaregiver && !m.isRelative).toList();
     final repo = ref.read(vaultRepositoryProvider);
@@ -539,7 +539,7 @@ class _VaultEditorState extends ConsumerState<_VaultEditor> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final children = watchChildren(ref, widget.familyId);
+    final children = watchPeople(ref, widget.familyId);
     return Padding(
       padding: EdgeInsets.fromLTRB(HallySpace.md, 0, HallySpace.md, MediaQuery.viewInsetsOf(context).bottom + HallySpace.md),
       child: SingleChildScrollView(

@@ -4,6 +4,7 @@ using Hally.Api.Auth;
 using Hally.Api.Common;
 using Hally.Domain.ChildMode;
 using Hally.Domain.Common;
+using Hally.Domain.Families;
 using Hally.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -138,6 +139,12 @@ public class ChildModeController(HallyDbContext db, ChildModeService childMode, 
     public async Task<PairingCodeDto> CreateCode(Guid familyId, Guid childId, CancellationToken ct)
     {
         await EnsureChild(familyId, childId, ct);
+        if (await db.Children.AnyAsync(c => c.Id == childId && c.Kind == CareKind.Elder, ct))
+        {
+            // A relative's phone must never get child mode's lock and filters.
+            throw new DomainException("elder.no_child_mode", "Child mode is for children only.");
+        }
+
         var now = clock.GetUtcNow();
         await db.PairingCodes.Where(c => c.ChildId == childId && c.UsedAt == null).ExecuteDeleteAsync(ct);
         string code;

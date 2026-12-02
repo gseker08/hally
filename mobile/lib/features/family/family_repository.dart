@@ -97,9 +97,11 @@ class CaregiverAccess {
       };
 }
 
-/// A child profile: first name only, an optional birth year, a colour key (see `childColor`) and an optional photo.
+/// A person the family looks after: a child, or an elderly relative ("Yakınım", [isElder]). First name only, an
+/// optional birth year, a colour key (see `childColor`) and an optional photo.
 class ChildProfile {
-  const ChildProfile({required this.id, required this.firstName, this.birthYear, this.color = 'sky', this.photoUrl});
+  const ChildProfile(
+      {required this.id, required this.firstName, this.birthYear, this.color = 'sky', this.photoUrl, this.kind = 'Child', this.relation});
 
   factory ChildProfile.fromJson(Map<String, dynamic> j) => ChildProfile(
         id: j['id'] as String,
@@ -107,6 +109,8 @@ class ChildProfile {
         birthYear: j['birthYear'] as int?,
         color: j['color'] as String? ?? 'sky',
         photoUrl: j['photoUrl'] as String?,
+        kind: j['kind'] as String? ?? 'Child',
+        relation: j['relation'] as String?,
       );
 
   final String id;
@@ -114,13 +118,29 @@ class ChildProfile {
   final int? birthYear;
   final String color;
 
+  /// "Child" or "Elder".
+  final String kind;
+
+  /// Elders: how they are related to the family ("Mother", "Father", "MaternalGrandmother"…); null for children.
+  final String? relation;
+
+  bool get isElder => kind == 'Elder';
+
   /// Relative API path of the profile photo; it changes whenever the photo does. Null shows the initial.
   final String? photoUrl;
 }
 
 class FamilyDetails {
-  const FamilyDetails(
-      {required this.id, required this.name, required this.timeZoneId, required this.members, this.children = const [], this.photoUrl});
+  const FamilyDetails({
+    required this.id,
+    required this.name,
+    required this.timeZoneId,
+    required this.members,
+    List<ChildProfile> children = const [],
+    this.photoUrl,
+    this.caresForChildren = true,
+    this.caresForElders = false,
+  }) : people = children;
 
   factory FamilyDetails.fromJson(Map<String, dynamic> json) => FamilyDetails(
         id: json['id'] as String,
@@ -131,13 +151,29 @@ class FamilyDetails {
         ],
         children: [for (final c in json['children'] as List? ?? const []) ChildProfile.fromJson(c as Map<String, dynamic>)],
         photoUrl: json['photoUrl'] as String?,
+        caresForChildren: json['caresForChildren'] as bool? ?? true,
+        caresForElders: json['caresForElders'] as bool? ?? false,
       );
 
   final String id;
   final String name;
   final String timeZoneId;
   final List<FamilyMember> members;
-  final List<ChildProfile> children;
+
+  /// Everyone the family looks after: children and "Yakınım" profiles, in the order they were added (the constructor's
+  /// `children` argument, which matches the API's field name).
+  final List<ChildProfile> people;
+
+  /// Children only. Child-only features (school, screen time, cherries, child mode…) use this list, so an elderly
+  /// relative never shows up there.
+  List<ChildProfile> get children => [for (final p in people) if (!p.isElder) p];
+
+  /// "Yakınım" profiles.
+  List<ChildProfile> get elders => [for (final p in people) if (p.isElder) p];
+
+  /// Setup wizard "Hally ile kime bakıyorsun?".
+  final bool caresForChildren;
+  final bool caresForElders;
 
   /// Relative API path of the family's profile photo (parents set it), or null.
   final String? photoUrl;
