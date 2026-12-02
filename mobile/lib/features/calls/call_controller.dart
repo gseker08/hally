@@ -10,6 +10,7 @@ import '../../core/api/api_client.dart';
 import '../../core/auth/auth_repository.dart';
 import '../child_mode/child_mode_repository.dart';
 import '../messages/chat_realtime.dart';
+import 'call_notifications.dart' show callToAcceptOnOpen, onCallAcceptRequested;
 import 'calls_repository.dart';
 
 enum CallPhase {
@@ -158,13 +159,28 @@ class CallController extends Notifier<CallState> {
     // Back from the background (or opened from a call notification): is something ringing?
     _lifecycle = AppLifecycleListener(onResume: () => unawaited(poll()));
     Future.microtask(poll);
+    onCallAcceptRequested = _acceptFromNotification;
     ref.onDispose(() {
+      if (onCallAcceptRequested == _acceptFromNotification) onCallAcceptRequested = null;
       _lifecycle?.dispose();
       _live?.cancel();
       _ringTimeout?.cancel();
       _endedTimer?.cancel();
     });
     return const CallState();
+  }
+
+  /// "Kabul et" on the ringing notification: join the call it was for, now if it is on screen, otherwise as soon as
+  /// it arrives (the app may still be starting).
+  void _acceptFromNotification() {
+    final id = callToAcceptOnOpen;
+    if (id == null) return;
+    if (state.phase == CallPhase.incoming && state.call?.id == id) {
+      callToAcceptOnOpen = null;
+      unawaited(accept());
+    } else {
+      unawaited(poll());
+    }
   }
 
   CallsApi? get _api => ref.read(activeCallsApiProvider);
@@ -221,6 +237,11 @@ class CallController extends Notifier<CallState> {
     final age = DateTime.now().difference(call.startedAt.toLocal());
     if (!call.isRinging && !(call.isFamily && age < CallInfo.ringFor)) return;
     state = CallState(phase: CallPhase.incoming, call: call, identity: me, cameraOn: call.video);
+    if (callToAcceptOnOpen == call.id) {
+      callToAcceptOnOpen = null;
+      unawaited(accept());
+      return;
+    }
     HapticFeedback.heavyImpact();
     _ringTimeout?.cancel();
     final left = CallInfo.ringFor - age;

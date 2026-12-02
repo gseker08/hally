@@ -12,6 +12,12 @@ import '../notifications/device_notifications.dart';
 import 'calls_repository.dart';
 
 const declineCallAction = 'call.decline';
+const acceptCallAction = 'call.open';
+
+/// "Kabul et" was tapped on the ringing notification: the call to join as soon as the app has it on screen
+/// (the app may still be starting), and the controller's hook for when it already does.
+String? callToAcceptOnOpen;
+void Function()? onCallAcceptRequested;
 
 /// Android: FLAG_INSISTENT, the ringtone repeats until the notification goes away.
 const _insistent = 4;
@@ -60,7 +66,7 @@ Future<bool> handleCallPush(Map<String, dynamic> data, AppLocalizations l10n) as
             timeoutAfter: CallInfo.ringFor.inMilliseconds,
             actions: [
               AndroidNotificationAction(declineCallAction, l10n.callDecline, cancelNotification: true),
-              AndroidNotificationAction('call.open', l10n.callAccept, showsUserInterface: true, cancelNotification: true),
+              AndroidNotificationAction(acceptCallAction, l10n.callAccept, showsUserInterface: true, cancelNotification: true),
             ],
           ),
         ),

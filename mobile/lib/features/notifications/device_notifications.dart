@@ -18,7 +18,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../router.dart';
 import '../home/live_timers.dart';
 import '../asks/asks.dart' show ApiAsksRepository;
-import '../calls/call_notifications.dart' show declineCallAction, declineCallFromNotification;
+import '../calls/call_notifications.dart' show acceptCallAction, callToAcceptOnOpen, declineCallAction, declineCallFromNotification, onCallAcceptRequested;
 import '../medications/medications_repository.dart';
 import '../rides/rides.dart' show ApiRidesRepository;
 
@@ -184,7 +184,14 @@ class LocalDeviceNotifications implements DeviceNotifications {
   Future<void> _init(void Function(NotificationTarget target) onTap, AppLocalizations l10n) async {
     void open(NotificationResponse r) {
       final payload = r.payload;
-      if (payload != null && r.actionId == null) onTap(NotificationTarget.fromPayload(payload));
+      if (payload == null) return;
+      if (r.actionId == null) {
+        onTap(NotificationTarget.fromPayload(payload));
+      } else if (r.actionId == acceptCallAction) {
+        // "Kabul et" on the ringing call: join straight away instead of asking again on the call screen.
+        callToAcceptOnOpen = NotificationTarget.fromPayload(payload).id;
+        onCallAcceptRequested?.call();
+      }
     }
 
     await _plugin.initialize(
