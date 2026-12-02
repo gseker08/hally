@@ -1,3 +1,4 @@
+import '../../core/app_resume.dart';
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -202,6 +203,7 @@ final studyStatusProvider = FutureProvider.autoDispose.family<Map<String, ChildS
   final poll = Timer.periodic(const Duration(minutes: 1), (_) {
     if (!realtime.isConnected) ref.invalidateSelf();
   });
+  refreshOnResume(ref, ref.invalidateSelf);
   ref.onDispose(() {
     live.cancel();
     poll.cancel();
