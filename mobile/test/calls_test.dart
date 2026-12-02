@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hally/core/auth/auth_repository.dart';
 import 'package:hally/core/design/theme.dart';
 import 'package:hally/features/calls/call_controller.dart';
+import 'package:hally/features/calls/call_notifications.dart' show callToAcceptOnOpen;
 import 'package:hally/features/calls/call_screen.dart';
 import 'package:hally/features/calls/calls_repository.dart';
 import 'package:hally/features/calls/kid_call.dart';
@@ -177,6 +178,18 @@ void main() {
     expect(find.text('Görüşme bitti'), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
     expect(find.text('Görüşme bitti'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('"Kabul et" on the ringing notification joins without a second tap', (tester) async {
+    _phone(tester);
+    final calls = _FakeCalls()..ringing = [_call()];
+    callToAcceptOnOpen = 'c1';
+    addTearDown(() => callToAcceptOnOpen = null);
+    await tester.pumpWidget(_app(const Scaffold(body: Text('Bugün')), calls));
+    await tester.pumpAndSettle();
+    expect(calls.accepted, ['c1']);
+    expect(callToAcceptOnOpen, isNull);
     await tester.pumpWidget(const SizedBox());
   });
 

@@ -300,7 +300,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           ),
           SafeArea(
             top: false,
-            minimum: const EdgeInsets.only(bottom: 92), // clear the floating tab bar
+            // This page has no tab bar under it; the old 92 px reserve left a gap above the keyboard.
+            minimum: const EdgeInsets.only(bottom: HallySpace.sm),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.sm, 0),
               child: Row(
