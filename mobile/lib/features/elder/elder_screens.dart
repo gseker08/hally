@@ -12,6 +12,7 @@ import '../family/children.dart';
 import '../family/family_repository.dart';
 import '../home/today_screen.dart' show TaskTile, TodayEventTile;
 import '../medications/medications_repository.dart';
+import '../medications/medications_screen.dart' show medicationStatus;
 import '../messages/chats_screen.dart' show ChatsButton;
 import '../notifications/notifications_screen.dart' show NotificationBell;
 import '../planning/planning_repository.dart';
@@ -308,9 +309,7 @@ class ElderTodayScreen extends ConsumerWidget {
                       key: Key('elderToday.med.${m.id}'),
                       leading: const HallyIconBadge(icon: Icons.medication_rounded, color: HallyModule.medications, size: 36),
                       title: Text([m.name, if (m.dose != null) m.dose!].join(' · ')),
-                      subtitle: Text(m.lastDose == null
-                          ? l10n.elderNoDoseYet
-                          : l10n.elderLastDose(TimeOfDay.fromDateTime(m.lastDose!.givenAt).format(context))),
+                      subtitle: _medLine(context, m),
                       onTap: () => _openMeds(context, ref),
                     ),
                 ]),
@@ -490,9 +489,7 @@ class ElderProfileScreen extends ConsumerWidget {
                 ListTile(
                   leading: const HallyIconBadge(icon: Icons.medication_rounded, color: HallyModule.medications, size: 36),
                   title: Text([m.name, if (m.dose != null) m.dose!].join(' · ')),
-                  subtitle: Text(m.lastDose == null
-                      ? l10n.elderNoDoseYet
-                      : l10n.elderLastDose(TimeOfDay.fromDateTime(m.lastDose!.givenAt).format(context))),
+                  subtitle: _medLine(context, m),
                   onTap: () => open('/medications'),
                 ),
             ]),
@@ -722,4 +719,16 @@ class ElderFields extends StatelessWidget {
       ],
     );
   }
+}
+
+/// A relative's medicine on their pages: the planned dose that needs attention (orange) or the next one; the last dose
+/// for a "when needed" medicine.
+Widget _medLine(BuildContext context, Medication m) {
+  final l10n = AppLocalizations.of(context);
+  if (!m.isScheduled) {
+    return Text(m.lastDose == null ? l10n.elderNoDoseYet : l10n.elderLastDose(TimeOfDay.fromDateTime(m.lastDose!.givenAt).format(context)));
+  }
+  final (text, attention) = medicationStatus(context, m);
+  return Text(text,
+      style: attention ? Theme.of(context).textTheme.bodyMedium?.copyWith(color: HallyColors.apricot, fontWeight: FontWeight.w700) : null);
 }

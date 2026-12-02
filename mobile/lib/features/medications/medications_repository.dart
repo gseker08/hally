@@ -9,7 +9,7 @@ import '../messages/chat_realtime.dart';
 DateTime? _date(Object? v) => v is String ? DateTime.parse(v).toLocal() : null;
 
 class Dose {
-  const Dose({required this.id, required this.givenAt, this.givenByUserId, this.givenByName, this.note, this.overrodeWarning = false});
+  const Dose({required this.id, required this.givenAt, this.givenByUserId, this.givenByName, this.note, this.overrodeWarning = false, this.scheduledFor});
 
   factory Dose.fromJson(Map<String, dynamic> j) => Dose(
         id: j['id'] as String,
@@ -18,6 +18,7 @@ class Dose {
         givenByName: j['givenByName'] as String?,
         note: j['note'] as String?,
         overrodeWarning: j['overrodeWarning'] as bool? ?? false,
+        scheduledFor: _date(j['scheduledFor']),
       );
 
   final String id;
@@ -26,6 +27,29 @@ class Dose {
   final String? givenByName;
   final String? note;
   final bool overrodeWarning;
+
+  /// The planned time ("Akşam 20:00") this dose covers.
+  final DateTime? scheduledFor;
+}
+
+/// One planned dose of today: given, still to come, or missed (not marked 30 minutes after its time).
+class DoseSlot {
+  const DoseSlot({required this.time, required this.at, this.dose, this.missed = false});
+
+  factory DoseSlot.fromJson(Map<String, dynamic> j) => DoseSlot(
+        time: j['time'] as String,
+        at: _date(j['at'])!,
+        dose: j['dose'] is Map ? Dose.fromJson(Map<String, dynamic>.from(j['dose'] as Map)) : null,
+        missed: j['missed'] as bool? ?? false,
+      );
+
+  /// "20:00", family-local.
+  final String time;
+  final DateTime at;
+  final Dose? dose;
+  final bool missed;
+
+  bool get given => dose != null;
 }
 
 /// A child's medicine with the parents' own spacing rule. Hally never suggests doses: the parents enter the
@@ -44,6 +68,11 @@ class Medication {
     this.lastDose,
     this.dosesLast24h = 0,
     this.nextAllowedAt,
+    this.times = const [],
+    this.stock,
+    this.unitsPerDose = 1,
+    this.daysLeft,
+    this.today = const [],
   });
 
   factory Medication.fromJson(Map<String, dynamic> j) => Medication(
@@ -59,6 +88,11 @@ class Medication {
         lastDose: j['lastDose'] is Map ? Dose.fromJson(Map<String, dynamic>.from(j['lastDose'] as Map)) : null,
         dosesLast24h: j['dosesLast24h'] as int? ?? 0,
         nextAllowedAt: _date(j['nextAllowedAt']),
+        times: [for (final t in (j['times'] as List<dynamic>? ?? const [])) t as String],
+        stock: j['stock'] as int?,
+        unitsPerDose: j['unitsPerDose'] as int? ?? 1,
+        daysLeft: j['daysLeft'] as int?,
+        today: [for (final s in (j['today'] as List<dynamic>? ?? const [])) DoseSlot.fromJson(Map<String, dynamic>.from(s as Map))],
       );
 
   final String id;
@@ -76,6 +110,32 @@ class Medication {
   /// When the next dose fits the rule; null when it may be given now.
   final DateTime? nextAllowedAt;
 
+  /// "Saatli plan": the same family-local times every day ("08:00"); empty for "when needed".
+  final List<String> times;
+
+  /// Units in the box; null when nobody counts.
+  final int? stock;
+  final int unitsPerDose;
+
+  /// Whole days the box lasts with the plan.
+  final int? daysLeft;
+
+  /// Today's planned doses.
+  final List<DoseSlot> today;
+
+  bool get isScheduled => times.isNotEmpty;
+
+  /// The box lasts a week or less: "Beloc 6 günlük kaldı".
+  bool get runningOut => daysLeft != null && daysLeft! <= 7;
+
+  /// The planned dose "Verdim" marks now: a missed or current one first, else the next one.
+  DoseSlot? slotToGive(DateTime now) {
+    final open = today.where((s) => !s.given).toList();
+    if (open.isEmpty) return null;
+    final due = open.where((s) => !s.at.isAfter(now.add(const Duration(hours: 3)))).toList();
+    return due.isNotEmpty ? due.last : open.first;
+  }
+
   bool canGiveAt(DateTime now) => nextAllowedAt == null || !nextAllowedAt!.isAfter(now);
 }
 
@@ -91,7 +151,33 @@ class DoseWarning implements Exception {
 }
 
 class MedicationInput {
-  const MedicationInput({required this.childId, required this.name, required this.minIntervalMinutes, this.dose, this.maxDosesPerDay, this.remindNextDose = true, this.notes, this.active = true});
+  const MedicationInput(
+      {required this.childId,
+      required this.name,
+      required this.minIntervalMinutes,
+      this.dose,
+      this.maxDosesPerDay,
+      this.remindNextDose = true,
+      this.notes,
+      this.active = true,
+      this.times = const [],
+      this.stock,
+      this.unitsPerDose = 1});
+
+  /// Keeps everything of [m] but what is changed, e.g. "end course".
+  factory MedicationInput.from(Medication m, {bool? active}) => MedicationInput(
+        childId: m.childId,
+        name: m.name,
+        dose: m.dose,
+        minIntervalMinutes: m.minIntervalMinutes,
+        maxDosesPerDay: m.maxDosesPerDay,
+        remindNextDose: m.remindNextDose,
+        notes: m.notes,
+        active: active ?? m.active,
+        times: m.times,
+        stock: m.stock,
+        unitsPerDose: m.unitsPerDose,
+      );
 
   final String childId;
   final String name;
@@ -101,6 +187,9 @@ class MedicationInput {
   final bool remindNextDose;
   final String? notes;
   final bool active;
+  final List<String> times;
+  final int? stock;
+  final int unitsPerDose;
 
   Map<String, dynamic> toJson() => {
         'childId': childId,
@@ -111,6 +200,9 @@ class MedicationInput {
         'remindNextDose': remindNextDose,
         'notes': notes,
         'active': active,
+        'times': times,
+        'stock': stock,
+        'unitsPerDose': unitsPerDose,
       };
 }
 
@@ -122,8 +214,11 @@ abstract interface class MedicationsRepository {
   Future<List<Dose>> doses(String familyId, String id);
 
   /// Throws [DoseWarning] when the dose is too soon and [force] is false.
-  Future<Medication> give(String familyId, String id, {DateTime? givenAt, String? note, bool force = false});
+  Future<Medication> give(String familyId, String id, {DateTime? givenAt, String? note, bool force = false, DateTime? scheduledFor});
   Future<void> deleteDose(String familyId, String id, String doseId);
+
+  /// "Kutu sayısını güncelle".
+  Future<Medication> setStock(String familyId, String id, int? stock);
 }
 
 class ApiMedicationsRepository implements MedicationsRepository {
@@ -179,9 +274,20 @@ class ApiMedicationsRepository implements MedicationsRepository {
       });
 
   @override
-  Future<Medication> give(String familyId, String id, {DateTime? givenAt, String? note, bool force = false}) => _call(() async {
-        final res = await _api.dio.post<Map<String, dynamic>>('${_base(familyId)}/$id/doses',
-            data: {'givenAt': givenAt?.toUtc().toIso8601String(), 'note': note, 'force': force});
+  Future<Medication> give(String familyId, String id, {DateTime? givenAt, String? note, bool force = false, DateTime? scheduledFor}) =>
+      _call(() async {
+        final res = await _api.dio.post<Map<String, dynamic>>('${_base(familyId)}/$id/doses', data: {
+          'givenAt': givenAt?.toUtc().toIso8601String(),
+          'note': note,
+          'force': force,
+          if (scheduledFor != null) 'scheduledFor': scheduledFor.toUtc().toIso8601String(),
+        });
+        return Medication.fromJson(res.data!);
+      });
+
+  @override
+  Future<Medication> setStock(String familyId, String id, int? stock) => _call(() async {
+        final res = await _api.dio.put<Map<String, dynamic>>('${_base(familyId)}/$id/stock', data: {'stock': stock});
         return Medication.fromJson(res.data!);
       });
 

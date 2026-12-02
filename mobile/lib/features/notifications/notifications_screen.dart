@@ -56,7 +56,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                         icon: switch (n.kind) {
                           'EveningPrep' => Icons.nights_stay_rounded,
                           'ScreenTimeGoal' => Icons.timer_rounded,
-                          'MedicationDue' => Icons.medication_rounded,
+                          'MedicationDue' || 'MedicationMissed' || 'MedicationRefill' => Icons.medication_rounded,
                           'StudyGoal' || 'ExamStudy' => Icons.menu_book_rounded,
                           'ExamResult' => Icons.edit_note_rounded,
                           'SchoolBag' || 'PrepListsEvening' || 'PrepListDone' => Icons.backpack_rounded,
@@ -87,7 +87,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                               ? () => context.push(n.targetId == null ? '/timetable' : '/timetable?child=${n.targetId}')
                               : n.kind == 'ExamStudy'
                               ? () => context.push('/exams')
-                              : switch (n.kind == 'ScreenTimeGoal' ? 'ScreenTime' : n.kind == 'MedicationDue' ? 'Medication' : n.kind == 'StudyGoal' ? 'Study' : n.targetKind) {
+                              : switch (n.kind == 'ScreenTimeGoal' ? 'ScreenTime' : n.kind == 'MedicationDue' || n.kind == 'MedicationMissed' || n.kind == 'MedicationRefill' ? 'Medication' : n.kind == 'StudyGoal' ? 'Study' : n.targetKind) {
                         'ScreenTime' => () => context.push('/screen-time'),
                         'Medication' => () => context.push('/medications'),
                         'Study' => () => context.push('/study'),

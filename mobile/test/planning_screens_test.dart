@@ -56,7 +56,7 @@ class _FakePlanning implements PlanningRepository {
       state == 'Done' ? done.where((t) => t.state == 'Done').toList() : List.of(open);
 
   @override
-  Future<TaskItem> createTask(String familyId, {required String title, DateTime? dueDate, List<String> childIds = const []}) async {
+  Future<TaskItem> createTask(String familyId, {required String title, DateTime? dueDate, List<String> childIds = const [], String? assigneeUserId}) async {
     final t = TaskItem(id: 'n${open.length}', title: title, allDay: dueDate != null, dueAt: dueDate, state: 'Open', childIds: childIds);
     open.add(t);
     return t;
