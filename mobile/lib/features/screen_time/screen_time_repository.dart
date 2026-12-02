@@ -185,7 +185,15 @@ class ScreenTimeController extends AutoDisposeFamilyAsyncNotifier<Map<String, Ch
     return _load();
   }
 
-  Future<Map<String, ChildScreenTime>> _load() async => {for (final c in await _repo.today(arg)) c.childId: c};
+  Future<Map<String, ChildScreenTime>> _load() async {
+    // First open after a cold start: the token refresh or the connection may not be ready, so one quiet retry.
+    try {
+      return {for (final c in await _repo.today(arg)) c.childId: c};
+    } catch (_) {
+      await Future<void>.delayed(const Duration(milliseconds: 900));
+      return {for (final c in await _repo.today(arg)) c.childId: c};
+    }
+  }
 
   Future<void> refresh() async {
     try {
@@ -211,7 +219,15 @@ class ScreenTimeController extends AutoDisposeFamilyAsyncNotifier<Map<String, Ch
 final screenTimeProvider =
     AsyncNotifierProvider.autoDispose.family<ScreenTimeController, Map<String, ChildScreenTime>, String>(ScreenTimeController.new);
 
-final screenTimeWeekProvider = FutureProvider.autoDispose.family<ScreenTimeWeek, String>((ref, familyId) => ref.watch(screenTimeRepositoryProvider).week(familyId));
+final screenTimeWeekProvider = FutureProvider.autoDispose.family<ScreenTimeWeek, String>((ref, familyId) async {
+  final repo = ref.watch(screenTimeRepositoryProvider);
+  try {
+    return await repo.week(familyId);
+  } catch (_) {
+    await Future<void>.delayed(const Duration(milliseconds: 900));
+    return repo.week(familyId);
+  }
+});
 
 /// "1 sa 05 dk" / "1 h 05 min"; under an hour "12 dk"; with [withSeconds] "12:07" style for a running clock.
 String formatScreenDuration(int seconds, {required String lang, bool withSeconds = false}) {

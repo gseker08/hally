@@ -106,7 +106,7 @@ void main() {
     final back = NotificationTarget.fromPayload(t.toPayload());
 
     expect((back.type, back.familyId, back.id), ('screen', 'f1', 'c1'));
-    expect(back.route, '/screen-time');
+    expect(back.route, '/screen-time?child=c1');
     expect(notificationIdFor('screen', 'c1'), notificationIdFor('screen', 'c1'));
     expect(notificationIdFor('screen', 'c1'), isNot(notificationIdFor('screen', 'c2')));
     expect(notificationIdFor('screen', 'c1'), greaterThanOrEqualTo(0));

@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hally/core/auth/auth_repository.dart';
 import 'package:hally/core/design/theme.dart';
 import 'package:hally/features/child_mode/child_mode_repository.dart';
+import 'package:hally/features/family/children.dart' show focusFirst;
 import 'package:hally/features/family/family_repository.dart';
 import 'package:hally/features/messages/chat_realtime.dart';
 import 'package:hally/features/notifications/push.dart';
@@ -153,6 +154,7 @@ void _phone(WidgetTester tester) {
 }
 
 void main() {
+  _focusTests();
   test('durations read naturally in both languages', () {
     expect(formatScreenDuration(12 * 60, lang: 'tr'), '12 dk');
     expect(formatScreenDuration(3600, lang: 'tr'), '1 sa');
@@ -250,5 +252,16 @@ void main() {
     expect(repo.calls.last, 'add 30');
     expect(find.text('Bugün 40 dk / 1 sa 30 dk'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
+  });
+}
+
+void _focusTests() {
+  test('a timer opened from a notification or card puts that child first', () {
+    const a = ChildProfile(id: 'a', firstName: 'Ela');
+    const b = ChildProfile(id: 'b', firstName: 'Can');
+    const c = ChildProfile(id: 'c', firstName: 'Deniz');
+    expect([for (final x in focusFirst([a, b, c], 'b')) x.id], ['b', 'a', 'c']);
+    expect([for (final x in focusFirst([a, b, c], null)) x.id], ['a', 'b', 'c']);
+    expect([for (final x in focusFirst([a, b, c], 'unknown')) x.id], ['a', 'b', 'c']);
   });
 }

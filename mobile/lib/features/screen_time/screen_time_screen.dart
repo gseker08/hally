@@ -197,7 +197,10 @@ class _ScreenTimeRowState extends ConsumerState<ScreenTimeRow> {
 
 /// Full page: today's timers, this week's bars per child, the daily goal and "add time".
 class ScreenTimeScreen extends ConsumerWidget {
-  const ScreenTimeScreen({super.key});
+  const ScreenTimeScreen({super.key, this.focusChildId});
+
+  /// The child whose timer was tapped (notification, widget, Today): shown first and framed.
+  final String? focusChildId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -227,8 +230,10 @@ class ScreenTimeScreen extends ConsumerWidget {
                   children: [
                     Text(l10n.screenTimeBody, style: Theme.of(context).textTheme.bodySmall),
                     const SizedBox(height: HallySpace.sm),
-                    for (final c in children)
+                    for (final c in focusFirst(children, focusChildId))
                       Card(
+                        key: Key('screenTime.card.${c.id}'),
+                        shape: focusCardShape(context, c.id == focusChildId),
                         child: Column(
                           children: [
                             ScreenTimeRow(familyId: familyId, child: c, status: status[c.id]),

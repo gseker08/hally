@@ -216,7 +216,7 @@ class _ChildDayState extends ConsumerState<_ChildDay> {
     final bag = ref.watch(schoolProvider(widget.familyId)).valueOrNull?.bagOf(c.id);
 
     _TileData tile(Tracker t) => switch (t) {
-          Tracker.study => _TileData(t, Icons.menu_book_rounded, HallyModule.study, l10n.studyTitle, '/study',
+          Tracker.study => _TileData(t, Icons.menu_book_rounded, HallyModule.study, l10n.studyTitle, '/study?child=${c.id}',
               value: today == null ? null : dur(today.studyMinutes),
               progress: data?.studyGoalMinutes == null || today == null ? null : today.studyMinutes / data!.studyGoalMinutes!),
           Tracker.exams => _TileData(t, Icons.edit_note_rounded, HallyModule.study, l10n.examsTitle, '/exams?child=${c.id}',
@@ -230,11 +230,11 @@ class _ChildDayState extends ConsumerState<_ChildDay> {
               ringProgress: today == null || today.habitsScheduled == 0 ? null : today.habitsDone / today.habitsScheduled),
           Tracker.stars =>
             _TileData(t, Icons.star_rounded, HallyModule.rewards, l10n.pointsTitle, '/stars', value: data == null ? null : '${data.starBalance}'),
-          Tracker.screenTime => _TileData(t, Icons.phone_android_rounded, HallyModule.screenTime, l10n.screenTimeTitle, '/screen-time',
+          Tracker.screenTime => _TileData(t, Icons.phone_android_rounded, HallyModule.screenTime, l10n.screenTimeTitle, '/screen-time?child=${c.id}',
               value: today == null ? null : dur(today.screenMinutes),
               progress: data?.screenGoalMinutes == null || today == null ? null : today.screenMinutes / data!.screenGoalMinutes!,
               overIsBad: true),
-          Tracker.sleep => _TileData(t, Icons.bedtime_rounded, HallyModule.sleep, l10n.sleepTitle, '/sleep',
+          Tracker.sleep => _TileData(t, Icons.bedtime_rounded, HallyModule.sleep, l10n.sleepTitle, '/sleep?child=${c.id}',
               value: today == null || today.sleepMinutes == 0 ? null : dur(today.sleepMinutes)),
           Tracker.feeding => _TileData(t, Icons.baby_changing_station_rounded, HallyModule.feeding, l10n.feedingTitle, '/feeding',
               value: today == null || today.feeds == 0 ? null : l10n.kidsFeeds(today.feeds)),
