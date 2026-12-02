@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io' show Platform;
 import 'dart:ui' show PlatformDispatcher;
 
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -41,9 +42,9 @@ class NotificationTarget {
 
   /// The screen a tap on the notification opens.
   String get route => switch (type) {
-        'screen' => '/screen-time',
-        'study' => '/study',
-        'sleep' => '/sleep',
+        'screen' => '/screen-time?child=$id',
+        'study' => '/study?child=$id',
+        'sleep' => '/sleep?child=$id',
         'med' => '/medications',
         'ask' => '/asks',
         'call' => '/chats',
@@ -574,7 +575,10 @@ class ActionDoseRefused extends ActionResult {
 }
 
 class ActionFailed extends ActionResult {
-  const ActionFailed();
+  const ActionFailed([this.reason]);
+
+  /// A few words on why ("401", "network"), shown in the notice so a failure on a locked phone is not a mystery.
+  final String? reason;
 }
 
 /// Evet/Hayır came second: the other parent already answered the child's request.
@@ -594,8 +598,17 @@ Future<ActionResult> runNotificationAction(ApiClient api, String actionId, Notif
           _ => null,
         };
         if (path == null) return const ActionFailed();
-        await api.dio.post<void>('/api/v1/families/${target.familyId}/children/${target.id}/$path', data: const <String, Object?>{});
-        return const ActionDone();
+        // The phone may have just woken from sleep: one more try when the connection was not ready yet.
+        for (var attempt = 0;; attempt++) {
+          try {
+            await api.dio.post<void>('/api/v1/families/${target.familyId}/children/${target.id}/$path', data: const <String, Object?>{});
+            return const ActionDone();
+          } on DioException catch (e) {
+            final transient = e.response == null && e.type != DioExceptionType.cancel;
+            if (!transient || attempt >= 2) rethrow;
+            await Future<void>.delayed(Duration(seconds: 2 * (attempt + 1)));
+          }
+        }
       case giveMedicationAction:
         await ApiMedicationsRepository(api).give(target.familyId, target.id);
         return const ActionDone();
@@ -611,8 +624,14 @@ Future<ActionResult> runNotificationAction(ApiClient api, String actionId, Notif
   } on ApiException catch (e) {
     if (e.code == 'ask.already_answered' || e.code == 'ask.expired') return const ActionAskTaken();
     debugPrint('notification action $actionId failed: $e');
+    return ActionFailed(e.status?.toString() ?? e.code ?? 'network');
+  } on DioException catch (e) {
+    final api = ApiClient.toApiException(e);
+    debugPrint('notification action $actionId failed: $api');
+    return ActionFailed(api.status?.toString() ?? api.code ?? e.type.name);
   } catch (e) {
     debugPrint('notification action $actionId failed: $e');
+    return ActionFailed(e.runtimeType.toString());
   }
   return const ActionFailed();
 }
@@ -698,8 +717,8 @@ Future<void> hallyNotificationAction(NotificationResponse response) async {
     body: notice.body,
     payload: target.toPayload(),
     notificationDetails: NotificationDetails(
-      android:
-          AndroidNotificationDetails('actions', notice.channel, icon: notificationIcon, color: _cherry, importance: Importance.defaultImportance),
+      // High: this one must be seen on a locked phone ("Durdur" did not go through); "actions" was created quiet.
+      android: AndroidNotificationDetails('actions_v2', notice.channel, icon: notificationIcon, color: _cherry, importance: Importance.high, priority: Priority.high),
       iOS: const DarwinNotificationDetails(),
     ),
   );
@@ -720,8 +739,9 @@ Future<void> hallyNotificationAction(NotificationResponse response) async {
       );
     case ActionAskTaken():
       return (title: l10n.askNoticeTakenTitle, body: l10n.askNoticeTakenBody, channel: l10n.noticeActionChannel);
-    case ActionFailed():
+    case ActionFailed(:final reason):
       // Leave the original in place and say why nothing happened.
-      return (title: l10n.noticeActionFailedTitle, body: l10n.noticeActionFailedBody, channel: l10n.noticeActionChannel);
+      final why = reason == null ? '' : ' ($reason)';
+      return (title: l10n.noticeActionFailedTitle, body: '${l10n.noticeActionFailedBody}$why', channel: l10n.noticeActionChannel);
   }
 }

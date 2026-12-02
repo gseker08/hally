@@ -76,7 +76,7 @@ class _LiveNowStripState extends ConsumerState<LiveNowStrip> {
             color: HallyModule.sleep,
             label: l10n.liveAsleep(c.firstName),
             value: dur(now.difference(s.startedAt).inSeconds),
-            route: '/sleep',
+            route: '/sleep?child=${c.id}',
           ),
         if (screen[c.id] case final s? when s.isRunning)
           LiveItem(
@@ -86,7 +86,7 @@ class _LiveNowStripState extends ConsumerState<LiveNowStrip> {
             label: l10n.liveScreen(c.firstName),
             value: s.dailyGoalMinutes == null ? dur(s.secondsAt(now)) : '${s.secondsAt(now) ~/ 60} / ${s.dailyGoalMinutes} ${durationUnits(lang).min}',
             progress: s.progressAt(now),
-            route: '/screen-time',
+            route: '/screen-time?child=${c.id}',
           ),
         if (study[c.id] case final s? when s.isRunning)
           LiveItem(
@@ -95,7 +95,7 @@ class _LiveNowStripState extends ConsumerState<LiveNowStrip> {
             color: HallyModule.study,
             label: l10n.liveStudy(c.firstName),
             value: dur(s.runningSecondsAt(now)),
-            route: '/study',
+            route: '/study?child=${c.id}',
           ),
       ],
     ];

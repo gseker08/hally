@@ -24,7 +24,10 @@ const _goalChoices = [15, 20, 30, 45, 60, 90];
 
 /// Homework and reading for every child: today's minutes against the daily minimum, the streak, and one tap to start or stop.
 class StudyScreen extends ConsumerStatefulWidget {
-  const StudyScreen({super.key});
+  const StudyScreen({super.key, this.focusChildId});
+
+  /// The child whose timer was tapped: shown first and framed.
+  final String? focusChildId;
 
   @override
   ConsumerState<StudyScreen> createState() => _StudyScreenState();
@@ -82,8 +85,9 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
                 child: ListView(
                   padding: const EdgeInsets.all(HallySpace.md),
                   children: [
-                    for (final c in children)
+                    for (final c in focusFirst(children, widget.focusChildId))
                       _StudyCard(
+                        focused: c.id == widget.focusChildId,
                         child: c,
                         status: byChild[c.id],
                         busy: _busy.contains(c.id),
@@ -100,8 +104,9 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
 }
 
 class _StudyCard extends StatelessWidget {
-  const _StudyCard({required this.child, required this.status, required this.busy, required this.onOpen, required this.onStart, required this.onStop});
+  const _StudyCard({required this.focused, required this.child, required this.status, required this.busy, required this.onOpen, required this.onStart, required this.onStop});
 
+  final bool focused;
   final ChildProfile child;
   final ChildStudyStatus? status;
   final bool busy;
@@ -123,6 +128,7 @@ class _StudyCard extends StatelessWidget {
     final line = goal == null ? l10n.studyToday(time) : l10n.studyOfGoal(time, formatScreenDuration(goal * 60, lang: lang));
 
     return Card(
+      shape: focusCardShape(context, focused),
       child: InkWell(
         key: Key('study.child.${child.id}'),
         borderRadius: BorderRadius.circular(HallyRadius.lg),

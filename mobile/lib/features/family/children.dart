@@ -35,6 +35,25 @@ List<T> filterByChild<T>(List<T> items, List<String> Function(T) childIdsOf, Str
 /// Children of the family, or an empty list while it loads.
 List<ChildProfile> watchChildren(WidgetRef ref, String familyId) => ref.watch(familyProvider(familyId)).valueOrNull?.children ?? const [];
 
+/// The child opened from a timer (notification, widget, "Şu an" card, Çocuklar tab) first, the others after.
+List<ChildProfile> focusFirst(List<ChildProfile> children, String? focusId) {
+  if (focusId == null) return children;
+  return [
+    ...children.where((c) => c.id == focusId),
+    ...children.where((c) => c.id != focusId),
+  ];
+}
+
+/// A card's outline: the timer's own card is framed in the brand colour when a screen was opened for it.
+ShapeBorder? focusCardShape(BuildContext context, bool focused) {
+  if (!focused) return null;
+  final theme = Theme.of(context);
+  return RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(HallyRadius.lg),
+    side: BorderSide(color: HallyColors.accent(HallyColors.cherry, theme.brightness), width: 2),
+  );
+}
+
 /// Round badge for a child: their photo in a ring of their colour, or their initial on their colour.
 class ChildBadge extends StatelessWidget {
   const ChildBadge({super.key, required this.child, this.size = 22});

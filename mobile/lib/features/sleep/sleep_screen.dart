@@ -29,7 +29,10 @@ String _hm(BuildContext context, DateTime t) => DateFormat.Hm(Localizations.loca
 
 /// Asleep / awake for every child, with one tap to switch. Tapping a child opens the week.
 class SleepScreen extends ConsumerStatefulWidget {
-  const SleepScreen({super.key});
+  const SleepScreen({super.key, this.focusChildId});
+
+  /// The child whose sleep timer was tapped: shown first and framed.
+  final String? focusChildId;
 
   @override
   ConsumerState<SleepScreen> createState() => _SleepScreenState();
@@ -81,7 +84,7 @@ class _SleepScreenState extends ConsumerState<SleepScreen> {
                 child: ListView(
                   padding: const EdgeInsets.all(HallySpace.md),
                   children: [
-                    for (final c in children)
+                    for (final c in focusFirst(children, widget.focusChildId))
                       Builder(builder: (context) {
                         final s = byChild[c.id];
                         final asleep = s?.asleep;
@@ -95,6 +98,7 @@ class _SleepScreenState extends ConsumerState<SleepScreen> {
                           line = l10n.sleepNoRecord;
                         }
                         return Card(
+                          shape: focusCardShape(context, c.id == widget.focusChildId),
                           child: InkWell(
                             key: Key('sleep.child.${c.id}'),
                             borderRadius: BorderRadius.circular(HallyRadius.lg),
