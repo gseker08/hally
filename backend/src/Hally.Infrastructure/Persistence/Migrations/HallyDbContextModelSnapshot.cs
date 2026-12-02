@@ -1787,6 +1787,10 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasDefaultValue("sky")
                         .HasColumnName("color");
 
+                    b.Property<DateTimeOffset?>("ConsentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("consent_at");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -1809,6 +1813,14 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(40)")
                         .HasColumnName("first_name");
 
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)")
+                        .HasDefaultValue("Child")
+                        .HasColumnName("kind");
+
                     b.Property<string>("PhotoContentType")
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)")
@@ -1822,6 +1834,11 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("PhotoUpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("photo_updated_at");
+
+                    b.Property<string>("Relation")
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("relation");
 
                     b.Property<int?>("ScreenGoalRestoreMinutes")
                         .HasColumnType("integer")
@@ -1863,6 +1880,14 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.Property<bool>("CaregiverCanCallChildren")
                         .HasColumnType("boolean")
                         .HasColumnName("caregiver_can_call_children");
+
+                    b.Property<bool>("CaresForChildren")
+                        .HasColumnType("boolean")
+                        .HasColumnName("cares_for_children");
+
+                    b.Property<bool>("CaresForElders")
+                        .HasColumnType("boolean")
+                        .HasColumnName("cares_for_elders");
 
                     b.Property<bool>("ChildCallQuietHours")
                         .ValueGeneratedOnAdd()

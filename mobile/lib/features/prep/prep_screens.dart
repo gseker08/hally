@@ -86,7 +86,7 @@ class PrepScreen extends ConsumerWidget {
     final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final caregiver = ref.watch(isCaregiverProvider);
-    final children = watchChildren(ref, familyId);
+    final children = watchPeople(ref, familyId);
     final templates = ref.watch(prepTemplatesProvider(familyId));
     final removed = ref.watch(_removedTemplatesProvider);
     final tomorrow = ref.watch(prepListsProvider(prepKey(familyId, prepTomorrow()))).valueOrNull ?? const <PrepList>[];
@@ -338,7 +338,7 @@ class _PrepTemplateScreenState extends ConsumerState<PrepTemplateScreen> {
     final theme = Theme.of(context);
     final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
-    final children = watchChildren(ref, familyId);
+    final children = watchPeople(ref, familyId);
     if (widget.templateId != null && !_loaded) {
       final t = ref.watch(prepTemplatesProvider(familyId)).valueOrNull?.where((t) => t.id == widget.templateId).firstOrNull;
       if (t == null) return const Scaffold(body: HallyLoading());
@@ -586,7 +586,7 @@ class _PrepTomorrowScreenState extends ConsumerState<PrepTomorrowScreen> {
     final l10n = AppLocalizations.of(context);
     final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
-    final children = watchChildren(ref, familyId);
+    final children = watchPeople(ref, familyId);
     final lists = ref.watch(prepListsProvider(prepKey(familyId, prepTomorrow())));
     final bags = ref.watch(schoolProvider(familyId)).valueOrNull?.bags ?? const <Bag>[];
 
@@ -658,7 +658,7 @@ class PrepTodayCard extends ConsumerWidget {
     final filter = ref.watch(childFilterProvider);
     final shown = lists.where((l) => l.items.isNotEmpty && (filter == null || l.childIds.contains(filter))).toList();
     if (shown.isEmpty) return const SizedBox.shrink();
-    final children = watchChildren(ref, familyId);
+    final children = watchPeople(ref, familyId);
     return Padding(
       padding: const EdgeInsets.only(bottom: HallySpace.md),
       child: HallyPressable(

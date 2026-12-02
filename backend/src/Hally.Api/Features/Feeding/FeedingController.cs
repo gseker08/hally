@@ -3,6 +3,7 @@ using Hally.Api.Auth;
 using Hally.Api.Common;
 using Hally.Api.Features.Messages;
 using Hally.Domain.Common;
+using Hally.Domain.Families;
 using Hally.Domain.Feeding;
 using Hally.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
@@ -56,7 +57,7 @@ public class FeedingController(HallyDbContext db, IHubContext<ChatHub, IChatClie
     public async Task<IReadOnlyList<ChildFeedingStatusDto>> Status(Guid familyId, CancellationToken ct)
     {
         var tz = await TimeZone(familyId, ct);
-        var children = await db.Children.AsNoTracking().Where(c => c.FamilyId == familyId).OrderBy(c => c.CreatedAt).Select(c => c.Id).ToListAsync(ct);
+        var children = await db.Children.AsNoTracking().Where(c => c.FamilyId == familyId && c.Kind == CareKind.Child).OrderBy(c => c.CreatedAt).Select(c => c.Id).ToListAsync(ct);
         var result = new List<ChildFeedingStatusDto>();
         foreach (var childId in children.Where(HttpContext.Access().SeesChild))
         {

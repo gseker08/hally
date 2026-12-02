@@ -32,7 +32,7 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen> {
     final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final album = ref.watch(albumProvider(familyId));
-    final children = watchChildren(ref, familyId);
+    final children = watchPeople(ref, familyId);
     final locale = Localizations.localeOf(context).toLanguageTag();
 
     Widget chip(String key, Widget label, AlbumFilter value, bool selected, {Widget? avatar, Color? color}) => Padding(
@@ -200,7 +200,7 @@ class AlbumPhotoPage extends ConsumerWidget {
       return Scaffold(backgroundColor: Colors.black, appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white));
     }
     final bytes = ref.watch(albumPhotoBytesProvider((familyId, photoId))).valueOrNull;
-    final children = watchChildren(ref, familyId);
+    final children = watchPeople(ref, familyId);
     final tagged = [for (final c in children) if (photo.childIds.contains(c.id)) c.firstName];
     final theme = Theme.of(context);
 

@@ -13,6 +13,7 @@ import '../calendar_sync/calendar_sync.dart';
 import '../calendar_sync/calendar_sync_screens.dart';
 import '../family/family_repository.dart';
 import '../exams/exam_screens.dart';
+import '../elder/elder.dart';
 import '../family/children.dart';
 import '../notifications/reminder_sheet.dart';
 import '../sharing/helper_share_sheet.dart';
@@ -80,7 +81,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
     final range = _range(familyId);
     final child = ref.watch(childFilterProvider);
-    final events = ref.watch(calendarEventsProvider(range)).whenData((all) => filterByChild(all, (e) => e.childIds, child));
+    final events = ref.watch(calendarEventsProvider(range)).whenData((all) => filterForProfile(ref, familyId, all, (e) => e.childIds));
     final caregiver = ref.watch(isCaregiverProvider);
     // Phone and shared calendars belong to the whole family view: a child filter hides them, like untagged events.
     final outside =

@@ -46,6 +46,7 @@ import 'features/family/invite_partner_screen.dart';
 import 'features/family/join_family_screen.dart';
 import 'features/habits/habits_screen.dart';
 import 'features/home/home_shell.dart';
+import 'features/elder/elder_screens.dart';
 import 'features/medications/medications_screen.dart';
 import 'features/messages/chat_screen.dart';
 import 'features/album/album_screen.dart';
@@ -206,6 +207,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/map/me', builder: (_, __) => const MyLocationScreen()),
       GoRoute(path: '/map/place', builder: (_, s) => PlaceEditScreen(place: s.extra as SavedPlace?)),
       GoRoute(path: '/medications', builder: (_, __) => const MedicationsScreen()),
+      GoRoute(path: '/elder', builder: (_, s) => ElderProfileScreen(elderId: s.uri.queryParameters['id'])),
       GoRoute(path: '/screen-time', builder: (_, s) => ScreenTimeScreen(focusChildId: s.uri.queryParameters['child'])),
       GoRoute(path: '/handoff/:childId', builder: (_, s) => HandoffScreen(childId: s.pathParameters['childId']!)),
       GoRoute(path: '/handoffs', builder: (_, s) => HandoffHistoryScreen(childId: s.uri.queryParameters['childId'])),

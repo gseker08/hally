@@ -50,7 +50,7 @@ class _HealthScreenState extends ConsumerState<HealthScreen> {
     final theme = Theme.of(context);
     final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
-    final children = watchChildren(ref, familyId);
+    final children = watchPeople(ref, familyId);
     final child = children.where((c) => c.id == _childId).firstOrNull ?? children.firstOrNull;
     final locale = Localizations.localeOf(context).toLanguageTag();
 

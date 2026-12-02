@@ -4227,5 +4227,108 @@
   "vaultEdit": "Düzenle",
   "vaultEncrypted": "Sayfalar sunucuda şifreli saklanır. Kasayı ebeveynler görür; bakıcı sadece paylaşılan belgeyi görür.",
   "vaultHealthDocs": "Belgeler",
-  "privacyPointVault": "Belge kasasındaki kimlik, aşı kartı ve poliçe sayfaları şifreli saklanır. Kasayı sadece ebeveynler görür; bakıcı yalnızca senin açtığın belgeyi görür, akrabalar ve çocuğun telefonu hiç görmez. Uygulamada telefonunun kilidiyle açılır."
+  "privacyPointVault": "Belge kasasındaki kimlik, aşı kartı ve poliçe sayfaları şifreli saklanır. Kasayı sadece ebeveynler görür; bakıcı yalnızca senin açtığın belgeyi görür, akrabalar ve çocuğun telefonu hiç görmez. Uygulamada telefonunun kilidiyle açılır.",
+  "relMother": "Annem",
+  "relFather": "Babam",
+  "relMaternalGrandmother": "Anneannem",
+  "relPaternalGrandmother": "Babaannem",
+  "relGrandfather": "Dedem",
+  "relMotherInLaw": "Eşimin annesi",
+  "relFatherInLaw": "Eşimin babası",
+  "relOther": "Diğer",
+  "setupWhoTitle": "Hally ile kime bakıyorsun?",
+  "setupWhoBody": "Birini seç. Sonra kişi ekleyip çıkarabilirsin.",
+  "setupWhoKids": "Çocuklarım",
+  "setupWhoKidsBody": "Okul, uyku, ekran süresi, kiraz ve harçlık",
+  "setupWhoElder": "Yakınım",
+  "setupWhoElderBody": "Annem, babam ya da bakımını üstlendiğim biri: ilaç, ölçümler, günlük kontrol",
+  "setupWhoBoth": "İkisi de",
+  "setupWhoBothBody": "Hem çocuklarım hem yakınım için",
+  "setupWhoSiblings": "Kardeşlerinle birlikte bakıyorsanız onları da sonra davet edebilirsin.",
+  "setupPeopleTitle": "Sevdiklerini tanıyalım",
+  "setupPeopleBody": "Ad, yakınlık ve doğum yılı yeter.",
+  "setupAddKidShort": "Çocuk",
+  "elderAddShort": "Yakın",
+  "focusElderDaily": "Günlük kontrol, yardım",
+  "focusElderHealth": "İlaç, tansiyon, şeker",
+  "focusElderVisits": "Ziyaret ve arama sırası",
+  "focusGroupFor": "{name} için",
+  "@focusGroupFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "focusGroupKids": "Çocuklar için",
+  "focusGroupElders": "Yakınlarım için",
+  "focusGroupAll": "Herkes için",
+  "shortcutElderProfile": "Yakınım",
+  "shortcutMap": "Konum",
+  "careProfileTitle": "Kimin gününe bakıyorsun?",
+  "careProfileKids": "Çocuklar",
+  "careProfileRemember": "Açılışta son seçtiğimi hatırla",
+  "careProfileRememberBody": "Kapalıysa her açılışta Çocuklar",
+  "careProfileSwitch": "Geç",
+  "elderTodayTitle": "{name} bugün",
+  "@elderTodayTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "elderTileDoses": "Doz (24 sa)",
+  "elderMedsToday": "İlaçlar",
+  "elderNoMeds": "Henüz ilaç eklenmedi",
+  "elderMedsCount": "{count} ilaç",
+  "@elderMedsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "elderLastDose": "Son doz: {time}",
+  "@elderLastDose": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "elderNoDoseYet": "Henüz doz kaydı yok",
+  "elderNothingToday": "Bugün için başka bir şey yok.",
+  "elderEmptyTitle": "Yakınını ekle",
+  "elderEmptyBody": "İlaçlarını, randevularını ve gününü ailenle birlikte takip et.",
+  "elderAdd": "Yakın ekle",
+  "elderEdit": "Yakını düzenle",
+  "elderSave": "Kaydet",
+  "elderAge": "{age} yaş",
+  "@elderAge": {
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
+  "elderDocuments": "Belgeler",
+  "elderMore": "Daha fazlası",
+  "elderMood": "Nasıl hissediyor?",
+  "elderCalendar": "Randevular ve etkinlikler",
+  "elderNameHint": "Adı",
+  "elderRelationQuestion": "Senin neyin?",
+  "elderYearAge": "{year} · {age} yaş",
+  "@elderYearAge": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      },
+      "age": {
+        "type": "int"
+      }
+    }
+  },
+  "elderConsent": "Yakınımın bilgisi var; sağlık bilgilerinin Hally'de tutulmasına onay verdi.",
+  "elderConsentRequired": "Yakınının onay verdiğini işaretle."
 }

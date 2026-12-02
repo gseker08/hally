@@ -168,7 +168,7 @@ class _InvitePartnerScreenState extends ConsumerState<InvitePartnerScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final children = ref.watch(familyProvider(widget.familyId)).valueOrNull?.children ?? const <ChildProfile>[];
+    final children = ref.watch(familyProvider(widget.familyId)).valueOrNull?.people ?? const <ChildProfile>[];
     return Scaffold(
       appBar: AppBar(title: Text(l10n.inviteWhoTitle)),
       body: HallyPage(

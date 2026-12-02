@@ -174,6 +174,8 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.Property(x => x.WebFilterSafe).HasDefaultValue(true);
             e.Property(x => x.PhotoKey).HasMaxLength(120);
             e.Property(x => x.PhotoContentType).HasMaxLength(40);
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(12).HasDefaultValue(CareKind.Child);
+            e.Property(x => x.Relation).HasConversion<string>().HasMaxLength(24);
         });
 
         b.Entity<Invitation>(e =>
