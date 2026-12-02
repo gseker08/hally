@@ -222,6 +222,10 @@ class ParentLock {
   Future<bool> confirmPinReset() async =>
       await _check(_l10n().parentLockReasonPinReset, force: true) != DeviceAuthResult.cancelled;
 
+  /// Opening the Belge kasası: always asks for the phone's lock with [reason], even when the parent lock is off.
+  /// A pass also counts as the parent lock check for the next [grace].
+  Future<bool> confirm(String reason) async => await _check(reason, force: true) != DeviceAuthResult.cancelled;
+
   /// For [ApiClient]: lets a request through, or false when the check was cancelled.
   Future<bool> allows(RequestOptions options) async {
     final area = parentLockAreaFor(options.method, options.path);

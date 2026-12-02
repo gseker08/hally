@@ -72,6 +72,7 @@ public class AccountService(HallyDbContext db, IDocumentStore store, CaregiverDe
                 keys.Add(familyPhoto);
             }
 
+            keys.AddRange(await db.VaultFiles.Where(f => db.VaultDocuments.Any(d => d.Id == f.DocumentId && d.FamilyId == familyId)).Select(f => f.StorageKey).ToListAsync(ct));
             await db.AuditEntries.Where(a => a.FamilyId == familyId).ExecuteDeleteAsync(ct);
             await db.AnalyticsEvents.Where(e => e.FamilyId == familyId).ExecuteUpdateAsync(s => s.SetProperty(e => e.FamilyId, (Guid?)null), ct);
             db.Families.Remove(family); // cascades to tasks, events, captures, proposals, reminders, links, chats, subscription

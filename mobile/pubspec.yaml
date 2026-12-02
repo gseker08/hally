@@ -46,6 +46,8 @@ dependencies:
   local_auth: ^3.0.2
   local_auth_android: ^2.3.0
   local_auth_darwin: ^2.0.5
+  # Belge kasası: PDF pages (docs/vault.md).
+  file_picker: ^13.4.1
 
 dev_dependencies:
   flutter_test:

@@ -69,6 +69,7 @@ import 'features/location/location.dart';
 import 'features/location/location_screens.dart';
 import 'features/prep/prep_screens.dart';
 import 'features/setup/focus_settings.dart';
+import 'features/vault/vault_screens.dart';
 import 'features/setup/setup_wizard.dart';
 
 const _publicRoutes = {'/welcome', '/trust', '/demo', '/sign-in', '/join', '/kid/pair'};
@@ -180,6 +181,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/study', builder: (_, __) => const StudyScreen()),
       GoRoute(path: '/special-days', builder: (_, __) => const SpecialDaysScreen()),
       GoRoute(path: '/prep', builder: (_, __) => const PrepScreen()),
+      GoRoute(path: '/vault', builder: (_, __) => const VaultScreen()),
+      GoRoute(path: '/vault/:id', builder: (_, s) => VaultDocScreen(docId: s.pathParameters['id']!)),
       GoRoute(path: '/prep/tomorrow', builder: (_, __) => const PrepTomorrowScreen()),
       GoRoute(path: '/prep/template', builder: (_, s) => PrepTemplateScreen(templateId: s.uri.queryParameters['id'])),
       GoRoute(path: '/exams', builder: (_, s) => ExamsScreen(childId: s.uri.queryParameters['child'])),
