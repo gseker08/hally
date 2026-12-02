@@ -271,7 +271,7 @@
   "privacyPointAiNoTraining": "Data keluarga Anda tidak pernah dipakai untuk melatih model AI.",
   "privacyPointAiProcessing": "Foto dan pesan dikirim ke layanan AI hanya untuk menjawab permintaan Anda. Hally tidak memakai data Anda untuk melatih model.",
   "privacyPointPhotos": "Foto disimpan terenkripsi dan dihapus setelah {days} hari. Tugas dan acara yang diambil darinya tetap ada.",
-  "privacyPointChildren": "Untuk anak-anak Anda, kami menyimpan apa yang Anda tambahkan: nama depan, tahun lahir, foto opsional, dan catatan pelacak yang Anda pakai (tidur, makan, obat, vaksin, pertumbuhan, PR, dan lainnya). Hanya keluarga Anda yang melihatnya, tidak pernah dipakai untuk iklan, dan ikut terhapus bersama akun Anda. Di mode anak, ponsel anak hanya mengirim total waktu layar per hari, tidak pernah aplikasi apa yang dipakai.",
+  "privacyPointChildren": "Untuk anak-anak Anda, kami menyimpan apa yang Anda tambahkan: nama depan, tahun lahir, foto opsional, dan catatan pelacak yang Anda pakai (tidur, makan, obat, vaksin, pertumbuhan, PR, dan lainnya). Hanya keluarga Anda yang melihatnya, tidak pernah dipakai untuk iklan, dan ikut terhapus bersama akun Anda. Di mode anak, perangkat anak mengirim waktu layar hari ini serta nama aplikasi yang terpasang dan waktu hari ini di tiap aplikasi, agar Anda bisa mengizinkan atau menutup aplikasi. Apa yang dilakukan di dalam aplikasi tidak pernah dikirim.",
   "privacyPointLinks": "Tautan pembantu hanya menampilkan yang Anda bagikan, kedaluwarsa sendiri, dan bisa dimatikan kapan saja.",
   "privacyPointAnalytics": "Metrik pemakaian tidak pernah berisi nama, email, atau apa yang Anda tulis.",
   "privacyPointChat": "Hanya anggota keluarga yang melihat obrolan keluarga. Foto obrolan disimpan terenkripsi, dan foto yang Anda kirim ikut terhapus bersama akun Anda.",
@@ -1716,5 +1716,17 @@
   "screenDeviceLocked": "Perangkat terkunci: waktu habis",
   "screenDeviceNotRunning": "Tidak ada kabar dari perangkat",
   "screenDeviceNotRunningBody": "Buka Hally di perangkat anak, izinkan kedua izin, dan biarkan tetap online.",
-  "screenDeviceLeft": "Sisa {left} hari ini"
+  "screenDeviceLeft": "Sisa {left} hari ini",
+  "childAppsTitle": "Aplikasi",
+  "childAppsEmpty": "Aplikasi muncul di sini setelah kunci aktif di perangkat anak.",
+  "childAppsBody": "Aplikasi di perangkat anak. Kami kabari saat ada aplikasi baru. Perubahan berlaku di perangkat dalam 30 detik.",
+  "childAppsLegend": "Terbuka: dihitung waktu layar · Ditutup: tidak bisa dibuka · Bebas: tetap terbuka saat waktu habis dan tidak dihitung (PR, kamus).",
+  "childAppsFreeDetail": "Tidak dihitung",
+  "childAppsAllowed": "Terbuka",
+  "childAppsBlocked": "Ditutup",
+  "childAppsFree": "Bebas",
+  "childAppsNew": "Aplikasi baru: {app}",
+  "childAppsNewBody": "Tertutup sampai kamu memutuskan.",
+  "childAppsAllow": "Izinkan",
+  "childAppsKeepBlocked": "Tetap tutup"
 }

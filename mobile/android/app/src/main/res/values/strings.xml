@@ -25,4 +25,9 @@
         <item quantity="one">%d minute left</item>
         <item quantity="other">%d minutes left</item>
     </plurals>
+    <string name="child_app_blocked_title">This app is closed</string>
+    <string name="child_app_blocked_body">Your parents closed %1$s for now.</string>
+    <string name="child_app_ask">Ask to open it</string>
+    <string name="child_app_asked">Request sent</string>
+    <string name="child_app_back">Go back</string>
 </resources>

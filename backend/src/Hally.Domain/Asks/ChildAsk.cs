@@ -141,6 +141,13 @@ public class ChildAsk : Entity
     public string? Detail { get; private set; }
     public int? ScreenMinutes { get; private set; }
 
+    /// <summary>"Açılmasını iste" on a blocked app: a yes allows that app (<see cref="ChildMode.ChildApp.Package"/>).</summary>
+    public string? AppPackage { get; private set; }
+
+    /// <summary>A request to open a blocked app; a yes allows it.</summary>
+    public static ChildAsk ForApp(Guid familyId, Guid childId, string title, string package, DateOnly day, DateTimeOffset now) =>
+        new(familyId, childId, null, "📱", title, null, null, day, now) { AppPackage = package };
+
     /// <summary>The family-local day it was asked; an unanswered request ends with that day.</summary>
     public DateOnly Day { get; private set; }
 

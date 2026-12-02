@@ -271,7 +271,7 @@
   "privacyPointAiNoTraining": "가족의 데이터는 AI 모델 학습에 절대 쓰이지 않아요.",
   "privacyPointAiProcessing": "사진과 메시지는 요청에 답하기 위해서만 AI 서비스로 보내져요. Hally는 데이터를 모델 학습에 쓰지 않아요.",
   "privacyPointPhotos": "사진은 암호화되어 저장되고 {days}일 후 삭제돼요. 사진에서 찾은 할 일과 일정은 남아요.",
-  "privacyPointChildren": "아이에 대해서는 추가한 것만 보관해요: 이름, 출생 연도, 선택 사진, 사용하는 기록(수면, 수유, 약, 예방접종, 성장, 숙제 등). 가족만 볼 수 있고, 광고에 쓰이지 않으며, 계정과 함께 삭제돼요. 어린이 모드에서 아이 폰은 하루 총 스크린 타임만 보내고, 어떤 앱을 썼는지는 보내지 않아요.",
+  "privacyPointChildren": "아이에 대해서는 추가한 것만 보관해요: 이름, 출생 연도, 선택 사진, 사용하는 기록(수면, 수유, 약, 예방접종, 성장, 숙제 등). 가족만 볼 수 있고, 광고에 쓰이지 않으며, 계정과 함께 삭제돼요. 어린이 모드에서 아이 기기는 오늘의 스크린 타임과 설치된 앱 이름, 앱별 오늘 사용 시간을 보내요. 그래서 앱을 허용하거나 닫을 수 있어요. 앱 안에서 한 일은 보내지 않아요.",
   "privacyPointLinks": "도우미 링크는 공유한 것만 보여 주고, 저절로 만료되며, 언제든 끌 수 있어요.",
   "privacyPointAnalytics": "사용 통계에는 이름, 이메일, 작성한 내용이 절대 포함되지 않아요.",
   "privacyPointChat": "가족 채팅은 가족 구성원만 볼 수 있어요. 채팅 사진은 암호화되어 저장되고, 보낸 사진은 계정과 함께 삭제돼요.",
@@ -1780,5 +1780,17 @@
   "screenDeviceLocked": "기기 잠김: 시간 종료",
   "screenDeviceNotRunning": "기기에서 소식이 없어요",
   "screenDeviceNotRunningBody": "자녀 기기에서 Hally를 열고 두 가지 권한을 허용한 뒤 인터넷에 연결해 두세요.",
-  "screenDeviceLeft": "오늘 {left} 남음"
+  "screenDeviceLeft": "오늘 {left} 남음",
+  "childAppsTitle": "앱",
+  "childAppsEmpty": "자녀 기기에서 잠금이 켜지면 여기에 앱이 나타나요.",
+  "childAppsBody": "자녀 기기의 앱이에요. 새 앱이 설치되면 알려 드려요. 변경 사항은 30초 안에 기기에 적용돼요.",
+  "childAppsLegend": "열림: 화면 시간에 포함 · 닫힘: 열리지 않음 · 자유: 시간이 끝나도 열리고 포함되지 않음(숙제, 사전).",
+  "childAppsFreeDetail": "시간에 포함 안 됨",
+  "childAppsAllowed": "열림",
+  "childAppsBlocked": "닫힘",
+  "childAppsFree": "자유",
+  "childAppsNew": "새 앱: {app}",
+  "childAppsNewBody": "결정할 때까지 닫혀 있어요.",
+  "childAppsAllow": "허용",
+  "childAppsKeepBlocked": "닫아 두기"
 }

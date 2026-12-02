@@ -271,7 +271,7 @@
   "privacyPointAiNoTraining": "Die Daten deiner Familie werden nie zum Training von KI-Modellen verwendet.",
   "privacyPointAiProcessing": "Fotos und Nachrichten werden nur zur Beantwortung deiner Anfrage an den KI-Dienst gesendet. Hally nutzt deine Daten nicht zum Trainieren von Modellen.",
   "privacyPointPhotos": "Fotos werden verschlüsselt gespeichert und nach {days} Tagen gelöscht. Die daraus erstellten Aufgaben und Termine bleiben.",
-  "privacyPointChildren": "Über deine Kinder speichern wir, was du hinzufügst: einen Vornamen, das Geburtsjahr, optional ein Foto und die Einträge der Tracker, die du nutzt (Schlaf, Füttern, Medikamente, Impfungen, Wachstum, Hausaufgaben usw.). Nur deine Familie sieht sie, sie werden nie für Werbung genutzt und mit deinem Konto gelöscht. Im Kindermodus sendet das Handy des Kindes nur die gesamte Bildschirmzeit pro Tag, nie welche Apps genutzt wurden.",
+  "privacyPointChildren": "Über deine Kinder speichern wir, was du hinzufügst: einen Vornamen, das Geburtsjahr, optional ein Foto und die Einträge der Tracker, die du nutzt (Schlaf, Füttern, Medikamente, Impfungen, Wachstum, Hausaufgaben usw.). Nur deine Familie sieht sie, sie werden nie für Werbung genutzt und mit deinem Konto gelöscht. Im Kindermodus sendet das Gerät des Kindes die heutige Bildschirmzeit und die Namen der installierten Apps mit der heutigen Zeit in jeder, damit du Apps erlauben oder sperren kannst. Was in einer App gemacht wird, wird nie gesendet.",
   "privacyPointLinks": "Helfer-Links zeigen nur, was du geteilt hast, laufen von selbst ab und lassen sich jederzeit ausschalten.",
   "privacyPointAnalytics": "Nutzungsstatistiken enthalten nie Namen, E-Mail-Adressen oder was du schreibst.",
   "privacyPointChat": "Nur Familienmitglieder sehen den Familienchat. Chatfotos werden verschlüsselt gespeichert, und die von dir gesendeten werden mit deinem Konto gelöscht.",
@@ -1780,5 +1780,17 @@
   "screenDeviceLocked": "Gerät gesperrt: Zeit ist um",
   "screenDeviceNotRunning": "Keine Rückmeldung vom Gerät",
   "screenDeviceNotRunningBody": "Öffnen Sie Hally auf dem Gerät des Kindes, erlauben Sie beide Berechtigungen und lassen Sie es online.",
-  "screenDeviceLeft": "Heute noch {left}"
+  "screenDeviceLeft": "Heute noch {left}",
+  "childAppsTitle": "Apps",
+  "childAppsEmpty": "Apps erscheinen hier, sobald die Sperre auf dem Gerät des Kindes aktiv ist.",
+  "childAppsBody": "Die Apps auf dem Gerät des Kindes. Wir sagen Bescheid, wenn eine neue installiert wird. Änderungen gelten in höchstens 30 Sekunden.",
+  "childAppsLegend": "Offen: zählt als Bildschirmzeit · Gesperrt: öffnet nie · Frei: öffnet auch nach Ablauf der Zeit und zählt nicht (Hausaufgaben, Wörterbuch).",
+  "childAppsFreeDetail": "Zählt nicht",
+  "childAppsAllowed": "Offen",
+  "childAppsBlocked": "Gesperrt",
+  "childAppsFree": "Frei",
+  "childAppsNew": "Neue App: {app}",
+  "childAppsNewBody": "Gesperrt, bis Sie entscheiden.",
+  "childAppsAllow": "Erlauben",
+  "childAppsKeepBlocked": "Gesperrt lassen"
 }

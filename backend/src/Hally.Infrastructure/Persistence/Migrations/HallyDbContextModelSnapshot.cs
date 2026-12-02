@@ -18,7 +18,7 @@ namespace Hally.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.11")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -281,6 +281,11 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("AnsweredByUserId")
                         .HasColumnType("uuid")
                         .HasColumnName("answered_by_user_id");
+
+                    b.Property<string>("AppPackage")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("app_package");
 
                     b.Property<Guid>("ChildId")
                         .HasColumnType("uuid")
@@ -669,7 +674,7 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
-                    b.Property<List<string>>("Declined")
+                    b.PrimitiveCollection<List<string>>("Declined")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
                         .HasColumnType("text[]")
@@ -684,14 +689,14 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("family_id");
 
-                    b.Property<List<string>>("InCall")
+                    b.PrimitiveCollection<List<string>>("InCall")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
                         .HasColumnType("text[]")
                         .HasColumnName("in_call")
                         .HasDefaultValueSql("'{}'::text[]");
 
-                    b.Property<List<string>>("Invited")
+                    b.PrimitiveCollection<List<string>>("Invited")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
                         .HasColumnType("text[]")
@@ -989,7 +994,7 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("can_see_health");
 
-                    b.Property<List<Guid>>("ChildIds")
+                    b.PrimitiveCollection<List<Guid>>("ChildIds")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid[]")
@@ -1061,7 +1066,7 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("family_id");
 
-                    b.Property<int[]>("Incidents")
+                    b.PrimitiveCollection<int[]>("Incidents")
                         .IsRequired()
                         .HasColumnType("integer[]")
                         .HasColumnName("incidents");
@@ -1115,6 +1120,71 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_handoff_reports_child_id_day_by_user_id");
 
                     b.ToTable("handoff_reports", (string)null);
+                });
+
+            modelBuilder.Entity("Hally.Domain.ChildMode.ChildApp", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ChildId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("child_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateOnly?>("Day")
+                        .HasColumnType("date")
+                        .HasColumnName("day");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("label");
+
+                    b.Property<DateTimeOffset>("LastSeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_seen_at");
+
+                    b.Property<string>("Package")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("package");
+
+                    b.Property<bool>("Pending")
+                        .HasColumnType("boolean")
+                        .HasColumnName("pending");
+
+                    b.Property<string>("Rule")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("rule");
+
+                    b.Property<int>("TodaySeconds")
+                        .HasColumnType("integer")
+                        .HasColumnName("today_seconds");
+
+                    b.HasKey("Id")
+                        .HasName("pk_child_apps");
+
+                    b.HasIndex("FamilyId")
+                        .HasDatabaseName("ix_child_apps_family_id");
+
+                    b.HasIndex("ChildId", "Package")
+                        .IsUnique()
+                        .HasDatabaseName("ix_child_apps_child_id_package");
+
+                    b.ToTable("child_apps", (string)null);
                 });
 
             modelBuilder.Entity("Hally.Domain.ChildMode.ChildClaim", b =>
@@ -1592,7 +1662,7 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("paid_by_user_id");
 
-                    b.Property<List<Guid>>("SharedWith")
+                    b.PrimitiveCollection<List<Guid>>("SharedWith")
                         .IsRequired()
                         .HasColumnType("uuid[]")
                         .HasColumnName("shared_with");
@@ -1823,7 +1893,7 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("can_see_health");
 
-                    b.Property<List<Guid>>("ChildIds")
+                    b.PrimitiveCollection<List<Guid>>("ChildIds")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid[]")
@@ -1842,7 +1912,7 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("family_id");
 
-                    b.Property<List<string>>("FocusAreas")
+                    b.PrimitiveCollection<List<string>>("FocusAreas")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
                         .HasColumnType("text[]")
@@ -1919,7 +1989,7 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("can_see_health");
 
-                    b.Property<List<Guid>>("ChildIds")
+                    b.PrimitiveCollection<List<Guid>>("ChildIds")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid[]")
@@ -2597,7 +2667,7 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
-                    b.Property<List<Guid>>("VisibleTo")
+                    b.PrimitiveCollection<List<Guid>>("VisibleTo")
                         .IsRequired()
                         .HasColumnType("uuid[]")
                         .HasColumnName("visible_to");
@@ -2669,7 +2739,7 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("radius_meters");
 
-                    b.Property<List<Guid>>("WatchIds")
+                    b.PrimitiveCollection<List<Guid>>("WatchIds")
                         .IsRequired()
                         .HasColumnType("uuid[]")
                         .HasColumnName("watch_ids");
@@ -2902,7 +2972,7 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(10)")
                         .HasColumnName("mood");
 
-                    b.Property<int[]>("Reasons")
+                    b.PrimitiveCollection<int[]>("Reasons")
                         .IsRequired()
                         .HasColumnType("integer[]")
                         .HasColumnName("reasons");
@@ -3153,7 +3223,7 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("all_day");
 
-                    b.Property<List<Guid>>("ChildIds")
+                    b.PrimitiveCollection<List<Guid>>("ChildIds")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid[]")
@@ -3426,7 +3496,7 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("assignee_user_id");
 
-                    b.Property<List<Guid>>("ChildIds")
+                    b.PrimitiveCollection<List<Guid>>("ChildIds")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid[]")
@@ -3556,7 +3626,7 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<List<Guid>>("ChildIds")
+                    b.PrimitiveCollection<List<Guid>>("ChildIds")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid[]")
@@ -3652,7 +3722,7 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(16)")
                         .HasColumnName("emoji");
 
-                    b.Property<List<Guid>>("EventIds")
+                    b.PrimitiveCollection<List<Guid>>("EventIds")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid[]")
@@ -3663,7 +3733,7 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("family_id");
 
-                    b.Property<List<string>>("Items")
+                    b.PrimitiveCollection<List<string>>("Items")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
                         .HasColumnType("text[]")
@@ -3959,7 +4029,7 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("family_id");
 
-                    b.Property<List<string>>("Packed")
+                    b.PrimitiveCollection<List<string>>("Packed")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
                         .HasColumnType("text[]")
@@ -5087,6 +5157,23 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ThankedByUserId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_handoff_reports_users_thanked_by_user_id");
+                });
+
+            modelBuilder.Entity("Hally.Domain.ChildMode.ChildApp", b =>
+                {
+                    b.HasOne("Hally.Domain.Families.Child", null)
+                        .WithMany()
+                        .HasForeignKey("ChildId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_child_apps_children_child_id");
+
+                    b.HasOne("Hally.Domain.Families.Family", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_child_apps_families_family_id");
                 });
 
             modelBuilder.Entity("Hally.Domain.ChildMode.ChildClaim", b =>

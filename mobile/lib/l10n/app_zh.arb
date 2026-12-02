@@ -271,7 +271,7 @@
   "privacyPointAiNoTraining": "你家庭的数据绝不会用于训练 AI 模型。",
   "privacyPointAiProcessing": "照片和消息只为回答你的请求而发送给 AI 服务。Hally 不会用你的数据训练模型。",
   "privacyPointPhotos": "照片加密存储，{days} 天后删除。从中提取的任务和日程会保留。",
-  "privacyPointChildren": "关于孩子，我们只保存你添加的内容：名字、出生年份、可选的照片，以及你使用的记录（睡眠、喂养、用药、疫苗、生长、作业等）。只有你的家人能看到，绝不用于广告，并会随账号一起删除。在儿童模式下，孩子的手机只发送每天的屏幕总时长，从不发送用了哪些应用。",
+  "privacyPointChildren": "关于孩子，我们只保存你添加的内容：名字、出生年份、可选的照片，以及你使用的记录（睡眠、喂养、用药、疫苗、生长、作业等）。只有你的家人能看到，绝不用于广告，并会随账号一起删除。在儿童模式下，孩子的设备会发送今天的屏幕时间，以及已安装应用的名称和每个应用今天的使用时长，方便你允许或关闭应用。应用内做了什么从不发送。",
   "privacyPointLinks": "帮手链接只显示你分享的内容，会自动过期，并可随时关闭。",
   "privacyPointAnalytics": "使用统计从不包含姓名、邮箱或你写的内容。",
   "privacyPointChat": "只有家庭成员能看到家庭聊天。聊天照片加密存储，你发送的照片会随账号一起删除。",
@@ -1780,5 +1780,17 @@
   "screenDeviceLocked": "设备已锁定：时间到了",
   "screenDeviceNotRunning": "设备没有回应",
   "screenDeviceNotRunningBody": "在孩子的设备上打开 Hally，允许两项权限并保持联网。",
-  "screenDeviceLeft": "今天还剩{left}"
+  "screenDeviceLeft": "今天还剩{left}",
+  "childAppsTitle": "应用",
+  "childAppsEmpty": "孩子设备上的锁开启后，应用会显示在这里。",
+  "childAppsBody": "孩子设备上的应用。安装新应用时我们会通知你。更改在 30 秒内生效。",
+  "childAppsLegend": "开放：计入屏幕时间 · 关闭：无法打开 · 不限时：时间用完也能打开，不计时（作业、词典）。",
+  "childAppsFreeDetail": "不计时",
+  "childAppsAllowed": "开放",
+  "childAppsBlocked": "关闭",
+  "childAppsFree": "不限时",
+  "childAppsNew": "新应用：{app}",
+  "childAppsNewBody": "在你决定前保持关闭。",
+  "childAppsAllow": "允许",
+  "childAppsKeepBlocked": "保持关闭"
 }
