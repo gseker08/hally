@@ -96,6 +96,7 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
     public DbSet<Hally.Domain.ChildMode.ScreenUsage> ScreenUsages => Set<Hally.Domain.ChildMode.ScreenUsage>();
     public DbSet<Hally.Domain.ChildMode.ScreenBonus> ScreenBonuses => Set<Hally.Domain.ChildMode.ScreenBonus>();
     public DbSet<Hally.Domain.ChildMode.ChildApp> ChildApps => Set<Hally.Domain.ChildMode.ChildApp>();
+    public DbSet<Hally.Domain.ChildMode.ChildSite> ChildSites => Set<Hally.Domain.ChildMode.ChildSite>();
     public DbSet<Habit> Habits => Set<Habit>();
     public DbSet<HabitCheck> HabitChecks => Set<HabitCheck>();
     public DbSet<DutyRule> DutyRules => Set<DutyRule>();
@@ -168,6 +169,7 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
         {
             e.Property(x => x.FirstName).HasMaxLength(40).IsRequired();
             e.Property(x => x.Color).HasMaxLength(16).IsRequired().HasDefaultValue("sky");
+            e.Property(x => x.WebFilterSafe).HasDefaultValue(true);
             e.Property(x => x.PhotoKey).HasMaxLength(120);
             e.Property(x => x.PhotoContentType).HasMaxLength(40);
         });
@@ -644,6 +646,14 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
         b.Entity<Hally.Domain.ChildMode.ScreenUsage>(e =>
         {
             e.HasIndex(x => new { x.ChildId, x.Day }).IsUnique();
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<Hally.Domain.ChildMode.ChildSite>(e =>
+        {
+            e.Property(x => x.Domain).HasMaxLength(Hally.Domain.ChildMode.ChildSite.MaxDomainLength);
+            e.HasIndex(x => new { x.ChildId, x.Domain }).IsUnique();
             e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);
         });

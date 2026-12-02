@@ -19,6 +19,10 @@ public record ChildScreenStatusBody(DateOnly Day, int? GoalMinutes, int BonusMin
 public record DeviceScreenBody(int Devices, DateTimeOffset? LastReportAt);
 public record AppRuleBody(string Package, string Rule);
 public record AppRulesBody(List<AppRuleBody> Rules);
+public record WebRulesBody(bool Safe, bool AllowListOnly, List<string> Blocked, List<string> Allowed);
+public record AppRulesWithWebBody(List<AppRuleBody> Rules, WebRulesBody Web);
+public record SiteBody(Guid Id, string Domain, bool Allowed);
+public record WebBody(bool Safe, bool AllowListOnly, List<SiteBody> Sites);
 public record ChildAppBody(string Package, string Label, string Rule, bool Pending, int TodaySeconds);
 public record ChildHomeBody(ChildProfileBody Child, string FamilyName, int Balance, int WeekCherries, int StreakDays, int NextBonusIn,
     bool RequireApproval, List<ChildItemBody> Today, List<ChildRewardBody> Rewards, ChildScreenStatusBody Screen, string? TodayMood = null);
@@ -293,6 +297,45 @@ public class ChildModeTests(HallyApiFactory api)
         await kid.PostAsJsonAsync("/api/v1/child/apps", new { apps = new[] { new { package = "com.duolingo", label = "Duolingo", seconds = 60 } } });
         (await parent.GetFromJsonAsync<List<ChildAppBody>>($"{f}/children/{childId}/apps"))!.Should().ContainSingle();
         (await parent.PutAsJsonAsync($"{f}/children/{childId}/apps/com.roblox.client", new { rule = "Allowed" })).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Parents_set_the_site_filter_the_device_gets_it_and_settings_open_with_the_parent_pin()
+    {
+        var (parent, familyId, childId, kid, _) = await PairedAsync();
+        var f = $"/api/v1/families/{familyId}";
+
+        // Harmful sites are blocked from the start.
+        var web = (await parent.GetFromJsonAsync<WebBody>($"{f}/children/{childId}/web"))!;
+        web.Safe.Should().BeTrue();
+        web.AllowListOnly.Should().BeFalse();
+
+        web = (await (await parent.PostAsJsonAsync($"{f}/children/{childId}/web/sites", new { domain = "https://www.TikTok.com/@x", allowed = false })).Content.ReadFromJsonAsync<WebBody>())!;
+        web.Sites.Should().ContainSingle().Which.Domain.Should().Be("tiktok.com");
+        (await parent.PostAsJsonAsync($"{f}/children/{childId}/web/sites", new { domain = "not a site", allowed = false })).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        web = (await (await parent.PostAsJsonAsync($"{f}/children/{childId}/web/sites", new { domain = "eba.gov.tr", allowed = true })).Content.ReadFromJsonAsync<WebBody>())!;
+        web = (await (await parent.PutAsJsonAsync($"{f}/children/{childId}/web", new { safe = true, allowListOnly = true })).Content.ReadFromJsonAsync<WebBody>())!;
+        web.AllowListOnly.Should().BeTrue();
+
+        var rules = (await kid.GetFromJsonAsync<AppRulesWithWebBody>("/api/v1/child/apps"))!;
+        rules.Web.Should().BeEquivalentTo(new WebRulesBody(true, true, ["tiktok.com"], ["eba.gov.tr"]));
+
+        web = (await (await parent.DeleteAsync($"{f}/children/{childId}/web/sites/{web.Sites.Single(s => s.Domain == "tiktok.com").Id}")).Content.ReadFromJsonAsync<WebBody>())!;
+        web.Sites.Should().ContainSingle();
+
+        // Settings on the device open with the family PIN.
+        (await kid.PostAsJsonAsync("/api/v1/child/pin-check", new { pin = "1234" })).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        await parent.PutAsJsonAsync($"{f}/child-mode/exit-pin", new { pin = "4321" });
+        (await kid.PostAsJsonAsync("/api/v1/child/pin-check", new { pin = "1234" })).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await kid.PostAsJsonAsync("/api/v1/child/pin-check", new { pin = "4321" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        // Turning the filter off on the device tells the parents once a day.
+        (await kid.PostAsJsonAsync("/api/v1/child/protection-off", new { what = "web" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await kid.PostAsJsonAsync("/api/v1/child/protection-off", new { what = "web" });
+        using var scope = api.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<HallyDbContext>();
+        var notes = await db.Notifications.Where(n => n.FamilyId == familyId && n.Kind == Domain.Notifications.NotificationKind.ChildProtectionOff).ToListAsync();
+        notes.Should().ContainSingle().Which.Title.Should().Be("Ela: site filtresi kapandı");
     }
 
     [Fact]

@@ -29,4 +29,13 @@
     <string name="child_app_ask">请求打开</string>
     <string name="child_app_asked">请求已发送</string>
     <string name="child_app_back">返回</string>
+    <string name="child_web_session">Hally 网站过滤</string>
+    <string name="child_admin_disable_warning">保护被关闭时会通知你的父母。</string>
+    <string name="child_admin_explanation">在儿童模式下防止 Hally 被卸载。Hally 不使用其他设备管理权限。</string>
+    <string name="child_pin_title">问问爸爸妈妈</string>
+    <string name="child_pin_body">设置需要输入家长 PIN 才能打开。</string>
+    <string name="child_pin_wrong">PIN 错误，请再试一次。</string>
+    <string name="child_pin_blocked">错误次数太多，请 15 分钟后再试。</string>
+    <string name="child_pin_none">父母还没有设置 PIN。</string>
+    <string name="child_pin_offline">没有网络，请再试一次。</string>
 </resources>

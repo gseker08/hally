@@ -137,9 +137,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/kid', builder: (_, __) => const KidShell()),
       GoRoute(path: '/i/:token', builder: (_, s) => JoinFamilyScreen(token: s.pathParameters['token']!)),
       GoRoute(path: '/family/new', builder: (_, __) => const FamilySetupScreen()),
-      GoRoute(
-          path: '/setup',
-          builder: (_, s) => SetupWizardScreen(familyId: s.uri.queryParameters['familyId'] ?? '', next: s.uri.queryParameters['next'])),
+      GoRoute(path: '/setup', builder: (_, s) => SetupWizardScreen(familyId: s.uri.queryParameters['familyId'] ?? '', next: s.uri.queryParameters['next'])),
       GoRoute(path: '/today-focus', builder: (_, __) => const TodayFocusScreen()),
       GoRoute(path: '/features', builder: (_, __) => const AllFeaturesScreen()),
       GoRoute(
@@ -199,7 +197,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/child/:id/moods', builder: (_, s) => MoodScreen(childId: s.pathParameters['id']!)),
       GoRoute(path: '/child/:id/insights', builder: (_, s) => InsightsScreen(childId: s.pathParameters['id']!)),
-      GoRoute(path: '/child/:id/apps', builder: (_, s) => ChildAppsScreen(childId: s.pathParameters['id']!)),
+      GoRoute(path: '/child/:id/apps', builder: (_, s) => ChildAppsScreen(childId: s.pathParameters['id']!, sites: s.uri.queryParameters['tab'] == 'web')),
       GoRoute(path: '/shopping', builder: (_, __) => const ShoppingScreen()),
       GoRoute(path: '/map', builder: (_, __) => const FamilyMapScreen()),
       GoRoute(path: '/map/me', builder: (_, __) => const MyLocationScreen()),
@@ -210,13 +208,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/handoffs', builder: (_, s) => HandoffHistoryScreen(childId: s.uri.queryParameters['childId'])),
       GoRoute(path: '/balance', builder: (_, __) => const BalanceScreen()),
       GoRoute(path: '/family-goal', builder: (_, s) => FamilyGoalScreen(familyId: s.uri.queryParameters['familyId'])),
-      GoRoute(
-          path: '/bedtime/:childId',
-          builder: (_, s) => BedtimeSettingsScreen(familyId: s.uri.queryParameters['familyId'] ?? '', childId: s.pathParameters['childId']!)),
+      GoRoute(path: '/bedtime/:childId', builder: (_, s) => BedtimeSettingsScreen(familyId: s.uri.queryParameters['familyId'] ?? '', childId: s.pathParameters['childId']!)),
       GoRoute(
           path: '/allowance/:childId',
-          builder: (_, s) => AllowanceScreen(
-              familyId: s.uri.queryParameters['familyId'] ?? '', childId: s.pathParameters['childId']!, childName: s.uri.queryParameters['name'])),
+          builder: (_, s) => AllowanceScreen(familyId: s.uri.queryParameters['familyId'] ?? '', childId: s.pathParameters['childId']!, childName: s.uri.queryParameters['name'])),
       GoRoute(path: '/asks', builder: (_, s) => AsksScreen(familyId: s.uri.queryParameters['familyId'])),
       GoRoute(path: '/ask-presets', builder: (_, s) => AskPresetsScreen(familyId: s.uri.queryParameters['familyId'] ?? '')),
       GoRoute(path: '/activities', builder: (_, s) => FamilyActivitiesScreen(familyId: s.uri.queryParameters['familyId'] ?? '')),
@@ -234,16 +229,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(path: '/plan', builder: (_, __) => const PlanScreen()),
-      GoRoute(
-          path: '/assistant',
-          builder: (_, s) =>
-              AssistantScreen(startVoice: s.uri.queryParameters['voice'] == '1', startBriefing: s.uri.queryParameters['briefing'] == '1')),
+      GoRoute(path: '/assistant', builder: (_, s) => AssistantScreen(startVoice: s.uri.queryParameters['voice'] == '1', startBriefing: s.uri.queryParameters['briefing'] == '1')),
       GoRoute(path: '/profile', builder: (_, __) => const ProfileScreen()),
       GoRoute(path: '/calendar-sync', builder: (_, __) => const ConnectedCalendarsScreen()),
       GoRoute(
           path: '/calendar-sync/:provider',
-          builder: (_, s) => CalendarConnectScreen(
-              provider: CalendarProvider.values.firstWhere((p) => p.name == s.pathParameters['provider'], orElse: () => CalendarProvider.other))),
+          builder: (_, s) => CalendarConnectScreen(provider: CalendarProvider.values.firstWhere((p) => p.name == s.pathParameters['provider'], orElse: () => CalendarProvider.other))),
       GoRoute(path: '/privacy', builder: (_, __) => const PrivacyScreen()),
       StatefulShellRoute.indexedStack(
         builder: (_, __, shell) => HomeShell(shell: shell),

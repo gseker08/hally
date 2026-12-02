@@ -195,6 +195,10 @@ public enum NotificationKind
 
     /// <summary>"Ela'nın tabletine yeni uygulama: Roblox": blocked until a parent decides (target = the child).</summary>
     ChildAppInstalled,
+
+    /// <summary>"Ela'nın tabletinde koruma kapandı": the site filter or the uninstall protection was turned off on a
+    /// child's device (target = the child).</summary>
+    ChildProtectionOff,
 }
 
 /// <summary>An in-app inbox entry; the same content is pushed to the user's devices.

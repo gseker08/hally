@@ -32,10 +32,37 @@ class _FakeApps implements ChildAppsRepository {
   }
 }
 
-Widget _app(_FakeApps repo) => ProviderScope(
+class _FakeWeb implements ChildWebRepository {
+  final calls = <String>[];
+  var web = const WebSettings(sites: [ChildSite(id: 's1', domain: 'tiktok.com', allowed: false)]);
+
+  @override
+  Future<WebSettings> get(String familyId, String childId) async => web;
+
+  @override
+  Future<WebSettings> set(String familyId, String childId, {required bool safe, required bool allowListOnly}) async {
+    calls.add('set $safe $allowListOnly');
+    return web = WebSettings(safe: safe, allowListOnly: allowListOnly, sites: web.sites);
+  }
+
+  @override
+  Future<WebSettings> add(String familyId, String childId, String domain, {required bool allowed}) async {
+    calls.add('add $domain $allowed');
+    return web = WebSettings(safe: web.safe, allowListOnly: web.allowListOnly, sites: [...web.sites, ChildSite(id: 's${web.sites.length + 1}', domain: domain, allowed: allowed)]);
+  }
+
+  @override
+  Future<WebSettings> remove(String familyId, String childId, String siteId) async {
+    calls.add('remove $siteId');
+    return web = WebSettings(safe: web.safe, allowListOnly: web.allowListOnly, sites: [for (final s in web.sites) if (s.id != siteId) s]);
+  }
+}
+
+Widget _app(_FakeApps repo, {_FakeWeb? web, bool sites = false}) => ProviderScope(
       overrides: [
         meProvider.overrideWith((ref) async => _me),
         childAppsRepositoryProvider.overrideWithValue(repo),
+        childWebRepositoryProvider.overrideWithValue(web ?? _FakeWeb()),
         familyProvider.overrideWith((ref, id) async => const FamilyDetails(id: 'f1', name: 'Yılmaz', timeZoneId: 'Europe/Istanbul', members: [], children: [])),
       ],
       child: MaterialApp(
@@ -48,13 +75,43 @@ Widget _app(_FakeApps repo) => ProviderScope(
           GlobalCupertinoLocalizations.delegate,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
-        home: const ChildAppsScreen(childId: 'c1'),
+        home: ChildAppsScreen(childId: 'c1', sites: sites),
       ),
     );
 
 void main() {
   test('a new app push opens the child\'s apps', () {
     expect(pushRoute({'kind': 'ChildAppInstalled', 'targetId': 'c1'}), '/child/c1/apps');
+    expect(pushRoute({'kind': 'ChildProtectionOff', 'targetId': 'c1'}), '/child/c1/apps?tab=web');
+  });
+
+  testWidgets('sites: harmful sites on by default, block and allow lists, allow-only mode', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final web = _FakeWeb();
+    await tester.pumpWidget(_app(_FakeApps(), web: web, sites: true));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Zararlı siteleri engelle'), findsOneWidget);
+    expect(tester.widget<SwitchListTile>(find.byKey(const Key('web.safe'))).value, isTrue);
+    expect(find.text('Engellediğim siteler'), findsOneWidget);
+    expect(find.text('tiktok.com'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('web.add')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('web.domain')), 'roblox.com');
+    await tester.tap(find.byKey(const Key('web.domain.save')));
+    await tester.pumpAndSettle();
+    expect(web.calls, ['add roblox.com false']);
+    expect(find.text('roblox.com'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('web.allowOnly')));
+    await tester.pumpAndSettle();
+    expect(web.calls.last, 'set true true');
+    expect(find.text('İzin verdiğim siteler'), findsOneWidget);
+    expect(find.text('tiktok.com'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('new apps wait on top; each app is open, closed or free', (tester) async {

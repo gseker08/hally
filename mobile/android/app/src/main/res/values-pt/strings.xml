@@ -30,4 +30,13 @@
     <string name="child_app_ask">Pedir para liberar</string>
     <string name="child_app_asked">Pedido enviado</string>
     <string name="child_app_back">Voltar</string>
+    <string name="child_web_session">Filtro de sites do Hally</string>
+    <string name="child_admin_disable_warning">Seus pais serão avisados de que a proteção foi desligada.</string>
+    <string name="child_admin_explanation">Impede que o Hally seja desinstalado no modo criança. O Hally não usa nenhuma outra permissão de administrador.</string>
+    <string name="child_pin_title">Pergunte aos seus pais</string>
+    <string name="child_pin_body">As configurações abrem com o PIN dos seus pais.</string>
+    <string name="child_pin_wrong">PIN errado, tente de novo.</string>
+    <string name="child_pin_blocked">Muitos PINs errados. Tente de novo em 15 minutos.</string>
+    <string name="child_pin_none">Seus pais ainda não definiram um PIN.</string>
+    <string name="child_pin_offline">Sem internet. Tente de novo.</string>
 </resources>
