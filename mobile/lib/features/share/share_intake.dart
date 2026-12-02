@@ -27,12 +27,6 @@ class SharedPdf extends SharedItem {
   final String path;
 }
 
-/// WhatsApp's "Export chat" file: .txt on Android, .zip on iPhone.
-class SharedChatFile extends SharedItem {
-  const SharedChatFile(this.path);
-  final String path;
-}
-
 /// Source of shared content. The real implementation wraps the OS share sheet; tests use [NoShareIntake].
 abstract interface class ShareIntake {
   /// Content the app was launched with (cold start); empty when none.
@@ -65,12 +59,9 @@ class PlatformShareIntake implements ShareIntake {
   @override
   void reset() => ReceiveSharingIntent.instance.reset();
 
-  /// Several screenshots/PDFs can arrive together; they are read as one capture. A chat export wins over everything else.
-  static List<SharedItem> mapAll(List<SharedMediaFile> files) {
-    final items = [for (final f in files) mapShared(f.type.name, f.path, f.mimeType)].whereType<SharedItem>().toList();
-    final chat = items.whereType<SharedChatFile>().firstOrNull;
-    return chat != null ? [chat] : items.take(maxSharedItems).toList();
-  }
+  /// Several screenshots/PDFs can arrive together; they are read as one capture.
+  static List<SharedItem> mapAll(List<SharedMediaFile> files) =>
+      [for (final f in files) mapShared(f.type.name, f.path, f.mimeType)].whereType<SharedItem>().take(maxSharedItems).toList();
 }
 
 /// Same as the server's per-capture file limit.
@@ -78,14 +69,12 @@ const maxSharedItems = 6;
 
 /// Maps a raw share to a [SharedItem]. Pure so it can be unit-tested.
 ///
-/// Android reports a shared *file* of type text/plain (WhatsApp's chat export) as type "text" with a file path as its value.
+/// Android reports a shared *file* as type "text" or "file" with a file path as its value; only PDFs are read that way.
 SharedItem? mapShared(String type, String value, String? mimeType) {
   final lower = value.toLowerCase();
   final looksLikeFile = value.startsWith('/') && !value.contains('\n');
-  if (looksLikeFile && (lower.endsWith('.zip') || mimeType == 'application/zip' || (lower.endsWith('.txt') && (type == 'text' || type == 'file')))) {
-    return SharedChatFile(value);
-  }
   if (looksLikeFile && (lower.endsWith('.pdf') || mimeType == 'application/pdf')) return SharedPdf(value);
+  if (looksLikeFile && (type == 'text' || type == 'file')) return null; // other files (.txt, .zip…) are not read
   switch (type) {
     case 'text':
     case 'url':

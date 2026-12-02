@@ -84,19 +84,6 @@ Future<void> showCaptureSheet(BuildContext context, WidgetRef ref) {
                       },
                     ),
                   ),
-                  const SizedBox(width: HallySpace.sm),
-                  Expanded(
-                    child: CaptureOption(
-                      key: const Key('capture.whatsapp'),
-                      icon: Icons.groups_rounded,
-                      color: HallyColors.sage,
-                      label: l10n.captureWhatsAppShort,
-                      onTap: () {
-                        Navigator.of(sheetContext).pop();
-                        context.push('/capture/chat');
-                      },
-                    ),
-                  ),
                 ],
               ),
               ClipboardCaptureTile(

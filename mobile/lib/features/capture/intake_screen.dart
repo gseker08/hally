@@ -12,7 +12,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../family/children.dart';
 import '../family/family_repository.dart';
 import '../share/share_intake.dart';
-import '../share/whatsapp_chat.dart';
+import '../share/message_bubbles.dart';
 import 'capture_memory.dart';
 import 'capture_models.dart';
 import 'capture_repository.dart';
@@ -74,8 +74,6 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
         case SharedPdf(:final path):
           final f = File(path);
           if (await f.exists()) files.add(CaptureUpload(await f.readAsBytes(), f.uri.pathSegments.last, 'application/pdf'));
-        case SharedChatFile():
-          break; // handled by the chat import screen
       }
     }
     if (!mounted) return;
@@ -114,15 +112,13 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
     for (final item in request.items) {
       switch (item) {
         case SharedText(:final text):
-          for (final b in WhatsAppChat.bubbles(text)) {
+          for (final b in MessageBubbles.bubbles(text)) {
             parts.add(_Bubble(sender: b.sender, time: b.time, text: b.text));
           }
         case SharedImage(:final path):
           parts.add(_FileRow(icon: Icons.image_rounded, color: HallyColors.mist, title: l10n.intakeImage, subtitle: _name(path), preview: path));
         case SharedPdf(:final path):
           parts.add(_FileRow(icon: Icons.picture_as_pdf_rounded, color: HallyColors.peach, title: _name(path), subtitle: l10n.intakePdf));
-        case SharedChatFile():
-          break;
       }
     }
     final selected = _childIds ?? const <String>[];

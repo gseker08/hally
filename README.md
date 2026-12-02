@@ -83,7 +83,7 @@ The server never trusts the model blindly:
 Without AI settings, captures are saved with status `Failed` (`ai.unavailable`) and can be retried later.
 Originals are AES-256-GCM encrypted on disk (`Storage:EncryptionKey`).
 
-**Sharing into Hally.** Text, links and images shared from WhatsApp, Mail, Photos etc. become a capture (`source=Share`) and open the
+**Sharing into Hally.** Text, links and images shared from messaging apps, Mail, Photos etc. become a capture (`source=Share`) and open the
 approval screen. The Dart side is in `mobile/lib/features/share`; the native share-target setup is in
 [docs/mobile/share-extension.md](docs/mobile/share-extension.md).
 

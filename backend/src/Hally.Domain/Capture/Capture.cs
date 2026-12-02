@@ -10,6 +10,8 @@ public enum CaptureSource
     Share,
     Text,
     Clipboard,
+
+    /// <summary>WhatsApp chat import, removed. Kept so captures stored before the removal still load; new captures can't use it.</summary>
     ChatExport,
 }
 
@@ -97,9 +99,6 @@ public class Capture : Entity
 
         ExtraFiles = string.Join('\n', new[] { ExtraFiles, $"{file.StorageKey}|{file.ContentType}" }.Where(x => !string.IsNullOrEmpty(x)));
     }
-
-    /// <summary>Drops the pasted text once it has been read. Used for exported chats, which hold other people's messages.</summary>
-    public void ForgetText() => Text = null;
 
     public void MarkExtracted(string? summary)
     {
