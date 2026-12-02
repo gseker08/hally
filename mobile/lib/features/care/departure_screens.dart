@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/design/sheet_close.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -25,7 +26,7 @@ Future<void> showDepartureSheet(BuildContext context, WidgetRef ref, {required S
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (_) => _DepartureSheet(member: member),
+    builder: (sheetContext) => withSheetClose(sheetContext, _DepartureSheet(member: member)),
   );
   if (result == null || !context.mounted) return;
   final d = result.lastDay;

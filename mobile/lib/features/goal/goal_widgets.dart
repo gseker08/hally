@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/design/sheet_close.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -209,7 +210,7 @@ class _FamilyGoalView extends ConsumerWidget {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => GoalSetupSheet(state: state),
+      builder: (sheetContext) => withSheetClose(sheetContext, GoalSetupSheet(state: state)),
     );
     if (r == null) return;
     try {

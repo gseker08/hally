@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/design/sheet_close.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -304,7 +305,7 @@ Future<void> showSpecialDayEditor(BuildContext context, {required String familyI
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) => _SpecialDayEditor(familyId: familyId, day: day, childId: childId),
+      builder: (sheetContext) => withSheetClose(sheetContext, _SpecialDayEditor(familyId: familyId, day: day, childId: childId)),
     );
 
 class _SpecialDayEditor extends ConsumerStatefulWidget {

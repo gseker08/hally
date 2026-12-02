@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/design/sheet_close.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -193,7 +194,7 @@ Future<bool?> showAddHabitSheet(BuildContext context, {required String familyId,
       useRootNavigator: true,
       showDragHandle: true,
       isScrollControlled: true,
-      builder: (_) => _AddHabitSheet(familyId: familyId, children: children),
+      builder: (sheetContext) => withSheetClose(sheetContext, _AddHabitSheet(familyId: familyId, children: children)),
     );
 
 class _AddHabitSheet extends ConsumerStatefulWidget {

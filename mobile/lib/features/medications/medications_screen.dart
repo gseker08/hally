@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../core/design/sheet_close.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -529,7 +530,7 @@ Future<void> showMedicationSheet(BuildContext context, WidgetRef ref,
     useRootNavigator: true,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (_) => _MedicationSheet(familyId: familyId, children: children, medication: medication),
+    builder: (sheetContext) => withSheetClose(sheetContext, _MedicationSheet(familyId: familyId, children: children, medication: medication)),
   );
   if (saved == true) container.invalidate(medicationsProvider(familyId));
 }

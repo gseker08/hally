@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/design/sheet_close.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_client.dart';
@@ -86,11 +87,14 @@ class _KidActivitiesScreenState extends ConsumerState<KidActivitiesScreen> {
     final next = await showModalBottomSheet<_SheetResult>(
       context: context,
       showDragHandle: true,
-      builder: (_) => _IdeaSheet(
-        idea: idea,
-        color: _ideaColor(idea, data.ideas.indexOf(idea)),
-        requireApproval: widget.requireApproval,
-        canDo: idea.isTodo && !data.limitReached && !_busy,
+      builder: (sheetContext) => withSheetClose(
+        sheetContext,
+        _IdeaSheet(
+          idea: idea,
+          color: _ideaColor(idea, data.ideas.indexOf(idea)),
+          requireApproval: widget.requireApproval,
+          canDo: idea.isTodo && !data.limitReached && !_busy,
+        ),
       ),
     );
     if (!mounted || next == null) return;

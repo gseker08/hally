@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/design/sheet_close.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -260,7 +261,7 @@ Future<bool?> showAddPointsItemSheet(BuildContext context, {required String fami
       useRootNavigator: true,
       showDragHandle: true,
       isScrollControlled: true,
-      builder: (_) => _AddItemSheet(familyId: familyId, children: children),
+      builder: (sheetContext) => withSheetClose(sheetContext, _AddItemSheet(familyId: familyId, children: children)),
     );
 
 class _AddItemSheet extends ConsumerStatefulWidget {
