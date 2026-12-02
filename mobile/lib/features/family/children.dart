@@ -32,8 +32,12 @@ final childFilterProvider = StateProvider<String?>((ref) => null);
 List<T> filterByChild<T>(List<T> items, List<String> Function(T) childIdsOf, String? childId) =>
     childId == null ? items : items.where((i) => childIdsOf(i).contains(childId)).toList();
 
-/// Children of the family, or an empty list while it loads.
+/// Children of the family (never a "Yakınım" profile), or an empty list while it loads.
 List<ChildProfile> watchChildren(WidgetRef ref, String familyId) => ref.watch(familyProvider(familyId)).valueOrNull?.children ?? const [];
+
+/// Everyone the family looks after, children and "Yakınım" profiles: for shared features (medicines, health card,
+/// tags, album, documents…).
+List<ChildProfile> watchPeople(WidgetRef ref, String familyId) => ref.watch(familyProvider(familyId)).valueOrNull?.people ?? const [];
 
 /// The child opened from a timer (notification, widget, "Şu an" card, Çocuklar tab) first, the others after.
 List<ChildProfile> focusFirst(List<ChildProfile> children, String? focusId) {
@@ -132,7 +136,7 @@ class ChildBadges extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (childIds.isEmpty) return const SizedBox.shrink();
-    final byId = {for (final c in watchChildren(ref, familyId)) c.id: c};
+    final byId = {for (final c in watchPeople(ref, familyId)) c.id: c};
     final tagged = [for (final id in childIds) if (byId[id] != null) byId[id]!];
     if (tagged.isEmpty) return const SizedBox.shrink();
     final shown = tagged.take(3).toList();
@@ -158,15 +162,22 @@ class ChildBadges extends ConsumerWidget {
 /// "Everyone · Ela · Can" chips. Hidden until the family has at least two children: with one child there is
 /// nothing to tell apart.
 class ChildFilterBar extends ConsumerWidget {
-  const ChildFilterBar({super.key, required this.familyId, this.padding = const EdgeInsets.symmetric(horizontal: HallySpace.md)});
+  const ChildFilterBar(
+      {super.key, required this.familyId, this.padding = const EdgeInsets.symmetric(horizontal: HallySpace.md), this.includeElders = false, this.nameOf});
 
   final String familyId;
   final EdgeInsets padding;
 
+  /// Shared screens (medicines) also list "Yakınım" profiles.
+  final bool includeElders;
+
+  /// How a person is named on the chip (a relative's relation); defaults to the first name.
+  final String Function(ChildProfile)? nameOf;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final children = watchChildren(ref, familyId);
+    final children = includeElders ? watchPeople(ref, familyId) : watchChildren(ref, familyId);
     if (children.length < 2) return const SizedBox.shrink();
     var selected = ref.watch(childFilterProvider);
     if (selected != null && !children.any((c) => c.id == selected)) selected = null;
@@ -190,7 +201,7 @@ class ChildFilterBar extends ConsumerWidget {
             ChoiceChip(
               key: Key('childFilter.${c.id}'),
               avatar: ChildBadge(child: c, size: 20),
-              label: Text(c.firstName),
+              label: Text(nameOf?.call(c) ?? c.firstName),
               selected: selected == c.id,
               selectedColor: HallyColors.softOf(childColor(c.color), Theme.of(context).brightness),
               onSelected: (on) => select(on ? c.id : null),

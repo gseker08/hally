@@ -7,6 +7,8 @@ import '../../core/design/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../calendar_sync/calendar_sync_screens.dart';
 import '../capture/capture_sheet.dart';
+import '../../core/auth/auth_repository.dart';
+import '../elder/elder.dart';
 import '../family/family_repository.dart';
 import '../location/location_screens.dart';
 import '../share/share_listener.dart';
@@ -23,6 +25,8 @@ class HomeShell extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     // Caregivers get no Add button (planning and AI capture are for parents) and Messages in place of Family.
     final caregiver = ref.watch(isCaregiverProvider);
+    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final elder = familyId == null ? null : ref.watch(activeElderProvider(familyId));
     void go(int branch) {
       HapticFeedback.selectionClick();
       shell.goBranch(branch, initialLocation: branch == shell.currentIndex);
@@ -36,7 +40,10 @@ class HomeShell extends ConsumerWidget {
         items: [
           HallyNavItem(icon: Icons.wb_sunny_outlined, activeIcon: Icons.wb_sunny_rounded, label: l10n.tabToday),
           HallyNavItem(icon: Icons.calendar_month_outlined, activeIcon: Icons.calendar_month_rounded, label: l10n.tabCalendar),
-          HallyNavItem(icon: Icons.child_care_outlined, activeIcon: Icons.child_care_rounded, label: l10n.tabKids),
+          if (elder != null)
+            HallyNavItem(icon: Icons.favorite_outline_rounded, activeIcon: Icons.favorite_rounded, label: elderName(l10n, elder))
+          else
+            HallyNavItem(icon: Icons.child_care_outlined, activeIcon: Icons.child_care_rounded, label: l10n.tabKids),
           if (caregiver)
             HallyNavItem(icon: Icons.forum_outlined, activeIcon: Icons.forum_rounded, label: l10n.chatsTitle)
           else

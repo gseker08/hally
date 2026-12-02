@@ -3,6 +3,7 @@ using Hally.Api.Auth;
 using Hally.Api.Common;
 using Hally.Api.Features.Messages;
 using Hally.Domain.Common;
+using Hally.Domain.Families;
 using Hally.Domain.Points;
 using Hally.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
@@ -71,7 +72,7 @@ public class PointsController(HallyDbContext db, IHubContext<ChatHub, IChatClien
             .Select(c => new ChoreDto(c.Id, c.Title, c.Points, c.ChildId)).ToListAsync(ct);
         var rewards = await db.Rewards.AsNoTracking().Where(r => r.FamilyId == familyId).OrderBy(r => r.Cost)
             .Select(r => new RewardDto(r.Id, r.Title, r.Cost, r.ScreenMinutes)).ToListAsync(ct);
-        var childIds = await db.Children.AsNoTracking().Where(c => c.FamilyId == familyId).OrderBy(c => c.CreatedAt).Select(c => c.Id).ToListAsync(ct);
+        var childIds = await db.Children.AsNoTracking().Where(c => c.FamilyId == familyId && c.Kind == CareKind.Child).OrderBy(c => c.CreatedAt).Select(c => c.Id).ToListAsync(ct);
         var balances = await db.PointEntries.AsNoTracking().Where(p => p.FamilyId == familyId).GroupBy(p => p.ChildId)
             .Select(g => new { ChildId = g.Key, Balance = g.Sum(p => p.Points), Week = g.Where(p => p.Points > 0 && p.Day >= weekStart).Sum(p => p.Points) })
             .ToDictionaryAsync(x => x.ChildId, ct);

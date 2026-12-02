@@ -8,6 +8,7 @@ import '../../core/auth/auth_repository.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../elder/elder.dart';
 import '../family/children.dart';
 import '../family/family_repository.dart';
 import 'medications_repository.dart';
@@ -47,7 +48,7 @@ class _MedicationsScreenState extends ConsumerState<MedicationsScreen> {
     final l10n = AppLocalizations.of(context);
     final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
-    final children = watchChildren(ref, familyId);
+    final children = watchPeople(ref, familyId);
     final meds = ref.watch(medicationsProvider(familyId));
     final filter = ref.watch(childFilterProvider);
 
@@ -74,7 +75,7 @@ class _MedicationsScreenState extends ConsumerState<MedicationsScreen> {
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(0, HallySpace.sm, 0, 120),
                     children: [
-                      ChildFilterBar(familyId: familyId),
+                      ChildFilterBar(familyId: familyId, includeElders: true, nameOf: (p) => personName(l10n, p)),
                       if (list.isEmpty)
                         HallyEmptyState(icon: Icons.medication_outlined, title: l10n.medicationsEmpty, body: l10n.medicationsEmptyBody)
                       else

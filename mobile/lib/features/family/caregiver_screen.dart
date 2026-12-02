@@ -158,22 +158,22 @@ class _CaregiverScreenState extends ConsumerState<CaregiverScreen> {
             HallySectionHeader(title: l10n.caregiverEndTitle),
             AccessPeriodChips(period: period, customUntil: m.accessUntil, onChanged: (p) => _period(m, p), onPickDate: () => _period(m, AccessPeriod.custom)),
             ],
-            if (family.children.isNotEmpty) ...[
+            if (family.people.isNotEmpty) ...[
               HallySectionHeader(title: m.isRelative ? l10n.inviteRelativeChildren : l10n.inviteCaregiverChildren),
               Wrap(
                 spacing: HallySpace.sm,
                 runSpacing: HallySpace.sm,
                 children: [
-                  for (final c in family.children)
+                  for (final c in family.people)
                     FilterChip(
                       key: Key('caregiver.child.${c.id}'),
                       label: Text(c.firstName),
                       selected: m.childIds.isEmpty || m.childIds.contains(c.id),
                       onSelected: (on) {
-                        final ids = {...(m.childIds.isEmpty ? family.children.map((x) => x.id) : m.childIds)};
+                        final ids = {...(m.childIds.isEmpty ? family.people.map((x) => x.id) : m.childIds)};
                         on ? ids.add(c.id) : ids.remove(c.id);
                         if (ids.isEmpty) return; // a caregiver looks after at least one child
-                        _save(m, childIds: ids.length == family.children.length ? const [] : ids.toList());
+                        _save(m, childIds: ids.length == family.people.length ? const [] : ids.toList());
                       },
                     ),
                 ],

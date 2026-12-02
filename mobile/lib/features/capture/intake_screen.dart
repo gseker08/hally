@@ -107,7 +107,7 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
     if (request == null || familyId == null) {
       return Scaffold(appBar: AppBar(), body: const HallyLoading());
     }
-    final children = ref.watch(familyProvider(familyId)).valueOrNull?.children ?? const <ChildProfile>[];
+    final children = ref.watch(familyProvider(familyId)).valueOrNull?.people ?? const <ChildProfile>[];
     final parts = <Widget>[];
     for (final item in request.items) {
       switch (item) {

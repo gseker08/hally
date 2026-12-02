@@ -98,7 +98,7 @@ class _HandoffScreenState extends ConsumerState<HandoffScreen> {
     final theme = Theme.of(context);
     final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
-    final child = watchChildren(ref, familyId).where((c) => c.id == widget.childId).firstOrNull;
+    final child = watchPeople(ref, familyId).where((c) => c.id == widget.childId).firstOrNull;
     final key = (familyId, widget.childId);
     final draft = ref.watch(handoffDraftProvider(key));
 

@@ -5,6 +5,7 @@ import '../../core/api/api_client.dart';
 import '../../core/design/brand.dart';
 import '../../core/design/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../family/family_repository.dart';
 
 /// A shortcut on Today ("Senin kısayolların"): an existing screen, opened with push.
 class FocusShortcut {
@@ -59,7 +60,35 @@ enum FocusArea {
     FocusShortcut('handoffs', Icons.assignment_turned_in_rounded, '/handoffs'),
     FocusShortcut('specialDays', Icons.cake_rounded, '/special-days'),
     FocusShortcut('prep', Icons.backpack_rounded, '/prep'),
+  ]),
+
+  /// Yakınım: daily "İyiyim" check-in and the Help call.
+  elderDaily('elderDaily', Icons.waving_hand_rounded, HallyModule.messages, [
+    FocusShortcut('elderProfile', Icons.favorite_rounded, '/elder'),
+    FocusShortcut('map', Icons.place_rounded, '/map'),
+  ]),
+
+  /// Yakınım: medicines and measurements.
+  elderHealth('elderHealth', Icons.monitor_heart_rounded, HallyModule.health, [
+    FocusShortcut('medications', Icons.medication_rounded, '/medications'),
+    FocusShortcut('healthCard', Icons.health_and_safety_rounded, '/health'),
+  ]),
+
+  /// Yakınım: who calls and visits when.
+  elderVisits('elderVisits', Icons.phone_in_talk_rounded, HallyModule.calendar, [
+    FocusShortcut('elderProfile', Icons.favorite_rounded, '/elder'),
   ]);
+
+  /// Areas about an elderly relative ("Yakınım").
+  static const elderAreas = [elderDaily, elderHealth, elderVisits];
+
+  /// Areas that only make sense for children.
+  static const childAreas = [school, screen, baby, health, cherries, routines];
+
+  /// Areas for the whole family.
+  static const sharedAreas = [tasks, shopping, teamwork];
+
+  bool get isElder => elderAreas.contains(this);
 
   const FocusArea(this.id, this.icon, this.color, this.shortcuts);
 
@@ -83,7 +112,22 @@ enum FocusArea {
         routines => l10n.focusRoutines,
         shopping => l10n.focusShopping,
         teamwork => l10n.focusTeamwork,
+        elderDaily => l10n.focusElderDaily,
+        elderHealth => l10n.focusElderHealth,
+        elderVisits => l10n.focusElderVisits,
       };
+}
+
+/// The areas that fit this family: child areas only when it looks after children, relative areas only when it looks
+/// after a relative. [elderProfile] true ("Annem" chosen on Today) leaves the child areas out.
+List<FocusArea> areasForFamily(FamilyDetails? f, {bool elderProfile = false}) {
+  if (f == null) return FocusArea.values;
+  final kids = !elderProfile && (f.caresForChildren || f.children.isNotEmpty);
+  final elders = f.caresForElders || f.elders.isNotEmpty;
+  return [
+    for (final a in FocusArea.values)
+      if (FocusArea.sharedAreas.contains(a) || (a.isElder ? elders : kids)) a,
+  ];
 }
 
 String shortcutLabel(AppLocalizations l10n, String key) => switch (key) {
@@ -107,13 +151,17 @@ String shortcutLabel(AppLocalizations l10n, String key) => switch (key) {
       'handoffs' => l10n.shortcutHandoffs,
       'specialDays' => l10n.shortcutSpecialDays,
       'prep' => l10n.shortcutPrep,
+      'elderProfile' => l10n.shortcutElderProfile,
+      'map' => l10n.shortcutMap,
       _ => key,
     };
 
 /// A first guess from the children's ages; the parent changes it. Babies → sleep and feeding, school age → school,
-/// 9+ → screen time, preschoolers → routines. Tasks always fit. The parent can pick as many as they like.
-List<FocusArea> suggestFocus(List<int> ages) {
-  final out = <FocusArea>[];
+/// 9+ → screen time, preschoolers → routines. Tasks always fit. The parent can pick as many as they like. A family that
+/// looks after a relative ([elders]) gets the daily check-in and medicines first; [kids] false leaves child areas out.
+List<FocusArea> suggestFocus(List<int> ages, {bool elders = false, bool kids = true}) {
+  final out = <FocusArea>[if (elders) ...[FocusArea.elderDaily, FocusArea.elderHealth]];
+  if (!kids) return [...out, FocusArea.tasks];
   if (ages.any((a) => a >= 6)) out.add(FocusArea.school);
   out.add(FocusArea.tasks);
   if (ages.any((a) => a <= 3)) out.add(FocusArea.baby);

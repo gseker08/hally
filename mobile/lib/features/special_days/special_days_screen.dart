@@ -95,7 +95,7 @@ class SpecialDaysScreen extends ConsumerWidget {
     final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final caregiver = ref.watch(isCaregiverProvider);
-    final children = watchChildren(ref, familyId);
+    final children = watchPeople(ref, familyId);
     final days = ref.watch(specialDaysProvider(familyId));
 
     return Scaffold(
@@ -272,7 +272,7 @@ class SpecialDayTodayCard extends ConsumerWidget {
     final days = ref.watch(specialDaysProvider(familyId)).valueOrNull ?? const <SpecialDay>[];
     final next = days.where((d) => d.daysLeft <= specialDayTodayWindow).firstOrNull;
     if (next == null) return const SizedBox.shrink();
-    final children = watchChildren(ref, familyId);
+    final children = watchPeople(ref, familyId);
     return Padding(
       padding: const EdgeInsets.only(bottom: HallySpace.sm),
       child: HallyPressable(
@@ -405,7 +405,7 @@ class _SpecialDayEditorState extends ConsumerState<_SpecialDayEditor> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final children = watchChildren(ref, widget.familyId);
+    final children = watchPeople(ref, widget.familyId);
     final label = theme.textTheme.labelLarge;
     final today = DateUtils.dateOnly(DateTime.now());
     final date = _date;

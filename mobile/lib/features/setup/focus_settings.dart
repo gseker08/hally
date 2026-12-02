@@ -6,6 +6,8 @@ import '../../core/auth/auth_repository.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../elder/elder.dart';
+import '../family/family_repository.dart';
 import 'focus.dart';
 import 'setup_wizard.dart';
 import '../../core/api/api_error_text.dart';
@@ -49,7 +51,8 @@ class _TodayFocusScreenState extends ConsumerState<TodayFocusScreen> {
           body: focus.hasError ? HallyErrorState(onRetry: () => ref.invalidate(focusProvider(familyId))) : const HallyLoading(),
         );
       }
-      _order = [...f.areas, ...FocusArea.values.where((a) => !f.areas.contains(a))];
+      final fits = areasForFamily(ref.read(familyProvider(familyId)).valueOrNull);
+      _order = [...f.areas, ...fits.where((a) => !f.areas.contains(a))];
       _on = f.areas.toSet();
     }
 
@@ -132,7 +135,8 @@ class AllFeaturesScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.md, 48),
         children: [
-          for (final a in FocusArea.values) ...[
+          for (final a in areasForFamily(ref.watch(familyProvider(familyId)).valueOrNull,
+              elderProfile: ref.watch(activeElderProvider(familyId)) != null)) ...[
             Padding(
               padding: const EdgeInsets.only(top: HallySpace.md, bottom: HallySpace.sm),
               child: Row(

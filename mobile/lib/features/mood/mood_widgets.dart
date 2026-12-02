@@ -147,7 +147,7 @@ class _MoodScreenState extends ConsumerState<MoodScreen> {
     final theme = Theme.of(context);
     final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
-    final child = watchChildren(ref, familyId).where((c) => c.id == widget.childId).firstOrNull;
+    final child = watchPeople(ref, familyId).where((c) => c.id == widget.childId).firstOrNull;
     final name = child?.firstName ?? '';
     final key = (familyId, widget.childId, _days);
     final data = ref.watch(childMoodsProvider(key));

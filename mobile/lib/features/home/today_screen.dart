@@ -12,6 +12,8 @@ import '../care/departure_screens.dart';
 import '../family/family_repository.dart';
 import '../capture/capture_repository.dart';
 import '../child_mode/parent_child_mode.dart';
+import '../elder/elder.dart';
+import '../elder/elder_screens.dart';
 import '../family/children.dart';
 import '../allowance/allowance_screens.dart' show ParentAllowanceCard;
 import '../asks/ask_screens.dart' show ParentAsksCard;
@@ -43,9 +45,13 @@ class TodayScreen extends ConsumerWidget {
     final me = ref.watch(meProvider).valueOrNull;
     final familyId = me?.primaryFamily?.id;
     if (me == null || familyId == null) return const Scaffold(body: HallyLoading());
+    final elder = ref.watch(activeElderProvider(familyId));
+    if (elder != null) return ElderTodayScreen(familyId: familyId, elder: elder);
     final today = ref.watch(todayProvider(familyId));
     final caregiver = ref.watch(isCaregiverProvider);
     final focus = caregiver ? null : ref.watch(focusProvider(familyId)).valueOrNull;
+    final family = ref.watch(familyProvider(familyId)).valueOrNull;
+    final kidAreas = focus?.areas.where((a) => !a.isElder).toList();
 
     return Scaffold(
       body: RefreshIndicator(
@@ -63,7 +69,8 @@ class TodayScreen extends ConsumerWidget {
                 data: today.valueOrNull,
                 caregiverFor: _caregiverFor(context, ref, familyId),
                 tip: TodayTipCard(familyId: familyId),
-                shortcuts: focus == null || focus.areas.isEmpty ? null : TodayFocusShortcuts(areas: focus.areas, familyId: familyId),
+                leading: family != null && showsCareSwitcher(family) ? CareProfilePill(familyId: familyId) : null,
+                shortcuts: kidAreas == null || kidAreas.isEmpty ? null : TodayFocusShortcuts(areas: kidAreas, familyId: familyId),
                 onTasks: () => context.push('/tasks'),
                 onEvents: () => context.go('/calendar'),
                 onSuggestions: () {
@@ -110,11 +117,10 @@ class TodayScreen extends ConsumerWidget {
 
   List<Widget> _body(BuildContext context, WidgetRef ref, TodayData all, String familyId) {
     final l10n = AppLocalizations.of(context);
-    final child = ref.watch(childFilterProvider);
     final d = TodayData(
-      overdue: filterByChild(all.overdue, (t) => t.childIds, child),
-      dueToday: filterByChild(all.dueToday, (t) => t.childIds, child),
-      events: filterByChild(all.events, (e) => e.childIds, child),
+      overdue: filterForProfile(ref, familyId, all.overdue, (t) => t.childIds),
+      dueToday: filterForProfile(ref, familyId, all.dueToday, (t) => t.childIds),
+      events: filterForProfile(ref, familyId, all.events, (e) => e.childIds),
       waiting: all.waiting,
     );
     var i = 0;
@@ -125,6 +131,7 @@ class TodayScreen extends ConsumerWidget {
     return [
       if (focus != null && !focus.setupDone) _SetupPromptCard(familyId: familyId),
       FamilyTodayCard(familyId: familyId, data: all),
+      ElderStatusStrip(familyId: familyId),
       LiveNowStrip(familyId: familyId),
       ChildFilterBar(familyId: familyId, padding: EdgeInsets.zero),
       if (!ref.watch(isCaregiverProvider)) ParentAsksCard(familyId: familyId),
@@ -172,7 +179,7 @@ class TodayScreen extends ConsumerWidget {
       ],
       if (d.events.isNotEmpty) ...[
         HallySectionHeader(title: l10n.todayEvents, color: HallyModule.calendar, count: d.events.length),
-        for (final (n, e) in d.events.indexed) HallyEntrance(index: i++, child: _EventTile(event: e, familyId: familyId, last: n == d.events.length - 1)),
+        for (final (n, e) in d.events.indexed) HallyEntrance(index: i++, child: TodayEventTile(event: e, familyId: familyId, last: n == d.events.length - 1)),
       ],
     ];
   }
@@ -181,7 +188,19 @@ class TodayScreen extends ConsumerWidget {
 /// Header: wordmark and shortcuts, date, greeting, the Hally assistant card and the day's counts as pastel tiles.
 class TodayHero extends StatelessWidget {
   const TodayHero(
-      {super.key, required this.name, required this.data, this.caregiverFor, this.onTasks, this.onEvents, this.onSuggestions, this.shortcuts, this.tip});
+      {super.key,
+      required this.name,
+      required this.data,
+      this.caregiverFor,
+      this.onTasks,
+      this.onEvents,
+      this.onSuggestions,
+      this.shortcuts,
+      this.tip,
+      this.leading});
+
+  /// Replaces the wordmark: the "Çocuklar ▾ / Annem ▾" profile switcher when the family looks after a relative.
+  final Widget? leading;
 
   /// "Hally fark etti": the smart tip card under the greeting (hides itself when there is none).
   final Widget? tip;
@@ -225,8 +244,10 @@ class TodayHero extends StatelessWidget {
           children: [
             Row(
               children: [
-                const HallyWordmark(height: 26),
-                const Spacer(),
+                if (leading case final l?) Expanded(child: Align(alignment: Alignment.centerLeft, child: l)) else ...[
+                  const HallyWordmark(height: 26),
+                  const Spacer(),
+                ],
                 IconButton(
                   key: const Key('today.tasks'),
                   tooltip: l10n.todayAllTasks,
@@ -704,8 +725,8 @@ class _TaskTileState extends ConsumerState<TaskTile> {
 }
 
 /// Timeline-style event row: time on the left, a coloured rail, then the title.
-class _EventTile extends ConsumerWidget {
-  const _EventTile({required this.event, required this.familyId, required this.last});
+class TodayEventTile extends ConsumerWidget {
+  const TodayEventTile({super.key, required this.event, required this.familyId, required this.last});
 
   final EventItem event;
   final String familyId;

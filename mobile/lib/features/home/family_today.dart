@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../elder/elder.dart';
 import '../family/children.dart';
 import '../family/family_photos.dart';
 import '../family/family_repository.dart';
@@ -26,18 +27,18 @@ class FamilyTodayCard extends ConsumerWidget {
     if (family == null) return const SizedBox.shrink();
     final caregiver = ref.watch(isCaregiverProvider);
     final adults = caregiver ? const <FamilyMember>[] : family.members;
-    if (family.children.isEmpty && adults.length < 2) return const SizedBox.shrink();
+    if (family.people.isEmpty && adults.length < 2) return const SizedBox.shrink();
 
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final tasks = [...data.overdue, ...data.dueToday];
 
     final people = <Widget>[
-      for (final c in family.children)
+      for (final c in family.people)
         _Person(
           key: Key('today.family.child.${c.id}'),
           avatar: ChildBadge(child: c, size: 36),
-          name: c.firstName,
+          name: personName(l10n, c),
           ring: childColor(c.color),
           line: _line(
             l10n,
@@ -45,6 +46,10 @@ class FamilyTodayCard extends ConsumerWidget {
             data.events.where((e) => e.childIds.contains(c.id)).length,
           ),
           onTap: () {
+            if (c.isElder) {
+              ref.read(careProfileProvider.notifier).select(c.id);
+              return;
+            }
             ref.read(kidsSelectedProvider.notifier).state = c.id;
             context.go('/kids');
           },
