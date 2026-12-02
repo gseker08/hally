@@ -223,17 +223,56 @@ public class Family : Entity
 
     public const int MaxChildren = 10;
 
-    /// <summary>Adds a child. Without a colour, the first palette colour no sibling uses yet is picked.</summary>
-    public Child AddChild(string firstName, int? birthYear, string? color = null)
+    /// <summary>"Yakınım" profiles (an elderly parent or grandparent the family looks after), counted apart from children.</summary>
+    public const int MaxElders = 4;
+
+    /// <summary>Setup wizard "Hally ile kime bakıyorsun?": the family looks after children. Shapes the app, never hides data.</summary>
+    public bool CaresForChildren { get; private set; } = true;
+
+    /// <summary>Setup wizard: the family looks after an elderly relative ("Yakınım").</summary>
+    public bool CaresForElders { get; private set; }
+
+    public void SetCareFor(bool children, bool elders)
     {
-        if (_children.Count >= MaxChildren)
+        if (!children && !elders)
+        {
+            throw new DomainException("family.care_for_invalid", "Choose children, a relative or both.");
+        }
+
+        CaresForChildren = children;
+        CaresForElders = elders;
+    }
+
+    /// <summary>Adds a child. Without a colour, the first palette colour no sibling uses yet is picked.</summary>
+    public Child AddChild(string firstName, int? birthYear, string? color = null) => AddPerson(firstName, birthYear, color, CareKind.Child, null, null);
+
+    /// <summary>Adds a "Yakınım" profile. <paramref name="consentAt"/> records that the relative knows and agreed to their
+    /// health data being kept (KVKK explicit consent); it is required.</summary>
+    public Child AddElder(string firstName, int? birthYear, ElderRelation relation, DateTimeOffset? consentAt, string? color = null)
+    {
+        if (consentAt is null)
+        {
+            throw new DomainException("elder.consent_required", "Confirm that your relative knows and agreed.");
+        }
+
+        return AddPerson(firstName, birthYear, color, CareKind.Elder, relation, consentAt);
+    }
+
+    private Child AddPerson(string firstName, int? birthYear, string? color, CareKind kind, ElderRelation? relation, DateTimeOffset? consentAt)
+    {
+        if (kind == CareKind.Child && _children.Count(c => c.Kind == CareKind.Child) >= MaxChildren)
         {
             throw new DomainException("family.child_limit", $"A family can have at most {MaxChildren} children.");
         }
 
+        if (kind == CareKind.Elder && _children.Count(c => c.Kind == CareKind.Elder) >= MaxElders)
+        {
+            throw new DomainException("family.elder_limit", $"A family can look after at most {MaxElders} relatives.");
+        }
+
         var used = _children.Select(c => c.Color).ToHashSet();
         var child = new Child(Id, firstName, birthYear,
-            color ?? ChildColors.All.FirstOrDefault(c => !used.Contains(c)) ?? ChildColors.All[_children.Count % ChildColors.All.Count]);
+            color ?? ChildColors.All.FirstOrDefault(c => !used.Contains(c)) ?? ChildColors.All[_children.Count % ChildColors.All.Count], kind, relation, consentAt);
         _children.Add(child);
         return child;
     }
@@ -538,11 +577,40 @@ public class Child : Entity
 {
     private Child() { }
 
-    internal Child(Guid familyId, string firstName, int? birthYear, string color)
+    internal Child(Guid familyId, string firstName, int? birthYear, string color, CareKind kind = CareKind.Child,
+        ElderRelation? relation = null, DateTimeOffset? consentAt = null)
     {
         FamilyId = familyId;
+        Kind = kind;
+        Relation = kind == CareKind.Elder ? relation ?? ElderRelation.Other : null;
+        ConsentAt = consentAt;
         Update(firstName, birthYear, color);
     }
+
+    /// <summary>A child, or an elderly relative the family looks after ("Yakınım"). Child-only features (screen time,
+    /// school, cherries, allowance, feeding, child mode) never apply to an elder.</summary>
+    public CareKind Kind { get; private set; }
+
+    public bool IsElder => Kind == CareKind.Elder;
+
+    /// <summary>Elders: how the person who added them is related ("Annem"). Null for children.</summary>
+    public ElderRelation? Relation { get; private set; }
+
+    /// <summary>Elders: when a family member confirmed the relative knows and agreed to their health data being kept.</summary>
+    public DateTimeOffset? ConsentAt { get; private set; }
+
+    public void SetRelation(ElderRelation relation)
+    {
+        if (Kind != CareKind.Elder)
+        {
+            throw new DomainException("child.not_elder", "Only a relative has a relation.");
+        }
+
+        Relation = relation;
+    }
+
+    /// <summary>Elders were born long ago; children within the last 25 years.</summary>
+    public int MinBirthYear => Kind == CareKind.Elder ? 1900 : DateTime.UtcNow.Year - 25;
 
     public Guid FamilyId { get; private set; }
     public string FirstName { get; private set; } = default!;
@@ -663,7 +731,7 @@ public class Child : Entity
             throw new DomainException("child.name_invalid", "Child first name must be 1-40 characters.");
         }
 
-        if (birthYear is { } y && (y < DateTime.UtcNow.Year - 25 || y > DateTime.UtcNow.Year))
+        if (birthYear is { } y && (y < MinBirthYear || y > DateTime.UtcNow.Year))
         {
             throw new DomainException("child.birth_year_invalid", "Birth year is out of range.");
         }
@@ -677,6 +745,26 @@ public class Child : Entity
         BirthYear = birthYear;
         Color = color;
     }
+}
+
+public enum CareKind
+{
+    Child = 0,
+    Elder = 1,
+}
+
+/// <summary>How a "Yakınım" profile is related to the family member who added them. The app shows it as the name
+/// ("Annem"); "Aile büyüğü" is never used.</summary>
+public enum ElderRelation
+{
+    Mother = 1,
+    Father = 2,
+    MaternalGrandmother = 3,
+    PaternalGrandmother = 4,
+    Grandfather = 5,
+    MotherInLaw = 6,
+    FatherInLaw = 7,
+    Other = 8,
 }
 
 /// <summary>Colour keys for children. Red and orange are left out on purpose: red is the brand colour and
@@ -701,8 +789,17 @@ public static class FocusArea
     public const string Shopping = "shopping";
     public const string Teamwork = "teamwork";
 
+    /// <summary>Yakınım: daily "İyiyim" check-in and the Help call.</summary>
+    public const string ElderDaily = "elderDaily";
+
+    /// <summary>Yakınım: medicines and measurements (blood pressure, sugar…).</summary>
+    public const string ElderHealth = "elderHealth";
+
+    /// <summary>Yakınım: who calls and visits when.</summary>
+    public const string ElderVisits = "elderVisits";
+
     public static readonly IReadOnlySet<string> All = new HashSet<string>
     {
-        School, Tasks, ScreenTime, Baby, Health, Cherries, Routines, Shopping, Teamwork,
+        School, Tasks, ScreenTime, Baby, Health, Cherries, Routines, Shopping, Teamwork, ElderDaily, ElderHealth, ElderVisits,
     };
 }

@@ -410,7 +410,7 @@ class FarewellCard extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final b = theme.brightness;
-    final children = watchChildren(ref, familyId);
+    final children = watchPeople(ref, familyId);
     final first = me.displayName.split(' ').first;
     final handoffDone = children.isNotEmpty &&
         children.every((c) => ref.watch(handoffDraftProvider((familyId, c.id))).valueOrNull?.sent != null);
@@ -513,7 +513,7 @@ class _CaregiverNotesScreenState extends ConsumerState<CaregiverNotesScreen> {
     final theme = Theme.of(context);
     final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
-    final children = watchChildren(ref, familyId);
+    final children = watchPeople(ref, familyId);
     final child = children.where((c) => c.id == _childId).firstOrNull;
     final key = (familyId, _childId);
     final notes = ref.watch(caregiverNotesProvider(key));

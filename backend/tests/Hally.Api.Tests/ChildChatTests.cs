@@ -80,6 +80,7 @@ public class ChildChatTests(HallyApiFactory api)
         (await kid.PostAsync($"/api/v1/child/chats/{s.OwnerId}/read", null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await kid.GetFromJsonAsync<ChildChatListBody>("/api/v1/child/chats"))!.TotalUnread.Should().Be(0);
 
+        api.Clock.Advance(TimeSpan.FromSeconds(1)); // the test clock stands still; real messages are never at the same instant
         var reply = await kid.PostAsJsonAsync($"/api/v1/child/chats/{s.OwnerId}/messages", new { body = "Geldim 🏠" });
         reply.StatusCode.Should().Be(HttpStatusCode.Created);
         var msg = (await reply.Content.ReadFromJsonAsync<ChildChatMessageBody>())!;
@@ -120,6 +121,7 @@ public class ChildChatTests(HallyApiFactory api)
             .StatusCode.Should().Be(HttpStatusCode.NotFound);
 
         await s.Owner.PutAsJsonAsync($"/api/v1/families/{s.FamilyId}/call-settings", new { caregiverCanCallChildren = true, childQuietHours = false });
+        api.Clock.Advance(TimeSpan.FromSeconds(1));
         (await caregiver.PostIdempotentAsync($"/api/v1/families/{s.FamilyId}/chats/child:{deniz}/messages", new { body = "Merhaba Deniz" }))
             .StatusCode.Should().Be(HttpStatusCode.Created);
         var kidChats = (await kid.GetFromJsonAsync<ChildChatListBody>("/api/v1/child/chats"))!.Chats;

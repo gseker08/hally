@@ -6,6 +6,7 @@ import '../../core/auth/auth_repository.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../elder/elder.dart';
 import '../family/children.dart';
 import '../family/family_repository.dart';
 import '../notifications/reminder_sheet.dart';
@@ -33,8 +34,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
     final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final args = (familyId, _state);
-    final child = ref.watch(childFilterProvider);
-    final tasks = ref.watch(tasksProvider(args)).whenData((all) => filterByChild(all, (t) => t.childIds, child));
+    final tasks = ref.watch(tasksProvider(args)).whenData((all) => filterForProfile(ref, familyId, all, (t) => t.childIds));
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.tabTasks)),

@@ -9,6 +9,8 @@ import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../care/departure_screens.dart';
+import '../elder/elder.dart';
+import '../elder/elder_screens.dart';
 import '../family/children.dart';
 import '../family/family_repository.dart';
 import '../insights/insights_repository.dart';
@@ -58,6 +60,8 @@ class KidsScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
+    // A relative's profile: the second tab is their page.
+    if (ref.watch(activeElderProvider(familyId)) != null) return const ElderProfileScreen(asTab: true);
     final family = ref.watch(familyProvider(familyId));
 
     return Scaffold(

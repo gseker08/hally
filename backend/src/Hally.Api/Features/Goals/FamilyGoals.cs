@@ -160,7 +160,7 @@ public class FamilyGoalService(HallyDbContext db, NotificationPublisher publishe
         var end = week.AddDays(7);
         var (start, stop) = (FamilyTimeZone.StartOfDay(week, tz), FamilyTimeZone.StartOfDay(end, tz));
 
-        var children = await db.Children.AsNoTracking().Where(c => c.FamilyId == familyId).OrderBy(c => c.CreatedAt)
+        var children = await db.Children.AsNoTracking().Where(c => c.FamilyId == familyId && c.Kind == CareKind.Child).OrderBy(c => c.CreatedAt)
             .Select(c => new { c.Id, c.FirstName, c.Color }).ToListAsync(ct);
         var cherries = await db.PointEntries.AsNoTracking().Where(p => p.FamilyId == familyId && p.Points > 0 && p.Kind != PointKind.Allowance && p.Day >= week && p.Day < end)
             .GroupBy(p => p.ChildId).Select(g => new { g.Key, Sum = g.Sum(p => p.Points) }).ToDictionaryAsync(g => g.Key, g => g.Sum, ct);

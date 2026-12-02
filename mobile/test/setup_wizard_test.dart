@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hally/core/design/theme.dart';
 import 'package:hally/features/assistant/briefing.dart';
+import 'package:hally/features/elder/elder.dart';
 import 'package:hally/features/family/family_repository.dart';
 import 'package:hally/features/setup/focus.dart';
 import 'package:hally/features/setup/setup_wizard.dart';
@@ -18,6 +19,26 @@ class _Family extends Fake implements FamilyRepository {
     added.add((firstName, birthYear));
     return ChildProfile(id: 'c${added.length}', firstName: firstName, birthYear: birthYear, color: color ?? 'sky');
   }
+}
+
+class _Elders implements ElderRepository {
+  (bool, bool)? careFor;
+  final added = <(String, String, int?, bool)>[];
+
+  @override
+  Future<ChildProfile> addElder(String familyId,
+      {required String firstName, required String relation, int? birthYear, String? color, required bool consent}) async {
+    added.add((firstName, relation, birthYear, consent));
+    return ChildProfile(id: 'e${added.length}', firstName: firstName, birthYear: birthYear, kind: 'Elder', relation: relation);
+  }
+
+  @override
+  Future<ChildProfile> updateElder(String familyId, String id,
+          {required String firstName, required String relation, int? birthYear, required String color}) async =>
+      ChildProfile(id: id, firstName: firstName, kind: 'Elder', relation: relation);
+
+  @override
+  Future<void> setCareFor(String familyId, {required bool children, required bool elders}) async => careFor = (children, elders);
 }
 
 class _Focus implements FocusRepository {
@@ -60,8 +81,11 @@ void main() {
     final focus = _Focus();
     final briefing = _Briefing();
     final year = DateTime.now().year;
+    final elders = _Elders();
     final c = ProviderContainer(overrides: [
       familyRepositoryProvider.overrideWithValue(family),
+      elderRepositoryProvider.overrideWithValue(elders),
+      careProfileStoreProvider.overrideWithValue(MemoryCareProfileStore()),
       familyProvider.overrideWith(
           (ref, id) async => FamilyDetails(id: id, name: 'Yılmaz', timeZoneId: 'Europe/Istanbul', members: const [], children: const [])),
       focusRepositoryProvider.overrideWithValue(focus),
@@ -88,6 +112,12 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
+
+    expect(find.text('Hally ile kime bakıyorsun?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('setup.who.kids')));
+    await tester.tap(find.byKey(const Key('setup.next')));
+    await tester.pumpAndSettle();
+    expect(elders.careFor, (true, false));
 
     expect(find.text('Çocuklarını tanıyalım'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('setup.kidName.0')), 'Ela');
@@ -127,6 +157,89 @@ void main() {
     expect(focus.saved, [FocusArea.school, FocusArea.tasks, FocusArea.baby, FocusArea.health, FocusArea.shopping]);
     expect(briefing.value, '07:30');
     expect(find.text('INVITE'), findsOneWidget);
+  });
+
+  test('a relative gets the daily check-in and medicines first; an elder-only family no child areas', () {
+    expect(suggestFocus([8], elders: true), [FocusArea.elderDaily, FocusArea.elderHealth, FocusArea.school, FocusArea.tasks]);
+    expect(suggestFocus(const [], elders: true, kids: false), [FocusArea.elderDaily, FocusArea.elderHealth, FocusArea.tasks]);
+    const f = FamilyDetails(id: 'f', name: 'Y', timeZoneId: 'Europe/Istanbul', members: [], caresForChildren: false, caresForElders: true);
+    expect(areasForFamily(f).where((a) => FocusArea.childAreas.contains(a)), isEmpty);
+    expect(areasForFamily(f), containsAll(FocusArea.elderAreas));
+  });
+
+  testWidgets('"İkisi de": a child and a relative (with consent), areas grouped per person', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final family = _Family();
+    final elders = _Elders();
+    final focus = _Focus();
+    final year = DateTime.now().year;
+    final c = ProviderContainer(overrides: [
+      familyRepositoryProvider.overrideWithValue(family),
+      elderRepositoryProvider.overrideWithValue(elders),
+      careProfileStoreProvider.overrideWithValue(MemoryCareProfileStore()),
+      familyProvider.overrideWith(
+          (ref, id) async => FamilyDetails(id: id, name: 'Yılmaz', timeZoneId: 'Europe/Istanbul', members: const [], children: const [])),
+      focusRepositoryProvider.overrideWithValue(focus),
+      briefingRepositoryProvider.overrideWithValue(_Briefing()),
+    ]);
+    addTearDown(c.dispose);
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: c,
+      child: MaterialApp(
+        theme: buildHallyTheme(Brightness.light),
+        locale: const Locale('tr'),
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const SetupWizardScreen(familyId: 'f1'),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('setup.who.both')));
+    await tester.pump();
+    expect(find.textContaining('Kardeşlerinle'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('setup.next')));
+    await tester.pumpAndSettle();
+    expect(elders.careFor, (true, true));
+
+    expect(find.text('Sevdiklerini tanıyalım'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('setup.elder.0.name')), 'Ayten');
+    await tester.tap(find.byKey(const Key('setup.elder.0.relation.Mother')));
+    await tester.pump();
+    await tester.dragUntilVisible(find.byKey(Key('setup.elder.0.year.${year - 58}')), find.byType(ListView).first, const Offset(0, -100));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Key('setup.elder.0.year.${year - 58}')));
+    await tester.pump();
+    expect(find.text('${year - 58} · 58 yaş'), findsOneWidget);
+    await tester.dragUntilVisible(find.byKey(Key('setup.kidYear.0.${year - 8}')), find.byType(ListView).first, const Offset(0, -200));
+    await tester.enterText(find.byKey(const Key('setup.kidName.0')), 'Ela');
+    await tester.ensureVisible(find.byKey(Key('setup.kidYear.0.${year - 8}')));
+    await tester.tap(find.byKey(Key('setup.kidYear.0.${year - 8}')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('setup.next')));
+    await tester.pump();
+    expect(elders.added, isEmpty, reason: 'no consent yet');
+    expect(find.text('Yakınının onay verdiğini işaretle.'), findsOneWidget);
+    await tester.dragUntilVisible(find.byKey(const Key('setup.elder.0.consent')), find.byType(ListView).first, const Offset(0, 200));
+    await tester.tap(find.byKey(const Key('setup.elder.0.consent')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('setup.next')));
+    await tester.pumpAndSettle();
+    expect(elders.added, [('Ayten', 'Mother', year - 58, true)]);
+    expect(family.added, [('Ela', year - 8)]);
+
+    expect(find.text('Annem için'), findsOneWidget);
+    expect(find.text('Ela için'), findsOneWidget);
+    expect(find.text('Devam · 4 seçili'), findsOneWidget);
+    await tester.dragUntilVisible(find.text('Herkes için'), find.byType(ListView).first, const Offset(0, -200));
+    expect(find.text('Herkes için'), findsOneWidget);
+    expect(find.byKey(const Key('setup.area.screen')), findsOneWidget, reason: 'children are looked after too');
   });
 
   for (final hasCaregiver in [false, true]) {
