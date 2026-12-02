@@ -136,8 +136,11 @@ void main() {
     await tester.pumpWidget(_app(repo, const InvitePartnerScreen(familyId: 'f1')));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.byKey(const Key('invite.role.relative')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('invite.role.relative')));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Çocukların neyi oluyor?'), 100, scrollable: find.byType(Scrollable).first);
     expect(find.text('Çocukların neyi oluyor?'), findsOneWidget);
     expect(find.text('Erişim ne kadar sürsün?'), findsNothing);
     await tester.scrollUntilVisible(find.byKey(const Key('kinship.MaternalGrandmother')), 100, scrollable: find.byType(Scrollable).first);
@@ -171,8 +174,11 @@ void main() {
     await tester.pumpWidget(_routed(repo));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.byKey(const Key('invite.role.child')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('invite.role.child')));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Hangi çocuk?'), 100, scrollable: find.byType(Scrollable).first);
     expect(find.text('Hangi çocuk?'), findsOneWidget);
     expect(find.byKey(const Key('invite.whatsapp')), findsNothing);
     await tester.ensureVisible(find.byKey(const Key('invite.kid.c2')));
@@ -191,6 +197,8 @@ void main() {
     await tester.pumpWidget(_routed(repo));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.byKey(const Key('invite.role.child')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('invite.role.child')));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const Key('invite.kid.new')));
