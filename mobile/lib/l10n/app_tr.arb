@@ -4331,6 +4331,79 @@
   },
   "elderConsent": "Yakınımın bilgisi var; sağlık bilgilerinin Hally'de tutulmasına onay verdi.",
   "elderConsentRequired": "Yakınının onay verdiğini işaretle.",
+  "medicationPlanWhenNeeded": "Gerektiğinde",
+  "medicationPlanDaily": "Her gün aynı saatlerde",
+  "medicationAddTime": "Saat ekle",
+  "medicationPlanHint": "Saatinde hatırlatırız. 30 dakika içinde işaretlenmezse ailene haber veririz.",
+  "medicationPlanNeedsTime": "En az bir saat ekleyin.",
+  "medicationStockLabel": "Kutuda kaç adet var?",
+  "medicationStockHint": "İsteğe bağlı; azalınca haber veririz",
+  "medicationUnitsPerDose": "Her dozda",
+  "medicationSlotPending": "bekliyor",
+  "medicationSlotMissed": "işaretlenmedi",
+  "medicationSlotGiven": "{time} · {who}",
+  "@medicationSlotGiven": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "medicationDaysLeft": "Kutuda {days} günlük kaldı",
+  "@medicationDaysLeft": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "medicationStockLeft": "Kutuda {count} adet",
+  "@medicationStockLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "medicationRefillHint": "Reçeteyi yenileyin, kutu sayısını güncelleyin.",
+  "medicationWhoBuys": "Kim alacak?",
+  "medicationUpdateStock": "Kutu sayısı",
+  "medicationRefillTask": "{medication} al",
+  "@medicationRefillTask": {
+    "placeholders": {
+      "medication": {
+        "type": "String"
+      }
+    }
+  },
+  "medicationRefillMine": "Görev sende: {task}",
+  "@medicationRefillMine": {
+    "placeholders": {
+      "task": {
+        "type": "String"
+      }
+    }
+  },
+  "medicationNextSlot": "Sıradaki: {time}",
+  "@medicationNextSlot": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "medicationSlotMissedLine": "{time} dozu işaretlenmedi",
+  "@medicationSlotMissedLine": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "medicationAllGivenToday": "Bugünün dozları tamam",
   "chatsAdults": "Yetişkinler",
   "chatsChildren": "Çocuklar",
   "chatChildNotPaired": "Telefonu eşleşince yazabilirsin",

@@ -1,3 +1,4 @@
+import '../../core/app_resume.dart';
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -178,6 +179,7 @@ class ScreenTimeController extends AutoDisposeFamilyAsyncNotifier<Map<String, Ch
     _poll = Timer.periodic(const Duration(minutes: 1), (_) {
       if (!realtime.isConnected) refresh();
     });
+    refreshOnResume(ref, refresh);
     ref.onDispose(() {
       _live?.cancel();
       _poll?.cancel();

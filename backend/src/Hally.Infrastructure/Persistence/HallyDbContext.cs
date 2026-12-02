@@ -421,6 +421,8 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.Property(x => x.Name).HasMaxLength(60).IsRequired();
             e.Property(x => x.Dose).HasMaxLength(40);
             e.Property(x => x.Notes).HasMaxLength(300);
+            e.Property(x => x.ScheduleTimes).HasMaxLength(60);
+            e.Property(x => x.UnitsPerDose).HasDefaultValue(1);
             e.HasIndex(x => new { x.FamilyId, x.Active });
             e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);

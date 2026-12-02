@@ -9,6 +9,7 @@ import 'package:hally/features/medications/medications_repository.dart';
 import 'package:hally/features/medications/medications_screen.dart';
 import 'package:hally/features/messages/chat_realtime.dart';
 import 'package:hally/features/notifications/push.dart';
+import 'package:hally/features/planning/planning_repository.dart';
 import 'package:hally/l10n/gen/app_localizations.dart';
 
 const _me = Me(id: 'u1', displayName: 'Ayşe', locale: 'tr', families: [FamilyRef(id: 'f1', name: 'Yılmaz')]);
@@ -16,6 +17,7 @@ const _ela = ChildProfile(id: 'c1', firstName: 'Ela', color: 'sky');
 
 class _FakeMeds implements MedicationsRepository {
   final calls = <String>[];
+  final inputs = <MedicationInput>[];
   final doseList = <Dose>[];
   var meds = <Medication>[];
 
@@ -33,6 +35,7 @@ class _FakeMeds implements MedicationsRepository {
   @override
   Future<Medication> update(String familyId, String id, MedicationInput input) async {
     calls.add('update $id active=${input.active}');
+    inputs.add(input);
     meds = [for (final m in meds) m.id == id ? Medication(id: id, childId: m.childId, name: input.name, minIntervalMinutes: input.minIntervalMinutes, active: input.active) : m];
     return meds.firstWhere((m) => m.id == id);
   }
@@ -44,8 +47,8 @@ class _FakeMeds implements MedicationsRepository {
   Future<List<Dose>> doses(String familyId, String id) async => doseList;
 
   @override
-  Future<Medication> give(String familyId, String id, {DateTime? givenAt, String? note, bool force = false}) async {
-    calls.add('give $id force=$force');
+  Future<Medication> give(String familyId, String id, {DateTime? givenAt, String? note, bool force = false, DateTime? scheduledFor}) async {
+    calls.add(scheduledFor == null ? 'give $id force=$force' : 'give $id at ${scheduledFor.hour}:${scheduledFor.minute}');
     final m = meds.firstWhere((m) => m.id == id);
     if (!force && !m.canGiveAt(DateTime.now())) {
       throw DoseWarning(code: 'medication.too_soon', lastDose: m.lastDose!, nextAllowedAt: m.nextAllowedAt);
@@ -55,10 +58,27 @@ class _FakeMeds implements MedicationsRepository {
 
   @override
   Future<void> deleteDose(String familyId, String id, String doseId) async => calls.add('deleteDose $doseId');
+
+  @override
+  Future<Medication> setStock(String familyId, String id, int? stock) async {
+    calls.add('stock $id $stock');
+    return meds.firstWhere((m) => m.id == id);
+  }
 }
 
-Widget _app(_FakeMeds repo) => ProviderScope(
+class _Plan extends Fake implements PlanningRepository {
+  final created = <(String, List<String>, String?)>[];
+
+  @override
+  Future<TaskItem> createTask(String familyId, {required String title, DateTime? dueDate, List<String> childIds = const [], String? assigneeUserId}) async {
+    created.add((title, childIds, assigneeUserId));
+    return TaskItem(id: 't1', title: title, allDay: true, state: 'Open', childIds: childIds);
+  }
+}
+
+Widget _app(_FakeMeds repo, {_Plan? plan}) => ProviderScope(
       overrides: [
+        if (plan != null) planningRepositoryProvider.overrideWithValue(plan),
         meProvider.overrideWith((ref) async => _me),
         medicationsRepositoryProvider.overrideWithValue(repo),
         chatRealtimeProvider.overrideWithValue(NoChatRealtime()),
@@ -184,5 +204,80 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.calls.last, 'update m1 active=false');
     expect(find.text('Kayıtlı ilaç yok'), findsOneWidget);
+  });
+
+  testWidgets('a daily plan shows today\'s times, marks the missed one and warns before the box runs out', (tester) async {
+    _phone(tester);
+    final now = DateTime.now();
+    final morning = now.subtract(const Duration(hours: 5));
+    final noon = now.subtract(const Duration(hours: 1));
+    final evening = now.add(const Duration(hours: 4));
+    final repo = _FakeMeds()
+      ..meds = [
+        Medication(
+          id: 'm1',
+          childId: 'c1',
+          name: 'Beloc',
+          dose: '50 mg',
+          minIntervalMinutes: 240,
+          times: const ['08:00', '13:00', '20:00'],
+          stock: 15,
+          daysLeft: 5,
+          today: [
+            DoseSlot(time: '08:00', at: morning, dose: Dose(id: 'd1', givenAt: morning, givenByName: 'Fatma', scheduledFor: morning)),
+            DoseSlot(time: '13:00', at: noon, missed: true),
+            DoseSlot(time: '20:00', at: evening),
+          ],
+        ),
+      ];
+    final plan = _Plan();
+    await tester.pumpWidget(_app(repo, plan: plan));
+    await tester.pumpAndSettle();
+
+    expect(find.text('13:00 dozu işaretlenmedi'), findsOneWidget);
+    expect(find.textContaining('Fatma'), findsOneWidget);
+    expect(find.text('işaretlenmedi'), findsOneWidget);
+    expect(find.text('bekliyor'), findsOneWidget);
+    expect(find.text('Kutuda 5 günlük kaldı'), findsOneWidget);
+
+    // "Verdim" covers the missed 13:00 dose, not the evening one.
+    await tester.tap(find.byKey(const Key('medication.give.m1')));
+    await tester.pumpAndSettle();
+    expect(repo.calls, ['give m1 at ${noon.hour}:${noon.minute}']);
+
+    await tester.tap(find.byKey(const Key('medication.whoBuys.m1')));
+    await tester.pumpAndSettle();
+    expect(plan.created.map((c) => '${c.$1} ${c.$2.join()} ${c.$3}'), ['Beloc al c1 u1']);
+    expect(find.text('Görev sende: Beloc al'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('medication.stock.m1')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('medication.stockCount')), '60');
+    await tester.tap(find.byKey(const Key('medication.stockSave')));
+    await tester.pumpAndSettle();
+    expect(repo.calls.last, 'stock m1 60');
+
+    // Editing keeps the plan; a removed time is gone, and a daily plan needs at least one time.
+    await tester.tap(find.text('Beloc · 50 mg'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('medication.edit')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('medication.time.08:00')), findsOneWidget);
+    for (final t in ['08:00', '13:00', '20:00']) {
+      await tester.tap(find.byKey(Key('medication.timeRemove.$t')));
+      await tester.pumpAndSettle();
+    }
+    await tester.ensureVisible(find.byKey(const Key('medication.save')));
+    await tester.tap(find.byKey(const Key('medication.save')));
+    await tester.pumpAndSettle();
+    expect(find.text('En az bir saat ekleyin.'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('medication.mode.whenNeeded')));
+    await tester.tap(find.byKey(const Key('medication.mode.whenNeeded')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('medication.save')));
+    await tester.tap(find.byKey(const Key('medication.save')));
+    await tester.pumpAndSettle();
+    expect(repo.inputs.single.times, isEmpty);
+    expect(repo.inputs.single.stock, 15);
   });
 }

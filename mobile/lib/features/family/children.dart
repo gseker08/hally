@@ -260,6 +260,7 @@ Future<bool> showChildSheet(BuildContext context, WidgetRef ref, {required Strin
     context: context,
     useRootNavigator: true,
     isScrollControlled: true,
+    useSafeArea: true,
     showDragHandle: true,
     builder: (_) => _ChildSheet(familyId: familyId, child: child, siblings: siblings),
   );
@@ -410,16 +411,34 @@ class _ChildSheetState extends ConsumerState<_ChildSheet> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final child = widget.child;
-    // Scrolls when the keyboard is up or the screen is short, so Save is always reachable.
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-          HallySpace.lg, 0, HallySpace.lg, MediaQuery.viewInsetsOf(context).bottom + MediaQuery.paddingOf(context).bottom + HallySpace.lg),
+    // The form scrolls; the close button on top and Save below stay on screen above the keyboard.
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(child == null ? l10n.childAdd : l10n.childEdit, style: theme.textTheme.titleLarge),
-          const SizedBox(height: HallySpace.md),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(HallySpace.lg, 0, HallySpace.sm, 0),
+            child: Row(
+              children: [
+                Expanded(child: Text(child == null ? l10n.childAdd : l10n.childEdit, style: theme.textTheme.titleLarge)),
+                IconButton(
+                  key: const Key('child.close'),
+                  tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                  onPressed: _busy ? null : () => Navigator.pop(context, false),
+                  icon: const Icon(Icons.close_rounded),
+                ),
+              ],
+            ),
+          ),
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(HallySpace.lg, HallySpace.sm, HallySpace.lg, HallySpace.md),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
           _PhotoField(
             child: child,
             name: _name,
@@ -481,8 +500,6 @@ class _ChildSheetState extends ConsumerState<_ChildSheet> {
               ],
             ),
           ],
-          const SizedBox(height: HallySpace.lg),
-          FilledButton(key: const Key('child.save'), onPressed: _busy ? null : _save, child: Text(l10n.eventSave)),
           if (child != null)
             TextButton.icon(
               key: const Key('child.delete'),
@@ -490,6 +507,15 @@ class _ChildSheetState extends ConsumerState<_ChildSheet> {
               icon: const Icon(Icons.delete_outline_rounded),
               label: Text(l10n.childDelete),
             ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+                HallySpace.lg, 0, HallySpace.lg, MediaQuery.viewInsetsOf(context).bottom > 0 ? HallySpace.sm : MediaQuery.paddingOf(context).bottom + HallySpace.md),
+            child: FilledButton(key: const Key('child.save'), onPressed: _busy ? null : _save, child: Text(l10n.eventSave)),
+          ),
         ],
       ),
     );

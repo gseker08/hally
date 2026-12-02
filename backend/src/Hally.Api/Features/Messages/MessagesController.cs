@@ -316,7 +316,7 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
         var member = family.Members.First(m => m.UserId == me);
         var now = clock.GetUtcNow();
         var paired = await db.ChildDevices.AsNoTracking().Where(d => d.FamilyId == familyId && d.RevokedAt == null).Select(d => d.ChildId).Distinct().ToListAsync(ct);
-        return family.Children.Where(c => family.MayReachChild(member, c.Id, now)).Select(c => new Kid(c.Id, c.FirstName, paired.Contains(c.Id))).ToList();
+        return family.Children.Where(c => family.MayReachChild(member, c.Id, now)).OrderBy(c => c.CreatedAt).ThenBy(c => c.FirstName, StringComparer.CurrentCulture).Select(c => new Kid(c.Id, c.FirstName, paired.Contains(c.Id))).ToList();
     }
 
     private static Dictionary<Guid, string> Names(List<Member> members, List<Kid> kids)

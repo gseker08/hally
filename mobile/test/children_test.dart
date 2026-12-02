@@ -113,6 +113,24 @@ void main() {
     expect(repo.calls, ['add Can 2019 mint']);
   });
 
+  testWidgets('the sheet can be closed without saving, and Save stays above the keyboard', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 900);
+    addTearDown(tester.view.reset);
+    final repo = _Kids();
+    await tester.pumpWidget(_host(repo));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    final saveBottom = tester.getBottomLeft(find.byKey(const Key('child.save'))).dy;
+    expect(saveBottom, lessThanOrEqualTo((2340 - 900) / 3));
+    await tester.tap(find.byKey(const Key('child.close')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('child.save')), findsNothing);
+    expect(repo.calls, isEmpty);
+  });
+
   testWidgets('a bad birth year is explained, not sent', (tester) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 3;

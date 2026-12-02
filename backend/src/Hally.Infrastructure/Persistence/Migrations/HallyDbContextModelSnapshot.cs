@@ -2582,6 +2582,25 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("remind_next_dose");
 
+                    b.Property<string>("ScheduleTimes")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("schedule_times");
+
+                    b.Property<int?>("Stock")
+                        .HasColumnType("integer")
+                        .HasColumnName("stock");
+
+                    b.Property<DateTimeOffset?>("StockUpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("stock_updated_at");
+
+                    b.Property<int>("UnitsPerDose")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("units_per_dose");
+
                     b.HasKey("Id")
                         .HasName("pk_medications");
 
@@ -2635,6 +2654,10 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.Property<bool>("OverrodeWarning")
                         .HasColumnType("boolean")
                         .HasColumnName("overrode_warning");
+
+                    b.Property<DateTimeOffset?>("ScheduledFor")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("scheduled_for");
 
                     b.HasKey("Id")
                         .HasName("pk_medication_doses");
