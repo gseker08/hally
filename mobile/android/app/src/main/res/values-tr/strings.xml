@@ -30,4 +30,13 @@
     <string name="child_app_ask">Açılmasını iste</string>
     <string name="child_app_asked">İsteğin gitti</string>
     <string name="child_app_back">Geri dön</string>
+    <string name="child_web_session">Hally site filtresi</string>
+    <string name="child_admin_disable_warning">Korumanın kapatıldığı annene ve babana bildirilecek.</string>
+    <string name="child_admin_explanation">Çocuk modunda Hally\'nin silinmesini engeller. Hally başka hiçbir cihaz yöneticisi yetkisi kullanmaz.</string>
+    <string name="child_pin_title">Annene ya da babana sor</string>
+    <string name="child_pin_body">Ayarlar ebeveyn PIN\'i ile açılır.</string>
+    <string name="child_pin_wrong">PIN yanlış, tekrar dene.</string>
+    <string name="child_pin_blocked">Çok fazla yanlış PIN. 15 dakika sonra tekrar dene.</string>
+    <string name="child_pin_none">Ebeveynin henüz PIN belirlemedi.</string>
+    <string name="child_pin_offline">İnternet yok. Tekrar dene.</string>
 </resources>

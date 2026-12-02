@@ -74,9 +74,27 @@ object ChildLock {
     fun stop(context: Context) {
         prefs(context).edit().clear().apply()
         context.stopService(Intent(context, ChildLockService::class.java))
+        // Leaving child mode: the site filter and the uninstall protection go too.
+        ChildWebFilter.stop(context)
+        ChildAdminReceiver.remove(context)
     }
 
     fun isEnabled(context: Context) = prefs(context).getBoolean("enabled", false)
+
+    /** The phone's Settings and the app installer: in child mode they open only with the parents' PIN, so the lock,
+     * the site filter and the uninstall protection can't simply be turned off. */
+    val GUARDED = setOf(
+        "com.android.settings", "com.google.android.packageinstaller", "com.android.packageinstaller",
+        "com.samsung.android.packageinstaller", "com.miui.securitycenter",
+    )
+
+    /** Opens Settings without the PIN for a few minutes: after the right PIN, or while a parent sets up child mode from
+     * Hally (usage access, device admin). */
+    fun openSettings(context: Context, minutes: Int) {
+        prefs(context).edit().putLong("settingsOpenUntil", System.currentTimeMillis() + minutes * 60_000L).apply()
+    }
+
+    fun settingsOpen(context: Context) = prefs(context).getLong("settingsOpenUntil", 0) > System.currentTimeMillis()
 
     /** Today's use: [total] counts every app except Hally, the system bars, the home screen and the parents' "free"
      * apps; [perApp] has each app's seconds (for the parents' app list). */
@@ -245,7 +263,9 @@ class ChildLockService : Service() {
                 // parents' free apps.
                 val blockedApp = inFront?.takeIf { it in ChildLock.blocked(this) && !allowed(it) }
                 val isFree = inFront != null && inFront in ChildLock.free(this)
+                val guarded = inFront != null && inFront in ChildLock.GUARDED && !ChildLock.settingsOpen(this)
                 val cover = when {
+                    guarded -> "pin"
                     blockedApp != null -> "app:$blockedApp"
                     locked && !allowed(inFront) && !isFree -> "time"
                     else -> null
@@ -268,6 +288,7 @@ class ChildLockService : Service() {
         when {
             cover == null -> {}
             cover.startsWith("app:") -> showAppOverlay(cover.removePrefix("app:"))
+            cover == "pin" -> showPinOverlay()
             else -> showOverlay(used, prefs.getBoolean("bedtime", false))
         }
         if (!locked && left in 1..WARN_SECONDS) warnOnce(left, limit)
@@ -372,7 +393,8 @@ class ChildLockService : Service() {
             conn.setRequestProperty("Idempotency-Key", UUID.randomUUID().toString())
             conn.outputStream.use { it.write(JSONObject().put("apps", list).toString().toByteArray()) }
             if (conn.responseCode == 200) {
-                val rules = JSONObject(conn.inputStream.bufferedReader().use { it.readText() }).getJSONArray("rules")
+                val answer = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+                val rules = answer.getJSONArray("rules")
                 val blocked = HashSet<String>()
                 val free = HashSet<String>()
                 for (i in 0 until rules.length()) {
@@ -383,10 +405,111 @@ class ChildLockService : Service() {
                     }
                 }
                 ChildLock.prefs(this).edit().putStringSet("blockedApps", blocked).putStringSet("freeApps", free).apply()
+                answer.optJSONObject("web")?.let { ChildWebFilter.save(this, it) }
             }
             conn.disconnect()
         } catch (_: Exception) {
             // Offline: keep the last rules.
+        }
+    }
+
+    /** Settings and the app installer ask for the parents' four-digit PIN (the same as "Ebeveyn çıkışı"). */
+    private fun showPinOverlay() {
+        if (overlay != null || !ChildLock.canDrawOverlays(this)) return
+        val cherry = Color.parseColor("#AD5268")
+        val typed = StringBuilder()
+        val dots = lockText("○ ○ ○ ○", 28f, bold = true, color = cherry)
+        val message = lockText(getString(R.string.child_pin_body), 15f)
+        fun refresh() {
+            dots.text = (0 until 4).joinToString(" ") { if (it < typed.length) "●" else "○" }
+        }
+        fun submit() {
+            val pin = typed.toString()
+            typed.clear()
+            refresh()
+            checkPin(pin) { ok, text ->
+                if (ok) {
+                    ChildLock.openSettings(this, 5)
+                    hideOverlay()
+                } else {
+                    message.text = text
+                }
+            }
+        }
+        val grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        for (row in listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf("", "0", "⌫"))) {
+            val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+            for (key in row) {
+                line.addView(Button(this).apply {
+                    text = key
+                    textSize = 22f
+                    isEnabled = key.isNotEmpty()
+                    background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(if (key.isEmpty()) Color.TRANSPARENT else Color.WHITE) }
+                    setTextColor(Color.parseColor("#374B45"))
+                    layoutParams = LinearLayout.LayoutParams(dp(84), dp(60)).apply { setMargins(dp(6), dp(6), dp(6), dp(6)) }
+                    setOnClickListener {
+                        when {
+                            key == "⌫" -> if (typed.isNotEmpty()) typed.deleteCharAt(typed.length - 1)
+                            typed.length < 4 -> typed.append(key)
+                        }
+                        refresh()
+                        if (typed.length == 4) submit()
+                    }
+                })
+            }
+            grid.addView(line)
+        }
+        val view = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setBackgroundColor(Color.parseColor("#F3E4E7"))
+            setPadding(dp(28), dp(40), dp(28), dp(28))
+            addView(lockText("🔒", 48f))
+            addView(lockText(getString(R.string.child_pin_title), 26f, bold = true, color = cherry))
+            addView(message)
+            addView(dots)
+            addView(grid)
+            addView(lockButton(getString(R.string.child_app_back), false) {
+                startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                hideOverlay()
+            })
+        }
+        addOverlay(view, "pin")
+    }
+
+    /** Asks the server whether [pin] is the family's parent PIN; [done] runs on the main thread. */
+    private fun checkPin(pin: String, done: (Boolean, String) -> Unit) {
+        val prefs = ChildLock.prefs(this)
+        val token = prefs.getString("token", null) ?: return
+        val base = prefs.getString("baseUrl", null) ?: return
+        io.execute {
+            var ok = false
+            var text = getString(R.string.child_pin_wrong)
+            try {
+                val conn = URL("${base.trimEnd('/')}/api/v1/child/pin-check").openConnection() as HttpURLConnection
+                conn.requestMethod = "POST"
+                conn.connectTimeout = 10_000
+                conn.readTimeout = 10_000
+                conn.doOutput = true
+                conn.setRequestProperty("Content-Type", "application/json")
+                conn.setRequestProperty("X-Hally-Child", token)
+                conn.setRequestProperty("Idempotency-Key", UUID.randomUUID().toString())
+                conn.outputStream.use { it.write(JSONObject().put("pin", pin).toString().toByteArray()) }
+                val code = conn.responseCode
+                ok = code == 204
+                if (code == 422) {
+                    val body = conn.errorStream?.bufferedReader()?.use { it.readText() } ?: ""
+                    text = when {
+                        body.contains("exit_blocked") -> getString(R.string.child_pin_blocked)
+                        body.contains("exit_no_pin") -> getString(R.string.child_pin_none)
+                        else -> getString(R.string.child_pin_wrong)
+                    }
+                }
+                conn.disconnect()
+            } catch (_: Exception) {
+                text = getString(R.string.child_pin_offline)
+            }
+            handler.post { done(ok, text) }
         }
     }
 
@@ -580,6 +703,10 @@ class ChildLockBootReceiver : BroadcastReceiver() {
         val service = Intent(context, ChildLockService::class.java)
         try {
             if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(service) else context.startService(service)
+        } catch (_: Exception) {
+        }
+        try {
+            if (ChildWebFilter.isEnabled(context) && ChildWebFilter.isPrepared(context)) ChildWebFilter.start(context)
         } catch (_: Exception) {
         }
     }

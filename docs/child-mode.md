@@ -53,7 +53,7 @@ The child's phone stores only the device token. The server keeps the device name
 - Five minutes before the limit the device itself shows a "5 minutes left" notification (once per day and limit, works offline).
 - The lock page hides the status and navigation bars (immersive). The notification shade can still be pulled down, but whatever opens from it is covered again within 2 seconds. At bedtime it says "Good night" instead. Offline it keeps enforcing the last limit it heard. A 401 (parent unpaired the phone) stops it. It starts again after a restart or an app update.
 
-Not done: Device admin (to make uninstalling harder) and iPhone (needs Apple's Screen Time / FamilyControls entitlement and a Mac). Play Console needs the Usage access and special-use foreground service declarations (parental control).
+Not done: iPhone (needs Apple's Screen Time / FamilyControls entitlement and a Mac; see `docs/ios-family-controls.md`). Play Console needs the Usage access, special-use foreground service, VPN and device admin declarations (parental control).
 
 ## Apps on the child's device
 
@@ -62,3 +62,17 @@ Not done: Device admin (to make uninstalling harder) and iPhone (needs Apple's S
 - Parents: `GET /families/{f}/children/{c}/apps`, `PUT .../apps/{package} { rule: Allowed | Blocked | Free }`. A change pushes a note to the child's device (`kind=ChildScreen`).
 - On the device: a blocked app in front is covered with "Bu uygulama kapalı" (its icon, "Açılmasını iste", "Geri dön") within 2 seconds. Free apps don't count toward screen time and stay usable when the time is up.
 - "Açılmasını iste": `POST /api/v1/child/apps/ask { package }` adds a child request (`ChildAsk.AppPackage`, "Roblox açılsın mı?"); a parent's yes allows the app. Asking again while it waits does nothing.
+
+## Sites (Android)
+
+- Parents: `GET/PUT /families/{f}/children/{c}/web { safe, allowListOnly }`, `POST .../web/sites { domain, allowed }` (the same domain again moves it between the lists), `DELETE .../web/sites/{id}`. At most `ChildSite.MaxPerChild` sites. "Zararlı siteleri engelle" is on by default.
+- The device gets the rules in the `web` part of the `POST /api/v1/child/apps` answer (`safe`, `allowListOnly`, `blocked`, `allowed`).
+- `ChildWebFilterService` is a local `VpnService` that only routes the DNS server address: blocked names (and subdomains) get NXDOMAIN, so the browser says the site can't be reached. Everything else is forwarded to Cloudflare for Families `1.1.1.3` (safe on: adult content + malware) or `1.1.1.1`. With safe on, Google, Bing and YouTube answer with their SafeSearch / restricted hosts. In allow-list mode only the allowed names resolve. No lookup is logged or sent to the server.
+- Known gaps: an app with its own DNS-over-HTTPS (some browsers' "secure DNS", or Private DNS set to a host in Android settings) bypasses it; the Settings guard below keeps the child out of those settings. Only one VPN can run at a time.
+
+## Settings guard and uninstall protection (Android)
+
+- In child mode the phone's Settings and the package installer are covered by a PIN page. A parent types the family's exit PIN: `POST /api/v1/child/pin-check { pin }` (same wrong-PIN counters as the exit PIN), then Settings stay open for 5 minutes. Hally itself opens Settings for its own setup steps (3 minutes) without the PIN.
+- `ChildAdminReceiver` is a device admin with no policies: Android won't uninstall Hally until it's turned off in Settings, which the guard covers.
+- When the device sees the VPN or device admin turned off it calls `POST /api/v1/child/protection-off { what: web | admin }`; parents get one `ChildProtectionOff` note per kind and day (opens the Siteler tab).
+- The child home setup card now has four steps: usage access, display over apps, site filter (VPN) and uninstall protection.

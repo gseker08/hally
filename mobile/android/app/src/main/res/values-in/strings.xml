@@ -30,4 +30,13 @@
     <string name="child_app_ask">Minta dibuka</string>
     <string name="child_app_asked">Permintaan terkirim</string>
     <string name="child_app_back">Kembali</string>
+    <string name="child_web_session">Filter situs Hally</string>
+    <string name="child_admin_disable_warning">Orang tuamu akan diberi tahu bahwa perlindungan dimatikan.</string>
+    <string name="child_admin_explanation">Mencegah Hally dihapus di mode anak. Hally tidak memakai hak admin perangkat lainnya.</string>
+    <string name="child_pin_title">Tanya orang tuamu</string>
+    <string name="child_pin_body">Setelan terbuka dengan PIN orang tuamu.</string>
+    <string name="child_pin_wrong">PIN salah, coba lagi.</string>
+    <string name="child_pin_blocked">Terlalu banyak PIN salah. Coba lagi 15 menit lagi.</string>
+    <string name="child_pin_none">Orang tuamu belum membuat PIN.</string>
+    <string name="child_pin_offline">Tidak ada internet. Coba lagi.</string>
 </resources>

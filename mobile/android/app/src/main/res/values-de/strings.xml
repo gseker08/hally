@@ -30,4 +30,13 @@
     <string name="child_app_ask">Um Freigabe bitten</string>
     <string name="child_app_asked">Anfrage gesendet</string>
     <string name="child_app_back">Zurück</string>
+    <string name="child_web_session">Hally-Seitenfilter</string>
+    <string name="child_admin_disable_warning">Deine Eltern erfahren, dass der Schutz ausgeschaltet wurde.</string>
+    <string name="child_admin_explanation">Verhindert im Kindermodus, dass Hally deinstalliert wird. Hally nutzt keine anderen Geräteadministrator-Rechte.</string>
+    <string name="child_pin_title">Frag deine Eltern</string>
+    <string name="child_pin_body">Die Einstellungen öffnen sich mit der PIN deiner Eltern.</string>
+    <string name="child_pin_wrong">Falsche PIN, versuch es noch mal.</string>
+    <string name="child_pin_blocked">Zu viele falsche PINs. Versuch es in 15 Minuten wieder.</string>
+    <string name="child_pin_none">Deine Eltern haben noch keine PIN festgelegt.</string>
+    <string name="child_pin_offline">Kein Internet. Versuch es noch mal.</string>
 </resources>

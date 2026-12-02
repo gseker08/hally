@@ -134,6 +134,8 @@ Each needs a short declaration (and often a video) in Play Console → App conte
 | `PACKAGE_USAGE_STATS` | Child mode: today's screen time and the app in front on the child's device (time limit, blocked apps) | Usage access declaration: parental control |
 | `SYSTEM_ALERT_WINDOW` | Child mode: lock page over other apps when the limit is reached | Parental control |
 | `FOREGROUND_SERVICE_SPECIAL_USE` | Child mode screen-time service (`ChildLockService`) | Foreground service declaration, special use: parental control, with a short video |
+| `BIND_VPN_SERVICE` (`ChildWebFilterService`) | Child mode site filter: a local VPN that only answers DNS lookups on the device | VpnService declaration: "parental control", core functionality; no traffic leaves through Hally, nothing logged |
+| `BIND_DEVICE_ADMIN` (`ChildAdminReceiver`, no policies) | Child mode uninstall protection: removing Hally needs the parent PIN | Device admin is allowed for parental control apps; mention it in the description |
 | `READ_CALENDAR`, `WRITE_CALENDAR` | Calendar sync | No form; must match Data safety (Calendar events) |
 | `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` | Reminders, child lock after restart | None |
 

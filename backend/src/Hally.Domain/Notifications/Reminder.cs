@@ -197,6 +197,10 @@ public enum NotificationKind
     ChildAppInstalled,
     /// <summary>"🪪 Kimlik kartı: 30 gün sonra doluyor": a vault document expires within a month (target = the document).</summary>
     VaultExpiring,
+
+    /// <summary>"Ela'nın tabletinde koruma kapandı": the site filter or the uninstall protection was turned off on a
+    /// child's device (target = the child).</summary>
+    ChildProtectionOff,
 }
 
 /// <summary>An in-app inbox entry; the same content is pushed to the user's devices.

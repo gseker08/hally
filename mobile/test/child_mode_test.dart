@@ -16,12 +16,7 @@ import 'package:hally/router.dart';
 
 import 'parent_lock_test.dart' show FakeAuthenticator, MemoryLockStore;
 
-ChildHome _home(
-        {List<ChildItem>? today,
-        int balance = 34,
-        ChildScreen screen = const ChildScreen(goalMinutes: 60, limitMinutes: 60, usedSeconds: 1560),
-        String? mood = 'Good'}) =>
-    ChildHome(
+ChildHome _home({List<ChildItem>? today, int balance = 34, ChildScreen screen = const ChildScreen(goalMinutes: 60, limitMinutes: 60, usedSeconds: 1560), String? mood = 'Good'}) => ChildHome(
       todayMood: mood,
       childId: 'c1',
       firstName: 'Ela',
@@ -113,8 +108,7 @@ class _ParentRepo implements ChildModeRepository {
   }
 
   @override
-  Future<ChildScreen> deviceScreen(String familyId, String childId) async =>
-      const ChildScreen(goalMinutes: 60, limitMinutes: 60, usedSeconds: 3700, locked: true);
+  Future<ChildScreen> deviceScreen(String familyId, String childId) async => const ChildScreen(goalMinutes: 60, limitMinutes: 60, usedSeconds: 3700, locked: true);
 
   @override
   Future<ChildScreen> grant(String familyId, String childId, int minutes) async {
@@ -435,5 +429,14 @@ void main() {
     expect(find.text('Ekran kilidini aç'), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('kid.lockSetup.usage')), matching: find.text('Aç')), findsNothing);
     expect(find.descendant(of: find.byKey(const Key('kid.lockSetup.overlay')), matching: find.text('Aç')), findsOneWidget);
+    expect(find.text('Site filtresi (VPN)'), findsOneWidget);
+    expect(find.text('Silinmeye karşı koruma'), findsOneWidget);
+  });
+
+  testWidgets('the setup card goes away once all four are on', (tester) async {
+    _phone(tester);
+    await tester.pumpWidget(_app(const KidShell(), kid: _KidApi(_home()), lock: const ChildLockStatus(supported: true, usageAccess: true, overlay: true, running: true, web: true, admin: true)));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('kid.lockSetup')), findsNothing);
   });
 }

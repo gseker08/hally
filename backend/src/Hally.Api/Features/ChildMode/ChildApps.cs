@@ -23,7 +23,11 @@ public record AppsReportRequest(IReadOnlyList<AppReport>? Apps);
 /// <summary>What the device enforces for one app (only apps that are not simply allowed).</summary>
 public record AppRuleDto(string Package, string Rule);
 
-public record ChildAppsRulesDto(IReadOnlyList<AppRuleDto> Rules);
+/// <summary>The device's site filter: <see cref="Safe"/> = harmful sites blocked and safe search on; with
+/// <see cref="AllowListOnly"/> only <see cref="Allowed"/> (and what the phone itself needs) opens.</summary>
+public record WebRulesDto(bool Safe, bool AllowListOnly, IReadOnlyList<string> Blocked, IReadOnlyList<string> Allowed);
+
+public record ChildAppsRulesDto(IReadOnlyList<AppRuleDto> Rules, WebRulesDto? Web = null);
 
 public record ChildAppDto(string Package, string Label, string Rule, bool Pending, int TodaySeconds, DateTimeOffset LastSeenAt);
 
@@ -113,14 +117,20 @@ public class ChildAppService(HallyDbContext db, NotificationPublisher publisher,
             await NotifyInstalledAsync(familyId, childId, added, ct);
         }
 
-        return Rules(apps);
+        return await RulesAsync(childId, apps, ct);
     }
 
     public async Task<ChildAppsRulesDto> RulesAsync(Guid childId, CancellationToken ct) =>
-        Rules(await db.ChildApps.AsNoTracking().Where(a => a.ChildId == childId).ToListAsync(ct));
+        await RulesAsync(childId, await db.ChildApps.AsNoTracking().Where(a => a.ChildId == childId).ToListAsync(ct), ct);
 
-    private static ChildAppsRulesDto Rules(IEnumerable<ChildApp> apps) =>
-        new(apps.Where(a => a.Rule != AppRule.Allowed).OrderBy(a => a.Package).Select(a => new AppRuleDto(a.Package, a.Rule.ToString())).ToList());
+    private async Task<ChildAppsRulesDto> RulesAsync(Guid childId, IEnumerable<ChildApp> apps, CancellationToken ct)
+    {
+        var child = await db.Children.AsNoTracking().Where(c => c.Id == childId).Select(c => new { c.WebFilterSafe, c.WebAllowListOnly }).FirstAsync(ct);
+        var sites = await db.ChildSites.AsNoTracking().Where(s => s.ChildId == childId).OrderBy(s => s.Domain).Select(s => new { s.Domain, s.Allowed }).ToListAsync(ct);
+        var web = new WebRulesDto(child.WebFilterSafe, child.WebAllowListOnly,
+            sites.Where(s => !s.Allowed).Select(s => s.Domain).ToList(), sites.Where(s => s.Allowed).Select(s => s.Domain).ToList());
+        return new(apps.Where(a => a.Rule != AppRule.Allowed).OrderBy(a => a.Package).Select(a => new AppRuleDto(a.Package, a.Rule.ToString())).ToList(), web);
+    }
 
     public async Task<IReadOnlyList<ChildAppDto>> ListAsync(Guid familyId, Guid childId, CancellationToken ct)
     {

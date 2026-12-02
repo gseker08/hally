@@ -30,4 +30,13 @@
     <string name="child_app_ask">Ask to open it</string>
     <string name="child_app_asked">Request sent</string>
     <string name="child_app_back">Go back</string>
+    <string name="child_web_session">Hally site filter</string>
+    <string name="child_admin_disable_warning">Your parents will be told that the protection was turned off.</string>
+    <string name="child_admin_explanation">Keeps Hally from being uninstalled in child mode. Hally uses no other device admin rights.</string>
+    <string name="child_pin_title">Ask your parents</string>
+    <string name="child_pin_body">Settings open with your parents\' PIN.</string>
+    <string name="child_pin_wrong">Wrong PIN, try again.</string>
+    <string name="child_pin_blocked">Too many wrong PINs. Try again in 15 minutes.</string>
+    <string name="child_pin_none">Your parents haven\'t set a PIN yet.</string>
+    <string name="child_pin_offline">No internet. Try again.</string>
 </resources>

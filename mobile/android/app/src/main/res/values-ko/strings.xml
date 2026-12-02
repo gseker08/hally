@@ -29,4 +29,13 @@
     <string name="child_app_ask">열어 달라고 요청하기</string>
     <string name="child_app_asked">요청을 보냈어요</string>
     <string name="child_app_back">돌아가기</string>
+    <string name="child_web_session">Hally 사이트 필터</string>
+    <string name="child_admin_disable_warning">보호 기능이 꺼진 것을 부모님께 알려요.</string>
+    <string name="child_admin_explanation">어린이 모드에서 Hally가 삭제되지 않게 해요. Hally는 다른 기기 관리자 권한을 쓰지 않아요.</string>
+    <string name="child_pin_title">부모님께 물어보세요</string>
+    <string name="child_pin_body">설정은 부모님 PIN으로 열려요.</string>
+    <string name="child_pin_wrong">PIN이 틀렸어요. 다시 해 보세요.</string>
+    <string name="child_pin_blocked">틀린 PIN이 너무 많아요. 15분 뒤에 다시 해 보세요.</string>
+    <string name="child_pin_none">부모님이 아직 PIN을 정하지 않았어요.</string>
+    <string name="child_pin_offline">인터넷이 없어요. 다시 해 보세요.</string>
 </resources>

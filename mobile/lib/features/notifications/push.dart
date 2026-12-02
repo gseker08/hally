@@ -31,7 +31,7 @@ class PushEvent {
 /// Where tapping a push should take the user. Pure so it can be unit tested.
 ///
 /// The server sends `kind=Message` + `chatKey` for chat messages, and `targetKind` (Task/Event) for reminders and
-/// the evening summary, `kind=ScreenTimeGoal` when a child's daily screen time goal is reached, `MedicationGiven`/`MedicationDue` for medications, `ShoppingHeadingOut` for the shopping list, `StudyGoal` for homework/reading, `DutyDone` for the school run, `HandoffReport`/`HandoffThanks` for caregiver reports, `FamilyGoalReached` for the weekly family goal, `ChildAsk`/`ChildAskAnswered` for a child's requests, `MorningBriefing` for the spoken morning summary, `ExamStudy`/`ExamResult` for exams, `SchoolBag` for the evening "Yarın çantaya", `WeeklyReport` for the weekly family report, `CaregiverLeft` when a caregiver's access ended, `SpecialDay` for birthdays and anniversaries, `RideMissing`/`RideClaimed` for who drives to a child's event, `PrepListsEvening`/`PrepListDone` for packing lists, `ChildAppInstalled` for a new app on a child's device, `VaultExpiring` for a vault document that expires. Anything else opens the inbox.
+/// the evening summary, `kind=ScreenTimeGoal` when a child's daily screen time goal is reached, `MedicationGiven`/`MedicationDue` for medications, `ShoppingHeadingOut` for the shopping list, `StudyGoal` for homework/reading, `DutyDone` for the school run, `HandoffReport`/`HandoffThanks` for caregiver reports, `FamilyGoalReached` for the weekly family goal, `ChildAsk`/`ChildAskAnswered` for a child's requests, `MorningBriefing` for the spoken morning summary, `ExamStudy`/`ExamResult` for exams, `SchoolBag` for the evening "Yarın çantaya", `WeeklyReport` for the weekly family report, `CaregiverLeft` when a caregiver's access ended, `SpecialDay` for birthdays and anniversaries, `RideMissing`/`RideClaimed` for who drives to a child's event, `PrepListsEvening`/`PrepListDone` for packing lists, `ChildAppInstalled` for a new app on a child's device, `ChildProtectionOff` when a child's site filter or uninstall protection was turned off, `VaultExpiring` for a vault document that expires. Anything else opens the inbox.
 String pushRoute(Map<String, dynamic> data) {
   final chatKey = data['chatKey'];
   if (data['kind'] == 'CallMissed') {
@@ -48,6 +48,7 @@ String pushRoute(Map<String, dynamic> data) {
   if (data['kind'] == 'Message' && chatKey is String && chatKey.isNotEmpty) return '/chats/$chatKey';
   if (data['kind'] == 'ScreenTimeGoal') return '/screen-time';
   if (data['kind'] == 'ChildAppInstalled' && data['targetId'] is String) return '/child/${data['targetId']}/apps';
+  if (data['kind'] == 'ChildProtectionOff' && data['targetId'] is String) return '/child/${data['targetId']}/apps?tab=web';
   if (data['kind'] == 'ShoppingHeadingOut') return '/shopping';
   if (data['kind'] == 'StudyGoal') return '/study';
   final examId = data['targetId'];
