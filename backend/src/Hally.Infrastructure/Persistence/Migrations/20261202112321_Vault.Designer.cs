@@ -13,7 +13,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Hally.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(HallyDbContext))]
-    [Migration("20261202081900_Vault")]
+    [Migration("20261202112321_Vault")]
     partial class Vault
     {
         /// <inheritdoc />
@@ -1330,6 +1330,47 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.ToTable("child_devices", (string)null);
                 });
 
+            modelBuilder.Entity("Hally.Domain.ChildMode.ChildSite", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Allowed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("allowed");
+
+                    b.Property<Guid>("ChildId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("child_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Domain")
+                        .IsRequired()
+                        .HasMaxLength(253)
+                        .HasColumnType("character varying(253)")
+                        .HasColumnName("domain");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_child_sites");
+
+                    b.HasIndex("FamilyId")
+                        .HasDatabaseName("ix_child_sites_family_id");
+
+                    b.HasIndex("ChildId", "Domain")
+                        .IsUnique()
+                        .HasDatabaseName("ix_child_sites_child_id_domain");
+
+                    b.ToTable("child_sites", (string)null);
+                });
+
             modelBuilder.Entity("Hally.Domain.ChildMode.PairingCode", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1792,6 +1833,16 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly?>("ScreenGoalRestoreOn")
                         .HasColumnType("date")
                         .HasColumnName("screen_goal_restore_on");
+
+                    b.Property<bool>("WebAllowListOnly")
+                        .HasColumnType("boolean")
+                        .HasColumnName("web_allow_list_only");
+
+                    b.Property<bool>("WebFilterSafe")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("web_filter_safe");
 
                     b.HasKey("Id")
                         .HasName("pk_children");
@@ -5425,6 +5476,23 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_child_devices_families_family_id");
+                });
+
+            modelBuilder.Entity("Hally.Domain.ChildMode.ChildSite", b =>
+                {
+                    b.HasOne("Hally.Domain.Families.Child", null)
+                        .WithMany()
+                        .HasForeignKey("ChildId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_child_sites_children_child_id");
+
+                    b.HasOne("Hally.Domain.Families.Family", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_child_sites_families_family_id");
                 });
 
             modelBuilder.Entity("Hally.Domain.ChildMode.PairingCode", b =>
