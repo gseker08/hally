@@ -8,6 +8,7 @@ import '../../core/design/widgets.dart';
 import '../../core/locale/app_language.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../billing/billing_repository.dart';
+import '../family/family_photos.dart';
 import '../family/family_repository.dart';
 import '../family/language_sheet.dart';
 import '../notifications/push.dart';
@@ -29,7 +30,7 @@ class ProfileButton extends ConsumerWidget {
       child: HallyPressable(
         key: const Key('profile.open'),
         onTap: () => context.push('/profile'),
-        child: HallyAvatar(name: name, size: size, ring: ring),
+        child: MemberAvatar(name: name, photoUrl: ref.watch(myPhotoUrlProvider), size: size, ring: ring),
       ),
     );
   }
@@ -65,7 +66,16 @@ class ProfileScreen extends ConsumerWidget {
         children: [
           Row(
             children: [
-              HallyAvatar(name: me.displayName, size: 60),
+              if (family == null)
+                HallyAvatar(name: me.displayName, size: 64)
+              else
+                EditablePhoto(
+                  key: const Key('profile.photo'),
+                  size: 64,
+                  label: l10n.myPhotoChange,
+                  onTap: () => changeMyPhoto(context, ref, family.id, hasPhoto: family.photoOf(me.id) != null),
+                  child: MemberAvatar(name: me.displayName, photoUrl: family.photoOf(me.id), size: 64),
+                ),
               const SizedBox(width: HallySpace.md),
               Expanded(
                 child: Column(
@@ -82,6 +92,11 @@ class ProfileScreen extends ConsumerWidget {
               ),
             ],
           ),
+          if (family != null)
+            Padding(
+              padding: const EdgeInsets.only(top: HallySpace.sm),
+              child: Text(l10n.myPhotoHint, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            ),
           const SizedBox(height: HallySpace.lg),
           // Free launch: nothing is sold yet, so there is no plan to show.
           if (ref.watch(entitlementProvider).valueOrNull?.sellingEnabled ?? true) ...[

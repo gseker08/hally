@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../family/family_photos.dart';
 import '../../core/analytics/analytics.dart';
 import '../../core/auth/auth_repository.dart';
 import '../../core/design/tokens.dart';
@@ -337,7 +338,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                           Padding(
                             padding: const EdgeInsets.only(right: HallySpace.sm),
                             child: ChoiceChip(
-                              avatar: HallyAvatar(name: m.displayName, size: 22),
+                              avatar: MemberAvatar(name: m.displayName, photoUrl: m.photoUrl, size: 22),
                               label: Text(m.displayName),
                               selected: assignee == m.userId,
                               showCheckmark: false,

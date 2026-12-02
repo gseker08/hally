@@ -3922,6 +3922,12 @@
     }
   },
   "kidOwnBirthdayToday": "İyi ki doğdun! 🎉",
+  "familyPhotoTitle": "Aile fotoğrafı",
+  "familyPhotoNote": "Ailedeki herkes görür. Sadece ebeveynler değiştirir; fotoğraf şifreli saklanır.",
+  "familyPhotoChange": "Aile fotoğrafını değiştir",
+  "myPhotoChange": "Fotoğrafını değiştir",
+  "myPhotoHint": "Fotoğrafın sadece ailendekilere görünür. Değiştirmek için dokun.",
+  "photoUploadFailed": "Fotoğraf yüklenemedi. Tekrar dene.",
   "ridesNobody": "?",
   "ridesDropOff": "Götüren",
   "ridesPickUp": "Getiren",

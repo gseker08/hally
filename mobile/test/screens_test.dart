@@ -61,6 +61,14 @@ class _RecordingFamilyRepository implements FamilyRepository {
   Future<ChildProfile> deleteChildPhoto(String familyId, String childId) => throw UnimplementedError();
   @override
   Future<Uint8List> childPhoto(String photoUrl) => throw UnimplementedError();
+  @override
+  Future<String?> setFamilyPhoto(String familyId, Uint8List bytes) => throw UnimplementedError();
+  @override
+  Future<void> deleteFamilyPhoto(String familyId) => throw UnimplementedError();
+  @override
+  Future<String?> setMyPhoto(String familyId, Uint8List bytes) => throw UnimplementedError();
+  @override
+  Future<void> deleteMyPhoto(String familyId) => throw UnimplementedError();
 }
 
 void main() {

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../family/family_photos.dart';
 import '../../core/auth/auth_repository.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
@@ -103,7 +104,7 @@ class _Chart extends StatelessWidget {
               Row(
                 key: Key('balance.member.${m.userId}'),
                 children: [
-                  HallyAvatar(name: m.name, size: 34),
+                  Consumer(builder: (_, ref, __) => MemberAvatar(name: m.name, photoUrl: ref.watch(memberPhotoUrlProvider(m.userId)), size: 34)),
                   const SizedBox(width: HallySpace.sm),
                   Flexible(child: Text(m.name, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis)),
                   const SizedBox(width: HallySpace.xs + 2),
