@@ -27,7 +27,7 @@ class AlbumPhoto {
         messageId: j['messageId'] as String,
         chatKey: j['chatKey'] as String?,
         fromFamilyChat: j['fromFamilyChat'] as bool? ?? true,
-        senderUserId: j['senderUserId'] as String,
+        senderUserId: j['senderUserId'] as String? ?? '',
         senderName: j['senderName'] as String?,
         caption: j['caption'] as String? ?? '',
         takenAt: DateTime.parse(j['takenAt'] as String),

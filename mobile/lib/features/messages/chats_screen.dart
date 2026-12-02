@@ -11,6 +11,7 @@ import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../family/family_photos.dart';
 import '../family/family_repository.dart';
+import '../calls/call_controller.dart';
 import 'chat_realtime.dart';
 import 'messages_repository.dart';
 
@@ -20,7 +21,8 @@ const chatPollInterval = Duration(seconds: 5);
 /// How often the unread badge refreshes while the app shows it.
 const chatBadgeInterval = Duration(seconds: 30);
 
-/// Family chat first, then a direct chat with each other adult.
+/// Family chat first, then a direct chat with each other adult, then a chat with each child the caller may reach.
+/// Every row can call straight away (📞 voice, 🎥 video); a child without a paired phone offers "Eşleştir".
 class ChatsScreen extends ConsumerStatefulWidget {
   const ChatsScreen({super.key});
 
@@ -73,26 +75,84 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
         skipLoadingOnRefresh: true,
         loading: () => const HallyLoading(),
         error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(chatListProvider(familyId))),
-        data: (list) => RefreshIndicator(
-          onRefresh: () => ref.refresh(chatListProvider(familyId).future),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.md, 120),
-            children: [
-              for (final c in list.chats) _ChatTile(chat: c, myId: me.id),
-              if (list.chats.length == 1)
-                Padding(
-                  padding: const EdgeInsets.only(top: HallySpace.md),
-                  child: Card(
-                    child: ListTile(
-                      key: const Key('chats.invite'),
-                      leading: const HallyIconBadge(icon: Icons.person_add_alt_1_rounded, color: HallyColors.mint),
-                      title: Text(l10n.chatsAlone),
-                      subtitle: Text(l10n.chatsAloneBody),
-                      onTap: () => context.push('/family/$familyId/invite'),
+        data: (list) {
+          final adults = list.chats.where((c) => !c.isFamily && !c.isChild).toList();
+          final kids = list.chats.where((c) => c.isChild).toList();
+          return RefreshIndicator(
+            onRefresh: () => ref.refresh(chatListProvider(familyId).future),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.md, 120),
+              children: [
+                for (final c in list.chats.where((c) => c.isFamily)) _ChatTile(chat: c, myId: me.id),
+                if (adults.isNotEmpty) ...[
+                  _Section(key: const Key('chats.adults'), title: l10n.chatsAdults),
+                  for (final c in adults) _ChatTile(chat: c, myId: me.id),
+                ],
+                if (kids.isNotEmpty) ...[
+                  _Section(key: const Key('chats.children'), title: l10n.chatsChildren),
+                  for (final c in kids) _ChatTile(chat: c, myId: me.id),
+                ],
+                if (adults.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: HallySpace.md),
+                    child: Card(
+                      child: ListTile(
+                        key: const Key('chats.invite'),
+                        leading: const HallyIconBadge(icon: Icons.person_add_alt_1_rounded, color: HallyColors.mint),
+                        title: Text(l10n.chatsAlone),
+                        subtitle: Text(l10n.chatsAloneBody),
+                        onTap: () => context.push('/family/$familyId/invite'),
+                      ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _Section extends StatelessWidget {
+  const _Section({super.key, required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, HallySpace.md, 4, HallySpace.xs),
+        child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+      );
+}
+
+/// A small 📞 or 🎥 button on a chat row: calls without opening the chat.
+class _CallButton extends ConsumerWidget {
+  const _CallButton({required this.chatKey, required this.video});
+
+  final String chatKey;
+  final bool video;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(left: 6),
+      child: Material(
+        color: HallyColors.softOf(HallyColors.cherry, theme.brightness),
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          key: Key('chat.$chatKey.${video ? 'video' : 'voice'}'),
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => ref.read(callControllerProvider.notifier).start(chatKey, video: video),
+          child: Tooltip(
+            message: video ? l10n.callVideo : l10n.callVoice,
+            child: SizedBox(
+              width: 38,
+              height: 38,
+              child: Icon(video ? Icons.videocam_rounded : Icons.call_rounded, size: 20, color: HallyColors.cherryStrong),
+            ),
           ),
         ),
       ),
@@ -113,45 +173,75 @@ class _ChatTile extends ConsumerWidget {
     final last = chat.lastMessage;
     final title = chat.isFamily ? l10n.chatFamily : (chat.otherName ?? l10n.chatFormerMember);
     final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
-    final familyPhoto = familyId == null ? null : ref.watch(familyProvider(familyId)).valueOrNull?.photoUrl;
+    final family = familyId == null ? null : ref.watch(familyProvider(familyId)).valueOrNull;
+    final isCaregiver = ref.watch(isCaregiverProvider);
     // A photo shows as "📷 Fotoğraf", or "📷 caption" when it has one.
     final text = last == null || !last.hasPhoto ? last?.body ?? '' : '📷 ${last.body.isEmpty ? l10n.chatPhoto : last.body}';
-    final preview = last == null
-        ? (chat.isFamily ? l10n.chatFamilyEmpty : l10n.chatDirectEmpty)
-        : last.senderUserId == myId
-            ? l10n.chatYou(text)
-            : chat.isFamily
-                ? '${_firstName(last.senderName ?? l10n.chatFormerMember)}: $text'
-                : text;
+    final preview = chat.isChild && !chat.paired
+        ? l10n.chatChildNotPaired
+        : last == null
+            ? (chat.isFamily ? l10n.chatFamilyEmpty : l10n.chatDirectEmpty)
+            : last.senderUserId == myId
+                ? l10n.chatYou(text)
+                : chat.isFamily
+                    ? '${_firstName(last.senderName ?? l10n.chatFormerMember)}: $text'
+                    : text;
+    // Adults' rows say who they are: Ebeveyn, Bakıcı or Aile üyesi.
+    final member = chat.otherUserId == null ? null : family?.members.where((m) => m.userId == chat.otherUserId).firstOrNull;
+    final role = member == null || chat.isChild
+        ? null
+        : member.isRelative
+            ? l10n.roleRelative
+            : member.isCaregiver
+                ? l10n.callRoleCaregiver
+                : l10n.callRoleParent;
+    final canCall = chat.isFamily ? !isCaregiver : chat.paired && (chat.isChild || member != null);
+    Future<void> open() async {
+      await context.push('/chats/${chat.key}', extra: title);
+      if (familyId != null) ref.invalidate(chatListProvider(familyId));
+    }
+
     return Card(
       child: ListTile(
         key: Key('chat.${chat.key}'),
+        contentPadding: const EdgeInsets.only(left: HallySpace.md, right: 10),
         leading: chat.isFamily
-            ? _FamilyChatBadge(photoUrl: familyPhoto)
-            : MemberAvatar(name: chat.otherName ?? '?', photoUrl: ref.watch(memberPhotoUrlProvider(chat.otherUserId)), size: 44),
+            ? _FamilyChatBadge(photoUrl: family?.photoUrl)
+            : chat.isChild
+                ? HallyAvatar(name: chat.otherName ?? '?', size: 44)
+                : MemberAvatar(name: chat.otherName ?? '?', photoUrl: ref.watch(memberPhotoUrlProvider(chat.otherUserId)), size: 44),
         title: Text(title, style: theme.textTheme.titleMedium),
         subtitle: Text(
-          preview,
+          role == null ? preview : '$role · $preview',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: chat.unread > 0 ? theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700) : null,
         ),
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            if (last != null) Text(chatTime(context, last.createdAt), style: theme.textTheme.labelSmall),
-            if (chat.unread > 0) ...[
-              const SizedBox(height: 4),
-              Badge(key: Key('chat.${chat.key}.unread'), label: Text('${chat.unread}'), backgroundColor: HallyColors.cherry),
-            ],
+            if (chat.unread > 0)
+              Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: Badge(key: Key('chat.${chat.key}.unread'), label: Text('${chat.unread}'), backgroundColor: HallyColors.cherry),
+              ),
+            if (chat.isChild && !chat.paired)
+              if (!isCaregiver && familyId != null && chat.childId != null)
+                ActionChip(
+                  key: Key('chat.${chat.key}.pair'),
+                  label: Text(l10n.chatChildPair),
+                  onPressed: () => context.push('/family/$familyId/child/${chat.childId}/phone'),
+                )
+              else
+                const SizedBox.shrink()
+            else if (canCall) ...[
+              if (!chat.isFamily) _CallButton(chatKey: chat.key, video: false),
+              _CallButton(chatKey: chat.isFamily ? familyChatKey : chat.key, video: true),
+            ] else if (last != null)
+              Text(chatTime(context, last.createdAt), style: theme.textTheme.labelSmall),
           ],
         ),
-        onTap: () async {
-          final familyId = ref.read(meProvider).valueOrNull?.primaryFamily?.id;
-          await context.push('/chats/${chat.key}', extra: title);
-          if (familyId != null) ref.invalidate(chatListProvider(familyId));
-        },
+        onTap: chat.isChild && !chat.paired ? null : open,
       ),
     );
   }
