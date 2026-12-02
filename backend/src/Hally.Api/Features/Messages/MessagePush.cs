@@ -14,7 +14,7 @@ public class MessagePush(HallyDbContext db, IPushSender push, ILogger<MessagePus
     public const int PreviewLength = 140;
 
     public async Task SendAsync(Guid familyId, MessageThread thread, string senderName, string body, bool hasPhoto, IReadOnlyCollection<Guid> recipients,
-        Guid senderId, CancellationToken ct)
+        Guid? senderId, CancellationToken ct, string? chatKey = null)
     {
         if (recipients.Count == 0)
         {
@@ -41,9 +41,9 @@ public class MessagePush(HallyDbContext db, IPushSender push, ILogger<MessagePus
                 var title = thread.Kind == MessageThreadKind.Family
                     ? $"{first} · {Texts.Get(user.Locale, "message.familyChat")}"
                     : first;
-                // The recipient opens the chat by its own key: the family chat, or the sender's id for a direct chat.
-                var chatKey = thread.Kind == MessageThreadKind.Family ? MessageThread.FamilyKey : senderId.ToString();
-                var data = new Dictionary<string, string> { ["kind"] = "Message", ["familyId"] = familyId.ToString(), ["chatKey"] = chatKey };
+                // The recipient opens the chat by its own key: the family chat, the sender's id for a direct chat, or the child's key.
+                var key = chatKey ?? (thread.Kind == MessageThreadKind.Family ? MessageThread.FamilyKey : senderId.ToString()!);
+                var data = new Dictionary<string, string> { ["kind"] = "Message", ["familyId"] = familyId.ToString(), ["chatKey"] = key };
                 invalid.AddRange(await push.SendAsync(tokens, new PushMessage(title, preview, data), ct));
             }
 

@@ -15,7 +15,8 @@ namespace Hally.Api.Features.ChildMode;
 /// </summary>
 public class ChildDevicePush(HallyDbContext db, IPushSender push, ILogger<ChildDevicePush> logger)
 {
-    public async Task SendAsync(Guid familyId, Guid childId, Func<string, (string Title, string Body)> text, CancellationToken ct)
+    public async Task SendAsync(Guid familyId, Guid childId, Func<string, (string Title, string Body)> text, CancellationToken ct,
+        IReadOnlyDictionary<string, string>? extra = null)
     {
         try
         {
@@ -32,6 +33,11 @@ public class ChildDevicePush(HallyDbContext db, IPushSender push, ILogger<ChildD
                 .Join(db.Users.AsNoTracking(), m => m.UserId, u => u.Id, (m, u) => u.Locale).FirstOrDefaultAsync(ct));
             var (title, body) = text(locale);
             var data = new Dictionary<string, string> { ["kind"] = "ChildScreen", ["familyId"] = familyId.ToString(), ["targetId"] = childId.ToString() };
+            foreach (var (k, v) in extra ?? new Dictionary<string, string>())
+            {
+                data[k] = v;
+            }
+
             var bad = await push.SendAsync(tokens, new PushMessage(title, body, data), ct);
             if (bad.Count > 0)
             {
