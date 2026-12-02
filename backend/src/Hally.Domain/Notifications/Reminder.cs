@@ -201,6 +201,12 @@ public enum NotificationKind
     /// <summary>"Ela'nın tabletinde koruma kapandı": the site filter or the uninstall protection was turned off on a
     /// child's device (target = the child).</summary>
     ChildProtectionOff,
+
+    /// <summary>A planned dose ("Akşam 20:00") was not marked 30 minutes after its time (target = the medication).</summary>
+    MedicationMissed,
+
+    /// <summary>"Beloc 6 günlük kaldı": the counted box is running out (target = the medication).</summary>
+    MedicationRefill,
 }
 
 /// <summary>An in-app inbox entry; the same content is pushed to the user's devices.

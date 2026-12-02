@@ -10,12 +10,21 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Hally.Api.Features.Medications;
 
+/// <param name="Times">"Saatli plan": family-local "HH:mm" times every day; empty or null for "when needed".</param>
+/// <param name="Stock">Units in the box; null when the family does not count.</param>
 public record SaveMedicationRequest(Guid ChildId, string Name, string? Dose, int MinIntervalMinutes, int? MaxDosesPerDay = null,
-    bool RemindNextDose = true, string? Notes = null, bool Active = true);
+    bool RemindNextDose = true, string? Notes = null, bool Active = true, List<string>? Times = null, int? Stock = null, int UnitsPerDose = 1)
+{
+    public List<TimeOnly> ParsedTimes() => (Times ?? []).Select(t => TimeOnly.ParseExact(t, "HH:mm")).ToList();
+}
+
+/// <summary>"Kutu sayısını güncelle".</summary>
+public record SetStockRequest(int? Stock, int? UnitsPerDose = null);
 
 /// <param name="GivenAt">Defaults to now; earlier for "I gave it an hour ago".</param>
 /// <param name="Force">Save even though it is too soon (the adult confirmed the warning).</param>
-public record GiveDoseRequest(DateTimeOffset? GivenAt = null, string? Note = null, bool Force = false);
+/// <param name="ScheduledFor">The planned time this dose covers; by default the closest open one.</param>
+public record GiveDoseRequest(DateTimeOffset? GivenAt = null, string? Note = null, bool Force = false, DateTimeOffset? ScheduledFor = null);
 
 public class SaveMedicationRequestValidator : AbstractValidator<SaveMedicationRequest>
 {
@@ -26,6 +35,19 @@ public class SaveMedicationRequestValidator : AbstractValidator<SaveMedicationRe
         RuleFor(x => x.Notes).MaximumLength(300);
         RuleFor(x => x.MinIntervalMinutes).InclusiveBetween(Medication.MinInterval, Medication.MaxInterval);
         RuleFor(x => x.MaxDosesPerDay).InclusiveBetween(1, 24).When(x => x.MaxDosesPerDay.HasValue);
+        RuleFor(x => x.Times).Must(t => t!.Count <= Medication.MaxTimes).When(x => x.Times is not null);
+        RuleForEach(x => x.Times).Must(t => TimeOnly.TryParseExact(t, "HH:mm", out _)).WithMessage("Times are HH:mm.");
+        RuleFor(x => x.Stock).InclusiveBetween(0, Medication.MaxStock).When(x => x.Stock.HasValue);
+        RuleFor(x => x.UnitsPerDose).InclusiveBetween(1, 20);
+    }
+}
+
+public class SetStockRequestValidator : AbstractValidator<SetStockRequest>
+{
+    public SetStockRequestValidator()
+    {
+        RuleFor(x => x.Stock).InclusiveBetween(0, Medication.MaxStock).When(x => x.Stock.HasValue);
+        RuleFor(x => x.UnitsPerDose).InclusiveBetween(1, 20).When(x => x.UnitsPerDose.HasValue);
     }
 }
 
@@ -57,6 +79,8 @@ public class MedicationsController(HallyDbContext db, MedicationService medicati
         await EnsureChild(familyId, request.ChildId, ct);
         var med = new Medication(familyId, request.ChildId, User.UserId(), request.Name, request.Dose, request.MinIntervalMinutes,
             request.MaxDosesPerDay, request.RemindNextDose, request.Notes, clock.GetUtcNow());
+        med.SetSchedule(request.ParsedTimes());
+        med.SetStock(request.Stock, request.UnitsPerDose, clock.GetUtcNow());
         db.Medications.Add(med);
         await db.SaveChangesAsync(ct);
         await medications.AnnounceAsync(familyId, med.Id, ct);
@@ -73,6 +97,8 @@ public class MedicationsController(HallyDbContext db, MedicationService medicati
         }
 
         med.Update(request.Name, request.Dose, request.MinIntervalMinutes, request.MaxDosesPerDay, request.RemindNextDose, request.Notes, request.Active);
+        med.SetSchedule(request.ParsedTimes());
+        med.SetStock(request.Stock, request.UnitsPerDose, clock.GetUtcNow());
         await db.SaveChangesAsync(ct);
         await medications.AnnounceAsync(familyId, med.Id, ct);
         return await medications.ToDtoAsync(med, ct);
@@ -86,6 +112,18 @@ public class MedicationsController(HallyDbContext db, MedicationService medicati
         await db.SaveChangesAsync(ct);
         await medications.AnnounceAsync(familyId, medicationId, ct);
         return NoContent();
+    }
+
+    /// <summary>"Kutu sayısını güncelle": a new count after buying a box (a caregiver who bought it may too).</summary>
+    [CaregiverAllowed]
+    [HttpPut("{medicationId:guid}/stock")]
+    public async Task<MedicationDto> SetStock(Guid familyId, Guid medicationId, SetStockRequest request, CancellationToken ct)
+    {
+        var med = await Find(familyId, medicationId, ct);
+        med.SetStock(request.Stock, request.UnitsPerDose ?? med.UnitsPerDose, clock.GetUtcNow());
+        await db.SaveChangesAsync(ct);
+        await medications.AnnounceAsync(familyId, med.Id, ct);
+        return await medications.ToDtoAsync(med, ct);
     }
 
     /// <summary>Doses of the last <paramref name="days"/> days, newest first.</summary>
@@ -145,8 +183,10 @@ public class MedicationsController(HallyDbContext db, MedicationService medicati
                 await medications.ToDtoAsync(med, ct)));
         }
 
-        var dose = new MedicationDose(med, User.UserId(), at, request.Note, request.Force && med.Check(recent, at) is not null, now);
+        var slot = request.ScheduledFor ?? await medications.SlotForAsync(med, at, ct);
+        var dose = new MedicationDose(med, User.UserId(), at, request.Note, request.Force && med.Check(recent, at) is not null, now, slot);
         db.MedicationDoses.Add(dose);
+        med.TakeFromStock();
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
 
@@ -160,10 +200,11 @@ public class MedicationsController(HallyDbContext db, MedicationService medicati
     [HttpDelete("{medicationId:guid}/doses/{doseId:guid}")]
     public async Task<IActionResult> DeleteDose(Guid familyId, Guid medicationId, Guid doseId, CancellationToken ct)
     {
-        await Find(familyId, medicationId, ct);
+        var med = await Find(familyId, medicationId, ct);
         var dose = await db.MedicationDoses.FirstOrDefaultAsync(d => d.Id == doseId && d.MedicationId == medicationId && d.FamilyId == familyId, ct)
                    ?? throw new NotFoundException("medication.dose_not_found", "Dose not found.");
         db.MedicationDoses.Remove(dose);
+        med.ReturnToStock();
         await db.SaveChangesAsync(ct);
         await medications.AnnounceAsync(familyId, medicationId, ct);
         return NoContent();

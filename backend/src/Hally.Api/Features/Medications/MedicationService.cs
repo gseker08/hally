@@ -10,7 +10,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Hally.Api.Features.Medications;
 
-public record DoseDto(Guid Id, Guid MedicationId, DateTimeOffset GivenAt, Guid? GivenByUserId, string? GivenByName, string? Note, bool OverrodeWarning);
+public record DoseDto(Guid Id, Guid MedicationId, DateTimeOffset GivenAt, Guid? GivenByUserId, string? GivenByName, string? Note, bool OverrodeWarning,
+    DateTimeOffset? ScheduledFor = null);
+
+/// <summary>One planned dose of today ("Akşam 20:00"): given (with the dose), still to come, or missed.</summary>
+/// <param name="Missed">No dose marked <see cref="Medication.MissedAfter"/> after its time.</param>
+public record SlotDto(string Time, DateTimeOffset At, DoseDto? Dose, bool Missed);
 
 /// <param name="NextAllowedAt">When the next dose fits the parents' rule; null when it may be given now.</param>
 public record MedicationDto(
@@ -25,7 +30,12 @@ public record MedicationDto(
     bool Active,
     DoseDto? LastDose,
     int DosesLast24h,
-    DateTimeOffset? NextAllowedAt);
+    DateTimeOffset? NextAllowedAt,
+    List<string>? Times = null,
+    int? Stock = null,
+    int UnitsPerDose = 1,
+    int? DaysLeft = null,
+    List<SlotDto>? Today = null);
 
 /// <summary>Body of a 409 when a dose comes too soon: what was given last and when the next one fits.</summary>
 public record DoseWarningDto(string Code, string Kind, DoseDto LastDose, DateTimeOffset? NextAllowedAt, MedicationDto Medication);
@@ -71,10 +81,48 @@ public class MedicationService(
         var recent = await RecentDosesAsync(m.Id, now, ct);
         var last = recent.Where(d => d.GivenAt <= now).MaxBy(d => d.GivenAt);
         var next = m.NextAllowedAt(recent, now);
+        List<SlotDto> today = [];
+        if (m.IsScheduled)
+        {
+            var tz = await db.Families.AsNoTracking().Where(f => f.Id == m.FamilyId).Select(f => f.TimeZoneId).FirstAsync(ct);
+            foreach (var at in m.SlotsOn(FamilyTimeZone.LocalDate(now, tz), tz))
+            {
+                var dose = recent.FirstOrDefault(d => d.ScheduledFor == at);
+                today.Add(new SlotDto(FamilyTimeZone.ToFamilyTime(at, tz).ToString("HH:mm"), at, dose is null ? null : await ToDtoAsync(dose, ct),
+                    dose is null && now >= at + Medication.MissedAfter));
+            }
+        }
+
         return new MedicationDto(m.Id, m.ChildId, m.Name, m.Dose, m.MinIntervalMinutes, m.MaxDosesPerDay, m.RemindNextDose, m.Notes, m.Active,
             last is null ? null : await ToDtoAsync(last, ct),
             recent.Count(d => d.GivenAt > now.AddHours(-24) && d.GivenAt <= now),
-            next is { } n && n > now ? n : null);
+            next is { } n && n > now ? n : null,
+            m.Times.Select(t => t.ToString("HH:mm")).ToList(), m.Stock, m.UnitsPerDose, m.DaysLeft, today);
+    }
+
+    /// <summary>The planned time a dose given at <paramref name="at"/> covers: the closest open slot from three hours
+    /// before to six hours after it (yesterday's late slot or tomorrow's early one count too), or null.</summary>
+    public async Task<DateTimeOffset?> SlotForAsync(Medication m, DateTimeOffset at, CancellationToken ct)
+    {
+        if (!m.IsScheduled)
+        {
+            return null;
+        }
+
+        var tz = await db.Families.AsNoTracking().Where(f => f.Id == m.FamilyId).Select(f => f.TimeZoneId).FirstAsync(ct);
+        var day = FamilyTimeZone.LocalDate(at, tz);
+        var slots = new[] { day.AddDays(-1), day, day.AddDays(1) }.SelectMany(d => m.SlotsOn(d, tz))
+            .Where(s => at >= s.AddHours(-3) && at <= s.AddHours(6)).ToList();
+        if (slots.Count == 0)
+        {
+            return null;
+        }
+
+        var from = slots.Min();
+        var to = slots.Max();
+        var taken = await db.MedicationDoses.AsNoTracking()
+            .Where(d => d.MedicationId == m.Id && d.ScheduledFor >= from && d.ScheduledFor <= to).Select(d => d.ScheduledFor).ToListAsync(ct);
+        return slots.Where(s => !taken.Contains(s)).OrderBy(s => (s - at).Duration()).Select(s => (DateTimeOffset?)s).FirstOrDefault();
     }
 
     public async Task<DoseDto> ToDtoAsync(MedicationDose d, CancellationToken ct)
@@ -82,7 +130,7 @@ public class MedicationService(
         var name = d.GivenByUserId is { } uid
             ? await db.Users.AsNoTracking().Where(u => u.Id == uid).Select(u => u.DisplayName).FirstOrDefaultAsync(ct)
             : null;
-        return new DoseDto(d.Id, d.MedicationId, d.GivenAt, d.GivenByUserId, name, d.Note, d.OverrodeWarning);
+        return new DoseDto(d.Id, d.MedicationId, d.GivenAt, d.GivenByUserId, name, d.Note, d.OverrodeWarning, d.ScheduledFor);
     }
 
     /// <summary>Tells every adult's open app to reload. Best effort.</summary>
@@ -149,6 +197,18 @@ public static class MedicationTexts
     public static (string Title, string Body) Due(string locale, string child, string medication, string lastTime) =>
         (Texts.Get(locale, "medication.due.title", ("child", child), ("medication", medication)),
             Texts.Get(locale, "medication.due.body", ("time", lastTime)));
+
+    public static (string Title, string Body) Slot(string locale, string child, string medication, string time) =>
+        (Texts.Get(locale, "medication.due.title", ("child", child), ("medication", medication)),
+            Texts.Get(locale, "medication.slot.body", ("time", time)));
+
+    public static (string Title, string Body) Missed(string locale, string child, string medication, string time) =>
+        (Texts.Get(locale, "medication.missed.title", ("child", child), ("time", time)),
+            Texts.Get(locale, "medication.missed.body", ("medication", medication)));
+
+    public static (string Title, string Body) Refill(string locale, string child, string medication, int days) =>
+        (Texts.Get(locale, "medication.refill.title", ("medication", medication), ("days", days.ToString())),
+            Texts.Get(locale, "medication.refill.body", ("child", child)));
 }
 
 /// <summary>Every minute: for medications with <see cref="Medication.RemindNextDose"/>, tells the adults when the
@@ -161,7 +221,8 @@ public class MedicationDueJob(HallyDbContext db, NotificationPublisher publisher
     public async Task<int> RunAsync(CancellationToken ct)
     {
         var now = clock.GetUtcNow();
-        var meds = await db.Medications.AsNoTracking().Where(m => m.Active && m.RemindNextDose).ToListAsync(ct);
+        // A planned medicine is reminded at its own times (MedicationScheduleJob).
+        var meds = await db.Medications.AsNoTracking().Where(m => m.Active && m.RemindNextDose && m.ScheduleTimes == null).ToListAsync(ct);
         var added = 0;
         foreach (var med in meds)
         {
@@ -184,6 +245,85 @@ public class MedicationDueJob(HallyDbContext db, NotificationPublisher publisher
                         $"med:{last.Id:N}:{adult.Id:N}", ct))
                 {
                     added++;
+                }
+            }
+        }
+
+        if (added > 0)
+        {
+            await db.SaveChangesAsync(ct);
+            await publisher.FlushPushAsync(ct);
+        }
+
+        return added;
+    }
+}
+
+/// <summary>Every minute, for medicines with a daily plan ("Saatli plan"):
+/// at a planned time with no dose marked yet, "Annem: Beloc zamanı" with "Verdim" (when reminders are on);
+/// <see cref="Medication.MissedAfter"/> later, still nothing: an orange "20:00 dozu işaretlenmedi" to every adult;
+/// and once per box count, "Beloc 6 günlük kaldı" when the stock lasts <see cref="Medication.RefillWarnDays"/> days or less.
+/// Each one once (dedup key), and only within a few hours of its time, so a stopped server does not send old news.</summary>
+public class MedicationScheduleJob(HallyDbContext db, NotificationPublisher publisher, TimeProvider clock)
+{
+    public static readonly TimeSpan Window = TimeSpan.FromHours(3);
+
+    public async Task<int> RunAsync(CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        var meds = await db.Medications.AsNoTracking().Where(m => m.Active && m.ScheduleTimes != null).ToListAsync(ct);
+        var added = 0;
+        foreach (var med in meds)
+        {
+            var family = await db.Families.AsNoTracking().FirstAsync(f => f.Id == med.FamilyId, ct);
+            var tz = family.TimeZoneId;
+            var today = FamilyTimeZone.LocalDate(now, tz);
+            var slots = med.SlotsOn(today.AddDays(-1), tz).Concat(med.SlotsOn(today, tz)).Where(s => s <= now && now - s < Window).ToList();
+            var refill = med.DaysLeft is { } days && days <= Medication.RefillWarnDays && med.StockUpdatedAt is not null;
+            if (slots.Count == 0 && !refill)
+            {
+                continue;
+            }
+
+            var from = now - Window;
+            var given = await db.MedicationDoses.AsNoTracking().Where(d => d.MedicationId == med.Id && d.ScheduledFor >= from)
+                .Select(d => d.ScheduledFor).ToListAsync(ct);
+            var person = await db.Children.AsNoTracking().Where(c => c.Id == med.ChildId).Select(c => c.FirstName).FirstAsync(ct);
+            var adults = await db.FamilyMembers.AsNoTracking().Where(m => m.FamilyId == med.FamilyId)
+                .Join(db.Users.AsNoTracking(), m => m.UserId, u => u.Id, (m, u) => new { u.Id, u.Locale }).ToListAsync(ct);
+            foreach (var slot in slots.Where(s => !given.Contains(s)))
+            {
+                var time = FamilyTimeZone.ToFamilyTime(slot, tz).ToString("HH:mm");
+                var missed = now - slot >= Medication.MissedAfter;
+                if (!missed && !med.RemindNextDose)
+                {
+                    continue;
+                }
+
+                foreach (var adult in adults)
+                {
+                    var (title, body) = missed
+                        ? MedicationTexts.Missed(adult.Locale, person, med.Name, time)
+                        : MedicationTexts.Slot(adult.Locale, person, med.Name, time);
+                    var key = $"med:{(missed ? "missed" : "slot")}:{med.Id:N}:{slot.UtcDateTime:yyyyMMddHHmm}:{adult.Id:N}";
+                    if (await publisher.AddAsync(adult.Id, med.FamilyId, missed ? NotificationKind.MedicationMissed : NotificationKind.MedicationDue,
+                            title, body, null, med.Id, key, ct))
+                    {
+                        added++;
+                    }
+                }
+            }
+
+            if (refill)
+            {
+                foreach (var adult in adults)
+                {
+                    var (title, body) = MedicationTexts.Refill(adult.Locale, person, med.Name, med.DaysLeft!.Value);
+                    if (await publisher.AddAsync(adult.Id, med.FamilyId, NotificationKind.MedicationRefill, title, body, null, med.Id,
+                            $"med:refill:{med.Id:N}:{med.StockUpdatedAt!.Value.UtcTicks}:{adult.Id:N}", ct))
+                    {
+                        added++;
+                    }
                 }
             }
         }

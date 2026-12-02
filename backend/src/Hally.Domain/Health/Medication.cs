@@ -11,6 +11,14 @@ public class Medication : Entity
 {
     public const int MinInterval = 30;
     public const int MaxInterval = 72 * 60;
+    public const int MaxTimes = 8;
+    public const int MaxStock = 9999;
+
+    /// <summary>A planned dose with no dose marked this long after its time counts as missed ("işaretlenmedi").</summary>
+    public static readonly TimeSpan MissedAfter = TimeSpan.FromMinutes(30);
+
+    /// <summary>"Kutuda X günlük kaldı" once the stock covers this many days or fewer.</summary>
+    public const int RefillWarnDays = 7;
 
     private Medication() { }
 
@@ -45,6 +53,77 @@ public class Medication : Entity
 
     /// <summary>False once the course is over; kept for the history.</summary>
     public bool Active { get; private set; }
+
+    /// <summary>"Saatli plan": the same family-local times every day, as "08:00,20:00"; null for "when needed".</summary>
+    public string? ScheduleTimes { get; private set; }
+
+    /// <summary>Units (tablets, sachets) left in the box; null when nobody counts.</summary>
+    public int? Stock { get; private set; }
+
+    /// <summary>Units one dose takes from <see cref="Stock"/>.</summary>
+    public int UnitsPerDose { get; private set; } = 1;
+
+    /// <summary>When the family last counted the box; one refill warning per count.</summary>
+    public DateTimeOffset? StockUpdatedAt { get; private set; }
+
+    public IReadOnlyList<TimeOnly> Times =>
+        string.IsNullOrEmpty(ScheduleTimes) ? [] : ScheduleTimes.Split(',').Select(t => TimeOnly.ParseExact(t, "HH:mm")).ToList();
+
+    public bool IsScheduled => !string.IsNullOrEmpty(ScheduleTimes);
+
+    /// <summary>Sets the daily plan. Times are the family's own (from the doctor); Hally never proposes them.</summary>
+    public void SetSchedule(IEnumerable<TimeOnly>? times)
+    {
+        var list = (times ?? []).Select(t => new TimeOnly(t.Hour, t.Minute)).Distinct().Order().ToList();
+        if (list.Count > MaxTimes)
+        {
+            throw new DomainException("medication.times_invalid", $"At most {MaxTimes} times a day.");
+        }
+
+        ScheduleTimes = list.Count == 0 ? null : string.Join(',', list.Select(t => t.ToString("HH:mm")));
+    }
+
+    /// <summary>"Kutu sayısını güncelle": a new count of the box (null stops counting).</summary>
+    public void SetStock(int? stock, int unitsPerDose, DateTimeOffset now)
+    {
+        if (stock is < 0 or > MaxStock || unitsPerDose is < 1 or > 20)
+        {
+            throw new DomainException("medication.stock_invalid", $"Stock must be 0-{MaxStock} and a dose 1-20 units.");
+        }
+
+        if (stock != Stock || StockUpdatedAt is null)
+        {
+            StockUpdatedAt = stock is null ? null : now;
+        }
+
+        Stock = stock;
+        UnitsPerDose = unitsPerDose;
+    }
+
+    /// <summary>A dose was given: the box has one dose less. Never below zero.</summary>
+    public void TakeFromStock()
+    {
+        if (Stock is { } s)
+        {
+            Stock = Math.Max(0, s - UnitsPerDose);
+        }
+    }
+
+    /// <summary>A dose was undone: back in the box.</summary>
+    public void ReturnToStock()
+    {
+        if (Stock is { } s)
+        {
+            Stock = Math.Min(MaxStock, s + UnitsPerDose);
+        }
+    }
+
+    /// <summary>Whole days the box lasts with the daily plan; null without a plan or a count.</summary>
+    public int? DaysLeft => Stock is { } s && IsScheduled ? s / (UnitsPerDose * Times.Count) : null;
+
+    /// <summary>The planned doses of one family-local day, as instants.</summary>
+    public List<DateTimeOffset> SlotsOn(DateOnly day, string timeZoneId) =>
+        Times.Select(t => FamilyTimeZone.FromFamilyTime(day.ToDateTime(t), timeZoneId)).ToList();
 
     public void Update(string name, string? dose, int minIntervalMinutes, int? maxDosesPerDay, bool remindNextDose, string? notes, bool active)
     {
@@ -133,7 +212,8 @@ public class MedicationDose : Entity
 {
     private MedicationDose() { }
 
-    public MedicationDose(Medication medication, Guid givenByUserId, DateTimeOffset givenAt, string? note, bool overrodeWarning, DateTimeOffset now)
+    public MedicationDose(Medication medication, Guid givenByUserId, DateTimeOffset givenAt, string? note, bool overrodeWarning, DateTimeOffset now,
+        DateTimeOffset? scheduledFor = null)
     {
         if (givenAt > now.AddMinutes(5))
         {
@@ -152,6 +232,7 @@ public class MedicationDose : Entity
         GivenAt = givenAt;
         Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
         OverrodeWarning = overrodeWarning;
+        ScheduledFor = scheduledFor?.ToUniversalTime();
         CreatedAt = now;
     }
 
@@ -164,4 +245,7 @@ public class MedicationDose : Entity
 
     /// <summary>The adult saw the "too soon" warning and saved anyway.</summary>
     public bool OverrodeWarning { get; private set; }
+
+    /// <summary>The planned time ("Akşam 20:00") this dose covers; null for a "when needed" dose.</summary>
+    public DateTimeOffset? ScheduledFor { get; private set; }
 }
