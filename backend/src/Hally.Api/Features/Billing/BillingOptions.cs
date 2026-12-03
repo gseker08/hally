@@ -22,9 +22,20 @@ public class BillingOptions
     /// number of children and relatives stay free; the smart and convenience parts are limited.</summary>
     public PlanLimitOptions Free { get; set; } = new()
     {
-        MaxAdults = 2, ScansPerWeek = 3, ScansPerMonth = 0, ActiveShareLinks = 3, RemindersPerItem = 1,
-        AssistantPerWeek = 15, LockDaysPerWeek = 5, BlockedApps = 5, BlockedSites = 5, AlbumPhotos = 50, VaultDocuments = 5,
-        WeeklyReport = false, CalendarSync = false, StrictDeviceControl = false,
+        MaxAdults = 2,
+        ScansPerWeek = 3,
+        ScansPerMonth = 0,
+        ActiveShareLinks = 3,
+        RemindersPerItem = 1,
+        AssistantPerWeek = 15,
+        LockDaysPerWeek = 5,
+        BlockedApps = 5,
+        BlockedSites = 5,
+        AlbumPhotos = 50,
+        VaultDocuments = 5,
+        WeeklyReport = false,
+        CalendarSync = false,
+        StrictDeviceControl = false,
     };
 
     public PlanLimitOptions Plus { get; set; } = new() { MaxAdults = 6, ScansPerWeek = 0, ScansPerMonth = 100, ActiveShareLinks = 0, RemindersPerItem = 5 };
