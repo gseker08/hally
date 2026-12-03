@@ -219,6 +219,12 @@ public enum NotificationKind
 
     /// <summary>"Annem bugün İyiyim demedi" 30 minutes after the check-in time (target = the person).</summary>
     CheckInMissed,
+
+    /// <summary>"Bugün Annemi arama sırası sende" on a rota day (target = the person).</summary>
+    VisitTurn,
+
+    /// <summary>"Annemi 7 gündür ziyaret eden olmadı" (target = the person).</summary>
+    VisitOverdue,
 }
 
 /// <summary>An in-app inbox entry; the same content is pushed to the user's devices.

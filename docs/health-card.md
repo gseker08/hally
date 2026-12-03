@@ -31,3 +31,21 @@ Base: `/api/v1/families/{familyId}/children/{childId}/health`. Every call return
 
 Every change sends `HealthChanged { familyId, childId }` over `/hubs/chat`. Medications stay on their own page (`docs/medications.md`);
 the card links to it.
+
+## Questions, after-note and emergency contacts (Yakınım, also for children)
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| POST | `/appointments/{id}/questions` | `{ text }` (1-200 chars, at most 20 per appointment): "Doktora soracaklarımız" |
+| PUT / DELETE | `/appointments/{id}/questions/{qid}` | `{ done }`: ticked at the doctor's |
+| PUT | `/appointments/{id}/note` | `{ note? }` (≤ 1000): "Dönüşte not" |
+| PUT | `/contacts` | `{ items: [{ name, relation?, phone }] }`, at most 5, replaces the list (parents only) |
+
+Questions and the after-note can be written by a caregiver with health access, so whoever takes the person to the doctor can use them.
+
+## Emergency card ("Acil durum kartı")
+
+`GET /api/v1/families/{f}/children/{id}/emergency-card` returns the basics, the active medicines with their times and the
+emergency contacts. `POST .../emergency-card/share` `{ hours? = 24 (1-72) }` (parents) makes a share link (`/s/{token}`) that
+renders a plain, printable page: tap-to-call numbers, no app needed, no helper actions. It is free for every family (a safety
+feature, not a Plus gate) and closes by itself; it can be revoked like any share link.

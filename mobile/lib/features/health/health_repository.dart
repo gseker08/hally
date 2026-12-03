@@ -76,8 +76,43 @@ class GrowthMeasurement {
   final double? headCm;
 }
 
+/// "Doktora soracaklarımız": one line on an appointment's list.
+class AppointmentQuestion {
+  const AppointmentQuestion({required this.id, required this.text, this.done = false});
+
+  factory AppointmentQuestion.fromJson(Map<String, dynamic> j) =>
+      AppointmentQuestion(id: j['id'] as String, text: j['text'] as String, done: j['done'] as bool? ?? false);
+
+  final String id;
+  final String text;
+  final bool done;
+}
+
+/// "Acil durumda arayın" on the emergency card.
+class EmergencyContact {
+  const EmergencyContact({required this.name, this.relation, required this.phone});
+
+  factory EmergencyContact.fromJson(Map<String, dynamic> j) =>
+      EmergencyContact(name: j['name'] as String, relation: j['relation'] as String?, phone: j['phone'] as String);
+
+  final String name;
+  final String? relation;
+  final String phone;
+
+  Map<String, dynamic> toJson() => {'name': name, 'relation': relation, 'phone': phone};
+}
+
 class HealthAppointment {
-  const HealthAppointment({required this.id, required this.eventId, required this.title, required this.startsAt, this.location, this.doctor, this.past = false});
+  const HealthAppointment(
+      {required this.id,
+      required this.eventId,
+      required this.title,
+      required this.startsAt,
+      this.location,
+      this.doctor,
+      this.past = false,
+      this.questions = const [],
+      this.afterNote});
 
   factory HealthAppointment.fromJson(Map<String, dynamic> j) => HealthAppointment(
         id: j['id'] as String,
@@ -87,6 +122,8 @@ class HealthAppointment {
         location: j['location'] as String?,
         doctor: j['doctor'] as String?,
         past: j['past'] as bool? ?? false,
+        questions: [for (final q in (j['questions'] as List?) ?? const []) AppointmentQuestion.fromJson(q as Map<String, dynamic>)],
+        afterNote: j['afterNote'] as String?,
       );
 
   final String id;
@@ -96,10 +133,22 @@ class HealthAppointment {
   final String? location;
   final String? doctor;
   final bool past;
+
+  /// "Doktora soracaklarımız", in the order they were written.
+  final List<AppointmentQuestion> questions;
+
+  /// "Dönüşte not": what the doctor said.
+  final String? afterNote;
 }
 
 class HealthCard {
-  const HealthCard({required this.childId, this.profile = const HealthProfile(), this.vaccines = const [], this.growth = const [], this.appointments = const []});
+  const HealthCard(
+      {required this.childId,
+      this.profile = const HealthProfile(),
+      this.vaccines = const [],
+      this.growth = const [],
+      this.appointments = const [],
+      this.contacts = const []});
 
   factory HealthCard.fromJson(Map<String, dynamic> j) => HealthCard(
         childId: j['childId'] as String,
@@ -107,6 +156,7 @@ class HealthCard {
         vaccines: [for (final v in j['vaccines'] as List) Vaccine.fromJson(v as Map<String, dynamic>)],
         growth: [for (final g in j['growth'] as List) GrowthMeasurement.fromJson(g as Map<String, dynamic>)],
         appointments: [for (final a in j['appointments'] as List) HealthAppointment.fromJson(a as Map<String, dynamic>)],
+        contacts: [for (final c in (j['contacts'] as List?) ?? const []) EmergencyContact.fromJson(c as Map<String, dynamic>)],
       );
 
   final String childId;
@@ -118,6 +168,9 @@ class HealthCard {
 
   /// Upcoming (soonest first), then recent past ones.
   final List<HealthAppointment> appointments;
+
+  /// "Acil durumda arayın", at most 5, in order.
+  final List<EmergencyContact> contacts;
 }
 
 abstract interface class HealthRepository {
@@ -130,6 +183,11 @@ abstract interface class HealthRepository {
   Future<HealthCard> deleteGrowth(String familyId, String childId, String measurementId);
   Future<HealthCard> addAppointment(String familyId, String childId, {required String title, required DateTime startsAt, String? location, String? doctor, bool remind = true});
   Future<HealthCard> deleteAppointment(String familyId, String childId, String appointmentId);
+  Future<HealthCard> addQuestion(String familyId, String childId, String appointmentId, String text);
+  Future<HealthCard> questionDone(String familyId, String childId, String appointmentId, String questionId, bool done);
+  Future<HealthCard> deleteQuestion(String familyId, String childId, String appointmentId, String questionId);
+  Future<HealthCard> saveAfterNote(String familyId, String childId, String appointmentId, String? note);
+  Future<HealthCard> saveContacts(String familyId, String childId, List<EmergencyContact> contacts);
 }
 
 class ApiHealthRepository implements HealthRepository {
@@ -198,6 +256,26 @@ class ApiHealthRepository implements HealthRepository {
   @override
   Future<HealthCard> deleteAppointment(String familyId, String childId, String appointmentId) =>
       _card(() => _api.dio.delete<Map<String, dynamic>>('${_u(familyId, childId)}/appointments/$appointmentId'));
+
+  @override
+  Future<HealthCard> addQuestion(String familyId, String childId, String appointmentId, String text) =>
+      _card(() => _api.dio.post<Map<String, dynamic>>('${_u(familyId, childId)}/appointments/$appointmentId/questions', data: {'text': text}));
+
+  @override
+  Future<HealthCard> questionDone(String familyId, String childId, String appointmentId, String questionId, bool done) => _card(
+      () => _api.dio.put<Map<String, dynamic>>('${_u(familyId, childId)}/appointments/$appointmentId/questions/$questionId', data: {'done': done}));
+
+  @override
+  Future<HealthCard> deleteQuestion(String familyId, String childId, String appointmentId, String questionId) =>
+      _card(() => _api.dio.delete<Map<String, dynamic>>('${_u(familyId, childId)}/appointments/$appointmentId/questions/$questionId'));
+
+  @override
+  Future<HealthCard> saveAfterNote(String familyId, String childId, String appointmentId, String? note) =>
+      _card(() => _api.dio.put<Map<String, dynamic>>('${_u(familyId, childId)}/appointments/$appointmentId/note', data: {'note': note}));
+
+  @override
+  Future<HealthCard> saveContacts(String familyId, String childId, List<EmergencyContact> contacts) => _card(
+      () => _api.dio.put<Map<String, dynamic>>('${_u(familyId, childId)}/contacts', data: {'items': [for (final c in contacts) c.toJson()]}));
 }
 
 final healthRepositoryProvider = Provider<HealthRepository>((ref) => ApiHealthRepository(ref.watch(apiClientProvider)));

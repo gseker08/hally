@@ -198,4 +198,81 @@ public class HealthAppointment : Entity
     public Guid ChildId { get; private set; }
     public Guid EventId { get; private set; }
     public string? Doctor { get; private set; }
+
+    /// <summary>"Dönüşte not": what the doctor said, written after the visit.</summary>
+    public string? AfterNote { get; private set; }
+
+    public void SetAfterNote(string? note)
+    {
+        note = HealthProfile.Clean(note);
+        if (note is { Length: > 1000 })
+        {
+            throw new DomainException("appointment.note_too_long", "A note is at most 1000 characters.");
+        }
+
+        AfterNote = note;
+    }
+}
+
+/// <summary>"Doktora soracaklarımız": a question the family wants to ask at an appointment, ticked off there.</summary>
+public class AppointmentQuestion : Entity
+{
+    public const int MaxPerAppointment = 20;
+
+    private AppointmentQuestion() { }
+
+    public AppointmentQuestion(Guid appointmentId, Guid? createdByUserId, string text, DateTimeOffset now)
+    {
+        text = HealthProfile.Clean(text) ?? throw new DomainException("question.empty", "Write the question.");
+        if (text.Length > 200)
+        {
+            throw new DomainException("question.too_long", "A question is at most 200 characters.");
+        }
+
+        AppointmentId = appointmentId;
+        CreatedByUserId = createdByUserId;
+        Text = text;
+        CreatedAt = now;
+    }
+
+    public Guid AppointmentId { get; private set; }
+    public Guid? CreatedByUserId { get; private set; }
+    public string Text { get; private set; } = default!;
+    public bool Done { get; private set; }
+
+    public void SetDone(bool done) => Done = done;
+}
+
+/// <summary>"Acil durumda arayın" on the emergency card: a name, how they are related and a phone number.</summary>
+public class EmergencyContact : Entity
+{
+    public const int Max = 5;
+
+    private EmergencyContact() { }
+
+    public EmergencyContact(Guid familyId, Guid childId, int order, string name, string? relation, string phone, DateTimeOffset now)
+    {
+        name = HealthProfile.Clean(name) ?? throw new DomainException("contact.name_required", "A name is required.");
+        relation = HealthProfile.Clean(relation);
+        phone = HealthProfile.Clean(phone) ?? throw new DomainException("contact.phone_required", "A phone number is required.");
+        if (name.Length > 60 || relation is { Length: > 30 } || phone.Length > 30 || !phone.Any(char.IsDigit))
+        {
+            throw new DomainException("contact.invalid", "Check the name and phone number.");
+        }
+
+        FamilyId = familyId;
+        ChildId = childId;
+        Order = order;
+        Name = name;
+        Relation = relation;
+        Phone = phone;
+        CreatedAt = now;
+    }
+
+    public Guid FamilyId { get; private set; }
+    public Guid ChildId { get; private set; }
+    public int Order { get; private set; }
+    public string Name { get; private set; } = default!;
+    public string? Relation { get; private set; }
+    public string Phone { get; private set; } = default!;
 }

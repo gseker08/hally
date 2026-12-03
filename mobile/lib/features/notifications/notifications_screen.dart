@@ -60,6 +60,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                           'MeasurementAlert' => Icons.monitor_heart_rounded,
                           'HelpCall' || 'HelpHandled' => Icons.sos_rounded,
                           'CheckInMissed' => Icons.sentiment_neutral_rounded,
+                          'VisitTurn' || 'VisitOverdue' => Icons.home_rounded,
                           'StudyGoal' || 'ExamStudy' => Icons.menu_book_rounded,
                           'ExamResult' => Icons.edit_note_rounded,
                           'SchoolBag' || 'PrepListsEvening' || 'PrepListDone' => Icons.backpack_rounded,
@@ -82,6 +83,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                               ? () => context.push(n.targetId == null ? '/measurements' : '/measurements?person=${n.targetId}')
                               : (n.kind == 'HelpCall' || n.kind == 'HelpHandled') && n.targetId != null
                               ? () => context.push('/help?id=${n.targetId}')
+                              : (n.kind == 'VisitTurn' || n.kind == 'VisitOverdue')
+                              ? () => context.push(n.targetId == null ? '/visits' : '/visits?person=${n.targetId}')
                               : n.kind == 'CheckInMissed'
                               ? () => context.go('/today')
                               : n.kind == 'SpecialDay'

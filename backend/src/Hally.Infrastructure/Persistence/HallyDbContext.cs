@@ -114,6 +114,10 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
     public DbSet<HelpCall> HelpCalls => Set<HelpCall>();
     public DbSet<MeasurementRange> MeasurementRanges => Set<MeasurementRange>();
     public DbSet<HealthAppointment> HealthAppointments => Set<HealthAppointment>();
+    public DbSet<AppointmentQuestion> AppointmentQuestions => Set<AppointmentQuestion>();
+    public DbSet<EmergencyContact> EmergencyContacts => Set<EmergencyContact>();
+    public DbSet<CareVisitPlan> CareVisitPlans => Set<CareVisitPlan>();
+    public DbSet<CareVisitLog> CareVisitLogs => Set<CareVisitLog>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -330,6 +334,7 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
         {
             e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(20);
             e.Property(x => x.TokenHash).HasMaxLength(64).IsRequired();
+            e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(x => x.TokenHash).IsUnique();
             e.HasIndex(x => new { x.FamilyId, x.ExpiresAt });
             e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
@@ -554,9 +559,48 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.HasOne<User>().WithMany().HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.SetNull);
         });
 
+        b.Entity<AppointmentQuestion>(e =>
+        {
+            e.Property(x => x.Text).HasMaxLength(200).IsRequired();
+            e.HasIndex(x => x.AppointmentId);
+            e.HasOne<HealthAppointment>().WithMany().HasForeignKey(x => x.AppointmentId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<EmergencyContact>(e =>
+        {
+            e.Property(x => x.Name).HasMaxLength(60).IsRequired();
+            e.Property(x => x.Relation).HasMaxLength(30);
+            e.Property(x => x.Phone).HasMaxLength(30).IsRequired();
+            e.HasIndex(x => new { x.ChildId, x.Order });
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<CareVisitPlan>(e =>
+        {
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(10);
+            e.Property(x => x.Note).HasMaxLength(80);
+            e.HasIndex(x => x.ChildId);
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<CareVisitLog>(e =>
+        {
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(10);
+            e.Property(x => x.Note).HasMaxLength(200);
+            e.HasIndex(x => new { x.ChildId, x.At });
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
         b.Entity<HealthAppointment>(e =>
         {
             e.Property(x => x.Doctor).HasMaxLength(60);
+            e.Property(x => x.AfterNote).HasMaxLength(1000);
             e.HasIndex(x => x.EventId).IsUnique();
             e.HasIndex(x => x.ChildId);
             e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
