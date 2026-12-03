@@ -2094,5 +2094,6 @@
   "emergencyContactInvalid": "Isi nama dan nomor telepon tiap orang.",
   "emergencyShareWhatsApp": "Kirim lewat WhatsApp",
   "emergencyShareOther": "Bagikan lewat aplikasi lain",
-  "emergencyShareNote": "Tautan terbuka 24 jam, lalu tertutup sendiri. Tanpa aplikasi."
+  "emergencyShareNote": "Tautan terbuka 24 jam, lalu tertutup sendiri. Tanpa aplikasi.",
+  "privacyPointElder": "Kamu mengisi data orang terkasih dengan sepengetahuan dan persetujuannya. Obat, hasil ukur, dan info kesehatan hanya terlihat oleh keluargamu, tidak oleh ponsel anak. Ponsel Mode mudah mengirim lokasi hanya sekali saat \"Bantuan\" ditekan dan tidak dilacak terus; panggilan bantuan dihapus setelah 30 hari dan catatan \"Saya baik\" setelah 90 hari. Tautan kartu darurat tertutup sendiri setelah 24 jam."
 }

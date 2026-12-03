@@ -111,16 +111,17 @@ by the deletion URL). Sold: no. Used for ads: no. Service providers (Hetzner, Op
 | Play category | Data type | What it is in Hally | Notes |
 | --- | --- | --- | --- |
 | Personal info | Name, Email address, User IDs | Account, family members | Required |
-| Personal info | Other info | Children's first names, birth year, kinship ("Babaanne") | |
+| Personal info | Other info | Children's and relatives' first names, birth year, kinship ("Babaanne", "Annem") | |
+| Personal info | Phone number | Emergency card contacts of a relative (name, relation, phone) | Entered by the family |
 | Financial info | Other financial info | Pocket money and allowance records ("Ödedim"), shared expenses | Hally moves no money |
-| Health and fitness | Health info | Medication and doses, vaccines, height/weight, sleep, feeding, health card | Sensitive |
+| Health and fitness | Health info | Medication and doses, vaccines, height/weight, sleep, feeding, health card; for relatives: medicine plan and "Taken", readings (blood pressure, pulse, sugar, weight, temperature, oxygen), daily "I'm fine", appointment questions and notes | Sensitive; explicit consent when a relative is added |
 | Messages | Other in-app messages | Family chat, assistant messages, child "Bir şey iste" requests | |
 | Photos and videos | Photos | Captures, chat photos, child and family photos, caregiver report photos | Stored encrypted |
 | Photos and videos | Videos | Video calls | Processed ephemerally, never stored |
 | Audio | Other audio files | Voice calls (sound of the call) | Processed ephemerally, never stored. Voice commands are turned into text on the phone, so no audio from them reaches us |
 | Files and docs | Files and docs | PDFs you share to Hally | Stored encrypted, deleted after 30 days |
 | Calendar | Calendar events | Phone calendars shared as "Ailem" | |
-| Location | Precise location, Approximate location | Family map (last position only, arrive/leave for 30 days); weather city (~10 km) | Only while the app is open |
+| Location | Precise location, Approximate location | Family map (last position only, arrive/leave for 30 days); weather city (~10 km); Easy mode "Help" (one position when pressed, kept 30 days) | Only while the app is open |
 | App activity | App interactions, Other user-generated content | Usage metrics without names; tasks, events, lists | |
 | App activity | Installed apps | Child mode: launcher apps on the child's device with today's time in each, so parents allow or close them | Child devices only |
 | App info and performance | Crash logs, Diagnostics | Sentry, if `SENTRY_DSN` is set | |
@@ -134,7 +135,7 @@ Each needs a short declaration (and often a video) in Play Console → App conte
 | --- | --- | --- |
 | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | Family map, only while the app is open | Location permissions form; no background location |
 | `CAMERA`, `RECORD_AUDIO` | Photo capture, voice command, voice and video calls | Explained in the store description and in the permission prompt |
-| `USE_FULL_SCREEN_INTENT` | Incoming-call screen | "Calling" use case (Android 14+ grants it only to calling and alarm apps) |
+| `USE_FULL_SCREEN_INTENT` | Incoming-call screen; a relative's "Help" call rings like an alarm | "Calling" use case (Android 14+ grants it only to calling and alarm apps); mention the help call in the declaration |
 | `PACKAGE_USAGE_STATS` | Child mode: today's screen time and the app in front on the child's device (time limit, blocked apps) | Usage access declaration: parental control |
 | `SYSTEM_ALERT_WINDOW` | Child mode: lock page over other apps when the limit is reached | Parental control |
 | `FOREGROUND_SERVICE_SPECIAL_USE` | Child mode screen-time service (`ChildLockService`) | Foreground service declaration, special use: parental control, with a short video |
@@ -145,6 +146,11 @@ Each needs a short declaration (and often a video) in Play Console → App conte
 
 Play also checks child-mode monitoring against the stalkerware rules: the child's phone must always show that
 location and screen time are shared (it does), and the app must not hide its icon.
+
+Health apps declaration (App content → Health apps): Hally tracks medicines and readings for children and relatives, so
+tick "Medication and treatment management" and "Health and fitness tracking"; it makes no diagnosis and is not a medical
+device (the family sets every range). Easy mode phones are the relatives' own; the "Help" location is taken once when
+pressed, never in the background.
 
 ### App Store → App Privacy
 

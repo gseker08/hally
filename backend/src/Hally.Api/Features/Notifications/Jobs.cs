@@ -171,6 +171,13 @@ public class RetentionJob(HallyDbContext db, IDocumentStore store, IOptions<Stor
         var callCutoff = now.AddDays(-Hally.Domain.Calls.Call.RetentionDays);
         await db.Calls.Where(c => c.CreatedAt < callCutoff && c.Status != Hally.Domain.Calls.CallStatus.Ringing && c.Status != Hally.Domain.Calls.CallStatus.Active)
             .ExecuteDeleteAsync(ct);
+        // Yakınım: help calls carry a location, so they go after 30 days; "İyiyim" days after 90; calls and visits after a year.
+        var helpCutoff = now.AddDays(-Hally.Domain.Families.HelpCall.RetentionDays);
+        await db.HelpCalls.Where(h => h.CreatedAt < helpCutoff).ExecuteDeleteAsync(ct);
+        var checkInCutoff = DateOnly.FromDateTime(now.UtcDateTime).AddDays(-Hally.Domain.Families.ElderCheckIn.RetentionDays);
+        await db.ElderCheckIns.Where(c => c.Day < checkInCutoff).ExecuteDeleteAsync(ct);
+        var careVisitCutoff = now.AddDays(-Hally.Domain.Families.CareVisitLog.RetentionDays);
+        await db.CareVisitLogs.Where(l => l.At < careVisitCutoff).ExecuteDeleteAsync(ct);
         logger.LogInformation("Retention: {Count} original(s) deleted", expired.Count);
         return expired.Count;
     }

@@ -2158,5 +2158,6 @@
   "emergencyContactInvalid": "Gib für jede Person Name und Telefonnummer ein.",
   "emergencyShareWhatsApp": "Per WhatsApp senden",
   "emergencyShareOther": "Mit anderer App teilen",
-  "emergencyShareNote": "Der Link bleibt 24 Stunden offen und schließt sich dann selbst. Keine App nötig."
+  "emergencyShareNote": "Der Link bleibt 24 Stunden offen und schließt sich dann selbst. Keine App nötig.",
+  "privacyPointElder": "Die Angaben zu Angehörigen gibst du mit deren Wissen und Einwilligung ein. Medikamente, Messwerte und Gesundheitsdaten sieht nur deine Familie, nie das Telefon eines Kindes. Ein Telefon im Einfach-Modus sendet seinen Standort nur einmal, wenn „Hilfe“ gedrückt wird, und wird nie verfolgt; Hilferufe werden nach 30 Tagen, „Mir geht's gut“-Einträge nach 90 Tagen gelöscht. Ein Link zur Notfallkarte schließt sich nach 24 Stunden von selbst."
 }

@@ -4811,5 +4811,6 @@
   "emergencyContactInvalid": "Her kişi için ad ve telefon gir.",
   "emergencyShareWhatsApp": "WhatsApp ile gönder",
   "emergencyShareOther": "Başka uygulamayla paylaş",
-  "emergencyShareNote": "Link 24 saat açık kalır, sonra kendiliğinden kapanır. Uygulama gerekmez."
+  "emergencyShareNote": "Link 24 saat açık kalır, sonra kendiliğinden kapanır. Uygulama gerekmez.",
+  "privacyPointElder": "Yakınının bilgilerini onun bilgisi ve rızasıyla sen girersin. İlaç, ölçüm ve sağlık bilgileri sadece ailende görünür; çocuğun telefonu görmez. Kolay mod telefonu konumu yalnızca \"Yardım\"a basıldığı anda bir kez gönderir, sürekli izlemez; yardım çağrıları 30 gün, \"İyiyim\" kayıtları 90 gün sonra silinir. Acil durum kartı linki 24 saat sonra kendiliğinden kapanır."
 }

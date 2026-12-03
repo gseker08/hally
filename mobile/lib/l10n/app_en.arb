@@ -2227,5 +2227,6 @@
   "emergencyContactInvalid": "Enter a name and a phone number for each person.",
   "emergencyShareWhatsApp": "Send via WhatsApp",
   "emergencyShareOther": "Share with another app",
-  "emergencyShareNote": "The link stays open for 24 hours, then closes by itself. No app needed."
+  "emergencyShareNote": "The link stays open for 24 hours, then closes by itself. No app needed.",
+  "privacyPointElder": "You enter a relative's details with their knowledge and consent. Medicines, readings and health details are seen only by your family, never by a child's phone. An Easy mode phone sends its location only once, when \"Help\" is pressed, and is never tracked; help calls are deleted after 30 days and \"I'm fine\" records after 90. An emergency card link closes by itself after 24 hours."
 }

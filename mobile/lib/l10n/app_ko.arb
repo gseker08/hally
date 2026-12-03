@@ -2158,5 +2158,6 @@
   "emergencyContactInvalid": "각 사람의 이름과 전화번호를 입력하세요.",
   "emergencyShareWhatsApp": "WhatsApp으로 보내기",
   "emergencyShareOther": "다른 앱으로 공유",
-  "emergencyShareNote": "링크는 24시간 열려 있다가 자동으로 닫혀요. 앱이 필요 없어요."
+  "emergencyShareNote": "링크는 24시간 열려 있다가 자동으로 닫혀요. 앱이 필요 없어요.",
+  "privacyPointElder": "가족의 정보는 본인이 알고 동의한 상태에서 입력해요. 약, 측정값, 건강 정보는 가족만 보고 아이 휴대폰은 볼 수 없어요. 쉬운 모드 휴대폰은 \"도와줘요\"를 누를 때만 위치를 한 번 보내고 계속 추적하지 않아요. 도움 요청은 30일, \"괜찮아요\" 기록은 90일 후 삭제돼요. 응급 카드 링크는 24시간 후 자동으로 닫혀요."
 }

@@ -2094,5 +2094,6 @@
   "emergencyContactInvalid": "Informe nome e telefone de cada pessoa.",
   "emergencyShareWhatsApp": "Enviar pelo WhatsApp",
   "emergencyShareOther": "Compartilhar com outro app",
-  "emergencyShareNote": "O link fica aberto por 24 horas e depois fecha sozinho. Não precisa de app."
+  "emergencyShareNote": "O link fica aberto por 24 horas e depois fecha sozinho. Não precisa de app.",
+  "privacyPointElder": "Você informa os dados do seu ente querido com o conhecimento e o consentimento dele. Remédios, medições e dados de saúde só aparecem para a sua família, nunca no celular de uma criança. O celular no Modo fácil envia a localização uma única vez, quando \"Ajuda\" é pressionado, e nunca é rastreado; pedidos de ajuda são apagados após 30 dias e registros de \"Estou bem\" após 90. O link do cartão de emergência fecha sozinho após 24 horas."
 }

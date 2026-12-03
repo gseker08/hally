@@ -2158,5 +2158,6 @@
   "emergencyContactInvalid": "请为每个人填写姓名和电话。",
   "emergencyShareWhatsApp": "通过 WhatsApp 发送",
   "emergencyShareOther": "用其他应用分享",
-  "emergencyShareNote": "链接24小时有效，之后自动关闭。无需安装应用。"
+  "emergencyShareNote": "链接24小时有效，之后自动关闭。无需安装应用。",
+  "privacyPointElder": "亲人的信息由你在其知情并同意的情况下填写。药物、测量值和健康信息只有家人能看到，孩子的手机看不到。简易模式手机只在按下“求助”时发送一次位置，不会持续追踪；求助记录30天后删除，“我很好”记录90天后删除。紧急卡链接24小时后自动关闭。"
 }

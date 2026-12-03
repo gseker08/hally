@@ -182,4 +182,23 @@ public class EasyModeTests(HallyApiFactory api)
             .Which.Body.Should().EndWith("Ayten yazdı.");
         (await owner.GetFromJsonAsync<MeasurementsBody>(url))!.Items.Single().RecordedByName.Should().BeNull();
     }
+
+    [Fact]
+    public async Task A_help_call_and_its_location_are_deleted_after_30_days()
+    {
+        var (owner, _, familyId, _, phone, _) = await SetUpAsync();
+        var help = (await (await phone.PostAsJsonAsync("/api/v1/elder/help", new { latitude = 41.01, longitude = 28.97 })).Content.ReadFromJsonAsync<HelpBody>())!;
+        api.Clock.Advance(TimeSpan.FromDays(31));
+        try
+        {
+            using var scope = api.Services.CreateScope();
+            await scope.ServiceProvider.GetRequiredService<Hally.Api.Features.Notifications.RetentionJob>().RunAsync(default);
+        }
+        finally
+        {
+            api.Clock.Advance(TimeSpan.FromDays(-31));
+        }
+
+        (await owner.GetAsync($"/api/v1/families/{familyId}/help-calls/{help.Id}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
 }
