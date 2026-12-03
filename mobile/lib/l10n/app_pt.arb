@@ -2027,7 +2027,7 @@
   "planRowVaultTitle": "Cofre de documentos",
   "planRowVaultHint": "Documentos, boletins, papéis de saúde",
   "planDaysPerWeek": "{count} dias/semana",
-  "planEveryDay": "todo dia",
+  "planEveryDay": "Todo dia",
   "planAtOnce": "{count} ao mesmo tempo",
   "planDocs": "{count} docs",
   "planBlockPair": "{apps} + {sites}",

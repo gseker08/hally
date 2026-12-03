@@ -2160,7 +2160,7 @@
   "planRowVaultTitle": "Document vault",
   "planRowVaultHint": "ID, school reports, health papers",
   "planDaysPerWeek": "{count} days a week",
-  "planEveryDay": "every day",
+  "planEveryDay": "Every day",
   "planAtOnce": "{count} at once",
   "planDocs": "{count} docs",
   "planBlockPair": "{apps} + {sites}",

@@ -2091,7 +2091,7 @@
   "planRowVaultTitle": "Dokumententresor",
   "planRowVaultHint": "Ausweis, Zeugnisse, Gesundheitsunterlagen",
   "planDaysPerWeek": "{count} Tage/Woche",
-  "planEveryDay": "jeden Tag",
+  "planEveryDay": "Jeden Tag",
   "planAtOnce": "{count} gleichzeitig",
   "planDocs": "{count} Dok.",
   "planBlockPair": "{apps} + {sites}",

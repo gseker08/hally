@@ -219,7 +219,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                     [
                       if (trial && perPeriod != null) l10n.paywallTrialThen(c.trialDays, perPeriod),
                       trial ? (apple ? l10n.paywallTrialNoteApple : l10n.paywallTrialNote) : '${l10n.paywallTrialUsed} ${l10n.paywallRenewNote}',
-                    ].join(' '),
+                    ].map((t) => RegExp(r'[.!?。！]$').hasMatch(t) ? t : '$t${const {'ja', 'zh'}.contains(Localizations.localeOf(context).languageCode) ? '。' : '.'}').join(' '),
                     key: const Key('paywall.fine'),
                     textAlign: TextAlign.center,
                     style: small,
@@ -739,12 +739,18 @@ class _Comparison extends StatelessWidget {
                           ],
                         ),
                       ),
-                      SizedBox(width: 74, child: Text(f, textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant))),
+                      SizedBox(
+                          width: 74,
+                          child: f == '✓'
+                              ? Icon(Icons.check_rounded, size: 18, color: theme.colorScheme.onSurfaceVariant)
+                              : Text(f, textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant))),
                       Container(
                         width: 82,
                         padding: const EdgeInsets.symmetric(vertical: 5),
                         decoration: BoxDecoration(color: HallyColors.softOf(HallyColors.cherry, b), borderRadius: BorderRadius.circular(10)),
-                        child: Text(p, textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w800, color: plusColor)),
+                        child: p == '✓'
+                            ? Icon(Icons.check_rounded, size: 18, color: plusColor)
+                            : Text(p, textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w800, color: plusColor)),
                       ),
                     ],
                   ),

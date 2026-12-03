@@ -2027,7 +2027,7 @@
   "planRowVaultTitle": "Brankas dokumen",
   "planRowVaultHint": "KTP, rapor, dokumen kesehatan",
   "planDaysPerWeek": "{count} hari/minggu",
-  "planEveryDay": "setiap hari",
+  "planEveryDay": "Setiap hari",
   "planAtOnce": "{count} sekaligus",
   "planDocs": "{count} dok",
   "planBlockPair": "{apps} + {sites}",

@@ -4639,7 +4639,7 @@
   "planRowAlbumHint": "Fotoğraf",
   "planRowVaultTitle": "Belge kasası",
   "planRowVaultHint": "Kimlik, karne, sağlık belgesi",
-  "planDaysPerWeek": "haftada {count} gün",
+  "planDaysPerWeek": "Haftada {count} gün",
   "@planDaysPerWeek": {
     "placeholders": {
       "count": {
@@ -4647,8 +4647,8 @@
       }
     }
   },
-  "planEveryDay": "her gün",
-  "planAtOnce": "aynı anda {count}",
+  "planEveryDay": "Her gün",
+  "planAtOnce": "Aynı anda {count}",
   "@planAtOnce": {
     "placeholders": {
       "count": {
