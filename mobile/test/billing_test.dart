@@ -178,10 +178,12 @@ void main() {
     await tester.tap(find.byKey(const Key('home.scan')));
     await tester.pumpAndSettle();
     expect(find.text('Bu haftaki 3 ücretsiz taramayı kullandın'), findsOneWidget);
+    expect(find.textContaining('7 gün ücretsiz, sonra ₺1.399,99 / yıl'), findsOneWidget, reason: 'fine print under the button');
+    await tester.scrollUntilVisible(find.byKey(const Key('paywall.timeline')), 300);
+    await tester.scrollUntilVisible(find.byKey(const Key('paywall.compare')), 300);
+    await tester.pumpAndSettle();
     expect(find.text('Haftada 3', skipOffstage: false), findsOneWidget, reason: 'free column of the comparison');
     expect(find.text('Ayda 100', skipOffstage: false), findsOneWidget);
-    expect(find.byKey(const Key('paywall.steps')), findsOneWidget);
-    expect(find.text('7 gün ücretsiz, sonra ₺1.399,99 / yıl', skipOffstage: false), findsOneWidget);
     expect(find.textContaining('Ücretsiz deneme her aile için bir kez'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('paywall.trial')));
@@ -189,7 +191,7 @@ void main() {
     expect(store.bought, ['hally_plus_yearly+trial']);
     expect(billing.purchases, ['GooglePlay:hally_plus_yearly:tok-1']);
     expect(billing.trials, 0, reason: 'the old card-less server trial is not used');
-    expect(find.text('Family Plus denemen başladı'), findsOneWidget);
+    expect(find.text('Hally Plus denemen başladı'), findsOneWidget);
     expect(find.byKey(const Key('home.scan')), findsOneWidget, reason: 'the paywall closes after the trial starts');
   });
 
@@ -218,7 +220,7 @@ void main() {
     _phone(tester);
     await tester.pumpWidget(_app(_FakeBilling(fixed: _coveredBy('Ayşe')), store: _FakeStore(), start: '/plan'));
     await tester.pumpAndSettle();
-    expect(find.text('Family Plus · Aile planı'), findsOneWidget);
+    expect(find.text('Hally Plus · Aile planı'), findsOneWidget);
     expect(find.text('Ayşe ödüyor · yıllık'), findsOneWidget);
     expect(find.textContaining('ayrıca ödemene gerek yok'), findsOneWidget);
     expect(find.byKey(const Key('plan.upgrade')), findsNothing);
@@ -228,7 +230,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('paywall.buy')), findsNothing);
     expect(find.byKey(const Key('paywall.trial')), findsNothing);
-    expect(find.text('Family Plus zaten tüm aileyi kapsıyor.'), findsOneWidget);
+    expect(find.text('Hally Plus zaten tüm aileyi kapsıyor.'), findsOneWidget);
   });
 
   testWidgets('when the payer left, the remaining parent can take the plan over', (tester) async {
@@ -236,6 +238,7 @@ void main() {
     await tester.pumpWidget(_app(_FakeBilling(fixed: _coveredBy('Ayşe', payerInFamily: false)), store: _FakeStore(), start: '/plan'));
     await tester.pumpAndSettle();
     expect(find.text('Ödeyen kişi aileden ayrıldı'), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('plan.takeOver')), 300);
     expect(find.byKey(const Key('plan.takeOver')), findsOneWidget);
   });
 

@@ -10,7 +10,10 @@ import '../../core/analytics/analytics.dart';
 import '../../core/api/api_client.dart';
 import '../../core/auth/auth_repository.dart';
 import '../../core/design/tokens.dart';
+import '../../core/config/app_config.dart';
+import '../../core/design/brand.dart';
 import '../../core/design/widgets.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../family/family_repository.dart';
 import 'billing_repository.dart';
@@ -123,7 +126,16 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
         'adult_limit' => l10n.paywallAdultLimit(catalog.free.maxAdults),
         'share_link_limit' => l10n.paywallShareLimit(catalog.free.activeShareLinks),
         'advanced_reminder' => l10n.paywallReminderLimit,
-        _ => l10n.paywallTitle,
+        'assistant_limit' => l10n.paywallAssistantLimit(catalog.free.assistantPerWeek),
+        'app_block_limit' => l10n.paywallAppBlockLimit(catalog.free.blockedApps),
+        'site_block_limit' => l10n.paywallSiteBlockLimit(catalog.free.blockedSites),
+        'allow_list_only' => l10n.paywallAllowListOnly,
+        'album_limit' => l10n.paywallAlbumLimit(catalog.free.albumPhotos),
+        'vault_limit' => l10n.paywallVaultLimit(catalog.free.vaultDocuments),
+        'weekly_report' => l10n.paywallWeeklyReport,
+        'calendar_sync' => l10n.paywallCalendarSync,
+        'lock_limit' => l10n.paywallLockLimit(catalog.free.lockDaysPerWeek),
+        _ => '',
       };
 
   void _close() {
@@ -141,73 +153,153 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(key: const Key('paywall.close'), tooltip: l10n.paywallNotNow, icon: const Icon(Icons.close_rounded), onPressed: _close),
+        actions: [
+          if (entitlement?.canPurchase ?? true)
+            TextButton(
+              key: const Key('paywall.restore'),
+              onPressed: _busy || !store.available ? null : _restore,
+              child: Text(l10n.paywallRestoreShort),
+            ),
+        ],
       ),
       body: catalog.when(
         loading: () => const HallyLoading(),
         error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(catalogProvider)),
         data: (c) {
           final products = c.products;
-          final selected = _selected ?? (products.where((p) => p.yearly).firstOrNull ?? products.firstOrNull)?.id;
+          final yearly = products.where((p) => p.yearly).firstOrNull;
+          final monthly = products.where((p) => !p.yearly).firstOrNull;
+          final selected = _selected ?? (yearly ?? products.firstOrNull)?.id;
+          final selectedProduct = products.where((p) => p.id == selected).firstOrNull;
           final trial = entitlement?.trialAvailable ?? false;
           final canBuy = entitlement?.canPurchase ?? true;
           final apple = !kIsWeb && Platform.isIOS;
-          final small = Theme.of(context).textTheme.bodySmall;
+          final theme = Theme.of(context);
+          final small = theme.textTheme.bodySmall;
+          String? price(Product? p) => p == null ? null : _prices[p.id] ?? _fallbackPrice(p);
+          final offer = PlusOffer.from(monthly: price(monthly), yearly: price(yearly));
+          final selectedPrice = price(selectedProduct);
+          final perPeriod = selectedPrice == null
+              ? null
+              : selectedProduct!.yearly
+                  ? l10n.paywallPerYear(selectedPrice)
+                  : l10n.paywallPerMonth(selectedPrice);
+          final headline = _headline(l10n, c);
           return HallyPage(
             bottom: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                const SizedBox(height: HallySpace.sm),
                 if (!canBuy)
                   // A caregiver, or another parent's plan already covers the family: nothing to buy here.
                   Text(
                     entitlement!.isPlus ? l10n.paywallFamilyCovered : l10n.paywallParentsOnly,
                     key: const Key('paywall.notForMe'),
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleSmall,
+                    style: theme.textTheme.titleSmall,
                   )
                 else if (trial)
                   FilledButton(
                     key: const Key('paywall.trial'),
-                    onPressed: _busy || selected == null ? null : () => _buy(products.firstWhere((p) => p.id == selected), withTrial: true),
+                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+                    onPressed: _busy || selectedProduct == null ? null : () => _buy(selectedProduct, withTrial: true),
                     child: Text(l10n.paywallStartTrial(c.trialDays)),
                   )
                 else
                   FilledButton(
                     key: const Key('paywall.buy'),
-                    onPressed: _busy || selected == null ? null : () => _buy(products.firstWhere((p) => p.id == selected)),
+                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+                    onPressed: _busy || selectedProduct == null ? null : () => _buy(selectedProduct),
                     child: Text(l10n.paywallSubscribe),
                   ),
                 if (canBuy) ...[
                   const SizedBox(height: HallySpace.xs),
                   Text(
-                    trial ? (apple ? l10n.paywallTrialNoteApple : l10n.paywallTrialNote) : '${l10n.paywallTrialUsed} ${l10n.paywallRenewNote}',
+                    [
+                      if (trial && perPeriod != null) l10n.paywallTrialThen(c.trialDays, perPeriod),
+                      trial ? (apple ? l10n.paywallTrialNoteApple : l10n.paywallTrialNote) : '${l10n.paywallTrialUsed} ${l10n.paywallRenewNote}',
+                    ].join(' '),
+                    key: const Key('paywall.fine'),
                     textAlign: TextAlign.center,
                     style: small,
                   ),
-                  TextButton(key: const Key('paywall.restore'), onPressed: _busy || !store.available ? null : _restore, child: Text(l10n.paywallRestore)),
                 ],
               ],
             ),
             children: [
-              HallyEntrance(child: _Hero(title: _headline(l10n, c), subtitle: l10n.paywallSubtitle)),
-              if (trial && canBuy) ...[
-                const SizedBox(height: HallySpace.md),
-                HallyEntrance(index: 1, child: _TrialSteps(days: c.trialDays)),
-              ],
-              const SizedBox(height: HallySpace.md),
-              for (final (i, p) in products.indexed)
-                HallyEntrance(
-                  index: i + 2,
-                  child: _ProductTile(
-                    product: p,
-                    price: _prices[p.id] ?? _fallbackPrice(p),
-                    trialDays: trial ? c.trialDays : null,
-                    selected: p.id == selected,
-                    onTap: () => setState(() => _selected = p.id),
+              if (headline.isNotEmpty)
+                HallyEntrance(child: _Reason(text: headline)),
+              HallyEntrance(index: 1, child: _Hero(title: l10n.paywallHeroTitle, body: l10n.paywallHeroBody)),
+              const SizedBox(height: HallySpace.sm),
+              HallyEntrance(index: 2, child: const _Covered()),
+              const SizedBox(height: HallySpace.lg),
+              HallyEntrance(
+                index: 3,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (yearly != null)
+                      Expanded(
+                        child: _PlanCard(
+                          key: Key('paywall.product.${yearly.id}'),
+                          title: l10n.paywallYearly,
+                          price: price(yearly),
+                          period: l10n.paywallPerYearSuffix,
+                          note: offer.perMonth == null ? null : l10n.paywallPerMonthOnly(offer.perMonth!),
+                          badge: offer.savePercent == null ? null : l10n.paywallSaveBadge(offer.savePercent!),
+                          selected: yearly.id == selected,
+                          onTap: () => setState(() => _selected = yearly.id),
+                        ),
+                      ),
+                    if (yearly != null && monthly != null) const SizedBox(width: HallySpace.sm),
+                    if (monthly != null)
+                      Expanded(
+                        child: _PlanCard(
+                          key: Key('paywall.product.${monthly.id}'),
+                          title: l10n.paywallMonthly,
+                          price: price(monthly),
+                          period: l10n.paywallPerMonthSuffix,
+                          note: trial ? l10n.paywallTrialFree(c.trialDays) : l10n.paywallMonthlyNote,
+                          selected: monthly.id == selected,
+                          onTap: () => setState(() => _selected = monthly.id),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (offer.saveAmount != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: HallySpace.sm, left: HallySpace.xs),
+                  child: Row(
+                    children: [
+                      Icon(Icons.check_rounded, size: 16, color: HallyColors.readableOn(HallyColors.sage, theme.brightness)),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(l10n.paywallSaveLine(offer.saveAmount!),
+                            key: const Key('paywall.save'),
+                            style: small?.copyWith(fontWeight: FontWeight.w700, color: HallyColors.readableOn(HallyColors.sage, theme.brightness))),
+                      ),
+                    ],
                   ),
                 ),
+              if (trial && canBuy) ...[
+                const SizedBox(height: HallySpace.md),
+                HallyEntrance(index: 4, child: _TrialTimeline(key: const Key('paywall.timeline'), days: c.trialDays, price: perPeriod)),
+              ],
+              const SizedBox(height: HallySpace.lg),
+              _SectionTitle(l10n.paywallCompareTitle),
+              _Comparison(free: c.free, plus: c.plus),
+              const SizedBox(height: HallySpace.lg),
+              _SectionTitle(l10n.paywallElderSection),
+              _ElderCard(maxAdults: c.plus.maxAdults),
               const SizedBox(height: HallySpace.sm),
-              HallyEntrance(index: products.length + 2, child: _Comparison(free: c.free, plus: c.plus)),
+              const _AlwaysFree(),
+              const SizedBox(height: HallySpace.md),
+              Text(apple ? l10n.paywallLegalApple : l10n.paywallLegalGoogle, key: const Key('paywall.legal'), style: small),
+              const SizedBox(height: HallySpace.sm),
+              _LegalLinks(apple: apple),
+              const SizedBox(height: HallySpace.md),
             ],
           );
         },
@@ -222,35 +314,350 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   }
 }
 
-class _Hero extends StatelessWidget {
-  const _Hero({required this.title, required this.subtitle});
+/// The yearly offer against twelve monthly payments, worked out from the store's own price strings
+/// ("₺79,99", "$7.99", "1.234,56 €") so it follows the store's currency and format.
+class PlusOffer {
+  const PlusOffer({this.savePercent, this.saveAmount, this.perMonth});
 
-  final String title;
-  final String subtitle;
+  factory PlusOffer.from({String? monthly, String? yearly}) {
+    final m = parsePrice(monthly);
+    final y = parsePrice(yearly);
+    if (y == null) return const PlusOffer();
+    final perMonth = formatLike(yearly!, y / 12);
+    if (m == null || m * 12 <= y) return PlusOffer(perMonth: perMonth);
+    final save = m * 12 - y;
+    return PlusOffer(savePercent: (save / (m * 12) * 100).floor(), saveAmount: formatLike(yearly, save), perMonth: perMonth);
+  }
+
+  /// Whole percent saved by paying yearly (rounded down, so it never overstates).
+  final int? savePercent;
+  final String? saveAmount;
+  final String? perMonth;
+
+  static final _number = RegExp(r'\d[\d.,\s  ]*\d|\d');
+
+  /// The number in a store price string; null when there is none.
+  static double? parsePrice(String? text) {
+    if (text == null) return null;
+    final match = _number.firstMatch(text);
+    if (match == null) return null;
+    var n = match.group(0)!.replaceAll(RegExp(r'[\s  ]'), '');
+    final lastSep = n.lastIndexOf(RegExp('[.,]'));
+    if (lastSep >= 0 && n.length - lastSep - 1 <= 2) {
+      n = '${n.substring(0, lastSep).replaceAll(RegExp('[.,]'), '')}.${n.substring(lastSep + 1)}';
+    } else {
+      n = n.replaceAll(RegExp('[.,]'), '');
+    }
+    return double.tryParse(n);
+  }
+
+  /// [value] written the way [template] writes its number: same symbol, decimal mark and decimals.
+  static String formatLike(String template, double value) {
+    final match = _number.firstMatch(template);
+    if (match == null) return value.toStringAsFixed(2);
+    final number = match.group(0)!;
+    final lastSep = number.lastIndexOf(RegExp('[.,]'));
+    final decimals = lastSep >= 0 && number.length - lastSep - 1 <= 2 ? number.length - lastSep - 1 : 0;
+    final decimalMark = decimals > 0 ? number[lastSep] : '.';
+    final groupMark = decimalMark == ',' ? '.' : ',';
+    final fixed = value.toStringAsFixed(decimals);
+    final parts = fixed.split('.');
+    final whole = parts[0].replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => groupMark);
+    final written = decimals > 0 ? '$whole$decimalMark${parts[1]}' : whole;
+    return template.replaceRange(match.start, match.end, written);
+  }
+}
+
+/// Why the paywall opened ("Bu haftaki 15 ücretsiz mesajı kullandın"), above the offer.
+class _Reason extends StatelessWidget {
+  const _Reason({required this.text});
+
+  final String text;
 
   @override
   Widget build(BuildContext context) {
+    final b = Theme.of(context).brightness;
+    final fg = HallyColors.readableOn(HallyColors.butter, b);
     return Container(
-      padding: const EdgeInsets.all(HallySpace.lg),
-      decoration: BoxDecoration(
-        gradient: HallyGradients.hero,
-        borderRadius: BorderRadius.circular(HallyRadius.lg),
-        boxShadow: HallyShadows.glow(HallyColors.cherry),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      margin: const EdgeInsets.only(bottom: HallySpace.md),
+      padding: const EdgeInsets.symmetric(horizontal: HallySpace.md, vertical: HallySpace.sm + 4),
+      decoration: BoxDecoration(color: HallyColors.softOf(HallyColors.butter, b), borderRadius: BorderRadius.circular(HallyRadius.md)),
+      child: Row(
         children: [
-          const Icon(Icons.workspace_premium_rounded, color: Colors.white, size: 36),
-          const SizedBox(height: HallySpace.sm),
-          Text(title, key: const Key('paywall.headline'), style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: Colors.white)),
-          const SizedBox(height: HallySpace.xs),
-          Text(subtitle, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w500)),
+          Icon(Icons.info_outline_rounded, color: fg, size: 20),
+          const SizedBox(width: HallySpace.sm),
+          Expanded(child: Text(text, key: const Key('paywall.headline'), style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 14.5))),
         ],
       ),
     );
   }
 }
 
+class _Hero extends StatelessWidget {
+  const _Hero({required this.title, required this.body});
+
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final b = theme.brightness;
+    return Column(
+      children: [
+        Container(
+          padding: const EdgeInsets.fromLTRB(8, 5, 14, 5),
+          decoration: BoxDecoration(color: HallyColors.softOf(HallyColors.cherry, b), borderRadius: BorderRadius.circular(HallyRadius.pill)),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const HallyMark(size: 26),
+              const SizedBox(width: 6),
+              Text('Hally Plus',
+                  style: TextStyle(
+                      fontFamily: HallyFonts.display, fontWeight: FontWeight.w800, fontSize: 17, color: HallyColors.readableOn(HallyColors.cherryStrong, b))),
+            ],
+          ),
+        ),
+        const SizedBox(height: HallySpace.md),
+        Text(title,
+            key: const Key('paywall.title'),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.headlineMedium?.copyWith(fontFamily: HallyFonts.display, fontWeight: FontWeight.w800, height: 1.15)),
+        const SizedBox(height: HallySpace.sm),
+        Text(body, textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.45)),
+      ],
+    );
+  }
+}
+
+/// Who the plan covers, by name: adults, caregivers, children and relatives, each with a tick.
+class _Covered extends ConsumerWidget {
+  const _Covered();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    if (familyId == null) return const SizedBox.shrink();
+    final family = ref.watch(familyProvider(familyId)).valueOrNull;
+    if (family == null) return const SizedBox(height: 74);
+    final b = Theme.of(context).brightness;
+    String first(String name) => name.trim().split(' ').first;
+    final people = <(String, String, Color)>[
+      for (final m in family.members)
+        (first(m.displayName), m.isCaregiver ? '${first(m.displayName)} (${l10n.planCaregiverTag})' : first(m.displayName),
+            m.isCaregiver ? HallyColors.sage : HallyColors.cherry),
+      for (final p in family.people)
+        (p.firstName, p.isElder ? (p.relation?.isNotEmpty == true ? p.relation! : p.firstName) : p.firstName,
+            p.isElder ? HallyColors.lavender : HallyColors.peach),
+    ];
+    final shown = people.take(6).toList();
+    return Wrap(
+      key: const Key('paywall.covered'),
+      alignment: WrapAlignment.center,
+      spacing: HallySpace.sm,
+      runSpacing: HallySpace.sm,
+      children: [
+        for (final (name, label, color) in shown)
+          SizedBox(
+            width: 58,
+            child: Column(
+              children: [
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    CircleAvatar(
+                      radius: 23,
+                      backgroundColor: HallyColors.softOf(color, b),
+                      child: Text(name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+                          style: TextStyle(fontWeight: FontWeight.w800, color: HallyColors.readableOn(color, b))),
+                    ),
+                    Positioned(
+                      right: -3,
+                      bottom: -3,
+                      child: CircleAvatar(
+                        radius: 9,
+                        backgroundColor: HallyColors.readableOn(HallyColors.sage, b),
+                        child: Icon(Icons.check_rounded, size: 12, color: Theme.of(context).scaffoldBackgroundColor),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 5),
+                Text(label, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.labelSmall),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _PlanCard extends StatelessWidget {
+  const _PlanCard({super.key, required this.title, required this.price, required this.period, this.note, this.badge, required this.selected, required this.onTap});
+
+  final String title;
+  final String? price;
+  final String period;
+  final String? note;
+  final String? badge;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final b = theme.brightness;
+    final brand = HallyColors.accent(HallyColors.cherry, b);
+    return Padding(
+      padding: EdgeInsets.only(top: badge == null ? 0 : 0),
+      child: HallyPressable(
+        onTap: onTap,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            AnimatedContainer(
+              duration: HallyMotion.fast,
+              constraints: const BoxConstraints(minHeight: 112),
+              padding: const EdgeInsets.fromLTRB(13, 16, 13, 13),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surface,
+                borderRadius: BorderRadius.circular(HallyRadius.md),
+                border: Border.all(color: selected ? brand : theme.dividerColor, width: selected ? 2.5 : 1.5),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(selected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, color: brand, size: 20),
+                      const SizedBox(width: 6),
+                      Text(title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                    ],
+                  ),
+                  const SizedBox(height: HallySpace.sm),
+                  // The billed amount is the biggest text on the card (App Store rule 3.1.2).
+                  Text.rich(
+                    TextSpan(children: [
+                      TextSpan(
+                          text: price ?? l10n.paywallPriceInStore,
+                          style: price == null
+                              ? theme.textTheme.bodySmall
+                              : TextStyle(fontFamily: HallyFonts.display, fontWeight: FontWeight.w800, fontSize: 22, color: theme.colorScheme.onSurface)),
+                      if (price != null) TextSpan(text: ' $period', style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600)),
+                    ]),
+                  ),
+                  if (note != null) Text(note!, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                ],
+              ),
+            ),
+            if (badge != null)
+              Positioned(
+                top: -11,
+                left: 12,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                  decoration: BoxDecoration(color: HallyColors.readableOn(HallyColors.sage, b), borderRadius: BorderRadius.circular(10)),
+                  child: Text(badge!,
+                      key: const Key('paywall.badge'),
+                      style: TextStyle(color: theme.scaffoldBackgroundColor, fontSize: 11.5, fontWeight: FontWeight.w800)),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Today: everything on · two days before the end: a reminder · the day after: the package starts.
+class _TrialTimeline extends StatelessWidget {
+  const _TrialTimeline({super.key, required this.days, required this.price});
+
+  final int days;
+  final String? price;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final b = theme.brightness;
+    Widget step(Widget dot, String title, String body, {bool last = false}) => IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Column(
+                children: [
+                  dot,
+                  if (!last) Expanded(child: Container(width: 2, margin: const EdgeInsets.symmetric(vertical: 2), color: theme.dividerColor)),
+                ],
+              ),
+              const SizedBox(width: HallySpace.sm + 2),
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(bottom: last ? 0 : HallySpace.sm + 2),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                      Text(body, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+    Widget dot(Color c, Widget child) => CircleAvatar(radius: 11, backgroundColor: HallyColors.softOf(c, b), child: child);
+    final reminderDay = (days - 2).clamp(1, days);
+    return Card(
+      key: const Key('paywall.steps'),
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(HallySpace.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.paywallTrialHow, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: HallySpace.sm + 2),
+            step(dot(HallyColors.cherry, Text('1', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: HallyColors.readableOn(HallyColors.cherry, b)))),
+                l10n.paywallTrialStep1Title, l10n.paywallTrialStep1Body),
+            step(dot(HallyColors.butter, Icon(Icons.notifications_rounded, size: 13, color: HallyColors.readableOn(HallyColors.butter, b))),
+                l10n.paywallTrialStep2Title(reminderDay), l10n.paywallTrialStep2Body),
+            step(dot(HallyColors.sage, Icon(Icons.check_rounded, size: 13, color: HallyColors.readableOn(HallyColors.sage, b))), l10n.paywallTrialStep3Title(days + 1),
+                l10n.paywallTrialStep3Body(price ?? l10n.paywallPriceInStore),
+                last: true),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: HallySpace.sm + 2),
+      child: Row(
+        children: [
+          Container(width: 5, height: 20, decoration: BoxDecoration(color: HallyColors.accent(HallyColors.cherry, theme.brightness), borderRadius: BorderRadius.circular(3))),
+          const SizedBox(width: HallySpace.sm),
+          Expanded(child: Text(text, style: theme.textTheme.titleMedium?.copyWith(fontFamily: HallyFonts.display, fontWeight: FontWeight.w700))),
+        ],
+      ),
+    );
+  }
+}
+
+/// Free against Plus, from the server's plan limits, in three groups.
 class _Comparison extends StatelessWidget {
   const _Comparison({required this.free, required this.plus});
 
@@ -260,33 +667,89 @@ class _Comparison extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final b = theme.brightness;
     String n(int v) => v <= 0 ? l10n.planUnlimited : '$v';
+    String yes(bool on) => on ? '✓' : '—';
     String scans(PlanLimits l) => l.scansPerWeek > 0 ? l10n.planPerWeek(l.scansPerWeek) : l.scansPerMonth > 0 ? l10n.planPerMonth(l.scansPerMonth) : l10n.planUnlimited;
-    final rows = [
-      (l10n.planRowAdults, n(free.maxAdults), n(plus.maxAdults)),
-      (l10n.planRowScans, scans(free), scans(plus)),
-      (l10n.planRowLinks, n(free.activeShareLinks), n(plus.activeShareLinks)),
-      (l10n.planRowReminders, n(free.remindersPerItem), n(plus.remindersPerItem)),
+    String perWeek(int v) => v <= 0 ? l10n.planUnlimited : l10n.planPerWeek(v);
+    String lock(PlanLimits l) => l.lockDaysPerWeek <= 0 ? l10n.planEveryDay : l10n.planDaysPerWeek(l.lockDaysPerWeek);
+    String block(PlanLimits l) => l.blockedApps <= 0 && l.blockedSites <= 0 ? l10n.planUnlimited : l10n.planBlockPair(l.blockedApps, l.blockedSites);
+    String links(PlanLimits l) => l.activeShareLinks <= 0 ? l10n.planUnlimited : l10n.planAtOnce(l.activeShareLinks);
+    String docs(PlanLimits l) => l.vaultDocuments <= 0 ? l10n.planUnlimited : l10n.planDocs(l.vaultDocuments);
+    final groups = <(String, List<(IconData, Color, String, String, String, String)>)>[
+      (l10n.paywallGroupSmart, [
+        (Icons.document_scanner_rounded, HallyColors.sage, l10n.planRowScansTitle, l10n.planRowScansHint, scans(free), scans(plus)),
+        (Icons.mic_rounded, HallyColors.sage, l10n.planRowAssistantTitle, l10n.planRowAssistantHint, perWeek(free.assistantPerWeek), perWeek(plus.assistantPerWeek)),
+        (Icons.notifications_active_rounded, HallyColors.butter, l10n.planRowRemindersTitle, l10n.planRowRemindersHint, n(free.remindersPerItem), n(plus.remindersPerItem)),
+        (Icons.insights_rounded, HallyColors.lavender, l10n.planRowReportTitle, l10n.planRowReportHint, yes(free.weeklyReport), yes(plus.weeklyReport)),
+        (Icons.event_repeat_rounded, HallyColors.lavender, l10n.planRowCalendarTitle, l10n.planRowCalendarHint, yes(free.calendarSync), yes(plus.calendarSync)),
+      ]),
+      (l10n.paywallGroupTablet, [
+        (Icons.hourglass_bottom_rounded, HallyColors.mist, l10n.planRowLockTitle, l10n.planRowLockHint, lock(free), lock(plus)),
+        (Icons.block_rounded, HallyColors.mist, l10n.planRowBlockTitle, l10n.planRowBlockHint, block(free), block(plus)),
+        (Icons.verified_user_rounded, HallyColors.mist, l10n.planRowNewAppsTitle, l10n.planRowNewAppsHint, yes(free.strictDeviceControl), yes(plus.strictDeviceControl)),
+      ]),
+      (l10n.paywallGroupFamily, [
+        (Icons.group_rounded, HallyColors.cherry, l10n.planRowAdultsTitle, l10n.planRowAdultsHint, n(free.maxAdults), n(plus.maxAdults)),
+        (Icons.link_rounded, HallyColors.cherry, l10n.planRowLinksTitle, l10n.planRowLinksHint, links(free), links(plus)),
+        (Icons.photo_library_rounded, HallyColors.peach, l10n.planRowAlbumTitle, l10n.planRowAlbumHint, n(free.albumPhotos), n(plus.albumPhotos)),
+        (Icons.lock_rounded, HallyColors.peach, l10n.planRowVaultTitle, l10n.planRowVaultHint, docs(free), docs(plus)),
+      ]),
     ];
-    final style = Theme.of(context).textTheme;
+    final label = theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w800, color: theme.colorScheme.onSurfaceVariant, letterSpacing: .3);
+    final plusColor = HallyColors.readableOn(HallyColors.cherry, b);
     return Card(
+      key: const Key('paywall.compare'),
+      margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(HallySpace.md),
-        child: Table(
-          columnWidths: const {0: FlexColumnWidth(2.2), 1: FlexColumnWidth(1), 2: FlexColumnWidth(1.2)},
-          defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+        padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.md, HallySpace.sm),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TableRow(children: [
-              const SizedBox(),
-              Text(l10n.planFree, style: style.labelLarge, textAlign: TextAlign.center),
-              Text(l10n.planPlus, style: style.labelLarge?.copyWith(color: HallyColors.cherry), textAlign: TextAlign.center),
+            Row(children: [
+              const Expanded(child: SizedBox()),
+              SizedBox(width: 74, child: Text(l10n.planColFree, textAlign: TextAlign.center, style: label)),
+              SizedBox(width: 82, child: Text(l10n.planColPlus, textAlign: TextAlign.center, style: label?.copyWith(color: plusColor))),
             ]),
-            for (final (label, f, p) in rows)
-              TableRow(children: [
-                Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(label, style: style.bodyMedium)),
-                Text(f, style: style.bodyMedium, textAlign: TextAlign.center),
-                Text(p, style: style.bodyMedium?.copyWith(fontWeight: FontWeight.w700), textAlign: TextAlign.center),
-              ]),
+            for (final (gi, (title, rows)) in groups.indexed) ...[
+              if (gi > 0) Divider(height: HallySpace.lg, color: theme.dividerColor.withValues(alpha: .6)),
+              Padding(
+                padding: const EdgeInsets.only(top: HallySpace.xs, bottom: 2),
+                child: Text(title.toUpperCase(), style: label),
+              ),
+              for (final (icon, color, t, hint, f, p) in rows)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 7),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 30,
+                        height: 30,
+                        decoration: BoxDecoration(color: HallyColors.softOf(color, b), borderRadius: BorderRadius.circular(10)),
+                        child: Icon(icon, size: 16, color: HallyColors.readableOn(color, b)),
+                      ),
+                      const SizedBox(width: HallySpace.sm + 1),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(t, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                            Text(hint, style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                          ],
+                        ),
+                      ),
+                      SizedBox(width: 74, child: Text(f, textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant))),
+                      Container(
+                        width: 82,
+                        padding: const EdgeInsets.symmetric(vertical: 5),
+                        decoration: BoxDecoration(color: HallyColors.softOf(HallyColors.cherry, b), borderRadius: BorderRadius.circular(10)),
+                        child: Text(p, textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w800, color: plusColor)),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
           ],
         ),
       ),
@@ -294,95 +757,153 @@ class _Comparison extends StatelessWidget {
   }
 }
 
-/// Today: start free · 7 days: everything on · day 8: the chosen package starts.
-class _TrialSteps extends StatelessWidget {
-  const _TrialSteps({required this.days});
+/// What Plus brings to looking after a relative ("Yakınım").
+class _ElderCard extends StatelessWidget {
+  const _ElderCard({required this.maxAdults});
 
-  final int days;
+  final int maxAdults;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    Widget step(String title, String note) => Expanded(
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: HallySpace.sm, horizontal: HallySpace.xs),
-            decoration: BoxDecoration(color: theme.colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(HallyRadius.md)),
-            child: Column(
-              children: [
-                Text(title, style: theme.textTheme.titleSmall?.copyWith(fontFamily: HallyFonts.display, fontWeight: FontWeight.w700)),
-                Text(note, style: theme.textTheme.bodySmall, textAlign: TextAlign.center),
-              ],
+    final b = theme.brightness;
+    final fg = HallyColors.readableOn(HallyColors.lavender, b);
+    return Container(
+      key: const Key('paywall.elder'),
+      padding: const EdgeInsets.all(HallySpace.md),
+      decoration: BoxDecoration(color: HallyColors.softOf(HallyColors.lavender, b), borderRadius: BorderRadius.circular(HallyRadius.lg)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.paywallElderTitle, style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: 15.5)),
+          const SizedBox(height: HallySpace.xs),
+          for (final line in [l10n.paywallElder1(maxAdults), l10n.paywallElder2, l10n.paywallElder3, l10n.paywallElder4])
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.check_rounded, size: 16, color: fg),
+                  const SizedBox(width: 6),
+                  Expanded(child: Text(line, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurface, height: 1.4))),
+                ],
+              ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Safety and everyday care that never need Plus.
+class _AlwaysFree extends StatelessWidget {
+  const _AlwaysFree();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final b = theme.brightness;
+    final fg = HallyColors.readableOn(HallyColors.sage, b);
+    return Container(
+      key: const Key('paywall.free'),
+      padding: const EdgeInsets.all(HallySpace.md),
+      decoration: BoxDecoration(color: HallyColors.softOf(HallyColors.sage, b), borderRadius: BorderRadius.circular(HallyRadius.lg)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Icon(Icons.favorite_rounded, size: 18, color: fg),
+            const SizedBox(width: 6),
+            Expanded(child: Text(l10n.paywallFreeTitle, style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: 15))),
+          ]),
+          const SizedBox(height: 4),
+          Text(l10n.paywallFreeBody, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurface)),
+          const SizedBox(height: HallySpace.sm),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final t in [
+                l10n.paywallFreeSos,
+                l10n.paywallFreeCheckin,
+                l10n.paywallFreeMeds,
+                l10n.paywallFreeLocation,
+                l10n.paywallFreeCalls,
+                l10n.paywallFreeChildMode,
+                l10n.paywallFreeKids,
+                l10n.paywallFreeCalendar,
+              ])
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(12)),
+                  child: Text(t, style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700)),
+                ),
+            ],
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Terms of use, privacy policy and the store's subscription page (required next to an auto-renewing offer).
+class _LegalLinks extends StatelessWidget {
+  const _LegalLinks({required this.apple});
+
+  final bool apple;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final lang = Localizations.localeOf(context).languageCode;
+    Widget link(Key key, String text, Uri url) => TextButton(
+          key: key,
+          style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6), minimumSize: const Size(0, 36), visualDensity: VisualDensity.compact),
+          onPressed: () => launchUrl(url, mode: LaunchMode.externalApplication),
+          child: Text(text, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
         );
-    return Row(
-      key: const Key('paywall.steps'),
+    return Wrap(
+      alignment: WrapAlignment.center,
       children: [
-        step(l10n.paywallStepToday, l10n.paywallStepTodayNote),
-        const SizedBox(width: HallySpace.xs),
-        step(l10n.paywallStepDays(days), l10n.paywallStepDaysNote),
-        const SizedBox(width: HallySpace.xs),
-        step(l10n.paywallStepStart(days + 1), l10n.paywallStepStartNote),
+        link(const Key('paywall.terms'), l10n.paywallTerms, AppConfig.termsUrl(lang)),
+        link(const Key('paywall.privacy'), l10n.paywallPrivacy, AppConfig.privacyUrl(lang)),
+        link(const Key('paywall.manage'), l10n.paywallManage, manageSubscriptionsUrl(apple: apple)),
       ],
     );
   }
 }
 
-class _ProductTile extends StatelessWidget {
-  const _ProductTile({required this.product, required this.price, this.trialDays, required this.selected, required this.onTap});
+/// The store's own subscription list, where a subscription is changed or cancelled.
+Uri manageSubscriptionsUrl({required bool apple}) =>
+    Uri.parse(apple ? 'https://apps.apple.com/account/subscriptions' : 'https://play.google.com/store/account/subscriptions?package=app.hally');
 
-  final Product product;
-  final String? price;
+/// A Plus feature in place of a screen: what it does and a way to the offer. [trigger] goes to the paywall.
+class PlusLockedState extends StatelessWidget {
+  const PlusLockedState({super.key, required this.trigger, required this.icon, required this.title, required this.body});
 
-  /// Set while the family can still use its free week: "7 gün ücretsiz, sonra ₺599,99 / yıl".
-  final int? trialDays;
-  final bool selected;
-  final VoidCallback onTap;
+  final String trigger;
+  final IconData icon;
+  final String title;
+  final String body;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: HallySpace.sm),
-      child: HallyPressable(
-        onTap: onTap,
-        child: AnimatedContainer(
-          key: Key('paywall.product.${product.id}'),
-          duration: HallyMotion.fast,
-          padding: const EdgeInsets.all(HallySpace.md),
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surface,
-            borderRadius: BorderRadius.circular(HallyRadius.md),
-            border: Border.all(color: selected ? HallyColors.cherry : theme.dividerColor, width: selected ? 2 : 1),
-          ),
-          child: Row(
-            children: [
-              Icon(selected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, color: HallyColors.cherry),
-              const SizedBox(width: HallySpace.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(product.yearly ? l10n.paywallYearly : l10n.paywallMonthly, style: theme.textTheme.titleMedium),
-                    Text(_priceLine(l10n), style: theme.textTheme.bodySmall),
-                  ],
-                ),
-              ),
-              if (product.yearly) HallyPill(label: l10n.paywallYearlyBadge, color: HallyColors.mint),
-            ],
-          ),
-        ),
+    return HallyEmptyState(
+      key: Key('plusLocked.$trigger'),
+      icon: icon,
+      title: title,
+      body: body,
+      color: HallyColors.cherry,
+      action: FilledButton.icon(
+        key: const Key('plusLocked.open'),
+        onPressed: () => context.push('/paywall?trigger=$trigger'),
+        icon: const HallyMark(size: 20, colors: HallyMarkColors.onDark),
+        label: Text(l10n.plusLockedCta),
       ),
     );
-  }
-
-  String _priceLine(AppLocalizations l10n) {
-    final p = price;
-    if (p == null) return l10n.paywallPriceInStore;
-    final perPeriod = product.yearly ? l10n.paywallPerYear(p) : l10n.paywallPerMonth(p);
-    return trialDays == null ? perPeriod : l10n.paywallTrialThen(trialDays!, perPeriod);
   }
 }
 
@@ -497,13 +1018,21 @@ class PlanScreen extends ConsumerWidget {
                   child: Column(
                     children: [
                       ListTile(
-                        title: Text(l10n.planRowScans),
+                        title: Text(l10n.planRowScansTitle),
                         trailing: Text(l.scansPerWeek > 0 ? of(u.scansThisWeek, l.scansPerWeek) : of(u.scansThisMonth, l.scansPerMonth),
                             key: const Key('plan.scans')),
                         subtitle: Text(l.scansPerWeek > 0 ? l10n.planThisWeek : l10n.planThisMonth),
                       ),
+                      if (l.assistantPerWeek > 0)
+                        ListTile(
+                          title: Text(l10n.planRowAssistantTitle),
+                          subtitle: Text(l10n.planThisWeek),
+                          trailing: Text(of(u.assistantThisWeek, l.assistantPerWeek), key: const Key('plan.assistant')),
+                        ),
                       ListTile(title: Text(l10n.planRowAdults), trailing: Text(of(u.adults, l.maxAdults))),
                       ListTile(title: Text(l10n.planRowLinks), trailing: Text(of(u.activeShareLinks, l.activeShareLinks))),
+                      ListTile(title: Text(l10n.planRowAlbumTitle), trailing: Text(of(u.albumPhotos, l.albumPhotos), key: const Key('plan.album'))),
+                      ListTile(title: Text(l10n.planRowVaultTitle), trailing: Text(of(u.vaultDocuments, l.vaultDocuments), key: const Key('plan.vault'))),
                     ],
                   ),
                 ),
@@ -524,9 +1053,22 @@ class PlanScreen extends ConsumerWidget {
                   )
                 else if (!e.isPlus && !e.canPurchase)
                   Text(l10n.paywallParentsOnly, style: theme.textTheme.bodySmall, textAlign: TextAlign.center)
-                else if (e.fromStore && e.purchasedByMe)
-                  Text(e.source == 'AppStore' ? l10n.planManageApple : l10n.planManageGoogle,
-                      style: theme.textTheme.bodySmall, textAlign: TextAlign.center),
+                else if (e.fromStore && e.purchasedByMe) ...[
+                  OutlinedButton(
+                    key: const Key('plan.manage'),
+                    onPressed: () => launchUrl(manageSubscriptionsUrl(apple: e.source == 'AppStore'), mode: LaunchMode.externalApplication),
+                    child: Text(e.source == 'AppStore' ? l10n.planManageAppleButton : l10n.planManageGoogleButton),
+                  ),
+                  const SizedBox(height: HallySpace.xs),
+                  Text(l10n.planManageNote, style: theme.textTheme.bodySmall, textAlign: TextAlign.center),
+                ] else if (e.isPlus) ...[
+                  const SizedBox(height: HallySpace.xs),
+                  TextButton(
+                    key: const Key('plan.seePlus'),
+                    onPressed: () => context.push('/paywall?trigger=plan_screen'),
+                    child: Text(l10n.paywallCompareTitle),
+                  ),
+                ],
               ],
             ),
           );

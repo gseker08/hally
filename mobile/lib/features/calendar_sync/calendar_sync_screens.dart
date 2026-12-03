@@ -176,6 +176,13 @@ class _CalendarConnectScreenState extends ConsumerState<CalendarConnectScreen> {
 
   Future<void> _load({bool ask = false}) async {
     final phone = ref.read(phoneCalendarGatewayProvider);
+    if (ask) {
+      // On the free plan the screen shows Plus instead: don't pop the calendar permission for nothing.
+      try {
+        await ref.read(entitlementProvider.future);
+      } catch (_) {}
+      if (ref.read(planLimitsProvider)?.calendarSync == false) ask = false;
+    }
     var access = await phone.access();
     if (ask && access == CalendarAccess.notDetermined) {
       access = await phone.requestAccess() ? CalendarAccess.granted : await phone.access();
