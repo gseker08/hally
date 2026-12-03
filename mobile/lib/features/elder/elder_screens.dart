@@ -20,6 +20,7 @@ import '../profile/profile_screen.dart' show ProfileButton;
 import '../setup/focus.dart';
 import '../setup/setup_wizard.dart' show FocusShortcutRow;
 import 'elder.dart';
+import 'elder_alerts.dart';
 
 /// "Çocuklar ▾" / "Annem ▾" at the top of Today: opens "Kimin gününe bakıyorsun?". Hidden when there is nothing to
 /// switch between.
@@ -268,6 +269,7 @@ class ElderTodayScreen extends ConsumerWidget {
             Text(date, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
             const SizedBox(height: 2),
             Text(l10n.elderTodayTitle(name), style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800, height: 1.1)),
+            ElderAlertsCard(familyId: familyId, personId: elder.id),
             const SizedBox(height: HallySpace.md),
             if (!caregiver) ...[
               Text(l10n.focusShortcutsTitle, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
@@ -496,6 +498,8 @@ class ElderProfileScreen extends ConsumerWidget {
                 ),
             ]),
           ),
+          HallySectionHeader(title: l10n.easyModeSection, color: HallyColors.sage),
+          EasyModeSettingsCard(familyId: familyId, personId: elder.id, caregiver: caregiver),
           HallySectionHeader(title: l10n.elderMore, color: HallyColors.mist),
           Card(
             child: Column(children: [

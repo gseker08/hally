@@ -210,6 +210,15 @@ public enum NotificationKind
 
     /// <summary>"Ayten · Tansiyon 152/90": a reading outside the family's range (target = the person).</summary>
     MeasurementAlert,
+
+    /// <summary>"Annem yardım istiyor": rings every adult's phone like an alarm (target = the help call).</summary>
+    HelpCall,
+
+    /// <summary>"Güler ilgileniyor": someone took the help call; other phones stop ringing (target = the help call).</summary>
+    HelpHandled,
+
+    /// <summary>"Annem bugün İyiyim demedi" 30 minutes after the check-in time (target = the person).</summary>
+    CheckInMissed,
 }
 
 /// <summary>An in-app inbox entry; the same content is pushed to the user's devices.

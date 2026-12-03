@@ -599,6 +599,24 @@ public class Child : Entity
     /// <summary>Elders: when a family member confirmed the relative knows and agreed to their health data being kept.</summary>
     public DateTimeOffset? ConsentAt { get; private set; }
 
+    /// <summary>"Günlük kontrol": the relative says "İyiyim" by this family-local time each day; null for off.</summary>
+    public TimeOnly? CheckInBy { get; private set; }
+
+    /// <summary>The family-local day the relative's phone was last reminded to check in (once a day).</summary>
+    public DateOnly? CheckInRemindedOn { get; private set; }
+
+    public void SetCheckInBy(TimeOnly? time)
+    {
+        if (!IsElder)
+        {
+            throw new DomainException("child.not_elder", "Only a relative has a daily check-in.");
+        }
+
+        CheckInBy = time is { } t ? new TimeOnly(t.Hour, t.Minute) : null;
+    }
+
+    public void CheckInReminded(DateOnly day) => CheckInRemindedOn = day;
+
     public void SetRelation(ElderRelation relation)
     {
         if (Kind != CareKind.Elder)

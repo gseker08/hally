@@ -39,7 +39,7 @@ public static class ChildChatPush
         {
             var photo = "📷 " + Texts.Get(lang, "message.photo");
             return (first, message.PhotoKey is null ? text : text.Length == 0 ? photo : $"📷 {text}");
-        }, ct, new Dictionary<string, string> { ["kind"] = "ChildMessage", ["chatKey"] = senderId.ToString() });
+        }, ct, extra: new Dictionary<string, string> { ["kind"] = "ChildMessage", ["chatKey"] = senderId.ToString() });
     }
 }
 
