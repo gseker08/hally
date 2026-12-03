@@ -44,6 +44,9 @@ public class CareVisitPlan : Entity
 /// <summary>"Aradım" / "Ziyaret ettim": one call or visit that happened.</summary>
 public class CareVisitLog : Entity
 {
+    /// <summary>Calls and visits are kept for a year (the "last visit" needs some history), then deleted nightly.</summary>
+    public const int RetentionDays = 365;
+
     private CareVisitLog() { }
 
     public CareVisitLog(Guid familyId, Guid childId, Guid userId, VisitKind kind, string? note, DateTimeOffset at)

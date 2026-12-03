@@ -6,6 +6,9 @@ namespace Hally.Domain.Families;
 /// "Konuştum, iyi" after a call. One per person and family-local day.</summary>
 public class ElderCheckIn : Entity
 {
+    /// <summary>"İyiyim" days are kept this long, then deleted nightly.</summary>
+    public const int RetentionDays = 90;
+
     private ElderCheckIn() { }
 
     public ElderCheckIn(Guid familyId, Guid childId, DateOnly day, Guid? byUserId, DateTimeOffset now)
@@ -33,6 +36,9 @@ public class HelpCall : Entity
 {
     /// <summary>A call nobody answered stops showing as active after this.</summary>
     public static readonly TimeSpan ActiveFor = TimeSpan.FromHours(2);
+
+    /// <summary>A help call (with its location) is deleted nightly after this many days.</summary>
+    public const int RetentionDays = 30;
 
     private HelpCall() { }
 
