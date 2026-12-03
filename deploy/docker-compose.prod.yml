@@ -8,10 +8,17 @@
 # Only Caddy is reachable from the internet (ports 80 and 443). PostgreSQL and the API publish no ports.
 name: hally
 
+# Every container's console output is kept in at most 5 files of 10 MB, so logs can never fill the disk.
+# The searchable history is in Seq (below); these files are the fallback when Seq is down.
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }
+
 services:
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_DB: hally
       POSTGRES_USER: hally
@@ -25,6 +32,7 @@ services:
   api:
     build: { context: .., dockerfile: backend/Dockerfile }
     restart: unless-stopped
+    logging: *logging
     depends_on:
       postgres: { condition: service_healthy }
     environment:
@@ -56,17 +64,37 @@ services:
       Privacy__PolicyUrl: ${PRIVACY_POLICY_URL:?set PRIVACY_POLICY_URL in deploy/.env}
       Sentry__Dsn: ${SENTRY_DSN:-}
       Sentry__Environment: production
+      # Logs (docs/logging.md): JSON lines on the console, and everything searchable in Seq.
+      Logs__Json: "true"
+      Seq__ServerUrl: http://seq:5341
+      Seq__ApiKey: ${SEQ_API_KEY:-}
       Admin__ApiKey: ${ADMIN_API_KEY:-}
       Calls__LiveKitUrl: ${LIVEKIT_URL:-}
       Calls__ApiKey: ${LIVEKIT_API_KEY:-}
       Calls__ApiSecret: ${LIVEKIT_API_SECRET:-}
     volumes: [documents:/data/documents]
 
+  # Log search (docs/logging.md). Not reachable from the internet: the web page is published on the server's own
+  # loopback only, so open it through an SSH tunnel: ssh -L 5380:127.0.0.1:5380 root@<server>, then
+  # http://localhost:5380. Free "Individual" licence: one person uses the web page. Keep 14 days (retention policy).
+  seq:
+    image: datalust/seq:2026.1
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      ACCEPT_EULA: "Y"
+      SEQ_FIRSTRUN_ADMINPASSWORD: ${SEQ_ADMIN_PASSWORD:?set SEQ_ADMIN_PASSWORD in deploy/.env}
+      SEQ_CACHE_SYSTEMRAMTARGET: "0.5"
+    mem_limit: 1g
+    ports: ["127.0.0.1:5380:80"]
+    volumes: [seqdata:/data]
+
   # Voice and video calls (docs/calls.md). Starts only with COMPOSE_PROFILES=calls in deploy/.env.
   # Signalling goes through Caddy on RTC_DOMAIN; media uses 7881/tcp and 7882/udp, open them in the server firewall.
   livekit:
     image: livekit/livekit-server:v1.8.4
     restart: unless-stopped
+    logging: *logging
     profiles: [calls]
     ports: ["7881:7881", "7882:7882/udp"]
     environment:
@@ -90,6 +118,7 @@ services:
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
+    logging: *logging
     depends_on: [api]
     ports: ["80:80", "443:443"]
     environment:
@@ -107,6 +136,7 @@ services:
   backup:
     image: postgres:16-alpine
     restart: unless-stopped
+    logging: *logging
     depends_on:
       postgres: { condition: service_healthy }
     environment:
@@ -127,6 +157,7 @@ services:
         done
 
 volumes:
+  seqdata:
   pgdata:
   documents:
   backups:
