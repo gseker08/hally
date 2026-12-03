@@ -31,7 +31,7 @@ class PushEvent {
 /// Where tapping a push should take the user. Pure so it can be unit tested.
 ///
 /// The server sends `kind=Message` + `chatKey` for chat messages, and `targetKind` (Task/Event) for reminders and
-/// the evening summary, `kind=ScreenTimeGoal` when a child's daily screen time goal is reached, `MedicationGiven`/`MedicationDue`/`MedicationMissed`/`MedicationRefill` for medications, `ShoppingHeadingOut` for the shopping list, `StudyGoal` for homework/reading, `DutyDone` for the school run, `HandoffReport`/`HandoffThanks` for caregiver reports, `FamilyGoalReached` for the weekly family goal, `ChildAsk`/`ChildAskAnswered` for a child's requests, `MorningBriefing` for the spoken morning summary, `ExamStudy`/`ExamResult` for exams, `SchoolBag` for the evening "Yarın çantaya", `WeeklyReport` for the weekly family report, `CaregiverLeft` when a caregiver's access ended, `SpecialDay` for birthdays and anniversaries, `RideMissing`/`RideClaimed` for who drives to a child's event, `PrepListsEvening`/`PrepListDone` for packing lists, `ChildAppInstalled` for a new app on a child's device, `ChildProtectionOff` when a child's site filter or uninstall protection was turned off, `VaultExpiring` for a vault document that expires. Anything else opens the inbox.
+/// the evening summary, `kind=ScreenTimeGoal` when a child's daily screen time goal is reached, `MedicationGiven`/`MedicationDue`/`MedicationMissed`/`MedicationRefill` for medications, `MeasurementAlert` for a reading outside the family's range, `ShoppingHeadingOut` for the shopping list, `StudyGoal` for homework/reading, `DutyDone` for the school run, `HandoffReport`/`HandoffThanks` for caregiver reports, `FamilyGoalReached` for the weekly family goal, `ChildAsk`/`ChildAskAnswered` for a child's requests, `MorningBriefing` for the spoken morning summary, `ExamStudy`/`ExamResult` for exams, `SchoolBag` for the evening "Yarın çantaya", `WeeklyReport` for the weekly family report, `CaregiverLeft` when a caregiver's access ended, `SpecialDay` for birthdays and anniversaries, `RideMissing`/`RideClaimed` for who drives to a child's event, `PrepListsEvening`/`PrepListDone` for packing lists, `ChildAppInstalled` for a new app on a child's device, `ChildProtectionOff` when a child's site filter or uninstall protection was turned off, `VaultExpiring` for a vault document that expires. Anything else opens the inbox.
 String pushRoute(Map<String, dynamic> data) {
   final chatKey = data['chatKey'];
   if (data['kind'] == 'CallMissed') {
@@ -75,6 +75,7 @@ String pushRoute(Map<String, dynamic> data) {
   if (data['kind'] == 'AllowanceRequest' && childId is String && familyId is String) return '/allowance/$childId?familyId=$familyId';
   if (data['kind'] == 'HandoffReport' || data['kind'] == 'HandoffThanks') return '/handoffs';
   if (const {'MedicationGiven', 'MedicationDue', 'MedicationMissed', 'MedicationRefill'}.contains(data['kind'])) return '/medications';
+  if (data['kind'] == 'MeasurementAlert') return data['targetId'] is String ? '/measurements?person=${data['targetId']}' : '/measurements';
   return switch (data['targetKind']) {
     'Task' => '/tasks',
     'Event' => '/calendar',

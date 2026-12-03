@@ -13,7 +13,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Hally.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(HallyDbContext))]
-    [Migration("20261202193731_ChildChats")]
+    [Migration("20261203100717_ChildChats")]
     partial class ChildChats
     {
         /// <inheritdoc />
@@ -2529,6 +2529,138 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_health_profiles_family_id");
 
                     b.ToTable("health_profiles", (string)null);
+                });
+
+            modelBuilder.Entity("Hally.Domain.Health.Measurement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ChildId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("child_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("kind");
+
+                    b.Property<DateTimeOffset>("MeasuredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("measured_at");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("note");
+
+                    b.Property<bool>("OutOfRange")
+                        .HasColumnType("boolean")
+                        .HasColumnName("out_of_range");
+
+                    b.Property<int?>("Pulse")
+                        .HasColumnType("integer")
+                        .HasColumnName("pulse");
+
+                    b.Property<Guid?>("RecordedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("recorded_by_user_id");
+
+                    b.Property<string>("Timing")
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)")
+                        .HasColumnName("timing");
+
+                    b.Property<decimal>("Value")
+                        .HasPrecision(6, 1)
+                        .HasColumnType("numeric(6,1)")
+                        .HasColumnName("value");
+
+                    b.Property<decimal?>("Value2")
+                        .HasPrecision(6, 1)
+                        .HasColumnType("numeric(6,1)")
+                        .HasColumnName("value2");
+
+                    b.HasKey("Id")
+                        .HasName("pk_measurements");
+
+                    b.HasIndex("FamilyId")
+                        .HasDatabaseName("ix_measurements_family_id");
+
+                    b.HasIndex("RecordedByUserId")
+                        .HasDatabaseName("ix_measurements_recorded_by_user_id");
+
+                    b.HasIndex("ChildId", "Kind", "MeasuredAt")
+                        .HasDatabaseName("ix_measurements_child_id_kind_measured_at");
+
+                    b.ToTable("measurements", (string)null);
+                });
+
+            modelBuilder.Entity("Hally.Domain.Health.MeasurementRange", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ChildId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("child_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("kind");
+
+                    b.Property<decimal?>("Max")
+                        .HasPrecision(6, 1)
+                        .HasColumnType("numeric(6,1)")
+                        .HasColumnName("max");
+
+                    b.Property<decimal?>("Max2")
+                        .HasPrecision(6, 1)
+                        .HasColumnType("numeric(6,1)")
+                        .HasColumnName("max2");
+
+                    b.Property<decimal?>("Min")
+                        .HasPrecision(6, 1)
+                        .HasColumnType("numeric(6,1)")
+                        .HasColumnName("min");
+
+                    b.Property<decimal?>("Min2")
+                        .HasPrecision(6, 1)
+                        .HasColumnType("numeric(6,1)")
+                        .HasColumnName("min2");
+
+                    b.HasKey("Id")
+                        .HasName("pk_measurement_ranges");
+
+                    b.HasIndex("FamilyId")
+                        .HasDatabaseName("ix_measurement_ranges_family_id");
+
+                    b.HasIndex("ChildId", "Kind")
+                        .IsUnique()
+                        .HasDatabaseName("ix_measurement_ranges_child_id_kind");
+
+                    b.ToTable("measurement_ranges", (string)null);
                 });
 
             modelBuilder.Entity("Hally.Domain.Health.Medication", b =>
@@ -5885,6 +6017,46 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_health_profiles_families_family_id");
+                });
+
+            modelBuilder.Entity("Hally.Domain.Health.Measurement", b =>
+                {
+                    b.HasOne("Hally.Domain.Families.Child", null)
+                        .WithMany()
+                        .HasForeignKey("ChildId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_measurements_children_child_id");
+
+                    b.HasOne("Hally.Domain.Families.Family", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_measurements_families_family_id");
+
+                    b.HasOne("Hally.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("RecordedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_measurements_users_recorded_by_user_id");
+                });
+
+            modelBuilder.Entity("Hally.Domain.Health.MeasurementRange", b =>
+                {
+                    b.HasOne("Hally.Domain.Families.Child", null)
+                        .WithMany()
+                        .HasForeignKey("ChildId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_measurement_ranges_children_child_id");
+
+                    b.HasOne("Hally.Domain.Families.Family", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_measurement_ranges_families_family_id");
                 });
 
             modelBuilder.Entity("Hally.Domain.Health.Medication", b =>

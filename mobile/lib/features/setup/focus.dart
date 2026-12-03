@@ -71,6 +71,7 @@ enum FocusArea {
   /// Yakınım: medicines and measurements.
   elderHealth('elderHealth', Icons.monitor_heart_rounded, HallyModule.health, [
     FocusShortcut('medications', Icons.medication_rounded, '/medications'),
+    FocusShortcut('measurements', Icons.monitor_heart_rounded, '/measurements'),
     FocusShortcut('healthCard', Icons.health_and_safety_rounded, '/health'),
   ]),
 
@@ -153,6 +154,7 @@ String shortcutLabel(AppLocalizations l10n, String key) => switch (key) {
       'prep' => l10n.shortcutPrep,
       'elderProfile' => l10n.shortcutElderProfile,
       'map' => l10n.shortcutMap,
+      'measurements' => l10n.shortcutMeasurements,
       _ => key,
     };
 

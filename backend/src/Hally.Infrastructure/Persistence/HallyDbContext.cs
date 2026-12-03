@@ -109,6 +109,8 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
     public DbSet<HealthProfile> HealthProfiles => Set<HealthProfile>();
     public DbSet<VaccineRecord> Vaccines => Set<VaccineRecord>();
     public DbSet<GrowthMeasurement> GrowthMeasurements => Set<GrowthMeasurement>();
+    public DbSet<Measurement> Measurements => Set<Measurement>();
+    public DbSet<MeasurementRange> MeasurementRanges => Set<MeasurementRange>();
     public DbSet<HealthAppointment> HealthAppointments => Set<HealthAppointment>();
 
     protected override void OnModelCreating(ModelBuilder b)
@@ -496,6 +498,31 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<User>().WithMany().HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<Measurement>(e =>
+        {
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.Timing).HasConversion<string>().HasMaxLength(12);
+            e.Property(x => x.Value).HasPrecision(6, 1);
+            e.Property(x => x.Value2).HasPrecision(6, 1);
+            e.Property(x => x.Note).HasMaxLength(200);
+            e.HasIndex(x => new { x.ChildId, x.Kind, x.MeasuredAt });
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.RecordedByUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<MeasurementRange>(e =>
+        {
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.Min).HasPrecision(6, 1);
+            e.Property(x => x.Max).HasPrecision(6, 1);
+            e.Property(x => x.Min2).HasPrecision(6, 1);
+            e.Property(x => x.Max2).HasPrecision(6, 1);
+            e.HasIndex(x => new { x.ChildId, x.Kind }).IsUnique();
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);
         });
 
         b.Entity<GrowthMeasurement>(e =>

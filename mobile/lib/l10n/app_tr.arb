@@ -4404,6 +4404,84 @@
     }
   },
   "medicationAllGivenToday": "Bugünün dozları tamam",
+  "measureTitle": "Ölçümler",
+  "measureTitleFor": "{name} · Ölçümler",
+  "@measureTitleFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "measureKindBloodPressure": "Tansiyon",
+  "measureKindGlucose": "Şeker",
+  "measureKindWeight": "Kilo",
+  "measureKindTemperature": "Ateş",
+  "measureKindOxygen": "SpO₂",
+  "measureLast7": "Son 7 gün",
+  "measureRangeLabel": "Doktorun aralığı: {range}",
+  "@measureRangeLabel": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "measureSetRange": "Aralık gir",
+  "measureRangeHint": "Doktorunuzun verdiği aralığı girin. Hally aralık önermez.",
+  "measureMin": "Alt sınır",
+  "measureMax": "Üst sınır",
+  "measureSystolic": "Büyük",
+  "measureDiastolic": "Küçük",
+  "measurePulse": "Nabız",
+  "measurePulseShort": "nabız {pulse}",
+  "@measurePulseShort": {
+    "placeholders": {
+      "pulse": {
+        "type": "int"
+      }
+    }
+  },
+  "measureValue": "Değer",
+  "measureFasting": "Aç",
+  "measureAfterMeal": "Tok",
+  "measureOutOfRange": "Aralık dışı",
+  "measureEmpty": "Henüz ölçüm yok",
+  "measureEmptyBody": "Ölçtükçe buraya yazın; grafik ve doktor için PDF hazır olur.",
+  "measureAdd": "Yaz",
+  "measureAddTitle": "Ölçüm yaz",
+  "measureTime": "Ölçüm saati",
+  "measureNow": "Şimdi",
+  "measureNote": "Not (isteğe bağlı)",
+  "measureSaved": "Kaydedildi",
+  "measureSavedOut": "Aralık dışı. Ailene haber verdik.",
+  "measureFooter": "Aralık dışı değer ailedeki herkese turuncu bildirim olur. Hally tıbbi yorum yapmaz; doktora PDF olarak gösterebilirsin.",
+  "measurePdf": "Doktor için PDF",
+  "measurePdfTitle": "{name} · Ölçümler",
+  "@measurePdfTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "measurePdfPeriod": "{from} – {to}",
+  "@measurePdfPeriod": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "measurePdfNote": "Bu değerleri aile girdi. Hally tıbbi yorum yapmaz.",
+  "measureDelete": "Sil",
+  "measureDeleteConfirm": "Bu ölçüm silinsin mi?",
+  "measureMissing": "Değerleri girin.",
+  "measureRangeClear": "Aralığı kaldır",
+  "shortcutMeasurements": "Ölçümler",
   "chatsAdults": "Yetişkinler",
   "chatsChildren": "Çocuklar",
   "chatChildNotPaired": "Telefonu eşleşince yazabilirsin",
