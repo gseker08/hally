@@ -47,6 +47,7 @@ import 'features/family/join_family_screen.dart';
 import 'features/habits/habits_screen.dart';
 import 'features/home/home_shell.dart';
 import 'features/easy_mode/easy_mode.dart';
+import 'features/elder/care_visits.dart';
 import 'features/elder/elder_alerts.dart';
 import 'features/elder/elder_screens.dart';
 import 'features/measurements/measurements_screen.dart';
@@ -200,6 +201,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/expenses', builder: (_, __) => const ExpensesScreen()),
       GoRoute(path: '/health', builder: (_, __) => const HealthScreen()),
       GoRoute(path: '/measurements', builder: (_, s) => MeasurementsScreen(personId: s.uri.queryParameters['person'])),
+      GoRoute(path: '/visits', builder: (_, s) => VisitsScreen(personId: s.uri.queryParameters['person'])),
+      GoRoute(path: '/emergency', builder: (_, s) => EmergencyCardScreen(personId: s.uri.queryParameters['person'])),
       GoRoute(
         path: '/family/:id/child/:childId/phone',
         builder: (_, s) => ConnectPhoneScreen(familyId: s.pathParameters['id']!, childId: s.pathParameters['childId']!),

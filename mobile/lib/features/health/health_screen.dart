@@ -137,10 +137,16 @@ class _HealthScreenState extends ConsumerState<HealthScreen> {
                           onDismissed: (_) => _act(familyId, child.id, (r) => r.deleteAppointment(familyId, child.id, a.id)),
                           child: Card(
                             child: ListTile(
+                              key: Key('health.openAppointment.${a.id}'),
                               leading: Icon(Icons.event_rounded, color: a.past ? Theme.of(context).colorScheme.onSurfaceVariant : HallyModule.health),
                               title: Text(a.title, style: a.past ? TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant) : null),
-                              subtitle: Text([DateFormat.MMMEd(locale).add_Hm().format(a.startsAt), if (a.doctor != null) a.doctor!, if (a.location != null) a.location!]
-                                  .join(' · ')),
+                              subtitle: Text([
+                                [DateFormat.MMMEd(locale).add_Hm().format(a.startsAt), if (a.doctor != null) a.doctor!, if (a.location != null) a.location!].join(' · '),
+                                if (a.questions.isNotEmpty) l10n.apptQuestionCount(a.questions.length, a.questions.where((q) => q.done).length),
+                                if (a.afterNote != null) '${l10n.apptAfterNote}: ${a.afterNote!}',
+                              ].join('\n')),
+                              trailing: const Icon(Icons.chevron_right_rounded),
+                              onTap: () => _sheet(AppointmentDetailSheet(familyId: familyId, childId: child.id, appointmentId: a.id)),
                             ),
                           ),
                         ),
@@ -588,5 +594,139 @@ class _AppointmentSheetState extends _SheetState<_AppointmentSheet> {
       run(widget.familyId, widget.childId,
           (r) => r.addAppointment(widget.familyId, widget.childId, title: title, startsAt: _at, location: v(_place), doctor: v(_doctor), remind: _remind));
     }, const Key('health.saveAppointment'));
+  }
+}
+
+/// One appointment: "Doktora soracaklarımız" (ticked off at the doctor's) and "Dönüşte not". Caregivers with health access can write too.
+class AppointmentDetailSheet extends ConsumerStatefulWidget {
+  const AppointmentDetailSheet({super.key, required this.familyId, required this.childId, required this.appointmentId});
+
+  final String familyId;
+  final String childId;
+  final String appointmentId;
+
+  @override
+  ConsumerState<AppointmentDetailSheet> createState() => _AppointmentDetailSheetState();
+}
+
+class _AppointmentDetailSheetState extends ConsumerState<AppointmentDetailSheet> {
+  final _question = TextEditingController();
+  final _note = TextEditingController();
+  bool _noteLoaded = false;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _question.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _run(Future<HealthCard> Function(HealthRepository r) action, {String? done}) async {
+    setState(() => _busy = true);
+    try {
+      await action(ref.read(healthRepositoryProvider));
+      ref.invalidate(healthCardProvider((widget.familyId, widget.childId)));
+      if (done != null && mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(done)));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(apiErrorText(AppLocalizations.of(context), e))));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _add() async {
+    final text = _question.text.trim();
+    if (text.isEmpty) return;
+    _question.clear();
+    await _run((r) => r.addQuestion(widget.familyId, widget.childId, widget.appointmentId, text));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final card = ref.watch(healthCardProvider((widget.familyId, widget.childId))).valueOrNull;
+    final a = card?.appointments.where((x) => x.id == widget.appointmentId).firstOrNull;
+    if (a == null) return const SizedBox(height: 200, child: HallyLoading());
+    if (!_noteLoaded) {
+      _note.text = a.afterNote ?? '';
+      _noteLoaded = true;
+    }
+    return Padding(
+      padding: EdgeInsets.fromLTRB(HallySpace.lg, 0, HallySpace.lg, HallySpace.lg + MediaQuery.viewInsetsOf(context).bottom),
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(a.title, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Text([DateFormat.MMMMEEEEd(locale).add_Hm().format(a.startsAt), if (a.doctor != null) a.doctor!].join(' · '),
+                style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            const SizedBox(height: HallySpace.md),
+            Text(l10n.apptQuestions, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+            Text(l10n.apptQuestionsHint, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            const SizedBox(height: HallySpace.xs),
+            for (final q in a.questions)
+              CheckboxListTile(
+                key: Key('appt.q.${q.id}'),
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: q.done,
+                onChanged: _busy ? null : (v) => _run((r) => r.questionDone(widget.familyId, widget.childId, a.id, q.id, v ?? false)),
+                title: Text(q.text, style: q.done ? TextStyle(decoration: TextDecoration.lineThrough, color: theme.colorScheme.onSurfaceVariant) : null),
+                secondary: IconButton(
+                  tooltip: l10n.apptQuestionDelete,
+                  icon: const Icon(Icons.close_rounded, size: 20),
+                  onPressed: _busy ? null : () => _run((r) => r.deleteQuestion(widget.familyId, widget.childId, a.id, q.id)),
+                ),
+              ),
+            Row(children: [
+              Expanded(
+                child: TextField(
+                  key: const Key('appt.question'),
+                  controller: _question,
+                  maxLength: 200,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(hintText: l10n.apptQuestionHint, counterText: ''),
+                  onSubmitted: (_) => _add(),
+                ),
+              ),
+              const SizedBox(width: HallySpace.sm),
+              IconButton.filledTonal(key: const Key('appt.addQuestion'), tooltip: l10n.apptQuestionAdd, onPressed: _busy ? null : _add, icon: const Icon(Icons.add_rounded)),
+            ]),
+            const SizedBox(height: HallySpace.lg),
+            Text(l10n.apptAfterNote, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: HallySpace.xs),
+            TextField(
+              key: const Key('appt.note'),
+              controller: _note,
+              minLines: 3,
+              maxLines: 6,
+              maxLength: 1000,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(hintText: l10n.apptAfterNoteHint),
+            ),
+            FilledButton(
+              key: const Key('appt.saveNote'),
+              onPressed: _busy
+                  ? null
+                  : () => _run((r) => r.saveAfterNote(widget.familyId, widget.childId, a.id, _note.text.trim().isEmpty ? null : _note.text.trim()),
+                      done: l10n.apptNoteSaved),
+              child: Text(l10n.apptSaveNote),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

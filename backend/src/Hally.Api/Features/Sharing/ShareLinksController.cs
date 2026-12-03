@@ -104,7 +104,8 @@ public class ShareLinksController(HallyDbContext db, IAnalytics analytics, IOpti
 [AllowAnonymous]
 [ApiExplorerSettings(IgnoreApi = true)]
 [Route("s/{token}")]
-public class SharedPageController(HallyDbContext db, IAnalytics analytics, IOptions<AppOptions> app, TimeProvider clock) : ControllerBase
+public class SharedPageController(HallyDbContext db, IAnalytics analytics, IOptions<AppOptions> app, Health.EmergencyCardService cards, TimeProvider clock)
+    : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> Show(string token, CancellationToken ct)
@@ -122,6 +123,14 @@ public class SharedPageController(HallyDbContext db, IAnalytics analytics, IOpti
         await db.SaveChangesAsync(ct);
 
         var family = await db.Families.AsNoTracking().FirstAsync(f => f.Id == link.FamilyId, ct);
+        if (link.Kind == ShareLinkKind.EmergencyCard)
+        {
+            var card = link.ChildId is { } personId ? await cards.BuildAsync(link.FamilyId, personId, ct) : null;
+            return card is null
+                ? Page(SharedPage.Gone(app.Value.Name, lang), 410)
+                : Page(SharedPage.RenderEmergency(app.Value.Name, lang, card, link.ExpiresAt, family.TimeZoneId), 200);
+        }
+
         var sharer = await db.Users.AsNoTracking().Where(u => u.Id == link.CreatedByUserId).Select(u => u.DisplayName).FirstOrDefaultAsync(ct) ?? "";
         var (tasks, events) = await Items(link, family.TimeZoneId, ct);
         var model = new SharedPage.Model(app.Value.Name, sharer.Split(' ').FirstOrDefault() ?? "", link.Kind, lang, family.TimeZoneId, link.Day,
@@ -138,7 +147,7 @@ public class SharedPageController(HallyDbContext db, IAnalytics analytics, IOpti
     {
         var link = await db.ShareLinks.AsNoTracking().FirstOrDefaultAsync(l => l.TokenHash == Crypto.Sha256(token), ct);
         var now = clock.GetUtcNow();
-        if (link is null || !link.IsActive(now))
+        if (link is null || !link.IsActive(now) || link.Kind == ShareLinkKind.EmergencyCard)
         {
             return NotFound();
         }

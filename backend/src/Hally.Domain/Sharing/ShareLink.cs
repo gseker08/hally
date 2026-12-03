@@ -9,6 +9,9 @@ public enum ShareLinkKind
 
     /// <summary>The family's plan for one day: that day's open tasks and events.</summary>
     Day,
+
+    /// <summary>A relative's emergency card (health basics, medicines, who to call), for a hospital or a neighbour.</summary>
+    EmergencyCard,
 }
 
 /// <summary>A read-only web link for a helper who doesn't use the app (grandparent, nanny, driver).
@@ -20,7 +23,11 @@ public class ShareLink : Entity
 
     private ShareLink() { }
 
-    private ShareLink(Guid familyId, Guid createdByUserId, ShareLinkKind kind, Guid? taskId, DateOnly? day, string tokenHash, DateTimeOffset now, TimeSpan? lifetime)
+    /// <summary>An emergency card link lives a day unless the family picks otherwise.</summary>
+    public static readonly TimeSpan EmergencyLifetime = TimeSpan.FromHours(24);
+
+    private ShareLink(Guid familyId, Guid createdByUserId, ShareLinkKind kind, Guid? taskId, DateOnly? day, string tokenHash, DateTimeOffset now, TimeSpan? lifetime,
+        Guid? childId = null)
     {
         var life = lifetime ?? DefaultLifetime;
         if (life <= TimeSpan.Zero || life > MaxLifetime)
@@ -33,6 +40,7 @@ public class ShareLink : Entity
         Kind = kind;
         TaskId = taskId;
         Day = day;
+        ChildId = childId;
         TokenHash = tokenHash;
         CreatedAt = now;
         ExpiresAt = now + life;
@@ -44,7 +52,13 @@ public class ShareLink : Entity
     public static ShareLink ForDay(Guid familyId, Guid userId, DateOnly day, string tokenHash, DateTimeOffset now, TimeSpan? lifetime = null) =>
         new(familyId, userId, ShareLinkKind.Day, null, day, tokenHash, now, lifetime);
 
+    public static ShareLink ForEmergencyCard(Guid familyId, Guid userId, Guid childId, string tokenHash, DateTimeOffset now, TimeSpan? lifetime = null) =>
+        new(familyId, userId, ShareLinkKind.EmergencyCard, null, null, tokenHash, now, lifetime ?? EmergencyLifetime, childId);
+
     public Guid FamilyId { get; private set; }
+
+    /// <summary>The person of an emergency card link.</summary>
+    public Guid? ChildId { get; private set; }
     public Guid CreatedByUserId { get; private set; }
     public ShareLinkKind Kind { get; private set; }
     public Guid? TaskId { get; private set; }

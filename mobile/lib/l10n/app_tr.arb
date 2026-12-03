@@ -4714,5 +4714,102 @@
   "helpScreenTitle": "Yardım çağrısı",
   "helpToToday": "Bugün'e dön",
   "helpChannel": "Yardım çağrıları",
-  "helpChannelDescription": "Yakınının Yardım düğmesi. Sessizde bile alarm gibi çalar."
+  "helpChannelDescription": "Yakınının Yardım düğmesi. Sessizde bile alarm gibi çalar.",
+  "apptQuestionCount": "{count} soru · {done} soruldu",
+  "@apptQuestionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "done": {
+        "type": "int"
+      }
+    }
+  },
+  "apptQuestions": "Doktora soracaklarımız",
+  "apptQuestionsHint": "Aklına geldikçe yaz; muayenede tek tek işaretle.",
+  "apptQuestionHint": "Örn. Tansiyon ilacının dozu değişsin mi?",
+  "apptQuestionAdd": "Soru ekle",
+  "apptQuestionDelete": "Soruyu sil",
+  "apptAfterNote": "Dönüşte not",
+  "apptAfterNoteHint": "Doktor ne dedi? Reçeteyi Belge kasasına fotoğraf olarak ekleyebilirsin.",
+  "apptSaveNote": "Notu kaydet",
+  "apptNoteSaved": "Not kaydedildi, ailen görebilir",
+  "visitTitle": "{name} · Ziyaret sırası",
+  "@visitTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "visitPlanTitle": "Ziyaret sırası",
+  "visitTileHint": "Kim ne zaman arıyor, kim uğruyor",
+  "visitLastVisit": "Son ziyaret",
+  "visitLastCall": "Son arama",
+  "visitNever": "Henüz yok",
+  "visitToday": "Bugün",
+  "visitDaysAgo": "{days} gün önce",
+  "@visitDaysAgo": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "visitCalled": "Aradım",
+  "visitVisited": "Ziyaret ettim",
+  "visitSaved": "Kaydedildi, ailen görebilir",
+  "visitPlanCreate": "Sıra oluştur",
+  "visitPlanEmpty": "Henüz sıra yok. Kardeşlerle haftayı paylaşın: biri salı arasın, biri pazar uğrasın.",
+  "visitPlanHint": "Sırası gelen, o sabah saat 10'da hatırlatma alır.",
+  "visitPlanNote": "7 gün kimse uğramazsa aileye bir kez haber veririz.",
+  "visitYou": "Sen",
+  "visitKindCall": "Ara",
+  "visitKindVisit": "Ziyaret",
+  "visitDone": "Bu hafta yapıldı",
+  "visitTodayTurn": "Bugün",
+  "visitRecent": "Son 30 gün",
+  "visitRecentEmpty": "Henüz kayıt yok.",
+  "visitLogCall": "{name} aradı",
+  "@visitLogCall": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "visitLogVisit": "{name} ziyaret etti",
+  "@visitLogVisit": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "visitRowAdd": "Gün ekle",
+  "visitRowDelete": "Kaldır",
+  "emergencyTitle": "Acil durum kartı",
+  "emergencyTileHint": "Alerjiler, ilaçlar, kimi aramalı; 24 saatlik link",
+  "emergencyBlood": "Kan grubu {type}",
+  "@emergencyBlood": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "emergencyMedications": "Kullandığı ilaçlar",
+  "emergencyEmpty": "Sağlık bilgisi henüz girilmedi.",
+  "emergencyEditHealth": "Sağlık bilgilerini düzenle",
+  "emergencyContacts": "Acil durumda ara",
+  "emergencyContactsAdd": "Kişi ekle",
+  "emergencyContactsEmpty": "Hastane ya da komşu kimi arasın? En fazla 5 kişi.",
+  "emergencyContactName": "Ad",
+  "emergencyContactRelation": "Yakınlığı",
+  "emergencyContactPhone": "Telefon",
+  "emergencyContactInvalid": "Her kişi için ad ve telefon gir.",
+  "emergencyShareWhatsApp": "WhatsApp ile gönder",
+  "emergencyShareOther": "Başka uygulamayla paylaş",
+  "emergencyShareNote": "Link 24 saat açık kalır, sonra kendiliğinden kapanır. Uygulama gerekmez."
 }

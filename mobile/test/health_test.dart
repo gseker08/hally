@@ -26,6 +26,21 @@ class _FakeHealth implements HealthRepository {
   Future<HealthCard> card(String familyId, String childId) async => _card;
 
   @override
+  Future<HealthCard> addQuestion(String familyId, String childId, String appointmentId, String text) async => _card;
+
+  @override
+  Future<HealthCard> questionDone(String familyId, String childId, String appointmentId, String questionId, bool done) async => _card;
+
+  @override
+  Future<HealthCard> deleteQuestion(String familyId, String childId, String appointmentId, String questionId) async => _card;
+
+  @override
+  Future<HealthCard> saveAfterNote(String familyId, String childId, String appointmentId, String? note) async => _card;
+
+  @override
+  Future<HealthCard> saveContacts(String familyId, String childId, List<EmergencyContact> contacts) async => _card;
+
+  @override
   Future<HealthCard> saveProfile(String familyId, String childId, HealthProfile p) async {
     calls.add('profile ${p.bloodType} ${p.allergies}');
     profile = p;
