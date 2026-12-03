@@ -76,3 +76,13 @@ in `.env`. Without LiveKit settings the API answers 503 `call.unavailable`.
 - Ringing: live channel `CallChanged`, `GET calls/open` when the app comes to the front, and the child's phone polls
   every 4 s while open. With the app closed, Android draws a full-screen ringing notification (Reddet / Kabul et);
   iPhone shows the server's alert until CallKit/VoIP push is added (needs the Apple developer account).
+
+## Çocuklarla ve bakıcıyla iletişim (mesaj + arama)
+
+- Kim kime ulaşır tek kuralda: `Family.MayReachChild`. Ebeveynler her zaman; aile üyesi (kinship) kapsamındaki çocuklar;
+  bakıcı kapsamındaki çocuklar yalnızca `CaregiverCanCallChildren` açıkken. Kural iki yönlü: çocuğun telefonu da aynı kişileri arar ve onlara yazar.
+- Yetişkin tarafı: `GET /api/v1/families/{id}/chats` listesinde her ulaşılabilir çocuk için `kind=Child`, `key=child:{childId}`, `paired` alanıyla bir sohbet.
+  Mesaj, fotoğraf, okundu uçları aynı (`/chats/child:{childId}/...`).
+- Çocuk tarafı: `GET/POST /api/v1/child/chats/{userId}/messages`, `/photos`, `/messages/{id}/photo`, `/read` (X-Hally-Child). Çocuk mesaj silemez.
+- Veri: `MessageThread.Kind=Child` (`UserA` yetişkin, `ChildId` çocuk, `ChildReadAt`), `FamilyMessage.SenderChildId` (çocuğun mesajında `SenderUserId` boş).
+- Push: çocuğa `kind=ChildMessage` + `chatKey={userId}` (gece sessiz saatlerinde gönderilmez); yetişkine `kind=Message` + `chatKey=child:{childId}`.

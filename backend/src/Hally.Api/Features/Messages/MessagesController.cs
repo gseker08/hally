@@ -1,8 +1,10 @@
 using FluentValidation;
 using Hally.Api.Auth;
 using Hally.Api.Common;
+using Hally.Api.Features.ChildMode;
 using Hally.Api.Features.Notifications;
 using Hally.Domain.Common;
+using Hally.Domain.Families;
 using Hally.Domain.Messaging;
 using Hally.Infrastructure.Persistence;
 using Hally.Infrastructure.Storage;
@@ -12,17 +14,22 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Hally.Api.Features.Messages;
 
-/// <param name="Key">"family" for the family chat, otherwise the other adult's user id.</param>
-/// <param name="OtherName">Direct chats only. Null for the family chat.</param>
-public record ChatSummaryDto(string Key, string Kind, Guid? OtherUserId, string? OtherName, MessageDto? LastMessage, int Unread);
+/// <param name="Key">"family" for the family chat, "child:{childId}" for a chat with a child's phone, otherwise the other adult's user id.</param>
+/// <param name="Kind">Family, Direct or Child.</param>
+/// <param name="OtherName">Direct and child chats only. Null for the family chat.</param>
+/// <param name="ChildId">Child chats: the child.</param>
+/// <param name="Paired">Child chats: the child has a paired phone (child mode), so messages reach them.</param>
+public record ChatSummaryDto(string Key, string Kind, Guid? OtherUserId, string? OtherName, MessageDto? LastMessage, int Unread,
+    Guid? ChildId = null, bool Paired = true);
 public record ChatListDto(IReadOnlyList<ChatSummaryDto> Chats, int TotalUnread);
 
+/// <param name="SenderUserId">Null for a message from a child's phone (then <c>SenderChildId</c> is set).</param>
 /// <param name="SenderName">Null when the sender is no longer in the family.</param>
 /// <param name="Body">Empty for a photo sent without a caption.</param>
 /// <param name="LinkTitle">Title of the linked task or event, when it still exists.</param>
 /// <param name="HasPhoto">The photo is read from <c>GET .../chats/{key}/messages/{id}/photo</c>.</param>
-public record MessageDto(Guid Id, Guid SenderUserId, string? SenderName, string Body, DateTimeOffset CreatedAt, Guid? TaskId, Guid? EventId, string? LinkTitle,
-    bool HasPhoto = false);
+public record MessageDto(Guid Id, Guid? SenderUserId, string? SenderName, string Body, DateTimeOffset CreatedAt, Guid? TaskId, Guid? EventId, string? LinkTitle,
+    bool HasPhoto = false, Guid? SenderChildId = null);
 public record SendMessageRequest(string Body, Guid? TaskId = null, Guid? EventId = null);
 
 public class SendMessageRequestValidator : AbstractValidator<SendMessageRequest>
@@ -35,14 +42,17 @@ public class SendMessageRequestValidator : AbstractValidator<SendMessageRequest>
 }
 
 /// <summary>
-/// Messages between the adults of a family: one family chat everybody shares, plus a direct chat for every pair.
-/// Chats are addressed by key ("family" or the other adult's id) and created on the first message.
+/// Messages between the adults of a family: one family chat everybody shares, plus a direct chat for every pair, plus a
+/// chat with each child the caller may reach (<see cref="Family.MayReachChild(FamilyMember, Guid, DateTimeOffset)"/>; the child
+/// writes from their paired phone, see <see cref="ChildChatsController"/>).
+/// Chats are addressed by key ("family", "child:{childId}" or the other adult's id) and created on the first message.
 /// </summary>
 [ApiController]
 [Authorize(Policy = Policies.FamilyMember)]
 [CaregiverAllowed]
 [Route("api/v1/families/{familyId:guid}/chats")]
-public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtime realtime, IDocumentStore store, TimeProvider clock) : ControllerBase
+public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtime realtime, IDocumentStore store, ChildDevicePush childPush, TimeProvider clock)
+    : ControllerBase
 {
     public const int MaxPage = 100;
     public const long MaxPhotoBytes = 10 * 1024 * 1024;
@@ -53,13 +63,14 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
         var me = User.UserId();
         var members = await Members(familyId, ct);
         var joinedAt = members.First(m => m.UserId == me).JoinedAt;
+        var kids = await ReachableChildren(familyId, me, ct);
         var threads = await db.MessageThreads.AsNoTracking()
             .Where(t => t.FamilyId == familyId && (t.Kind == MessageThreadKind.Family || t.UserA == me || t.UserB == me))
             .ToListAsync(ct);
         var threadIds = threads.Select(t => t.Id).ToList();
         var reads = await db.MessageReadStates.AsNoTracking().Where(r => r.UserId == me && threadIds.Contains(r.ThreadId))
             .ToDictionaryAsync(r => r.ThreadId, r => r.LastReadAt, ct);
-        var names = members.ToDictionary(m => m.UserId, m => m.DisplayName);
+        var names = Names(members, kids);
 
         async Task<(MessageDto? Last, int Unread)> Stats(MessageThread? thread)
         {
@@ -88,6 +99,12 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
         }
 
         chats.AddRange(direct.OrderByDescending(c => c.LastMessage?.CreatedAt ?? DateTimeOffset.MinValue).ThenBy(c => c.OtherName, StringComparer.CurrentCulture));
+        foreach (var kid in kids)
+        {
+            var stats = await Stats(threads.FirstOrDefault(t => t.Key == MessageThread.ChildKey(me, kid.Id)));
+            chats.Add(new ChatSummaryDto(ChatRealtime.ChildChatKey(kid.Id), nameof(MessageThreadKind.Child), null, kid.Name, stats.Last, stats.Unread, kid.Id, kid.Paired));
+        }
+
         return new ChatListDto(chats, chats.Sum(c => c.Unread));
     }
 
@@ -100,7 +117,8 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
         limit = Math.Clamp(limit, 1, MaxPage);
         var me = User.UserId();
         var members = await Members(familyId, ct);
-        var thread = await FindThread(familyId, me, key, members, ct);
+        var kids = await ReachableChildren(familyId, me, ct);
+        var thread = await FindThread(familyId, me, key, members, kids, ct);
         if (thread is null)
         {
             return Array.Empty<MessageDto>();
@@ -126,7 +144,7 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
         }
 
         var titles = await LinkTitles(familyId, page, ct);
-        var names = members.ToDictionary(m => m.UserId, m => m.DisplayName);
+        var names = Names(members, kids);
         return page.Select(m => ToDto(m, names, titles)).ToList();
     }
 
@@ -147,7 +165,8 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
             throw new DomainException("message.event_not_in_family", "The event does not belong to this family.");
         }
 
-        return await Store(familyId, key, me, members, thread => new FamilyMessage(thread, me, request.Body, request.TaskId, request.EventId, clock.GetUtcNow()), ct);
+        return await Store(familyId, key, me, members, await ReachableChildren(familyId, me, ct),
+            thread => new FamilyMessage(thread, me, request.Body, request.TaskId, request.EventId, clock.GetUtcNow()), ct);
     }
 
     /// <summary>Sends a photo (JPEG, PNG, WebP or HEIC, up to 10 MB) with an optional caption. The photo is stored
@@ -160,7 +179,8 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
     {
         var me = User.UserId();
         var members = await Members(familyId, ct);
-        ThreadKey(me, key, members); // 404 before reading the upload for a chat that is not the caller's
+        var kids = await ReachableChildren(familyId, me, ct);
+        ThreadKey(me, key, members, kids); // 404 before reading the upload for a chat that is not the caller's
         if (caption?.Trim().Length > FamilyMessage.MaxLength)
         {
             throw new DomainException("message.body_invalid", $"A caption can be up to {FamilyMessage.MaxLength} characters.");
@@ -181,7 +201,7 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
         var storageKey = await store.SaveAsync(familyId, bytes, ct);
         try
         {
-            return await Store(familyId, key, me, members,
+            return await Store(familyId, key, me, members, kids,
                 thread => new FamilyMessage(thread, me, caption, null, null, clock.GetUtcNow(), new MessagePhoto(storageKey, contentType)), ct);
         }
         catch
@@ -196,7 +216,7 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
     public async Task<IActionResult> Photo(Guid familyId, string key, Guid messageId, CancellationToken ct)
     {
         var me = User.UserId();
-        var thread = await FindThread(familyId, me, key, await Members(familyId, ct), ct)
+        var thread = await FindThread(familyId, me, key, await Members(familyId, ct), await ReachableChildren(familyId, me, ct), ct)
                      ?? throw new NotFoundException("message.not_found", "Message not found.");
         var message = await db.FamilyMessages.AsNoTracking().FirstOrDefaultAsync(m => m.Id == messageId && m.ThreadId == thread.Id, ct);
         if (message?.PhotoKey is null || await store.ReadAsync(message.PhotoKey, ct) is not { } bytes)
@@ -215,7 +235,8 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
     {
         var me = User.UserId();
         var members = await Members(familyId, ct);
-        var thread = await FindThread(familyId, me, key, members, ct) ?? throw new NotFoundException("message.not_found", "Message not found.");
+        var thread = await FindThread(familyId, me, key, members, await ReachableChildren(familyId, me, ct), ct)
+                     ?? throw new NotFoundException("message.not_found", "Message not found.");
         var message = await db.FamilyMessages.FirstOrDefaultAsync(m => m.Id == messageId && m.ThreadId == thread.Id, ct)
                       ?? throw new NotFoundException("message.not_found", "Message not found.");
         if (message.SenderUserId != me)
@@ -234,10 +255,10 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
         return NoContent();
     }
 
-    private async Task<IActionResult> Store(Guid familyId, string key, Guid me, List<Member> members, Func<MessageThread, FamilyMessage> create,
-        CancellationToken ct)
+    private async Task<IActionResult> Store(Guid familyId, string key, Guid me, List<Member> members, List<Kid> kids,
+        Func<MessageThread, FamilyMessage> create, CancellationToken ct)
     {
-        var thread = await FindThread(familyId, me, key, members, ct) ?? await CreateThread(familyId, me, key, ct);
+        var thread = await FindThread(familyId, me, key, members, kids, ct) ?? await CreateThread(familyId, me, key, ct);
         db.Attach(thread);
         var message = create(thread);
         db.FamilyMessages.Add(message);
@@ -247,12 +268,18 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
         var saved = await db.FamilyMessages.AsNoTracking().FirstAsync(m => m.Id == message.Id, ct);
         await MarkRead(thread.Id, me, saved.CreatedAt, ct);
 
-        var names = members.ToDictionary(m => m.UserId, m => m.DisplayName);
+        var names = Names(members, kids);
         var dto = ToDto(saved, names, await LinkTitles(familyId, [saved], ct));
         var participants = members.Where(m => thread.Includes(m.UserId)).Select(m => m.UserId).ToList();
         await realtime.MessageSentAsync(familyId, thread, dto, participants);
         var recipients = participants.Where(id => id != me).ToList();
         await push.SendAsync(familyId, thread, names.GetValueOrDefault(me, ""), saved.Body, saved.PhotoKey is not null, recipients, me, ct);
+        if (thread.ChildId is { } childId)
+        {
+            var family = await db.Families.AsNoTracking().FirstAsync(f => f.Id == familyId, ct);
+            await ChildChatPush.SendAsync(childPush, familyId, childId, me, names.GetValueOrDefault(me, ""), saved, family.InChildQuietHours(clock.GetUtcNow()), ct);
+        }
+
         return StatusCode(201, dto);
     }
 
@@ -261,7 +288,7 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
     public async Task<IActionResult> Read(Guid familyId, string key, CancellationToken ct)
     {
         var me = User.UserId();
-        var thread = await FindThread(familyId, me, key, await Members(familyId, ct), ct);
+        var thread = await FindThread(familyId, me, key, await Members(familyId, ct), await ReachableChildren(familyId, me, ct), ct);
         if (thread is not null)
         {
             var latest = await db.FamilyMessages.Where(m => m.ThreadId == thread.Id).MaxAsync(m => (DateTimeOffset?)m.CreatedAt, ct);
@@ -276,6 +303,33 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
 
     private record Member(Guid UserId, string DisplayName, DateTimeOffset JoinedAt);
 
+    /// <summary>A child the caller may write to.</summary>
+    private record Kid(Guid Id, string Name, bool Paired);
+
+    private static Guid? ChildIdOf(string key) =>
+        key.StartsWith(ChatRealtime.ChildPrefix, StringComparison.Ordinal) && Guid.TryParse(key[ChatRealtime.ChildPrefix.Length..], out var id) ? id : null;
+
+    /// <summary>The children the caller may message (and be messaged by), in the family's order.</summary>
+    private async Task<List<Kid>> ReachableChildren(Guid familyId, Guid me, CancellationToken ct)
+    {
+        var family = await db.Families.AsNoTracking().Include(f => f.Members).Include(f => f.Children).FirstAsync(f => f.Id == familyId, ct);
+        var member = family.Members.First(m => m.UserId == me);
+        var now = clock.GetUtcNow();
+        var paired = await db.ChildDevices.AsNoTracking().Where(d => d.FamilyId == familyId && d.RevokedAt == null).Select(d => d.ChildId).Distinct().ToListAsync(ct);
+        return family.Children.Where(c => family.MayReachChild(member, c.Id, now)).OrderBy(c => c.CreatedAt).ThenBy(c => c.FirstName, StringComparer.CurrentCulture).Select(c => new Kid(c.Id, c.FirstName, paired.Contains(c.Id))).ToList();
+    }
+
+    private static Dictionary<Guid, string> Names(List<Member> members, List<Kid> kids)
+    {
+        var names = members.ToDictionary(m => m.UserId, m => m.DisplayName);
+        foreach (var k in kids)
+        {
+            names[k.Id] = k.Name;
+        }
+
+        return names;
+    }
+
     private async Task<List<Member>> Members(Guid familyId, CancellationToken ct) =>
         (await db.FamilyMembers.AsNoTracking().Where(m => m.FamilyId == familyId)
             .Join(db.Users, m => m.UserId, u => u.Id, (m, u) => new { m.UserId, u.DisplayName, m.CreatedAt })
@@ -283,17 +337,24 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
         .Select(m => new Member(m.UserId, m.DisplayName, m.CreatedAt)).ToList();
 
     /// <summary>The thread behind a key, or null when nobody has written yet. Throws 404 for a key that is not a chat of the caller.</summary>
-    private async Task<MessageThread?> FindThread(Guid familyId, Guid me, string key, List<Member> members, CancellationToken ct)
+    private async Task<MessageThread?> FindThread(Guid familyId, Guid me, string key, List<Member> members, List<Kid> kids, CancellationToken ct)
     {
-        var threadKey = ThreadKey(me, key, members);
+        var threadKey = ThreadKey(me, key, members, kids);
         return await db.MessageThreads.AsNoTracking().FirstOrDefaultAsync(t => t.FamilyId == familyId && t.Key == threadKey, ct);
     }
 
-    private static string ThreadKey(Guid me, string key, List<Member> members)
+    private static string ThreadKey(Guid me, string key, List<Member> members, List<Kid> kids)
     {
         if (key == MessageThread.FamilyKey)
         {
             return MessageThread.FamilyKey;
+        }
+
+        if (ChildIdOf(key) is { } childId)
+        {
+            return kids.Any(k => k.Id == childId)
+                ? MessageThread.ChildKey(me, childId)
+                : throw new NotFoundException("chat.not_found", "Chat not found.");
         }
 
         if (Guid.TryParse(key, out var other) && other != me && members.Any(m => m.UserId == other))
@@ -307,7 +368,9 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
     private async Task<MessageThread> CreateThread(Guid familyId, Guid me, string key, CancellationToken ct)
     {
         var now = clock.GetUtcNow();
-        var thread = key == MessageThread.FamilyKey ? MessageThread.ForFamily(familyId, now) : MessageThread.Direct(familyId, me, Guid.Parse(key), now);
+        var thread = key == MessageThread.FamilyKey ? MessageThread.ForFamily(familyId, now)
+            : ChildIdOf(key) is { } childId ? MessageThread.WithChild(familyId, me, childId, now)
+            : MessageThread.Direct(familyId, me, Guid.Parse(key), now);
         db.MessageThreads.Add(thread);
         try
         {
@@ -362,9 +425,11 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
         return titles;
     }
 
-    private static MessageDto ToDto(FamilyMessage m, Dictionary<Guid, string> names, Dictionary<Guid, string>? titles) =>
-        new(m.Id, m.SenderUserId, names.GetValueOrDefault(m.SenderUserId), m.Body, m.CreatedAt, m.TaskId, m.EventId,
-            (m.TaskId ?? m.EventId) is { } link && titles is not null ? titles.GetValueOrDefault(link) : null, m.PhotoKey is not null);
+    /// <summary><paramref name="names"/> holds adults by user id and children by child id.</summary>
+    internal static MessageDto ToDto(FamilyMessage m, IReadOnlyDictionary<Guid, string> names, Dictionary<Guid, string>? titles) =>
+        new(m.Id, m.SenderUserId, (m.SenderUserId ?? m.SenderChildId) is { } sender ? names.GetValueOrDefault(sender) : null, m.Body, m.CreatedAt,
+            m.TaskId, m.EventId, (m.TaskId ?? m.EventId) is { } link && titles is not null ? titles.GetValueOrDefault(link) : null,
+            m.PhotoKey is not null, m.SenderChildId);
 }
 
 /// <summary>Recognises the photo formats chats accept from their first bytes.</summary>

@@ -117,7 +117,15 @@ public class ChatRealtime(IHubContext<ChatHub, IChatClient> hub, ILogger<ChatRea
         }
     }
 
-    /// <summary>The key <paramref name="userId"/> uses for the chat: "family", or the other adult's id.</summary>
-    public static string KeyFor(MessageThread thread, Guid userId) =>
-        thread.Kind == MessageThreadKind.Family ? MessageThread.FamilyKey : (thread.UserA == userId ? thread.UserB : thread.UserA).ToString()!;
+    /// <summary>The key <paramref name="userId"/> uses for the chat: "family", "child:{childId}", or the other adult's id.</summary>
+    public static string KeyFor(MessageThread thread, Guid userId) => thread.Kind switch
+    {
+        MessageThreadKind.Family => MessageThread.FamilyKey,
+        MessageThreadKind.Child => ChildChatKey(thread.ChildId!.Value),
+        _ => (thread.UserA == userId ? thread.UserB : thread.UserA).ToString()!,
+    };
+
+    public const string ChildPrefix = "child:";
+
+    public static string ChildChatKey(Guid childId) => $"{ChildPrefix}{childId}";
 }

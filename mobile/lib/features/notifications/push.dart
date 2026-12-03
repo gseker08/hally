@@ -41,6 +41,11 @@ String pushRoute(Map<String, dynamic> data) {
       final h = caller.substring(2);
       return '/chats/${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-${h.substring(16, 20)}-${h.substring(20)}';
     }
+    // A missed call from a child's phone opens the chat with that child.
+    if (caller is String && caller.startsWith('c:') && caller.length == 34) {
+      final h = caller.substring(2);
+      return '/chats/child:${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-${h.substring(16, 20)}-${h.substring(20)}';
+    }
     return '/chats';
   }
   // The incoming call screen opens by itself (the app asks for ringing calls when it comes to the front).

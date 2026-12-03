@@ -1656,9 +1656,9 @@
   "callDuration": "{minutes} min {seconds} s",
   "kidTabCall": "Call",
   "kidCallTitle": "Who do you want to call?",
-  "kidCallNote": "You can call your parents. Even when screen time is up, you can still call them.",
+  "kidCallNote": "Only the people your parents allow are here. Even when screen time is up, you can still call them.",
   "kidLockCall": "Call my family",
-  "callSettingsTitle": "Who can call whom",
+  "callSettingsTitle": "Who can reach whom",
   "callSettingsEntry": "Calls",
   "callSettingsParents": "Can call everyone",
   "callSettingsCaregiver": "Parents only",
@@ -1671,7 +1671,7 @@
   "@callSettingsChildFamily": {
     "description": "Call settings: a child phone calls its parents and family members"
   },
-  "callSettingsCaregiverKids": "Caregiver can video call the children",
+  "callSettingsCaregiverKids": "Caregiver can message and video call the children",
   "callSettingsQuiet": "Don't ring the child's phone 22:00–07:00",
   "callSettingsNote": "Calls are never recorded. Audio and video go through Hally's own server, never to a third party.",
   "callQuietTag": "Quiet at night",
@@ -2085,5 +2085,20 @@
   "measureDeleteConfirm": "Delete this reading?",
   "measureMissing": "Enter the values.",
   "measureRangeClear": "Remove range",
-  "shortcutMeasurements": "Readings"
+  "shortcutMeasurements": "Readings",
+  "chatsAdults": "Adults",
+  "chatsChildren": "Children",
+  "chatChildNotPaired": "You can write once their phone is paired",
+  "chatChildPair": "Pair",
+  "kidTabFamily": "My family",
+  "kidFamilyTitle": "Who do you want to write to or call?",
+  "kidFamilyNote": "Your parents choose who is on this list. Even when screen time is up, you can still write to them and call them.",
+  "kidWrite": "Write",
+  "kidQuickHome": "I'm home 🏠",
+  "kidQuickPickUp": "Can you pick me up? 🚗",
+  "kidQuickOk": "OK 👍",
+  "kidQuickLove": "I love you 💛",
+  "kidChatEmpty": "No messages yet",
+  "kidChatEmptyBody": "Write something or pick a ready answer below.",
+  "kidChatHint": "Write…"
 }

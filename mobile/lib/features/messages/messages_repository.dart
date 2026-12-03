@@ -6,13 +6,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_client.dart';
 
-/// The family chat's key; a direct chat's key is the other adult's user id.
+/// The family chat's key; a direct chat's key is the other adult's user id; a chat with a child is `child:<childId>`.
 const familyChatKey = 'family';
+
+/// The chat with a child's phone.
+String childChatKey(String childId) => 'child:$childId';
 
 class FamilyChatMessage {
   const FamilyChatMessage({
     required this.id,
     required this.senderUserId,
+    this.senderChildId,
     this.senderName,
     required this.body,
     required this.createdAt,
@@ -24,7 +28,9 @@ class FamilyChatMessage {
 
   factory FamilyChatMessage.fromJson(Map<String, dynamic> j) => FamilyChatMessage(
         id: j['id'] as String,
-        senderUserId: j['senderUserId'] as String,
+        // A message from a child's phone has no user id.
+        senderUserId: j['senderUserId'] as String? ?? '',
+        senderChildId: j['senderChildId'] as String?,
         senderName: j['senderName'] as String?,
         body: j['body'] as String,
         createdAt: DateTime.parse(j['createdAt'] as String),
@@ -35,7 +41,10 @@ class FamilyChatMessage {
       );
 
   final String id;
+
+  /// Empty for a message written on a child's phone; then [senderChildId] is set.
   final String senderUserId;
+  final String? senderChildId;
 
   /// Null when the sender has left the family.
   final String? senderName;
@@ -52,11 +61,23 @@ class FamilyChatMessage {
 }
 
 class ChatSummary {
-  const ChatSummary({required this.key, required this.isFamily, this.otherUserId, this.otherName, this.lastMessage, required this.unread});
+  const ChatSummary(
+      {required this.key,
+      required this.isFamily,
+      this.isChild = false,
+      this.childId,
+      this.paired = true,
+      this.otherUserId,
+      this.otherName,
+      this.lastMessage,
+      required this.unread});
 
   factory ChatSummary.fromJson(Map<String, dynamic> j) => ChatSummary(
         key: j['key'] as String,
         isFamily: j['kind'] == 'Family',
+        isChild: j['kind'] == 'Child',
+        childId: j['childId'] as String?,
+        paired: j['paired'] as bool? ?? true,
         otherUserId: j['otherUserId'] as String?,
         otherName: j['otherName'] as String?,
         lastMessage: j['lastMessage'] == null ? null : FamilyChatMessage.fromJson(j['lastMessage'] as Map<String, dynamic>),
@@ -65,6 +86,13 @@ class ChatSummary {
 
   final String key;
   final bool isFamily;
+
+  /// A chat between an adult and a child's phone. On the child's phone every chat is one.
+  final bool isChild;
+  final String? childId;
+
+  /// Child chats: the child has a paired phone, so messages and calls reach them.
+  final bool paired;
   final String? otherUserId;
   final String? otherName;
   final FamilyChatMessage? lastMessage;
