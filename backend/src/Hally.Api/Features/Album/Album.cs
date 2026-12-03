@@ -20,7 +20,7 @@ public record AlbumPhotoDto(
     Guid MessageId,
     string? ChatKey,
     bool FromFamilyChat,
-    Guid SenderUserId,
+    Guid? SenderUserId,
     string? SenderName,
     string Caption,
     DateTimeOffset TakenAt,
@@ -192,17 +192,26 @@ public class AlbumService(HallyDbContext db, IDocumentStore store, TimeProvider 
         return new Row(photo, message, await db.MessageThreads.AsNoTracking().FirstAsync(t => t.Id == message.ThreadId, ct));
     }
 
-    private async Task<Dictionary<Guid, string>> Names(Guid familyId, CancellationToken ct) =>
-        await db.FamilyMembers.AsNoTracking().Where(m => m.FamilyId == familyId)
+    /// <summary>Adults' and children's names (a child sends photos from their phone in a child chat).</summary>
+    private async Task<Dictionary<Guid, string>> Names(Guid familyId, CancellationToken ct)
+    {
+        var names = await db.FamilyMembers.AsNoTracking().Where(m => m.FamilyId == familyId)
             .Join(db.Users, m => m.UserId, u => u.Id, (m, u) => new { u.Id, u.DisplayName })
             .ToDictionaryAsync(x => x.Id, x => x.DisplayName, ct);
+        foreach (var c in await db.Children.AsNoTracking().Where(c => c.FamilyId == familyId).Select(c => new { c.Id, c.FirstName }).ToListAsync(ct))
+        {
+            names[c.Id] = c.FirstName;
+        }
+
+        return names;
+    }
 
     private static bool CanRemove(Row row, Guid callerId, FamilyAccessInfo access) =>
         access.IsParent || row.Message.SenderUserId == callerId || row.Photo.AddedByUserId == callerId;
 
     private static AlbumPhotoDto Dto(Row r, Guid callerId, FamilyAccessInfo access, Dictionary<Guid, string> names) =>
         new(r.Photo.Id, r.Message.Id, r.Thread.Includes(callerId) ? ChatRealtime.KeyFor(r.Thread, callerId) : null, r.Thread.Kind == MessageThreadKind.Family,
-            r.Message.SenderUserId, names.GetValueOrDefault(r.Message.SenderUserId), r.Message.Body, r.Photo.TakenAt, r.Photo.Favorite, r.Photo.ChildIds,
+            r.Message.SenderUserId, (r.Message.SenderUserId ?? r.Message.SenderChildId) is { } sender ? names.GetValueOrDefault(sender) : null, r.Message.Body, r.Photo.TakenAt, r.Photo.Favorite, r.Photo.ChildIds,
             CanRemove(r, callerId, access));
 
     private sealed record Row(AlbumPhoto Photo, FamilyMessage Message, MessageThread Thread);

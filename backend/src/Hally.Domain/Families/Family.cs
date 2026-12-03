@@ -31,7 +31,8 @@ public class Family : Entity
 
     public void SetChildApproval(bool required) => RequireChildApproval = required;
 
-    /// <summary>Calls: a caregiver may call the children's phones (child mode). Off by default: caregivers call parents.</summary>
+    /// <summary>Calls and messages: a caregiver may call and message the children's phones (child mode), and the children them.
+    /// Off by default: caregivers reach parents only.</summary>
     public bool CaregiverCanCallChildren { get; private set; }
 
     /// <summary>Calls: children's phones do not ring 22:00–07:00 family time.</summary>
@@ -45,6 +46,27 @@ public class Family : Entity
         CaregiverCanCallChildren = caregiverCanCallChildren;
         ChildCallQuietHours = childQuietHours;
     }
+
+    /// <summary>Whether an adult and a child may call and message each other (both directions). Parents always; a family
+    /// member (kinship) the children in their scope; a paid caregiver the children in their scope only when
+    /// <see cref="CaregiverCanCallChildren"/> is on. Nobody whose access ended.</summary>
+    public static bool MayReachChild(FamilyMember member, Guid childId, bool caregiverCanCallChildren, DateTimeOffset now)
+    {
+        if (!member.HasAccess(now))
+        {
+            return false;
+        }
+
+        if (member.IsParent)
+        {
+            return true;
+        }
+
+        var inScope = member.ChildIds.Count == 0 || member.ChildIds.Contains(childId);
+        return inScope && (member.IsRelative || caregiverCanCallChildren);
+    }
+
+    public bool MayReachChild(FamilyMember member, Guid childId, DateTimeOffset now) => MayReachChild(member, childId, CaregiverCanCallChildren, now);
 
     public bool InChildQuietHours(DateTimeOffset utc)
     {

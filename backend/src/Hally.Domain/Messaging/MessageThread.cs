@@ -9,6 +9,9 @@ public enum MessageThreadKind
 
     /// <summary>Between exactly two adults of the same family.</summary>
     Direct,
+
+    /// <summary>Between an adult (<see cref="MessageThread.UserA"/>) and a child's paired phone (<see cref="MessageThread.ChildId"/>).</summary>
+    Child,
 }
 
 /// <summary>A conversation between the adults of a family. Created on first use.</summary>
@@ -42,6 +45,12 @@ public class MessageThread : Entity
         return new(familyId, MessageThreadKind.Direct, DirectKey(one, other), a, b, now);
     }
 
+    public static MessageThread WithChild(Guid familyId, Guid userId, Guid childId, DateTimeOffset now) =>
+        new(familyId, MessageThreadKind.Child, ChildKey(userId, childId), userId, null, now) { ChildId = childId };
+
+    /// <summary>Key of the chat between an adult and a child.</summary>
+    public static string ChildKey(Guid userId, Guid childId) => $"{userId:N}:c{childId:N}";
+
     /// <summary>Stable key of the direct chat between two users, whatever the order.</summary>
     public static string DirectKey(Guid one, Guid other)
     {
@@ -59,6 +68,20 @@ public class MessageThread : Entity
     public Guid? UserB { get; private set; }
     public DateTimeOffset? LastMessageAt { get; private set; }
 
+    /// <summary>Child chats: the child's side of the chat.</summary>
+    public Guid? ChildId { get; private set; }
+
+    /// <summary>Child chats: how far the child has read (children have no user, so no <see cref="MessageReadState"/>).</summary>
+    public DateTimeOffset? ChildReadAt { get; private set; }
+
+    public void MarkChildRead(DateTimeOffset at)
+    {
+        if (ChildReadAt is not { } r || at > r)
+        {
+            ChildReadAt = at;
+        }
+    }
+
     public bool Includes(Guid userId) => Kind == MessageThreadKind.Family || UserA == userId || UserB == userId;
 
     public void Touch(DateTimeOffset at) => LastMessageAt = at;
@@ -72,7 +95,23 @@ public class FamilyMessage : Entity
     private FamilyMessage() { }
 
     public FamilyMessage(MessageThread thread, Guid senderUserId, string? body, Guid? taskId, Guid? eventId, DateTimeOffset now,
-        MessagePhoto? photo = null)
+        MessagePhoto? photo = null) : this(thread, body, taskId, eventId, now, photo)
+    {
+        SenderUserId = senderUserId;
+    }
+
+    /// <summary>A message from the child's phone in a child chat (text or photo, no links).</summary>
+    public static FamilyMessage FromChild(MessageThread thread, string? body, DateTimeOffset now, MessagePhoto? photo = null)
+    {
+        if (thread.ChildId is not { } childId)
+        {
+            throw new DomainException("message.not_child_chat", "Only a child chat takes messages from a child.");
+        }
+
+        return new FamilyMessage(thread, body, null, null, now, photo) { SenderChildId = childId };
+    }
+
+    private FamilyMessage(MessageThread thread, string? body, Guid? taskId, Guid? eventId, DateTimeOffset now, MessagePhoto? photo)
     {
         body = body?.Trim() ?? "";
         if ((body.Length == 0 && photo is null) || body.Length > MaxLength)
@@ -87,7 +126,6 @@ public class FamilyMessage : Entity
 
         ThreadId = thread.Id;
         FamilyId = thread.FamilyId;
-        SenderUserId = senderUserId;
         Body = body;
         PhotoKey = photo?.StorageKey;
         PhotoContentType = photo?.ContentType;
@@ -99,7 +137,12 @@ public class FamilyMessage : Entity
 
     public Guid ThreadId { get; private set; }
     public Guid FamilyId { get; private set; }
-    public Guid SenderUserId { get; private set; }
+    /// <summary>The adult who wrote it; null for a message from a child's phone.</summary>
+    public Guid? SenderUserId { get; private set; }
+
+    /// <summary>The child who wrote it from their phone (child chats only).</summary>
+    public Guid? SenderChildId { get; private set; }
+
     /// <summary>Empty for a photo sent without a caption.</summary>
     public string Body { get; private set; } = default!;
 

@@ -352,7 +352,7 @@ public class CallService(HallyDbContext db, LiveKitTokens tokens, IPushSender pu
 
     /// <summary>A parent calls everyone. A caregiver calls the parents, and the children only if allowed and in their scope.
     /// A family member (grandparent etc.) calls the parents and the children in their scope without that setting.
-    /// A child's phone calls its parents and the family members who see it. Children's phones need to be paired.</summary>
+    /// A child's phone calls back everyone who may call it (parents, family members who see it, and allowed caregivers). Children's phones need to be paired.</summary>
     private static bool CanCall(Roster roster, Party me, Person target)
     {
         if (!target.Reachable)
@@ -362,7 +362,10 @@ public class CallService(HallyDbContext db, LiveKitTokens tokens, IPushSender pu
 
         if (me.IsChild)
         {
-            return target.IsParent || (target.Relative && target.Sees(me.ChildId!.Value));
+            // Same rule as a child chat (Family.MayReachChild): parents, family members who see the child, and
+            // caregivers who see the child when the parents allow it. Never another child.
+            return target.UserId is not null
+                   && (target.IsParent || (target.Sees(me.ChildId!.Value) && (target.Relative || roster.Family.CaregiverCanCallChildren)));
         }
 
         if (me.IsParent || target.IsParent)

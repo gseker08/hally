@@ -198,6 +198,7 @@ public class CallTests(HallyApiFactory api)
             .Content.ReadFromJsonAsync<InvitationBody>())!;
         var caregiver = await api.SignInAsync($"{Guid.NewGuid():N}@example.com", "Zeynep");
         await caregiver.PostIdempotentAsync($"/api/v1/invitations/{invite.Token}/accept", null);
+        (await kid.GetFromJsonAsync<List<CallContactBody>>("/api/v1/child/calls/contacts"))!.Select(c => c.Party.Name).Should().NotContain("Zeynep");
 
         var contacts = await caregiver.GetFromJsonAsync<List<CallContactBody>>($"/api/v1/families/{s.FamilyId}/calls/contacts");
         contacts!.Select(c => c.Party.Name).Should().BeEquivalentTo("Elif Yılmaz", "Murat Yılmaz");
@@ -211,7 +212,9 @@ public class CallTests(HallyApiFactory api)
         (await s.Owner.PutAsJsonAsync($"/api/v1/families/{s.FamilyId}/call-settings", new { caregiverCanCallChildren = true, childQuietHours = true }))
             .StatusCode.Should().Be(HttpStatusCode.OK);
         (await caregiver.PostAsJsonAsync($"/api/v1/families/{s.FamilyId}/calls", new { to = $"child:{childId}" })).StatusCode.Should().Be(HttpStatusCode.Created);
-        kid.Should().NotBeNull();
+
+        // ...and then the child's phone can call the caregiver back.
+        (await kid.GetFromJsonAsync<List<CallContactBody>>("/api/v1/child/calls/contacts"))!.Select(c => c.Party.Name).Should().Contain("Zeynep");
     }
 
     [Fact]

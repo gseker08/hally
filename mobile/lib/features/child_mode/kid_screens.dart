@@ -19,6 +19,7 @@ import '../asks/ask_screens.dart' show KidAskCard;
 import '../bedtime/bedtime.dart' show bedtimeLaterProvider;
 import '../bedtime/bedtime_screens.dart' show KidBedtimeCard, KidBedtimeScreen, KidNightView;
 import '../calls/call_controller.dart' show callControllerProvider;
+import '../messages/kid_chats.dart';
 import '../calls/calls_repository.dart' show childCallsApiProvider;
 import '../calls/kid_call.dart';
 import '../exams/exams.dart' show ChildExam;
@@ -156,8 +157,11 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _callPoll = Timer.periodic(const Duration(seconds: 4), (_) {
-      if (_foreground) ref.read(callControllerProvider.notifier).poll();
+    _callPoll = Timer.periodic(const Duration(seconds: 4), (t) {
+      if (!_foreground) return;
+      ref.read(callControllerProvider.notifier).poll();
+      // New messages without push (no Google services, or push not allowed): check now and then.
+      if (t.tick % 5 == 0) ref.invalidate(kidChatListProvider);
     });
     unawaited(_registerPush());
   }
@@ -169,7 +173,17 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
       if (!await push.init() || !await push.requestPermission()) return;
       // While the app is open Android doesn't show pushes: show a parent's screen time change here and refresh.
       _pushes ??= push.foreground.listen((e) {
-        if (e.data['kind'] != 'ChildScreen' || !mounted) return;
+        if (!mounted) return;
+        // A message from a parent (or another adult the parents allow): refresh "Ailem" and show it unless that chat is open.
+        if (e.data['kind'] == 'ChildMessage') {
+          ref.invalidate(kidChatListProvider);
+          if (_tab != 1) {
+            final text = [e.title, e.body].whereType<String>().join(': ');
+            if (text.isNotEmpty) hallyMessengerKey.currentState?.showSnackBar(SnackBar(content: Text(text)));
+          }
+          return;
+        }
+        if (e.data['kind'] != 'ChildScreen') return;
         ref.invalidate(childHomeProvider);
         final text = [e.title, e.body].whereType<String>().join(' · ');
         if (text.isNotEmpty) hallyMessengerKey.currentState?.showSnackBar(SnackBar(content: Text(text)));
@@ -196,6 +210,7 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
     if (state == AppLifecycleState.resumed) {
       ref.read(callControllerProvider.notifier).poll();
       ref.invalidate(childHomeProvider);
+      ref.invalidate(kidChatListProvider);
       // Bedtime steps open again each time the app comes back while they wait.
       ref.read(bedtimeLaterProvider.notifier).state = false;
       // Coming back from the Android settings pages after granting a permission.
@@ -230,7 +245,8 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
             if (bed != null && bed.finished && !_nightClosed && DateTime.now().difference(bed.finishedAt!).inHours < 2) {
               return KidNightView(home: h, onClose: () => setState(() => _nightClosed = true));
             }
-            final pages = [_KidToday(home: h), const KidCallPage(), _KidJar(home: h), _KidRewards(home: h)];
+            final pages = [_KidToday(home: h), const KidFamilyPage(), _KidJar(home: h), _KidRewards(home: h)];
+            final unread = ref.watch(kidChatListProvider).valueOrNull?.totalUnread ?? 0;
             return Scaffold(
               body: SafeArea(
                 child: RefreshIndicator(
@@ -243,7 +259,11 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
                 onDestinationSelected: (i) => setState(() => _tab = i),
                 destinations: [
                   NavigationDestination(key: const Key('kid.tab.today'), icon: const Icon(Icons.wb_sunny_outlined), selectedIcon: const Icon(Icons.wb_sunny_rounded), label: l10n.kidTabToday),
-                  NavigationDestination(key: const Key('kid.tab.call'), icon: const Icon(Icons.call_outlined), selectedIcon: const Icon(Icons.call_rounded), label: l10n.kidTabCall),
+                  NavigationDestination(
+                      key: const Key('kid.tab.family'),
+                      icon: Badge(isLabelVisible: unread > 0, label: Text('$unread'), child: const Icon(Icons.chat_bubble_outline_rounded)),
+                      selectedIcon: const Icon(Icons.chat_bubble_rounded),
+                      label: l10n.kidTabFamily),
                   NavigationDestination(key: const Key('kid.tab.jar'), icon: const CherryIcon(size: 24), label: l10n.kidTabJar),
                   NavigationDestination(
                       key: const Key('kid.tab.rewards'), icon: const Icon(Icons.card_giftcard_outlined), selectedIcon: const Icon(Icons.card_giftcard_rounded), label: l10n.kidTabRewards),

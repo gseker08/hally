@@ -217,9 +217,10 @@ class FamilyCallsApi extends _DioCallsApi {
 
 /// The child's phone: same endpoints under `/api/v1/child/calls`, authenticated with the pairing token.
 class ChildCallsApi extends _DioCallsApi {
-  ChildCallsApi(ChildSessionStorage sessions, {Dio? dio}) : super(dio ?? _childDio(sessions), '/api/v1/child/calls');
+  ChildCallsApi(ChildSessionStorage sessions, {Dio? dio}) : super(dio ?? childDio(sessions), '/api/v1/child/calls');
 
-  static Dio _childDio(ChildSessionStorage sessions) {
+  /// A Dio that signs requests with the child phone's pairing token.
+  static Dio childDio(ChildSessionStorage sessions) {
     final dio = Dio(BaseOptions(baseUrl: AppConfig.apiBaseUrl, connectTimeout: const Duration(seconds: 15)));
     dio.interceptors.add(QueuedInterceptorsWrapper(onRequest: (options, handler) async {
       final session = await sessions.read();

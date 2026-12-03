@@ -3278,7 +3278,11 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(120)")
                         .HasColumnName("photo_key");
 
-                    b.Property<Guid>("SenderUserId")
+                    b.Property<Guid?>("SenderChildId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sender_child_id");
+
+                    b.Property<Guid?>("SenderUserId")
                         .HasColumnType("uuid")
                         .HasColumnName("sender_user_id");
 
@@ -3295,6 +3299,9 @@ namespace Hally.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("EventId")
                         .HasDatabaseName("ix_family_messages_event_id");
+
+                    b.HasIndex("SenderChildId")
+                        .HasDatabaseName("ix_family_messages_sender_child_id");
 
                     b.HasIndex("SenderUserId")
                         .HasDatabaseName("ix_family_messages_sender_user_id");
@@ -3337,6 +3344,14 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid?>("ChildId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("child_id");
+
+                    b.Property<DateTimeOffset?>("ChildReadAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("child_read_at");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -3371,6 +3386,9 @@ namespace Hally.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_message_threads");
+
+                    b.HasIndex("ChildId")
+                        .HasDatabaseName("ix_message_threads_child_id");
 
                     b.HasIndex("FamilyId", "Key")
                         .IsUnique()
@@ -6341,11 +6359,16 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_family_messages_events_event_id");
 
+                    b.HasOne("Hally.Domain.Families.Child", null)
+                        .WithMany()
+                        .HasForeignKey("SenderChildId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_family_messages_children_sender_child_id");
+
                     b.HasOne("Hally.Domain.Users.User", null)
                         .WithMany()
                         .HasForeignKey("SenderUserId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
                         .HasConstraintName("fk_family_messages_users_sender_user_id");
 
                     b.HasOne("Hally.Domain.Planning.FamilyTask", null)
@@ -6381,6 +6404,12 @@ namespace Hally.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Hally.Domain.Messaging.MessageThread", b =>
                 {
+                    b.HasOne("Hally.Domain.Families.Child", null)
+                        .WithMany()
+                        .HasForeignKey("ChildId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_message_threads_children_child_id");
+
                     b.HasOne("Hally.Domain.Families.Family", null)
                         .WithMany()
                         .HasForeignKey("FamilyId")
