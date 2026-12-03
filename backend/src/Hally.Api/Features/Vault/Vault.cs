@@ -56,7 +56,7 @@ public class VaultDocumentRequestValidator : AbstractValidator<VaultDocumentRequ
 /// only the documents a parent opened to them (and only for children they look after); relatives never see the vault,
 /// and there is no child-phone endpoint. Opening a page is written to the audit log.
 /// </summary>
-public class VaultService(HallyDbContext db, IDocumentStore store, NotificationPublisher publisher, TimeProvider clock)
+public class VaultService(HallyDbContext db, IDocumentStore store, NotificationPublisher publisher, Billing.EntitlementService entitlements, TimeProvider clock)
 {
     public const long MaxFileBytes = 15 * 1024 * 1024;
 
@@ -87,6 +87,8 @@ public class VaultService(HallyDbContext db, IDocumentStore store, NotificationP
             {
                 throw new DomainException("vault.too_many", $"A family can keep at most {VaultDocument.MaxPerFamily} documents.");
             }
+
+            await entitlements.EnsureCanAddVaultDocumentAsync(familyId, ct);
 
             doc = new VaultDocument(familyId, callerId, now);
             db.VaultDocuments.Add(doc);

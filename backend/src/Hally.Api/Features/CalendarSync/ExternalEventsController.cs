@@ -43,7 +43,7 @@ public class SyncExternalEventsRequestValidator : AbstractValidator<SyncExternal
 [ApiController]
 [Authorize(Policy = Policies.FamilyMember)]
 [Route("api/v1/families/{familyId:guid}/external-events")]
-public class ExternalEventsController(HallyDbContext db, TimeProvider clock) : ControllerBase
+public class ExternalEventsController(HallyDbContext db, Billing.EntitlementService entitlements, TimeProvider clock) : ControllerBase
 {
     public const int MaxEvents = 2000;
 
@@ -75,6 +75,7 @@ public class ExternalEventsController(HallyDbContext db, TimeProvider clock) : C
     [HttpPut]
     public async Task<ActionResult<SyncExternalEventsResult>> Sync(Guid familyId, SyncExternalEventsRequest request, CancellationToken ct)
     {
+        await entitlements.EnsureFeatureAsync(familyId, Billing.PaywallTriggers.CalendarSync, ct);
         var me = User.UserId();
         var now = clock.GetUtcNow();
         var existing = await db.ExternalEvents.Where(x => x.FamilyId == familyId && x.OwnerUserId == me).ToDictionaryAsync(x => x.SourceKey, ct);

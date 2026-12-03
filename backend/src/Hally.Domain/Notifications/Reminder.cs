@@ -210,6 +210,9 @@ public enum NotificationKind
 
     /// <summary>"Ayten · Tansiyon 152/90": a reading outside the family's range (target = the person).</summary>
     MeasurementAlert,
+
+    /// <summary>"Hally Plus denemen 2 gün sonra bitiyor": to the parent who started the store trial.</summary>
+    TrialEnding,
 }
 
 /// <summary>An in-app inbox entry; the same content is pushed to the user's devices.

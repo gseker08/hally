@@ -28,6 +28,7 @@ public class CalendarSyncTests(HallyApiFactory api)
         var careInvite = (await (await ayse.PostIdempotentAsync($"{f}/invitations", new { role = "caregiver" })).Content.ReadFromJsonAsync<RoleInvitationBody>())!;
         var zeynep = await api.SignInAsync(Email(), "Zeynep");
         await zeynep.PostIdempotentAsync($"/api/v1/invitations/{careInvite.Token}/accept", null);
+        await ayse.MakePlusAsync(family.Id);
         return (ayse, mehmet, zeynep, f, family.Id);
     }
 

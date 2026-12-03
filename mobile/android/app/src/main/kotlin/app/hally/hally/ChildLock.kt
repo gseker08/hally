@@ -258,7 +258,10 @@ class ChildLockService : Service() {
                 // The server also says "locked" when the parents' timer counted more than this device saw, and at
                 // bedtime. It answers every 30 seconds, so extra minutes from a parent open the lock quickly.
                 val serverLocked = prefs.getBoolean("locked", false)
-                val locked = (limit >= 0 && used >= limit * 60) || serverLocked
+                // Free plan: after its lock days this week the server says "lockPaused" and the device must not close
+                // on its own count either (bedtime still locks through "locked").
+                val paused = prefs.getBoolean("lockPaused", false)
+                val locked = (!paused && limit >= 0 && used >= limit * 60) || serverLocked
                 // A blocked app is covered at any time; when the time is up, everything but Hally, the phone and the
                 // parents' free apps.
                 val blockedApp = inFront?.takeIf { it in ChildLock.blocked(this) && !allowed(it) }
@@ -330,7 +333,7 @@ class ChildLockService : Service() {
                         val body = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
                         val limit = if (body.isNull("limitMinutes")) -1 else body.getInt("limitMinutes")
                         prefs.edit().putInt("limitMinutes", limit).putBoolean("locked", body.optBoolean("locked"))
-                            .putBoolean("bedtime", body.optBoolean("bedtime")).apply()
+                            .putBoolean("bedtime", body.optBoolean("bedtime")).putBoolean("lockPaused", body.optBoolean("lockPaused")).apply()
                     }
                     // A parent unpaired this phone: stop locking it.
                     401 -> handler.post { ChildLock.stop(this) }

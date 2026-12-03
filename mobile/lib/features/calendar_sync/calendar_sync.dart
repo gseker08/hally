@@ -11,6 +11,7 @@ import '../../core/auth/auth_repository.dart';
 import '../../core/auth/token_storage.dart';
 import '../family/family_repository.dart';
 import '../planning/planning_repository.dart';
+import '../billing/billing_repository.dart';
 
 /// Calendar sync works through the phone's own calendars (Android Calendar Provider / iOS EventKit): Google, iCloud
 /// and Outlook accounts that are on the phone show up there, so Hally needs no passwords and no Google or Microsoft
@@ -512,6 +513,10 @@ class CalendarSyncService {
     final me = await _ref.read(meProvider.future);
     final familyId = me?.primaryFamily?.id;
     if (me == null || familyId == null || me.primaryFamily!.isCaregiver) return;
+    // A Plus feature: a family on the free plan (or whose plan ended) keeps what it has, nothing new syncs.
+    try {
+      if ((await _ref.read(entitlementProvider.future))?.limits.calendarSync == false) return;
+    } catch (_) {}
     var settings = await _ref.read(calendarSyncSettingsProvider.future);
     if (settings == null || (settings.isEmpty && !settings.sharedBefore && settings.hallyCalendarId == null)) return;
     final phone = _ref.read(phoneCalendarGatewayProvider);

@@ -24,7 +24,7 @@ public class SendMessageRequestValidator : AbstractValidator<SendMessageRequest>
 [ApiController]
 [Authorize(Policy = Policies.FamilyMember)]
 [Route("api/v1/families/{familyId:guid}/assistant")]
-public class AssistantController(HallyDbContext db, AssistantService assistant, TimeProvider clock) : ControllerBase
+public class AssistantController(HallyDbContext db, AssistantService assistant, Billing.EntitlementService entitlements, TimeProvider clock) : ControllerBase
 {
     public const string RateLimitPolicy = "assistant";
 
@@ -34,6 +34,7 @@ public class AssistantController(HallyDbContext db, AssistantService assistant, 
     [EnableRateLimiting(RateLimitPolicy)]
     public async Task<ActionResult<AssistantReplyDto>> Send(Guid familyId, SendMessageRequest request, CancellationToken ct)
     {
+        await entitlements.EnsureCanAskAsync(familyId, ct);
         var reply = await assistant.ReplyAsync(familyId, User.UserId(), request.ConversationId, request.Text.Trim(), ct);
         var now = clock.GetUtcNow();
         return new AssistantReplyDto(reply.ConversationId, ToDto(reply.Message), reply.Proposals.Select(p => ProposalsController.ToDto(p, now)).ToList());

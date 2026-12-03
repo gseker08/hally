@@ -17,6 +17,14 @@ public static class PaywallTriggers
     public const string AdultLimit = "adult_limit";
     public const string ShareLinkLimit = "share_link_limit";
     public const string ReminderLimit = "advanced_reminder";
+    public const string AssistantLimit = "assistant_limit";
+    public const string AppBlockLimit = "app_block_limit";
+    public const string SiteBlockLimit = "site_block_limit";
+    public const string AllowListOnly = "allow_list_only";
+    public const string AlbumLimit = "album_limit";
+    public const string VaultLimit = "vault_limit";
+    public const string WeeklyReport = "weekly_report";
+    public const string CalendarSync = "calendar_sync";
 }
 
 /// <summary>Thrown when an action needs Family Plus. Mapped to 402 with <c>code</c>, <c>trigger</c> and <c>limit</c>.
@@ -28,7 +36,12 @@ public class PlanLimitException(string code, string trigger, int limit, string m
     public int Limit { get; } = limit;
 }
 
-public record Usage(int Adults, int ScansThisWeek, int ScansThisMonth, int ActiveShareLinks);
+public record Usage(int Adults, int ScansThisWeek, int ScansThisMonth, int ActiveShareLinks)
+{
+    public int AssistantThisWeek { get; init; }
+    public int AlbumPhotos { get; init; }
+    public int VaultDocuments { get; init; }
+}
 
 public record Entitlement(Plan Plan, SubscriptionState State, PlanLimits Limits, Subscription? Subscription, bool TrialAvailable);
 
@@ -56,8 +69,116 @@ public class EntitlementService(HallyDbContext db, IOptions<BillingOptions> opti
             await db.FamilyMembers.CountAsync(m => m.FamilyId == familyId && m.Role != FamilyRole.Caregiver, ct),
             await scans.CountAsync(c => c.CreatedAt >= weekStart, ct),
             await scans.CountAsync(c => c.CreatedAt >= monthStart, ct),
-            await db.ShareLinks.CountAsync(l => l.FamilyId == familyId && l.RevokedAt == null && l.ExpiresAt > now, ct));
+            await db.ShareLinks.CountAsync(l => l.FamilyId == familyId && l.RevokedAt == null && l.ExpiresAt > now, ct))
+        {
+            AssistantThisWeek = await AssistantSinceAsync(familyId, weekStart, ct),
+            AlbumPhotos = await AlbumCountAsync(familyId, ct),
+            VaultDocuments = await db.VaultDocuments.CountAsync(d => d.FamilyId == familyId, ct),
+        };
     }
+
+    /// <summary>The family's current limits (free launch: the Plus limits for everyone).</summary>
+    public async Task<PlanLimits> CurrentLimitsAsync(Guid familyId, CancellationToken ct) => (await LimitsAsync(familyId, ct)).Limits;
+
+    /// <summary>Before a message to Hally (typed or spoken). Counts the whole family's messages this week.</summary>
+    public async Task EnsureCanAskAsync(Guid familyId, CancellationToken ct)
+    {
+        var (plan, limits) = await LimitsAsync(familyId, ct);
+        if (limits.AssistantPerWeek <= 0)
+        {
+            return;
+        }
+
+        var (weekStart, _) = await WindowsAsync(familyId, clock.GetUtcNow(), ct);
+        if (!PlanLimits.Allows(limits.AssistantPerWeek, await AssistantSinceAsync(familyId, weekStart, ct)))
+        {
+            throw new PlanLimitException("plan.assistant_limit", PaywallTriggers.AssistantLimit, limits.AssistantPerWeek,
+                $"The {plan} plan includes {limits.AssistantPerWeek} messages to Hally per week.");
+        }
+    }
+
+    /// <summary>Before blocking one more app on a child's devices.</summary>
+    public async Task EnsureCanBlockAppAsync(Guid familyId, int alreadyBlocked, CancellationToken ct)
+    {
+        var (plan, limits) = await LimitsAsync(familyId, ct);
+        if (!PlanLimits.Allows(limits.BlockedApps, alreadyBlocked))
+        {
+            throw new PlanLimitException("plan.app_block_limit", PaywallTriggers.AppBlockLimit, limits.BlockedApps,
+                $"The {plan} plan blocks up to {limits.BlockedApps} apps per child.");
+        }
+    }
+
+    /// <summary>Before blocking one more site for a child.</summary>
+    public async Task EnsureCanBlockSiteAsync(Guid familyId, int alreadyBlocked, CancellationToken ct)
+    {
+        var (plan, limits) = await LimitsAsync(familyId, ct);
+        if (!PlanLimits.Allows(limits.BlockedSites, alreadyBlocked))
+        {
+            throw new PlanLimitException("plan.site_block_limit", PaywallTriggers.SiteBlockLimit, limits.BlockedSites,
+                $"The {plan} plan blocks up to {limits.BlockedSites} sites per child.");
+        }
+    }
+
+    public async Task EnsureCanAddAlbumPhotoAsync(Guid familyId, CancellationToken ct)
+    {
+        var (plan, limits) = await LimitsAsync(familyId, ct);
+        if (!PlanLimits.Allows(limits.AlbumPhotos, await AlbumCountAsync(familyId, ct)))
+        {
+            throw new PlanLimitException("plan.album_limit", PaywallTriggers.AlbumLimit, limits.AlbumPhotos,
+                $"The {plan} plan keeps {limits.AlbumPhotos} photos in the album.");
+        }
+    }
+
+    public async Task EnsureCanAddVaultDocumentAsync(Guid familyId, CancellationToken ct)
+    {
+        var (plan, limits) = await LimitsAsync(familyId, ct);
+        if (!PlanLimits.Allows(limits.VaultDocuments, await db.VaultDocuments.CountAsync(d => d.FamilyId == familyId, ct)))
+        {
+            throw new PlanLimitException("plan.vault_limit", PaywallTriggers.VaultLimit, limits.VaultDocuments,
+                $"The {plan} plan keeps {limits.VaultDocuments} documents in the vault.");
+        }
+    }
+
+    /// <summary>Features that are on or off per plan: weekly report, calendar sync, strict device control.</summary>
+    public async Task EnsureFeatureAsync(Guid familyId, string trigger, CancellationToken ct)
+    {
+        var (plan, limits) = await LimitsAsync(familyId, ct);
+        var on = trigger switch
+        {
+            PaywallTriggers.WeeklyReport => limits.WeeklyReport,
+            PaywallTriggers.CalendarSync => limits.CalendarSync,
+            PaywallTriggers.AllowListOnly => limits.StrictDeviceControl,
+            _ => throw new ArgumentOutOfRangeException(nameof(trigger)),
+        };
+        if (!on)
+        {
+            throw new PlanLimitException($"plan.{trigger}", trigger, 0, $"The {plan} plan does not include this.");
+        }
+    }
+
+    /// <summary>Whether the "Süren doldu" lock may close this child's device today: always on Plus; on the free plan
+    /// on the first <see cref="PlanLimits.LockDaysPerWeek"/> days of the week it was needed (a day that already locked
+    /// stays locked).</summary>
+    public async Task<bool> LockAllowedAsync(Guid familyId, Guid childId, DateOnly today, CancellationToken ct)
+    {
+        var (_, limits) = await LimitsAsync(familyId, ct);
+        if (limits.LockDaysPerWeek <= 0)
+        {
+            return true;
+        }
+
+        var monday = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
+        var days = await db.ScreenUsages.AsNoTracking()
+            .Where(u => u.ChildId == childId && u.Day >= monday && u.Day <= today && u.LockedAt != null)
+            .Select(u => u.Day).ToListAsync(ct);
+        return days.Contains(today) || days.Count < limits.LockDaysPerWeek;
+    }
+
+    private Task<int> AssistantSinceAsync(Guid familyId, DateTimeOffset since, CancellationToken ct) =>
+        db.ChatMessages.CountAsync(m => m.FamilyId == familyId && m.Role == Hally.Domain.Assistant.ChatRole.User && m.CreatedAt >= since, ct);
+
+    private Task<int> AlbumCountAsync(Guid familyId, CancellationToken ct) =>
+        db.AlbumPhotos.CountAsync(p => p.FamilyId == familyId && !p.Removed, ct);
 
     /// <summary>Before a photo or document scan (text-only captures are not scans).</summary>
     public async Task EnsureCanScanAsync(Guid familyId, CancellationToken ct)

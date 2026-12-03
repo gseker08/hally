@@ -7,7 +7,9 @@ import 'package:go_router/go_router.dart';
 import '../../core/auth/auth_repository.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
+import '../../core/api/api_client.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../billing/paywall_screen.dart';
 import '../capture/capture_repository.dart';
 import '../bedtime/bedtime.dart';
 import '../privacy/ai_consent.dart';
@@ -136,8 +138,12 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         _conversationId = reply.conversationId;
         _entries.add(reply.reply);
       });
-    } catch (_) {
-      if (mounted) setState(() => _entries.add(ChatEntry(id: 'err-${_entries.length}', fromUser: false, text: l10n.assistantError)));
+    } catch (e) {
+      if (!mounted) return;
+      // The free plan's weekly messages are used: say so in the chat and offer Plus.
+      final limited = e is ApiException && e.needsPlus;
+      setState(() => _entries.add(ChatEntry(id: 'err-${_entries.length}', fromUser: false, text: limited ? l10n.assistantLimitReached : l10n.assistantError)));
+      if (limited) openPaywallIfLimited(context, e);
     } finally {
       if (mounted) setState(() => _sending = false);
       _toBottom();

@@ -22,7 +22,7 @@ public record CalendarFeedLinkDto(string Url, string WebcalUrl, DateTimeOffset C
 [ApiController]
 [Authorize(Policy = Policies.FamilyMember)]
 [Route("api/v1/families/{familyId:guid}/calendar-feed")]
-public class CalendarFeedController(HallyDbContext db, IOptions<AppOptions> app, TimeProvider clock) : ControllerBase
+public class CalendarFeedController(HallyDbContext db, IOptions<AppOptions> app, Billing.EntitlementService entitlements, TimeProvider clock) : ControllerBase
 {
     [HttpGet]
     public async Task<CalendarFeedStatusDto> Status(Guid familyId, CancellationToken ct)
@@ -38,6 +38,7 @@ public class CalendarFeedController(HallyDbContext db, IOptions<AppOptions> app,
     [ProducesResponseType<CalendarFeedLinkDto>(201)]
     public async Task<IActionResult> Create(Guid familyId, CancellationToken ct)
     {
+        await entitlements.EnsureFeatureAsync(familyId, Billing.PaywallTriggers.CalendarSync, ct);
         var me = User.UserId();
         var now = clock.GetUtcNow();
         await db.CalendarFeeds.Where(f => f.FamilyId == familyId && f.UserId == me).ExecuteDeleteAsync(ct);

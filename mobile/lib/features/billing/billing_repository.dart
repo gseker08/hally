@@ -15,6 +15,15 @@ class PlanLimits {
     required this.scansPerMonth,
     required this.activeShareLinks,
     required this.remindersPerItem,
+    this.assistantPerWeek = 0,
+    this.lockDaysPerWeek = 0,
+    this.blockedApps = 0,
+    this.blockedSites = 0,
+    this.albumPhotos = 0,
+    this.vaultDocuments = 0,
+    this.weeklyReport = true,
+    this.calendarSync = true,
+    this.strictDeviceControl = true,
   });
 
   factory PlanLimits.fromJson(Map<String, dynamic> j) => PlanLimits(
@@ -23,6 +32,15 @@ class PlanLimits {
         scansPerMonth: j['scansPerMonth'] as int,
         activeShareLinks: j['activeShareLinks'] as int,
         remindersPerItem: j['remindersPerItem'] as int,
+        assistantPerWeek: j['assistantPerWeek'] as int? ?? 0,
+        lockDaysPerWeek: j['lockDaysPerWeek'] as int? ?? 0,
+        blockedApps: j['blockedApps'] as int? ?? 0,
+        blockedSites: j['blockedSites'] as int? ?? 0,
+        albumPhotos: j['albumPhotos'] as int? ?? 0,
+        vaultDocuments: j['vaultDocuments'] as int? ?? 0,
+        weeklyReport: j['weeklyReport'] as bool? ?? true,
+        calendarSync: j['calendarSync'] as bool? ?? true,
+        strictDeviceControl: j['strictDeviceControl'] as bool? ?? true,
       );
 
   /// A limit of 0 or less means unlimited.
@@ -31,22 +49,53 @@ class PlanLimits {
   final int scansPerMonth;
   final int activeShareLinks;
   final int remindersPerItem;
+
+  /// Messages to Hally (typed or spoken) per week for the whole family.
+  final int assistantPerWeek;
+
+  /// Days a week the "Süren doldu" lock closes a child's device.
+  final int lockDaysPerWeek;
+  final int blockedApps;
+  final int blockedSites;
+  final int albumPhotos;
+  final int vaultDocuments;
+
+  /// Plan features: false = needs Plus.
+  final bool weeklyReport;
+  final bool calendarSync;
+
+  /// New apps stay closed until a parent decides; "only allowed sites" mode.
+  final bool strictDeviceControl;
 }
 
 class Usage {
-  const Usage({required this.adults, required this.scansThisWeek, required this.scansThisMonth, required this.activeShareLinks});
+  const Usage({
+    required this.adults,
+    required this.scansThisWeek,
+    required this.scansThisMonth,
+    required this.activeShareLinks,
+    this.assistantThisWeek = 0,
+    this.albumPhotos = 0,
+    this.vaultDocuments = 0,
+  });
 
   factory Usage.fromJson(Map<String, dynamic> j) => Usage(
         adults: j['adults'] as int,
         scansThisWeek: j['scansThisWeek'] as int,
         scansThisMonth: j['scansThisMonth'] as int,
         activeShareLinks: j['activeShareLinks'] as int,
+        assistantThisWeek: j['assistantThisWeek'] as int? ?? 0,
+        albumPhotos: j['albumPhotos'] as int? ?? 0,
+        vaultDocuments: j['vaultDocuments'] as int? ?? 0,
       );
 
   final int adults;
   final int scansThisWeek;
   final int scansThisMonth;
   final int activeShareLinks;
+  final int assistantThisWeek;
+  final int albumPhotos;
+  final int vaultDocuments;
 }
 
 class Entitlement {
@@ -208,6 +257,9 @@ final entitlementProvider = FutureProvider<Entitlement?>((ref) async {
   if (familyId == null) return null;
   return ref.watch(billingRepositoryProvider).entitlement(familyId);
 });
+
+/// The family's current plan limits; null while unknown (then nothing is held back on the device: the server decides).
+final planLimitsProvider = Provider<PlanLimits?>((ref) => ref.watch(entitlementProvider).valueOrNull?.limits);
 
 /// A purchase the store completed on the device. [token] is what the server verifies
 /// (StoreKit transaction id / Play purchase token).

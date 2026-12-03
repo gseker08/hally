@@ -252,9 +252,35 @@ public enum SubscriptionChange
     TrialDenied,
 }
 
-/// <summary>What a plan allows. Values come from configuration (Billing:Plans) so they can change without a release.</summary>
+/// <summary>What a plan allows. Values come from configuration (Billing:Free / Billing:Plus) so they can change without a release.
+/// A number at or below zero means "no limit"; a flag set to false means the feature needs Plus.</summary>
 public record PlanLimits(int MaxAdults, int ScansPerWeek, int ScansPerMonth, int ActiveShareLinks, int RemindersPerItem)
 {
-    /// <summary>A limit at or below zero means "no limit".</summary>
+    /// <summary>Messages to Hally (typed or spoken) per week, for the whole family.</summary>
+    public int AssistantPerWeek { get; init; }
+
+    /// <summary>Days per week the "Süren doldu" lock may close a child's device (per child). Counting and the
+    /// notification keep working on the other days.</summary>
+    public int LockDaysPerWeek { get; init; }
+
+    /// <summary>Apps a parent can block on one child's devices.</summary>
+    public int BlockedApps { get; init; }
+
+    /// <summary>Sites a parent can block for one child (the harmful-site filter is always on and not counted).</summary>
+    public int BlockedSites { get; init; }
+
+    public int AlbumPhotos { get; init; }
+
+    public int VaultDocuments { get; init; }
+
+    /// <summary>Weekly family report (screen and push).</summary>
+    public bool WeeklyReport { get; init; } = true;
+
+    /// <summary>Phone calendars (Google, iCloud, Outlook) into Hally and the iCal link out.</summary>
+    public bool CalendarSync { get; init; } = true;
+
+    /// <summary>New apps stay closed until a parent decides, and "allow-only" site mode.</summary>
+    public bool StrictDeviceControl { get; init; } = true;
+
     public static bool Allows(int limit, int used) => limit <= 0 || used < limit;
 }

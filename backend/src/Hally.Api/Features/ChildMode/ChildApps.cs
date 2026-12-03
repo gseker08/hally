@@ -64,7 +64,8 @@ public class AppAskRequestValidator : AbstractValidator<AppAskRequest>
 /// apps it must block or must not count. Apps found at the first report are allowed; later installs wait blocked
 /// until a parent decides, and the parents hear about them once.
 /// </summary>
-public class ChildAppService(HallyDbContext db, NotificationPublisher publisher, ChildDevicePush devicePush, TimeProvider clock, ILogger<ChildAppService> logger)
+public class ChildAppService(HallyDbContext db, NotificationPublisher publisher, ChildDevicePush devicePush, Billing.EntitlementService entitlements,
+    TimeProvider clock, ILogger<ChildAppService> logger)
 {
     public async Task<ChildAppsRulesDto> ReportAsync(Guid familyId, Guid childId, IReadOnlyList<AppReport> reports, CancellationToken ct)
     {
@@ -73,6 +74,8 @@ public class ChildAppService(HallyDbContext db, NotificationPublisher publisher,
         var today = FamilyTimeZone.LocalDate(now, tz);
         var apps = await db.ChildApps.Where(a => a.ChildId == childId).ToListAsync(ct);
         var first = apps.Count == 0;
+        // Plus: a new install stays closed until a parent decides. Free: it opens like the apps found at pairing.
+        var strict = (await entitlements.CurrentLimitsAsync(familyId, ct)).StrictDeviceControl;
         var reported = reports.Where(r => !string.IsNullOrWhiteSpace(r.Package))
             .GroupBy(r => r.Package.Trim()).Select(g => g.First()).ToList();
         var added = new List<ChildApp>();
@@ -81,7 +84,7 @@ public class ChildAppService(HallyDbContext db, NotificationPublisher publisher,
             var app = apps.FirstOrDefault(a => a.Package == r.Package.Trim());
             if (app is null)
             {
-                app = new ChildApp(familyId, childId, r.Package, r.Label, first, now);
+                app = new ChildApp(familyId, childId, r.Package, r.Label, first || !strict, now);
                 db.ChildApps.Add(app);
                 apps.Add(app);
                 added.Add(app);
@@ -112,7 +115,7 @@ public class ChildAppService(HallyDbContext db, NotificationPublisher publisher,
             return await RulesAsync(childId, ct);
         }
 
-        if (added.Count > 0 && !first)
+        if (added.Count > 0 && !first && strict)
         {
             await NotifyInstalledAsync(familyId, childId, added, ct);
         }
@@ -146,6 +149,12 @@ public class ChildAppService(HallyDbContext db, NotificationPublisher publisher,
     {
         var app = await db.ChildApps.FirstOrDefaultAsync(a => a.FamilyId == familyId && a.ChildId == childId && a.Package == package, ct)
                   ?? throw new NotFoundException("app.not_found", "App not found.");
+        if (rule == AppRule.Blocked && app.Rule != AppRule.Blocked)
+        {
+            var blocked = await db.ChildApps.CountAsync(a => a.ChildId == childId && a.Rule == AppRule.Blocked && !a.Pending, ct);
+            await entitlements.EnsureCanBlockAppAsync(familyId, blocked, ct);
+        }
+
         var changed = app.Rule != rule;
         app.Decide(rule);
         await db.SaveChangesAsync(ct);

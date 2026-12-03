@@ -46,7 +46,7 @@ public record WeeklyReportDto(int Offset, DateOnly WeekStart, DateOnly WeekEnd, 
 /// "Haftanın özeti": the family's week (Monday-Sunday, family time zone) in one place, and the Sunday-evening (or
 /// Monday-morning) notification that opens it. Built from the family's own data, no AI. Parents only.
 /// </summary>
-public class WeeklyReportService(HallyDbContext db, NotificationPublisher publisher, TimeProvider clock, ILogger<WeeklyReportService> logger)
+public class WeeklyReportService(HallyDbContext db, NotificationPublisher publisher, Billing.EntitlementService entitlements, TimeProvider clock, ILogger<WeeklyReportService> logger)
 {
     public const int MaxBack = 8;
 
@@ -186,6 +186,12 @@ public class WeeklyReportService(HallyDbContext db, NotificationPublisher publis
         {
             try
             {
+                // The weekly report is a Plus feature: free families don't get the push either.
+                if (!(await entitlements.CurrentLimitsAsync(m.FamilyId, ct)).WeeklyReport)
+                {
+                    continue;
+                }
+
                 var lang = Locales.Normalize(await db.Users.AsNoTracking().Where(u => u.Id == m.UserId).Select(u => u.Locale).FirstAsync(ct));
                 var report = await BuildAsync(m.FamilyId, null, lang, ct);
                 if (report.Quiet)
@@ -217,12 +223,13 @@ public class WeeklyReportService(HallyDbContext db, NotificationPublisher publis
 [ApiController]
 [Authorize(Policy = Policies.FamilyMember)]
 [Route("api/v1/families/{familyId:guid}/weekly-report")]
-public class WeeklyReportController(HallyDbContext db, WeeklyReportService reports) : ControllerBase
+public class WeeklyReportController(HallyDbContext db, WeeklyReportService reports, Billing.EntitlementService entitlements) : ControllerBase
 {
     /// <param name="offset">0 = this week, -1 = last week (default: last week on Mondays, else this week).</param>
     [HttpGet]
     public async Task<WeeklyReportDto> Get(Guid familyId, [FromQuery] int? offset, CancellationToken ct)
     {
+        await entitlements.EnsureFeatureAsync(familyId, Billing.PaywallTriggers.WeeklyReport, ct);
         var userId = User.UserId();
         var locale = await db.Users.AsNoTracking().Where(u => u.Id == userId).Select(u => u.Locale).FirstAsync(ct);
         return await reports.BuildAsync(familyId, offset, Locales.Normalize(locale), ct);

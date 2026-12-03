@@ -187,10 +187,25 @@ public class ScreenUsage : Entity
     public int Seconds { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
 
+    /// <summary>When the "Süren doldu" lock first closed the device this day. The free plan counts these days.</summary>
+    public DateTimeOffset? LockedAt { get; private set; }
+
     public void Report(int seconds, DateTimeOffset now)
     {
         Seconds = Math.Max(Seconds, Math.Clamp(seconds, 0, 24 * 3600));
         UpdatedAt = now;
+    }
+
+    /// <summary>Returns true the first time this day.</summary>
+    public bool MarkLocked(DateTimeOffset now)
+    {
+        if (LockedAt is not null)
+        {
+            return false;
+        }
+
+        LockedAt = now;
+        return true;
     }
 }
 

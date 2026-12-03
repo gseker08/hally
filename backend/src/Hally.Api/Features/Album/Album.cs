@@ -46,7 +46,7 @@ public class UpdateAlbumPhotoRequestValidator : AbstractValidator<UpdateAlbumPho
 /// caregivers, relatives). There is no child-phone endpoint, so child mode never shows it. Photos are not copied: the
 /// album points at the chat message and serves its encrypted photo.
 /// </summary>
-public class AlbumService(HallyDbContext db, IDocumentStore store, TimeProvider clock)
+public class AlbumService(HallyDbContext db, IDocumentStore store, Billing.EntitlementService entitlements, TimeProvider clock)
 {
     public const int MaxList = 2000;
 
@@ -91,6 +91,11 @@ public class AlbumService(HallyDbContext db, IDocumentStore store, TimeProvider 
 
         var now = clock.GetUtcNow();
         var photo = await db.AlbumPhotos.FirstOrDefaultAsync(p => p.MessageId == messageId, ct);
+        if (photo is null || photo.Removed)
+        {
+            await entitlements.EnsureCanAddAlbumPhotoAsync(familyId, ct);
+        }
+
         if (photo is null)
         {
             photo = new AlbumPhoto(message, callerId, now);
@@ -165,6 +170,18 @@ public class AlbumService(HallyDbContext db, IDocumentStore store, TimeProvider 
         if (missing.Count == 0)
         {
             return;
+        }
+
+        // The free plan keeps the first photos up to its limit; later family-chat photos stay in the chat.
+        var limit = (await entitlements.CurrentLimitsAsync(familyId, ct)).AlbumPhotos;
+        if (limit > 0)
+        {
+            var room = limit - await db.AlbumPhotos.CountAsync(p => p.FamilyId == familyId && !p.Removed, ct);
+            missing = missing.OrderBy(m => m.CreatedAt).Take(Math.Max(0, room)).ToList();
+            if (missing.Count == 0)
+            {
+                return;
+            }
         }
 
         var now = clock.GetUtcNow();
