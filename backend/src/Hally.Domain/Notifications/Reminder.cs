@@ -207,6 +207,9 @@ public enum NotificationKind
 
     /// <summary>"Beloc 6 günlük kaldı": the counted box is running out (target = the medication).</summary>
     MedicationRefill,
+
+    /// <summary>"Ayten · Tansiyon 152/90": a reading outside the family's range (target = the person).</summary>
+    MeasurementAlert,
 }
 
 /// <summary>An in-app inbox entry; the same content is pushed to the user's devices.

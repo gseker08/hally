@@ -57,6 +57,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                           'EveningPrep' => Icons.nights_stay_rounded,
                           'ScreenTimeGoal' => Icons.timer_rounded,
                           'MedicationDue' || 'MedicationMissed' || 'MedicationRefill' => Icons.medication_rounded,
+                          'MeasurementAlert' => Icons.monitor_heart_rounded,
                           'StudyGoal' || 'ExamStudy' => Icons.menu_book_rounded,
                           'ExamResult' => Icons.edit_note_rounded,
                           'SchoolBag' || 'PrepListsEvening' || 'PrepListDone' => Icons.backpack_rounded,
@@ -75,6 +76,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                           ? () => context.push('/exams/${n.targetId}/result')
                           : n.kind == 'WeeklyReport'
                               ? () => context.push('/weekly-report')
+                              : n.kind == 'MeasurementAlert'
+                              ? () => context.push(n.targetId == null ? '/measurements' : '/measurements?person=${n.targetId}')
                               : n.kind == 'SpecialDay'
                               ? () => context.push('/special-days')
                               : n.kind == 'RideMissing' || n.kind == 'RideClaimed'

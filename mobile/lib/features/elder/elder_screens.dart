@@ -473,6 +473,8 @@ class ElderProfileScreen extends ConsumerWidget {
           Row(children: [
             action('meds', Icons.medication_rounded, l10n.shortcutMedications, '/medications'),
             const SizedBox(width: HallySpace.sm),
+            action('measure', Icons.monitor_heart_rounded, l10n.shortcutMeasurements, '/measurements?person=${elder.id}'),
+            const SizedBox(width: HallySpace.sm),
             action('health', Icons.health_and_safety_rounded, l10n.shortcutHealthCard, '/health'),
             const SizedBox(width: HallySpace.sm),
             action('map', Icons.place_rounded, l10n.shortcutMap, '/map'),
