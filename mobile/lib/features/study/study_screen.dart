@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../core/design/sheet_close.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -428,7 +429,7 @@ Future<bool?> showAddStudySheet(BuildContext context, {required String familyId,
       useRootNavigator: true,
       showDragHandle: true,
       isScrollControlled: true,
-      builder: (_) => _AddStudySheet(familyId: familyId, childId: childId),
+      builder: (sheetContext) => withSheetClose(sheetContext, _AddStudySheet(familyId: familyId, childId: childId)),
     );
 
 class _AddStudySheet extends ConsumerStatefulWidget {

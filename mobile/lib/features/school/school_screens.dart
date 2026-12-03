@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/design/sheet_close.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -304,7 +305,7 @@ Future<void> showLessonSheet(BuildContext context, {required String familyId, re
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) => _LessonSheet(familyId: familyId, childId: childId, weekday: weekday, period: period),
+      builder: (sheetContext) => withSheetClose(sheetContext, _LessonSheet(familyId: familyId, childId: childId, weekday: weekday, period: period)),
     );
 
 class _LessonSheet extends ConsumerStatefulWidget {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/design/sheet_close.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -29,7 +30,7 @@ Future<void> showReminderSheet(
     useRootNavigator: true,
     showDragHandle: true,
     isScrollControlled: true,
-    builder: (_) => _ReminderSheet(title: title, at: at, allDay: allDay),
+    builder: (sheetContext) => withSheetClose(sheetContext, _ReminderSheet(title: title, at: at, allDay: allDay)),
   );
   if (picked == null) return;
   try {

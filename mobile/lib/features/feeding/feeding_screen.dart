@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../core/design/sheet_close.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -249,7 +250,7 @@ Future<bool?> showAddFeedingSheet(BuildContext context, {required String familyI
       useRootNavigator: true,
       showDragHandle: true,
       isScrollControlled: true,
-      builder: (_) => _AddFeedingSheet(familyId: familyId, childId: childId, kind: kind, nextSide: nextSide),
+      builder: (sheetContext) => withSheetClose(sheetContext, _AddFeedingSheet(familyId: familyId, childId: childId, kind: kind, nextSide: nextSide)),
     );
 
 class _AddFeedingSheet extends ConsumerStatefulWidget {

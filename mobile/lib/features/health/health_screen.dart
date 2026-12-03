@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/design/sheet_close.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -42,7 +43,7 @@ class _HealthScreenState extends ConsumerState<HealthScreen> {
     ref.invalidate(healthCardProvider((familyId, childId)));
   }
 
-  Future<void> _sheet(Widget child) => showModalBottomSheet<void>(context: context, useRootNavigator: true, showDragHandle: true, isScrollControlled: true, builder: (_) => child);
+  Future<void> _sheet(Widget child) => showModalBottomSheet<void>(context: context, useRootNavigator: true, showDragHandle: true, isScrollControlled: true, builder: (c) => withSheetClose(c, child));
 
   @override
   Widget build(BuildContext context) {
