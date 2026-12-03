@@ -110,6 +110,8 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
     public DbSet<VaccineRecord> Vaccines => Set<VaccineRecord>();
     public DbSet<GrowthMeasurement> GrowthMeasurements => Set<GrowthMeasurement>();
     public DbSet<Measurement> Measurements => Set<Measurement>();
+    public DbSet<ElderCheckIn> ElderCheckIns => Set<ElderCheckIn>();
+    public DbSet<HelpCall> HelpCalls => Set<HelpCall>();
     public DbSet<MeasurementRange> MeasurementRanges => Set<MeasurementRange>();
     public DbSet<HealthAppointment> HealthAppointments => Set<HealthAppointment>();
 
@@ -498,6 +500,22 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<User>().WithMany().HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<ElderCheckIn>(e =>
+        {
+            e.HasIndex(x => new { x.ChildId, x.Day }).IsUnique();
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.ByUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<HelpCall>(e =>
+        {
+            e.HasIndex(x => new { x.FamilyId, x.CreatedAt });
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.HandledByUserId).OnDelete(DeleteBehavior.SetNull);
         });
 
         b.Entity<Measurement>(e =>

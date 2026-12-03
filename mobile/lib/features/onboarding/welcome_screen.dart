@@ -105,6 +105,11 @@ class WelcomeScreen extends ConsumerWidget {
                             onPressed: () => context.push('/kid/pair'),
                             child: Text(l10n.welcomeChildPhone),
                           ),
+                          TextButton(
+                            key: const Key('welcome.easy'),
+                            onPressed: () => context.push('/kid/pair?easy=1'),
+                            child: Text(l10n.welcomeEasyPhone),
+                          ),
                         ],
                       ),
                     ),

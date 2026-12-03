@@ -24,13 +24,14 @@ import 'child_lock.dart';
 
 /// This phone belongs to a child: paired with a parent's code, no account. Kept in the keystore.
 class ChildSession {
-  const ChildSession({required this.token, required this.childId, required this.firstName, required this.familyId});
+  const ChildSession({required this.token, required this.childId, required this.firstName, required this.familyId, this.kind = 'Child'});
 
   factory ChildSession.fromJson(Map<String, dynamic> j) => ChildSession(
         token: j['token'] as String,
         childId: j['childId'] as String,
         firstName: j['firstName'] as String,
         familyId: j['familyId'] as String,
+        kind: j['kind'] as String? ?? 'Child',
       );
 
   final String token;
@@ -38,7 +39,12 @@ class ChildSession {
   final String firstName;
   final String familyId;
 
-  Map<String, dynamic> toJson() => {'token': token, 'childId': childId, 'firstName': firstName, 'familyId': familyId};
+  /// "Child" opens child mode; "Elder" opens Kolay mod (a relative's phone: no lock, big buttons).
+  final String kind;
+
+  bool get isEasy => kind == 'Elder';
+
+  Map<String, dynamic> toJson() => {'token': token, 'childId': childId, 'firstName': firstName, 'familyId': familyId, 'kind': kind};
 }
 
 abstract interface class ChildSessionStorage {
@@ -363,6 +369,7 @@ class DioChildApi implements ChildApi {
         childId: child['id'] as String,
         firstName: child['firstName'] as String,
         familyId: body['familyId'] as String,
+        kind: body['kind'] as String? ?? 'Child',
       );
       await _sessions.write(session);
       return session;

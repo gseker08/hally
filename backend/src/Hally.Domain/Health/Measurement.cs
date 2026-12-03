@@ -28,7 +28,7 @@ public class Measurement : Entity
     private Measurement() { }
 
     public Measurement(Guid familyId, Guid childId, MeasurementKind kind, decimal value, decimal? value2, int? pulse, GlucoseTiming? timing,
-        DateTimeOffset measuredAt, Guid recordedByUserId, string? note, MeasurementRange? range, DateTimeOffset now)
+        DateTimeOffset measuredAt, Guid? recordedByUserId, string? note, MeasurementRange? range, DateTimeOffset now)
     {
         var (min, max) = Bounds(kind);
         if (value < min || value > max)

@@ -18,7 +18,8 @@ public record PairingCodeDto(string Code, DateTimeOffset ExpiresAt);
 public record PairRequest(string Code, string? DeviceName);
 
 /// <param name="Token">Send as the <c>X-Hally-Child</c> header. Shown once; only its hash is stored.</param>
-public record PairResultDto(string Token, Guid FamilyId, ChildProfileDto Child);
+/// <param name="Kind">"Child" opens child mode; "Elder" opens Kolay mod for a relative.</param>
+public record PairResultDto(string Token, Guid FamilyId, ChildProfileDto Child, string Kind = "Child");
 
 public record ChildDeviceDto(Guid Id, string? Name, DateTimeOffset PairedAt, DateTimeOffset LastSeenAt);
 
@@ -138,12 +139,8 @@ public class ChildModeController(HallyDbContext db, ChildModeService childMode, 
     [HttpPost("children/{childId:guid}/pairing-code")]
     public async Task<PairingCodeDto> CreateCode(Guid familyId, Guid childId, CancellationToken ct)
     {
+        // A relative's phone pairs the same way but opens Kolay mod (no lock, no filters): the app reads Kind.
         await EnsureChild(familyId, childId, ct);
-        if (await db.Children.AnyAsync(c => c.Id == childId && c.Kind == CareKind.Elder, ct))
-        {
-            // A relative's phone must never get child mode's lock and filters.
-            throw new DomainException("elder.no_child_mode", "Child mode is for children only.");
-        }
 
         var now = clock.GetUtcNow();
         await db.PairingCodes.Where(c => c.ChildId == childId && c.UsedAt == null).ExecuteDeleteAsync(ct);
@@ -285,7 +282,8 @@ public class ChildController(HallyDbContext db, ChildModeService childMode, Asks
         var token = Crypto.NewToken();
         db.ChildDevices.Add(new ChildDevice(code.FamilyId, code.ChildId, Crypto.Sha256(token), request.DeviceName, now));
         await db.SaveChangesAsync(ct);
-        return new PairResultDto(token, code.FamilyId, new ChildProfileDto(child.Id, child.FirstName, child.Color, child.PhotoKey is not null));
+        return new PairResultDto(token, code.FamilyId, new ChildProfileDto(child.Id, child.FirstName, child.Color, child.PhotoKey is not null),
+            child.Kind.ToString());
     }
 
     /// <summary>

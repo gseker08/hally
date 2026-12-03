@@ -36,6 +36,7 @@ services:
       Billing__FreeLaunch: ${BILLING_FREE_LAUNCH:-true}
       Privacy__AiProviderNoTraining: ${PRIVACY_AI_NO_TRAINING:-false}
       Sentry__Dsn: ${SENTRY_DSN:-}
+      Seq__ServerUrl: http://seq:5341
       Admin__ApiKey: ${ADMIN_API_KEY:-}
       Privacy__AiProviderName: ${PRIVACY_AI_PROVIDER_NAME:-}
       Privacy__ContactEmail: ${PRIVACY_CONTACT_EMAIL:-}
@@ -54,6 +55,14 @@ services:
       Calls__ApiSecret: dev-only-livekit-secret-change-me-0123456789
     ports: ["${API_PORT:-8080}:8080"]
     volumes: [documents:/data/documents]
+
+  # Log search in development: http://localhost:5380 (no sign-in). docs/logging.md
+  seq:
+    image: datalust/seq:2026.1
+    environment:
+      ACCEPT_EULA: "Y"
+      SEQ_FIRSTRUN_NOAUTHENTICATION: "true"
+    ports: ["${SEQ_PORT:-5380}:80"]
 
   # Calls in development (docs/calls.md). The Android emulator reaches it at ws://10.0.2.2:7880; for a real phone
   # set LIVEKIT_URL and LIVEKIT_NODE_IP to this computer's LAN address.

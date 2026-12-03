@@ -212,7 +212,7 @@ public class MedicationDose : Entity
 {
     private MedicationDose() { }
 
-    public MedicationDose(Medication medication, Guid givenByUserId, DateTimeOffset givenAt, string? note, bool overrodeWarning, DateTimeOffset now,
+    public MedicationDose(Medication medication, Guid? givenByUserId, DateTimeOffset givenAt, string? note, bool overrodeWarning, DateTimeOffset now,
         DateTimeOffset? scheduledFor = null)
     {
         if (givenAt > now.AddMinutes(5))
@@ -233,6 +233,7 @@ public class MedicationDose : Entity
         Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
         OverrodeWarning = overrodeWarning;
         ScheduledFor = scheduledFor?.ToUniversalTime();
+        TakenBySelf = givenByUserId is null;
         CreatedAt = now;
     }
 
@@ -248,4 +249,7 @@ public class MedicationDose : Entity
 
     /// <summary>The planned time ("Akşam 20:00") this dose covers; null for a "when needed" dose.</summary>
     public DateTimeOffset? ScheduledFor { get; private set; }
+
+    /// <summary>"Aldım" on the relative's own phone (Kolay mod).</summary>
+    public bool TakenBySelf { get; private set; }
 }

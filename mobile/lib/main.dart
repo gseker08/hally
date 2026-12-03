@@ -9,6 +9,7 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 import 'app.dart';
 import 'core/config/app_config.dart';
 import 'core/locale/app_language.dart';
+import 'core/monitoring/error_scrubber.dart';
 import 'features/notifications/ios_background.dart';
 
 Future<void> main() async {
@@ -36,6 +37,9 @@ Future<void> main() async {
       o.attachScreenshot = false;
       o.attachViewHierarchy = false;
       o.tracesSampleRate = 0.1;
+      // Tokens, e-mails, phone numbers and locations are masked in messages and breadcrumbs (docs/logging.md).
+      o.beforeSend = scrubEvent;
+      o.beforeBreadcrumb = scrubBreadcrumb;
     },
     appRunner: run,
   );

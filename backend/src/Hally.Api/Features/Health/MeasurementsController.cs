@@ -78,28 +78,11 @@ public class MeasurementsController(HallyDbContext db, NotificationPublisher pub
             request.MeasuredAt ?? now, userId, request.Note, range, now);
         db.Measurements.Add(m);
 
-        // Outside the family's range: an orange notice to the other adults (caregivers too when they may see health data).
-        if (m.OutOfRange && range is not null)
-        {
-            var writer = await db.Users.AsNoTracking().Where(u => u.Id == userId).Select(u => u.DisplayName).FirstAsync(ct);
-            var others = await db.FamilyMembers.AsNoTracking()
-                .Where(fm => fm.FamilyId == familyId && fm.UserId != userId && (fm.Role != FamilyRole.Caregiver || fm.CanSeeHealth))
-                .Join(db.Users.AsNoTracking(), fm => fm.UserId, u => u.Id, (fm, u) => new { u.Id, u.Locale, fm.Role, fm.ChildIds })
-                .ToListAsync(ct);
-            foreach (var adult in others.Where(o => o.Role != FamilyRole.Caregiver || o.ChildIds.Count == 0 || o.ChildIds.Contains(childId)))
-            {
-                var kind = Texts.Get(adult.Locale, $"measurement.kind.{m.Kind}");
-                var title = Texts.Get(adult.Locale, "measurement.alert.title", ("person", person.FirstName), ("kind", kind), ("value", Format(m)));
-                var body = Texts.Get(adult.Locale, "measurement.alert.body", ("range", FormatRange(range)), ("writer", writer.Split(' ')[0]));
-                await publisher.AddAsync(adult.Id, familyId, NotificationKind.MeasurementAlert, title, body, null, childId,
-                    $"measure:{m.Id:N}:{adult.Id:N}", ct);
-            }
-        }
-
+        var writer = await db.Users.AsNoTracking().Where(u => u.Id == userId).Select(u => u.DisplayName).FirstAsync(ct);
+        await AlertAsync(db, publisher, m, range, person, userId, writer, ct);
         await db.SaveChangesAsync(ct);
         await publisher.FlushPushAsync(ct);
-        var name = await db.Users.AsNoTracking().Where(u => u.Id == userId).Select(u => u.DisplayName).FirstOrDefaultAsync(ct);
-        return StatusCode(201, ToDto(m, name));
+        return StatusCode(201, ToDto(m, writer));
     }
 
     /// <summary>Removes a reading written by mistake.</summary>
@@ -139,6 +122,35 @@ public class MeasurementsController(HallyDbContext db, NotificationPublisher pub
         return NoContent();
     }
 
+    /// <summary>Outside the family's range: an orange notice to the other adults (caregivers too when they may see
+    /// health data). <paramref name="writerId"/> is null when the person wrote it on their own phone (Kolay mod).</summary>
+    public static async Task AlertAsync(HallyDbContext db, NotificationPublisher publisher, Measurement m, MeasurementRange? range, Child person,
+        Guid? writerId, string writer, CancellationToken ct)
+    {
+        if (!m.OutOfRange || range is null)
+        {
+            return;
+        }
+
+        var familyId = person.FamilyId;
+        var childId = person.Id;
+        var others = await db.FamilyMembers.AsNoTracking()
+            .Where(fm => fm.FamilyId == familyId && fm.UserId != writerId && (fm.Role != FamilyRole.Caregiver || fm.CanSeeHealth))
+            .Join(db.Users.AsNoTracking(), fm => fm.UserId, u => u.Id, (fm, u) => new { u.Id, u.Locale, fm.Role, fm.ChildIds })
+            .ToListAsync(ct);
+        foreach (var adult in others.Where(o => o.Role != FamilyRole.Caregiver || o.ChildIds.Count == 0 || o.ChildIds.Contains(childId)))
+        {
+            var kind = Texts.Get(adult.Locale, $"measurement.kind.{m.Kind}");
+            var title = Texts.Get(adult.Locale, "measurement.alert.title", ("person", person.FirstName), ("kind", kind), ("value", Format(m)));
+            var body = Texts.Get(adult.Locale, "measurement.alert.body", ("range", FormatRange(range)), ("writer", writer.Split(' ')[0]));
+            await publisher.AddAsync(adult.Id, familyId, NotificationKind.MeasurementAlert, title, body, null, childId,
+                $"measure:{m.Id:N}:{adult.Id:N}", ct);
+        }
+    }
+
+    public static MeasurementDto ToDto(Measurement m, string? name) =>
+        new(m.Id, m.Kind.ToString(), m.Value, m.Value2, m.Pulse, m.Timing?.ToString(), m.MeasuredAt, m.RecordedByUserId, name, m.Note, m.OutOfRange);
+
     private async Task<Child> EnsurePerson(Guid familyId, Guid childId, CancellationToken ct) =>
         await db.Children.AsNoTracking().FirstOrDefaultAsync(c => c.Id == childId && c.FamilyId == familyId, ct)
         ?? throw new NotFoundException("child.not_found", "Person not found.");
@@ -160,8 +172,6 @@ public class MeasurementsController(HallyDbContext db, NotificationPublisher pub
         return second.Length == 0 ? Part(r.Min, r.Max) : $"{Part(r.Min, r.Max)} / {second}";
     }
 
-    private static MeasurementDto ToDto(Measurement m, string? name) =>
-        new(m.Id, m.Kind.ToString(), m.Value, m.Value2, m.Pulse, m.Timing?.ToString(), m.MeasuredAt, m.RecordedByUserId, name, m.Note, m.OutOfRange);
 
     private static MeasurementRangeDto ToDto(MeasurementRange r) => new(r.Kind.ToString(), r.Min, r.Max, r.Min2, r.Max2);
 }

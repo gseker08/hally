@@ -19,12 +19,11 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddHallyErrorMonitoring();
-builder.Host.UseSerilog((ctx, cfg) => cfg.ReadFrom.Configuration(ctx.Configuration).Enrich.FromLogContext().WriteTo.Console());
+builder.AddHallyLogging();
 
 builder.Services.Configure<AppOptions>(builder.Configuration.GetSection(AppOptions.Section));
 builder.Services.Configure<ExternalAuthOptions>(builder.Configuration.GetSection(ExternalAuthOptions.Section));
@@ -182,7 +181,8 @@ if (app.Configuration.GetValue<bool>("ReverseProxy:TrustForwardedHeaders"))
     app.UseForwardedHeaders(); // first, so logging and the per-IP demo rate limit see the real client
 }
 
-app.UseSerilogRequestLogging();
+app.UseCorrelationId();
+app.UseHallyRequestLogging();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 

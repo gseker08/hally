@@ -13,6 +13,7 @@ import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../billing/billing_repository.dart';
 import '../family/family_repository.dart';
+import '../elder/elder.dart' show personName;
 import 'child_mode_repository.dart';
 import 'parent_exit.dart';
 import '../../core/api/api_error_text.dart';
@@ -33,6 +34,9 @@ class _ConnectPhoneScreenState extends ConsumerState<ConnectPhoneScreen> {
   bool _loading = false;
   bool _failed = false;
   Timer? _tick;
+
+  /// A relative's phone: Kolay mod words, and none of the child settings (screen time, cherries, bedtime).
+  bool _elder = false;
 
   /// Phones that were already paired when this screen opened; a new one means the code was just used.
   Set<String>? _known;
@@ -73,7 +77,8 @@ class _ConnectPhoneScreenState extends ConsumerState<ConnectPhoneScreen> {
 
   String _shareText(AppLocalizations l10n) {
     final c = _code!.code;
-    return l10n.childPhoneShareText('${c.substring(0, 3)} ${c.substring(3)}');
+    final spaced = '${c.substring(0, 3)} ${c.substring(3)}';
+    return _elder ? l10n.easyPhoneShareText(spaced) : l10n.childPhoneShareText(spaced);
   }
 
   Future<void> _shareWhatsApp() async {
@@ -96,7 +101,10 @@ class _ConnectPhoneScreenState extends ConsumerState<ConnectPhoneScreen> {
     final theme = Theme.of(context);
     final b = theme.brightness;
     final family = ref.watch(familyProvider(widget.familyId)).valueOrNull;
-    final name = family?.children.where((c) => c.id == widget.childId).firstOrNull?.firstName ?? '';
+    final person = family?.people.where((c) => c.id == widget.childId).firstOrNull;
+    _elder = person?.isElder ?? false;
+    final elder = _elder;
+    final name = person == null ? '' : personName(l10n, person);
     final devices = ref.watch(childDevicesProvider((widget.familyId, widget.childId)));
     final approval = ref.watch(childApprovalProvider(widget.familyId));
     final screen = ref.watch(childDeviceScreenProvider((widget.familyId, widget.childId)));
@@ -112,7 +120,7 @@ class _ConnectPhoneScreenState extends ConsumerState<ConnectPhoneScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.childPhoneTitle(name))),
+      appBar: AppBar(title: Text(elder ? l10n.easyPhoneTitle(name) : l10n.childPhoneTitle(name))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(HallySpace.md, 0, HallySpace.md, HallySpace.xl),
         children: [
@@ -129,7 +137,7 @@ class _ConnectPhoneScreenState extends ConsumerState<ConnectPhoneScreen> {
                     const SizedBox(height: HallySpace.sm),
                     Text(l10n.childPhonePairedTitle, textAlign: TextAlign.center, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
                     const SizedBox(height: HallySpace.xs),
-                    Text(l10n.childPhonePairedBody(name), textAlign: TextAlign.center),
+                    Text(elder ? l10n.easyPhonePairedBody(name) : l10n.childPhonePairedBody(name), textAlign: TextAlign.center),
                     const SizedBox(height: HallySpace.md),
                     FilledButton(key: const Key('phone.done'), onPressed: () => context.pop(), child: Text(l10n.childPhoneDone)),
                   ],
@@ -144,7 +152,10 @@ class _ConnectPhoneScreenState extends ConsumerState<ConnectPhoneScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (final (i, step) in [l10n.childPhoneStep1, l10n.childPhoneStep2, l10n.childPhoneStep3].indexed)
+                    for (final (i, step) in (elder
+                            ? [l10n.easyPhoneStep1, l10n.easyPhoneStep2, l10n.childPhoneStep3]
+                            : [l10n.childPhoneStep1, l10n.childPhoneStep2, l10n.childPhoneStep3])
+                        .indexed)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 4),
                         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -240,7 +251,9 @@ class _ConnectPhoneScreenState extends ConsumerState<ConnectPhoneScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final fact in [l10n.childPhoneFact1, l10n.childPhoneFact2(name), l10n.childPhoneFact3, l10n.childPhoneFact4])
+                  for (final fact in elder
+                      ? [l10n.easyPhoneFact1, l10n.easyPhoneFact2, l10n.easyPhoneFact3(name)]
+                      : [l10n.childPhoneFact1, l10n.childPhoneFact2(name), l10n.childPhoneFact3, l10n.childPhoneFact4])
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 3),
                       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -249,8 +262,10 @@ class _ConnectPhoneScreenState extends ConsumerState<ConnectPhoneScreen> {
                         Expanded(child: Text(fact)),
                       ]),
                     ),
-                  const SizedBox(height: HallySpace.sm),
-                  Text(l10n.childPhonePermissions, style: theme.textTheme.bodySmall),
+                  if (!elder) ...[
+                    const SizedBox(height: HallySpace.sm),
+                    Text(l10n.childPhonePermissions, style: theme.textTheme.bodySmall),
+                  ],
                 ],
               ),
             ),
@@ -277,7 +292,8 @@ class _ConnectPhoneScreenState extends ConsumerState<ConnectPhoneScreen> {
                 ],
               ),
             ),
-            HallySectionHeader(title: l10n.childPhoneScreen),
+            if (!elder) HallySectionHeader(title: l10n.childPhoneScreen),
+            if (!elder)
             Card(
               margin: EdgeInsets.zero,
               child: Padding(
@@ -324,6 +340,13 @@ class _ConnectPhoneScreenState extends ConsumerState<ConnectPhoneScreen> {
             padding: const EdgeInsets.only(top: HallySpace.xs),
             child: Text(l10n.exitPinNote, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
           ),
+          if (!elder) ..._childSettings(context, l10n, approval),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _childSettings(BuildContext context, AppLocalizations l10n, AsyncValue<bool> approval) => [
           HallySectionHeader(title: l10n.kidJarTitleParent),
           Card(
             margin: EdgeInsets.zero,
@@ -387,10 +410,7 @@ class _ConnectPhoneScreenState extends ConsumerState<ConnectPhoneScreen> {
               onTap: () => context.push('/bedtime/${widget.childId}?familyId=${widget.familyId}'),
             ),
           ),
-        ],
-      ),
-    );
-  }
+      ];
 
   Future<void> _give(int minutes) async {
     final l10n = AppLocalizations.of(context);

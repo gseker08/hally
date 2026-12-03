@@ -1,0 +1,798 @@
+import 'dart:async';
+
+import 'package:battery_plus/battery_plus.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../core/api/api_client.dart';
+import '../../core/config/app_config.dart';
+import '../../core/design/tokens.dart';
+import '../../core/design/widgets.dart';
+import '../../l10n/gen/app_localizations.dart';
+import '../calls/call_controller.dart';
+import '../calls/calls_repository.dart';
+import '../calls/kid_call.dart' show kidCallContactsProvider;
+import '../child_mode/child_mode_repository.dart';
+import '../child_mode/kid_screens.dart' show KidShell;
+import '../child_mode/parent_exit.dart' show ParentExitGesture;
+import '../elder/elder_care_repository.dart';
+import '../medications/medications_repository.dart' show DoseSlot;
+import '../notifications/push.dart';
+
+/// One planned medicine on the Kolay mod home.
+class EasyMedication {
+  const EasyMedication({required this.id, required this.name, this.dose, required this.today});
+
+  factory EasyMedication.fromJson(Map<String, dynamic> j) => EasyMedication(
+        id: j['id'] as String,
+        name: j['name'] as String,
+        dose: j['dose'] as String?,
+        today: [for (final s in (j['today'] as List? ?? const [])) DoseSlot.fromJson(Map<String, dynamic>.from(s as Map))],
+      );
+
+  final String id;
+  final String name;
+  final String? dose;
+  final List<DoseSlot> today;
+
+  /// The planned time to press "Aldım" for now: the first one not taken whose time has come (up to three hours
+  /// early, like the server), or null.
+  DoseSlot? openSlot(DateTime now) {
+    for (final s in today) {
+      if (!s.given && now.isAfter(s.at.subtract(const Duration(hours: 3)))) return s;
+    }
+    return null;
+  }
+
+  /// The last dose taken today, for "Aldın · 08:05".
+  DoseSlot? get lastTaken => today.where((s) => s.given).lastOrNull;
+}
+
+class EasyHome {
+  const EasyHome({required this.personId, required this.firstName, this.checkInBy, required this.checkedIn, required this.medications, this.help});
+
+  factory EasyHome.fromJson(Map<String, dynamic> j) => EasyHome(
+        personId: j['personId'] as String,
+        firstName: j['firstName'] as String,
+        checkInBy: j['checkInBy'] as String?,
+        checkedIn: j['checkedIn'] as bool? ?? false,
+        medications: [for (final m in (j['medications'] as List? ?? const [])) EasyMedication.fromJson(Map<String, dynamic>.from(m as Map))],
+        help: j['help'] == null ? null : HelpCall.fromJson(Map<String, dynamic>.from(j['help'] as Map)),
+      );
+
+  final String personId;
+  final String firstName;
+  final String? checkInBy;
+  final bool checkedIn;
+  final List<EasyMedication> medications;
+  final HelpCall? help;
+}
+
+/// "Aldım" came second: the dose for that time is already marked.
+class AlreadyTakenException implements Exception {}
+
+/// What a relative's phone (Kolay mod) calls. A 401 means the family unpaired it.
+abstract interface class EasyApi {
+  Future<EasyHome> home();
+  Future<void> checkIn();
+
+  /// Throws [AlreadyTakenException] when that time is already marked.
+  Future<void> taken(String medicationId);
+
+  /// Blood pressure ([value] / [value2]) with [pulse].
+  Future<void> measureBloodPressure(int value, int value2, int? pulse);
+  Future<HelpCall> help({double? latitude, double? longitude, double? accuracy, int? battery});
+}
+
+class DioEasyApi implements EasyApi {
+  DioEasyApi(this._sessions, {Dio? dio}) : _dio = dio ?? Dio(BaseOptions(baseUrl: AppConfig.apiBaseUrl, connectTimeout: const Duration(seconds: 15))) {
+    _dio.interceptors.add(QueuedInterceptorsWrapper(onRequest: (options, handler) async {
+      final session = await _sessions.read();
+      if (session != null) options.headers['X-Hally-Child'] = session.token;
+      if (options.method == 'POST') options.headers.putIfAbsent('Idempotency-Key', () => const Uuid().v4());
+      handler.next(options);
+    }));
+  }
+
+  final ChildSessionStorage _sessions;
+  final Dio _dio;
+
+  Future<T> _call<T>(Future<T> Function() fn) async {
+    try {
+      return await fn();
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 401) {
+        await _sessions.clear();
+        throw UnpairedException();
+      }
+      if (e.response?.statusCode == 409) throw AlreadyTakenException();
+      throw ApiClient.toApiException(e);
+    }
+  }
+
+  @override
+  Future<EasyHome> home() => _call(() async => EasyHome.fromJson((await _dio.get<Map<String, dynamic>>('/api/v1/elder/home')).data!));
+
+  @override
+  Future<void> checkIn() => _call(() => _dio.post<void>('/api/v1/elder/checkin', data: const <String, Object?>{}));
+
+  @override
+  Future<void> taken(String medicationId) => _call(() => _dio.post<void>('/api/v1/elder/medications/$medicationId/taken', data: const <String, Object?>{}));
+
+  @override
+  Future<void> measureBloodPressure(int value, int value2, int? pulse) =>
+      _call(() => _dio.post<void>('/api/v1/elder/measurements', data: {'kind': 'BloodPressure', 'value': value, 'value2': value2, 'pulse': pulse}));
+
+  @override
+  Future<HelpCall> help({double? latitude, double? longitude, double? accuracy, int? battery}) => _call(() async {
+        final res = await _dio.post<Map<String, dynamic>>('/api/v1/elder/help',
+            data: {'latitude': latitude, 'longitude': longitude, 'accuracy': accuracy, 'battery': battery});
+        return HelpCall.fromJson(res.data!);
+      });
+}
+
+final easyApiProvider = Provider<EasyApi>((ref) => DioEasyApi(ref.watch(childSessionStorageProvider)));
+
+final easyHomeProvider = FutureProvider.autoDispose<EasyHome>((ref) async {
+  try {
+    return await ref.watch(easyApiProvider).home();
+  } on UnpairedException {
+    ref.invalidate(childSessionProvider);
+    rethrow;
+  }
+});
+
+/// Where the phone is and how full its battery is, for "Yardım". Never waits more than a few seconds: a help call
+/// without a location is better than a late one.
+typedef HelpLocator = Future<({double? lat, double? lng, double? accuracy, int? battery})> Function();
+
+final helpLocatorProvider = Provider<HelpLocator>((ref) => () async {
+      double? lat, lng, accuracy;
+      int? battery;
+      try {
+        battery = await Battery().batteryLevel.timeout(const Duration(seconds: 2));
+      } catch (_) {}
+      try {
+        final p = await Geolocator.checkPermission();
+        if (p == LocationPermission.always || p == LocationPermission.whileInUse) {
+          final pos = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high))
+              .timeout(const Duration(seconds: 8), onTimeout: () async => (await Geolocator.getLastKnownPosition())!);
+          lat = pos.latitude;
+          lng = pos.longitude;
+          accuracy = pos.accuracy;
+        }
+      } catch (_) {}
+      return (lat: lat, lng: lng, accuracy: accuracy, battery: battery);
+    });
+
+/// `/kid`: a child's phone opens child mode, a relative's phone opens Kolay mod.
+class ChildOrEasyShell extends ConsumerWidget {
+  const ChildOrEasyShell({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final session = ref.watch(childSessionProvider);
+    return session.when(
+      loading: () => const Scaffold(body: HallyLoading()),
+      error: (_, __) => const KidShell(),
+      data: (s) => s?.isEasy ?? false ? const EasyShell() : const KidShell(),
+    );
+  }
+}
+
+/// One message at a time: a new one replaces the last instead of waiting behind it.
+void _say(ScaffoldMessengerState messenger, SnackBar bar) {
+  messenger.hideCurrentSnackBar();
+  messenger.showSnackBar(bar);
+}
+
+const _easyText = TextStyle(fontFamily: HallyFonts.display, fontWeight: FontWeight.w800);
+
+/// Kolay mod: big text, few buttons. "İyiyim", "Aldım" for planned medicines, "Tansiyon yaz", call a family
+/// member, and "Yardım" (held for three seconds). No lock, no limits: it is a grown-up's phone.
+class EasyShell extends ConsumerStatefulWidget {
+  const EasyShell({super.key});
+
+  @override
+  ConsumerState<EasyShell> createState() => _EasyShellState();
+}
+
+class _EasyShellState extends ConsumerState<EasyShell> with WidgetsBindingObserver {
+  Timer? _poll;
+  bool _foreground = true;
+  StreamSubscription<PushEvent>? _pushes;
+
+  /// The help call this phone just sent; the screen shows "Ailene haber verildi" until it is closed.
+  HelpCall? _sent;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    // Calls ring while the app is open, and "Güler ilgileniyor" shows without a push.
+    _poll = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (!_foreground) return;
+      ref.read(callControllerProvider.notifier).poll();
+      if (_sent != null && !_sent!.handled) ref.invalidate(easyHomeProvider);
+    });
+    unawaited(_setUp());
+  }
+
+  Future<void> _setUp() async {
+    final push = ref.read(pushMessagingProvider);
+    try {
+      if (await push.init() && await push.requestPermission()) {
+        _pushes ??= push.foreground.listen((_) {
+          if (mounted) ref.invalidate(easyHomeProvider);
+        });
+        final token = await push.token();
+        if (token != null) await ref.read(childCallsApiProvider).registerPushToken(token);
+      }
+    } catch (_) {
+      // Next start tries again.
+    }
+    try {
+      // Asked once up front, so "Yardım" can send the location at once.
+      if (await Geolocator.checkPermission() == LocationPermission.denied) await Geolocator.requestPermission();
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    _pushes?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _foreground = state == AppLifecycleState.resumed;
+    if (_foreground) ref.invalidate(easyHomeProvider);
+  }
+
+  Future<void> _sendHelp() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    HapticFeedback.heavyImpact();
+    try {
+      final where = await ref.read(helpLocatorProvider)();
+      final call = await ref.read(easyApiProvider).help(latitude: where.lat, longitude: where.lng, accuracy: where.accuracy, battery: where.battery);
+      // A sound and a buzz so the person knows it went out, even without looking.
+      unawaited(SystemSound.play(SystemSoundType.alert));
+      HapticFeedback.vibrate();
+      if (mounted) setState(() => _sent = call);
+      ref.invalidate(easyHomeProvider);
+    } on UnpairedException {
+      ref.invalidate(childSessionProvider);
+    } catch (_) {
+      _say(messenger, SnackBar(duration: const Duration(seconds: 8), content: Text(l10n.easyHelpFailed, style: const TextStyle(fontSize: 18))));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final home = ref.watch(easyHomeProvider);
+    return MediaQuery(
+      // Kolay mod reads large, but the phone's own larger text setting still counts on top.
+      data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear((MediaQuery.textScalerOf(context).scale(1) * 1.15).clamp(1.15, 1.6))),
+      child: home.when(
+        loading: () => const Scaffold(body: HallyLoading()),
+        error: (e, _) => Scaffold(body: HallyErrorState(onRetry: () => ref.invalidate(easyHomeProvider))),
+        data: (h) {
+          final sent = _sent;
+          if (sent != null) {
+            final live = h.help?.id == sent.id ? h.help! : sent;
+            return EasyHelpSentView(help: live, onClose: () => setState(() => _sent = null));
+          }
+          return EasyHomeView(home: h, onHelp: _sendHelp);
+        },
+      ),
+    );
+  }
+}
+
+class EasyHomeView extends ConsumerWidget {
+  const EasyHomeView({super.key, required this.home, required this.onHelp});
+
+  final EasyHome home;
+  final Future<void> Function() onHelp;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final b = theme.brightness;
+    final now = DateTime.now();
+    final contacts = ref.watch(kidCallContactsProvider).valueOrNull ?? const <CallContact>[];
+    final meds = [
+      for (final m in home.medications)
+        if (m.today.isNotEmpty) m,
+    ];
+    return Scaffold(
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: () => ref.refresh(easyHomeProvider.future),
+          child: ListView(
+            key: const Key('easy.home'),
+            padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.md, HallySpace.md, HallySpace.xl),
+            children: [
+              Row(children: [
+                Expanded(
+                  // Holding the greeting for three seconds asks for the parents' PIN (leaving Kolay mod).
+                  child: ParentExitGesture(child: Text(l10n.easyHello(home.firstName), style: _easyText.copyWith(fontSize: 28, color: theme.colorScheme.onSurface))),
+                ),
+                Text(TimeOfDay.fromDateTime(now).format(context), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+              ]),
+              const SizedBox(height: HallySpace.md),
+              _FineButton(home: home),
+              const SizedBox(height: HallySpace.md),
+              for (final m in meds) Padding(padding: const EdgeInsets.only(bottom: HallySpace.sm + 2), child: _MedCard(med: m, now: now)),
+              _BigRow(
+                key: const Key('easy.measure'),
+                icon: Icons.monitor_heart_rounded,
+                color: HallyColors.mist,
+                title: l10n.easyMeasure,
+                subtitle: l10n.easyMeasureBody,
+                onTap: () => showEasyMeasureSheet(context),
+              ),
+              if (contacts.isNotEmpty) ...[
+                const SizedBox(height: HallySpace.md),
+                Row(children: [
+                  for (final (i, c) in contacts.take(3).indexed) ...[
+                    if (i > 0) const SizedBox(width: HallySpace.sm + 2),
+                    Expanded(
+                      child: Material(
+                        color: theme.colorScheme.surface,
+                        borderRadius: BorderRadius.circular(HallyRadius.lg),
+                        child: InkWell(
+                          key: Key('easy.call.${c.to}'),
+                          borderRadius: BorderRadius.circular(HallyRadius.lg),
+                          onTap: c.available ? () => ref.read(callControllerProvider.notifier).start(c.to, video: false) : null,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: HallySpace.md),
+                            child: Column(children: [
+                              HallyAvatar(name: c.party.name, size: 56),
+                              const SizedBox(height: HallySpace.sm),
+                              Text(c.party.name.split(' ').first, maxLines: 1, overflow: TextOverflow.ellipsis, style: _easyText.copyWith(fontSize: 18, fontWeight: FontWeight.w700)),
+                            ]),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ]),
+              ],
+              const SizedBox(height: HallySpace.lg),
+              HelpHoldButton(onHelp: onHelp),
+              const SizedBox(height: HallySpace.sm),
+              Text(l10n.easyHelpHint, textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: HallyColors.readableOn(HallyColors.mist, b))),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FineButton extends ConsumerStatefulWidget {
+  const _FineButton({required this.home});
+
+  final EasyHome home;
+
+  @override
+  ConsumerState<_FineButton> createState() => _FineButtonState();
+}
+
+class _FineButtonState extends ConsumerState<_FineButton> {
+  bool _busy = false;
+
+  Future<void> _press() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    try {
+      await ref.read(easyApiProvider).checkIn();
+      HapticFeedback.mediumImpact();
+      _say(messenger, SnackBar(content: Text(l10n.easyFineThanks, style: const TextStyle(fontSize: 18))));
+      ref.invalidate(easyHomeProvider);
+    } on UnpairedException {
+      ref.invalidate(childSessionProvider);
+    } catch (_) {
+      _say(messenger, SnackBar(content: Text(l10n.errorGeneric)));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final b = theme.brightness;
+    final done = widget.home.checkedIn;
+    final fg = done ? HallyColors.readableOn(HallyColors.sage, b) : Colors.white;
+    return Column(children: [
+      Material(
+        color: done ? HallyColors.softOf(HallyColors.sage, b) : HallyColors.accent(HallyColors.sage, b),
+        borderRadius: BorderRadius.circular(HallyRadius.lg + 4),
+        child: InkWell(
+          key: const Key('easy.fine'),
+          borderRadius: BorderRadius.circular(HallyRadius.lg + 4),
+          onTap: _busy || done ? null : _press,
+          child: SizedBox(
+            height: 112,
+            child: Center(
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(done ? Icons.check_circle_rounded : Icons.sentiment_satisfied_alt_rounded, size: 40, color: fg),
+                const SizedBox(width: HallySpace.sm + 2),
+                Text(l10n.easyFine, style: _easyText.copyWith(fontSize: 32, color: fg)),
+              ]),
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(height: HallySpace.xs + 2),
+      Text(
+        done
+            ? l10n.easyFineDone
+            : widget.home.checkInBy == null
+                ? l10n.easyFineHint
+                : l10n.easyFineHintBy(widget.home.checkInBy!),
+        textAlign: TextAlign.center,
+        style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+      ),
+    ]);
+  }
+}
+
+class _MedCard extends ConsumerStatefulWidget {
+  const _MedCard({required this.med, required this.now});
+
+  final EasyMedication med;
+  final DateTime now;
+
+  @override
+  ConsumerState<_MedCard> createState() => _MedCardState();
+}
+
+class _MedCardState extends ConsumerState<_MedCard> {
+  bool _busy = false;
+
+  Future<void> _taken() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    try {
+      await ref.read(easyApiProvider).taken(widget.med.id);
+      HapticFeedback.mediumImpact();
+      _say(messenger, SnackBar(content: Text(l10n.easyTakenThanks, style: const TextStyle(fontSize: 18))));
+    } on AlreadyTakenException {
+      _say(messenger, SnackBar(content: Text(l10n.easyAlreadyTaken, style: const TextStyle(fontSize: 18))));
+    } on UnpairedException {
+      ref.invalidate(childSessionProvider);
+    } catch (_) {
+      _say(messenger, SnackBar(content: Text(l10n.errorGeneric)));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+      ref.invalidate(easyHomeProvider);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final b = theme.brightness;
+    final m = widget.med;
+    final open = m.openSlot(widget.now);
+    final last = m.lastTaken;
+    final next = m.today.where((s) => !s.given).firstOrNull;
+    final when = open != null
+        ? l10n.easyMedAt(open.time)
+        : last != null
+            ? l10n.easyTakenAt(TimeOfDay.fromDateTime(last.dose!.givenAt).format(context)) + (next == null ? '' : ' · ${l10n.easyMedNext(next.time)}')
+            : next == null
+                ? ''
+                : l10n.easyMedNext(next.time);
+    final subtitle = [if (m.dose != null) m.dose!, if (when.isNotEmpty) when].join(' · ');
+    return Material(
+      color: open != null ? HallyColors.softOf(HallyColors.cherry, b) : theme.colorScheme.surface,
+      borderRadius: BorderRadius.circular(HallyRadius.lg),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.md, HallySpace.sm + 4, HallySpace.md),
+        child: Row(children: [
+          Icon(open == null && last != null ? Icons.check_circle_rounded : Icons.medication_rounded,
+              size: 34, color: open == null && last != null ? HallyColors.accent(HallyColors.sage, b) : HallyColors.accent(HallyColors.cherry, b)),
+          const SizedBox(width: HallySpace.sm + 4),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(m.name, style: _easyText.copyWith(fontSize: 20, fontWeight: FontWeight.w700, color: theme.colorScheme.onSurface)),
+              if (subtitle.isNotEmpty) Text(subtitle, style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            ]),
+          ),
+          if (open != null)
+            FilledButton(
+              key: Key('easy.taken.${m.id}'),
+              style: FilledButton.styleFrom(minimumSize: const Size(96, 56), textStyle: _easyText.copyWith(fontSize: 20)),
+              onPressed: _busy ? null : _taken,
+              child: Text(l10n.easyTaken),
+            ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _BigRow extends StatelessWidget {
+  const _BigRow({super.key, required this.icon, required this.color, required this.title, required this.subtitle, required this.onTap});
+
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.colorScheme.surface,
+      borderRadius: BorderRadius.circular(HallyRadius.lg),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(HallyRadius.lg),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(HallySpace.md),
+          child: Row(children: [
+            Icon(icon, size: 34, color: HallyColors.accent(color, theme.brightness)),
+            const SizedBox(width: HallySpace.sm + 4),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: _easyText.copyWith(fontSize: 20, fontWeight: FontWeight.w700, color: theme.colorScheme.onSurface)),
+                Text(subtitle, style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              ]),
+            ),
+            const Icon(Icons.chevron_right_rounded, size: 32),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Yardım": must be held for three seconds (a ring fills up), so a touch in a pocket never rings the family.
+class HelpHoldButton extends StatefulWidget {
+  const HelpHoldButton({super.key, required this.onHelp});
+
+  static const hold = Duration(seconds: 3);
+
+  final Future<void> Function() onHelp;
+
+  @override
+  State<HelpHoldButton> createState() => _HelpHoldButtonState();
+}
+
+class _HelpHoldButtonState extends State<HelpHoldButton> with SingleTickerProviderStateMixin {
+  late final AnimationController _fill = AnimationController(vsync: this, duration: HelpHoldButton.hold)
+    ..addStatusListener((s) {
+      if (s == AnimationStatus.completed) _fire();
+    });
+  bool _sending = false;
+
+  Future<void> _fire() async {
+    setState(() => _sending = true);
+    try {
+      await widget.onHelp();
+    } finally {
+      if (mounted) {
+        setState(() => _sending = false);
+        _fill.reset();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _fill.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final b = Theme.of(context).brightness;
+    final bg = b == Brightness.dark ? HallyColors.cherryStrongDark : HallyColors.cherryStrong;
+    final fg = b == Brightness.dark ? HallyColors.canvasDark : Colors.white;
+    return GestureDetector(
+      key: const Key('easy.help'),
+      onTapDown: (_) {
+        if (_sending) return;
+        HapticFeedback.selectionClick();
+        _fill.forward(from: 0);
+      },
+      onTapUp: (_) {
+        if (!_fill.isCompleted) _fill.reverse();
+      },
+      onTapCancel: () {
+        if (!_fill.isCompleted) _fill.reverse();
+      },
+      child: AnimatedBuilder(
+        animation: _fill,
+        builder: (context, _) => ClipRRect(
+          borderRadius: BorderRadius.circular(HallyRadius.lg + 4),
+          child: Stack(children: [
+            Container(height: 104, color: bg),
+            // The filling bar shows how long is left to hold.
+            FractionallySizedBox(widthFactor: _fill.value, child: Container(height: 104, color: Colors.black.withValues(alpha: 0.22))),
+            SizedBox(
+              height: 104,
+              child: Center(
+                child: _sending
+                    ? SizedBox(width: 36, height: 36, child: CircularProgressIndicator(color: fg, strokeWidth: 3))
+                    : Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(Icons.sos_rounded, size: 40, color: fg),
+                        const SizedBox(width: HallySpace.sm + 2),
+                        Text(_fill.value > 0 ? l10n.easyHelpHolding : l10n.easyHelp, style: _easyText.copyWith(fontSize: 32, color: fg)),
+                      ]),
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// After "Yardım": the family was told; who is coming shows as soon as someone takes it. 112 is always one tap away.
+class EasyHelpSentView extends StatelessWidget {
+  const EasyHelpSentView({super.key, required this.help, required this.onClose});
+
+  final HelpCall help;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final b = theme.brightness;
+    final taken = help.handledByName;
+    return Scaffold(
+      key: const Key('easy.helpSent'),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(HallySpace.lg),
+          children: [
+            const SizedBox(height: HallySpace.lg),
+            Icon(taken == null ? Icons.notifications_active_rounded : Icons.directions_walk_rounded, size: 72, color: HallyColors.accent(HallyColors.cherry, b)),
+            const SizedBox(height: HallySpace.md),
+            Text(taken == null ? l10n.easyHelpSent : l10n.easyHelpComing(taken),
+                textAlign: TextAlign.center, style: _easyText.copyWith(fontSize: 30, color: theme.colorScheme.onSurface)),
+            const SizedBox(height: HallySpace.sm),
+            Text(taken == null ? l10n.easyHelpSentBody : l10n.easyHelpComingBody, textAlign: TextAlign.center, style: theme.textTheme.titleMedium),
+            if (!help.hasLocation) ...[
+              const SizedBox(height: HallySpace.sm),
+              Text(l10n.easyHelpNoLocation, textAlign: TextAlign.center, style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            ],
+            const SizedBox(height: HallySpace.xl),
+            FilledButton.icon(
+              key: const Key('easy.112'),
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(64), backgroundColor: HallyColors.cherryStrong, textStyle: _easyText.copyWith(fontSize: 19)),
+              onPressed: () => launchUrl(Uri.parse('tel:112')),
+              icon: const Icon(Icons.call_rounded, size: 28),
+              label: Text(l10n.easyHelp112),
+            ),
+            const SizedBox(height: HallySpace.md),
+            OutlinedButton(
+              key: const Key('easy.helpClose'),
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56), textStyle: _easyText.copyWith(fontSize: 18, fontWeight: FontWeight.w700)),
+              onPressed: onClose,
+              child: Text(l10n.easyHelpBack),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+Future<void> showEasyMeasureSheet(BuildContext context) => showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => const _EasyMeasureSheet(),
+    );
+
+/// "Tansiyon yaz": two big numbers and the pulse. Readings outside the family's range tell everyone.
+class _EasyMeasureSheet extends ConsumerStatefulWidget {
+  const _EasyMeasureSheet();
+
+  @override
+  ConsumerState<_EasyMeasureSheet> createState() => _EasyMeasureSheetState();
+}
+
+class _EasyMeasureSheetState extends ConsumerState<_EasyMeasureSheet> {
+  final _big = TextEditingController();
+  final _small = TextEditingController();
+  final _pulse = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _big.dispose();
+    _small.dispose();
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final l10n = AppLocalizations.of(context);
+    final big = int.tryParse(_big.text.trim());
+    final small = int.tryParse(_small.text.trim());
+    final pulse = int.tryParse(_pulse.text.trim());
+    if (big == null || small == null || small >= big) {
+      setState(() => _error = l10n.easyMeasureInvalid);
+      return;
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    final nav = Navigator.of(context);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref.read(easyApiProvider).measureBloodPressure(big, small, pulse);
+      nav.pop();
+      _say(messenger, SnackBar(content: Text(l10n.easyMeasureSaved, style: const TextStyle(fontSize: 18))));
+    } catch (_) {
+      if (mounted) setState(() => _error = l10n.easyMeasureInvalid);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    Widget field(Key key, TextEditingController c, String label) => Expanded(
+          child: TextField(
+            key: key,
+            controller: c,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(3)],
+            textAlign: TextAlign.center,
+            style: _easyText.copyWith(fontSize: 30),
+            decoration: InputDecoration(labelText: label),
+          ),
+        );
+    return Padding(
+      padding: EdgeInsets.fromLTRB(HallySpace.lg, 0, HallySpace.lg, MediaQuery.viewInsetsOf(context).bottom + HallySpace.lg),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(l10n.easyMeasure, style: _easyText.copyWith(fontSize: 26)),
+        const SizedBox(height: HallySpace.md),
+        Row(children: [
+          field(const Key('easy.measure.big'), _big, l10n.easyMeasureBig),
+          const SizedBox(width: HallySpace.sm + 4),
+          field(const Key('easy.measure.small'), _small, l10n.easyMeasureSmall),
+          const SizedBox(width: HallySpace.sm + 4),
+          field(const Key('easy.measure.pulse'), _pulse, l10n.easyMeasurePulse),
+        ]),
+        if (_error != null)
+          Padding(padding: const EdgeInsets.only(top: HallySpace.sm), child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 16))),
+        const SizedBox(height: HallySpace.lg),
+        FilledButton(
+          key: const Key('easy.measure.save'),
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(60), textStyle: _easyText.copyWith(fontSize: 22)),
+          onPressed: _busy ? null : _save,
+          child: Text(l10n.easyMeasureSave),
+        ),
+      ]),
+    );
+  }
+}

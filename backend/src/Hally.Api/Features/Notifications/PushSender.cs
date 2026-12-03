@@ -77,6 +77,9 @@ public class FcmPushSender(HttpClient http, IOptions<PushOptions> options, ILogg
     /// <summary>iOS action category of a child's request: Evet/Hayır buttons.</summary>
     public const string AskCategory = "hally.ask";
 
+    /// <summary>iOS action category of a help call: a "Ben ilgileniyorum" button.</summary>
+    public const string HelpCategory = "hally.help";
+
     /// <summary>iOS action category of "götüren yok": a "Ben alırım" button.</summary>
     public const string RideCategory = "hally.ride";
 
@@ -147,6 +150,29 @@ public class FcmPushSender(HttpClient http, IOptions<PushOptions> options, ILogg
             {
                 headers = new Dictionary<string, string> { ["apns-collapse-id"] = $"ask-{askId}" },
                 payload = new { aps = Aps(message, askKind == "ChildAsk" ? AskCategory : null) },
+            };
+        }
+
+        if (message.Data.TryGetValue("helpId", out var helpId))
+        {
+            // Breaks through Focus as time sensitive; "handled" replaces the call on the lock screen.
+            var help = message.Data.GetValueOrDefault("kind") == "HelpCall";
+            var aps = new Dictionary<string, object>
+            {
+                ["alert"] = new { title = message.Title, body = message.Body },
+                ["sound"] = "default",
+                ["interruption-level"] = help ? "time-sensitive" : "active",
+                ["relevance-score"] = help ? 1.0 : 0.5,
+            };
+            if (help)
+            {
+                aps["category"] = HelpCategory;
+            }
+
+            return new
+            {
+                headers = new Dictionary<string, string> { ["apns-collapse-id"] = $"help-{helpId}", ["apns-priority"] = "10" },
+                payload = new Dictionary<string, object> { ["aps"] = aps },
             };
         }
 

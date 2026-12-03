@@ -11,12 +11,12 @@ namespace Hally.Api.Features.ChildMode;
 /// <summary>
 /// Pushes to a child's own paired phones or tablets (child mode registers its FCM token at
 /// <c>PUT /api/v1/child/push-token</c>). A child's device speaks the family's language: the first parent's.
-/// Every push carries <c>kind=ChildScreen</c> so an open child app refreshes its screen status. Best effort.
+/// Every push carries a kind (<c>ChildScreen</c> unless told otherwise) so an open app refreshes. Best effort.
 /// </summary>
 public class ChildDevicePush(HallyDbContext db, IPushSender push, ILogger<ChildDevicePush> logger)
 {
     public async Task SendAsync(Guid familyId, Guid childId, Func<string, (string Title, string Body)> text, CancellationToken ct,
-        IReadOnlyDictionary<string, string>? extra = null)
+        string kind = "ChildScreen", IReadOnlyDictionary<string, string>? extra = null)
     {
         try
         {
@@ -32,7 +32,7 @@ public class ChildDevicePush(HallyDbContext db, IPushSender push, ILogger<ChildD
                 .Where(m => m.FamilyId == familyId && m.Role != FamilyRole.Caregiver).OrderBy(m => m.CreatedAt)
                 .Join(db.Users.AsNoTracking(), m => m.UserId, u => u.Id, (m, u) => u.Locale).FirstOrDefaultAsync(ct));
             var (title, body) = text(locale);
-            var data = new Dictionary<string, string> { ["kind"] = "ChildScreen", ["familyId"] = familyId.ToString(), ["targetId"] = childId.ToString() };
+            var data = new Dictionary<string, string> { ["kind"] = kind, ["familyId"] = familyId.ToString(), ["targetId"] = childId.ToString() };
             foreach (var (k, v) in extra ?? new Dictionary<string, string>())
             {
                 data[k] = v;

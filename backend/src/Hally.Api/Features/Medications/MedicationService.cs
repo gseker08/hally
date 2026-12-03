@@ -149,14 +149,15 @@ public class MedicationService(
 
     /// <summary>Pushes "Ayşe gave Ela Fever syrup at 14:05" to the other adults, so a closed app still prevents a
     /// second dose. Push only (no inbox entry): the medication page is the record.</summary>
-    public async Task PushDoseGivenAsync(Medication med, MedicationDose dose, Guid giverId, CancellationToken ct)
+    /// <param name="giverId">Null for "Aldım" on the relative's own phone: everyone is told they took it.</param>
+    public async Task PushDoseGivenAsync(Medication med, MedicationDose dose, Guid? giverId, CancellationToken ct)
     {
         try
         {
             var family = await db.Families.AsNoTracking().FirstAsync(f => f.Id == med.FamilyId, ct);
             var child = await db.Children.AsNoTracking().Where(c => c.Id == med.ChildId).Select(c => c.FirstName).FirstAsync(ct);
-            var giver = await db.Users.AsNoTracking().Where(u => u.Id == giverId).Select(u => u.DisplayName).FirstAsync(ct);
-            var first = giver.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? giver;
+            var giver = giverId is null ? null : await db.Users.AsNoTracking().Where(u => u.Id == giverId).Select(u => u.DisplayName).FirstAsync(ct);
+            var first = giver is null ? null : giver.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? giver;
             var others = await db.FamilyMembers.AsNoTracking().Where(m => m.FamilyId == med.FamilyId && m.UserId != giverId)
                 .Join(db.Users.AsNoTracking(), m => m.UserId, u => u.Id, (m, u) => new { u.Id, u.Locale }).ToListAsync(ct);
             var ids = others.Select(o => o.Id).ToList();
@@ -171,7 +172,9 @@ public class MedicationService(
                     continue;
                 }
 
-                var (title, body) = MedicationTexts.Given(user.Locale, first, child, med.Name, time);
+                var (title, body) = first is null
+                    ? MedicationTexts.Taken(user.Locale, child, med.Name, time)
+                    : MedicationTexts.Given(user.Locale, first, child, med.Name, time);
                 var data = new Dictionary<string, string> { ["kind"] = "MedicationGiven", ["familyId"] = med.FamilyId.ToString(), ["medicationId"] = med.Id.ToString() };
                 invalid.AddRange(await push.SendAsync(tokens, new PushMessage(title, body, data), ct));
             }
@@ -193,6 +196,10 @@ public static class MedicationTexts
     public static (string Title, string Body) Given(string locale, string giver, string child, string medication, string time) =>
         (Texts.Get(locale, "medication.given.title", ("child", child), ("medication", medication)),
             Texts.Get(locale, "medication.given.body", ("giver", giver), ("time", time)));
+
+    public static (string Title, string Body) Taken(string locale, string person, string medication, string time) =>
+        (Texts.Get(locale, "medication.given.title", ("child", person), ("medication", medication)),
+            Texts.Get(locale, "medication.taken.body", ("person", person), ("time", time)));
 
     public static (string Title, string Body) Due(string locale, string child, string medication, string lastTime) =>
         (Texts.Get(locale, "medication.due.title", ("child", child), ("medication", medication)),
