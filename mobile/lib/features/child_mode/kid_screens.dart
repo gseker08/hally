@@ -37,7 +37,10 @@ import '../../core/api/api_error_text.dart';
 
 /// "Bu telefon bir çocuğun": the child types the six-digit code from a parent's phone.
 class KidPairScreen extends ConsumerStatefulWidget {
-  const KidPairScreen({super.key});
+  const KidPairScreen({super.key, this.easy = false});
+
+  /// Opened from "Bu telefon yakınımın": the same code, Kolay mod words.
+  final bool easy;
 
   @override
   ConsumerState<KidPairScreen> createState() => _KidPairScreenState();
@@ -90,9 +93,9 @@ class _KidPairScreenState extends ConsumerState<KidPairScreen> {
           children: [
             const Center(child: CherryIcon(size: 72)),
             const SizedBox(height: HallySpace.md),
-            Text(l10n.kidPairTitle, textAlign: TextAlign.center, style: theme.textTheme.headlineSmall),
+            Text(widget.easy ? l10n.easyPairTitle : l10n.kidPairTitle, textAlign: TextAlign.center, style: theme.textTheme.headlineSmall),
             const SizedBox(height: HallySpace.sm),
-            Text(l10n.kidPairBody, textAlign: TextAlign.center, style: theme.textTheme.bodyMedium),
+            Text(widget.easy ? l10n.easyPairBody : l10n.kidPairBody, textAlign: TextAlign.center, style: theme.textTheme.bodyMedium),
             const SizedBox(height: HallySpace.lg),
             TextField(
               key: const Key('kid.code'),

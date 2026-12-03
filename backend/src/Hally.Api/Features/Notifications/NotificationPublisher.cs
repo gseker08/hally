@@ -53,7 +53,8 @@ public class NotificationPublisher(HallyDbContext db, IPushSender push, TimeProv
             }
 
             // A medication reminder carries a "Verdim" button, which the app draws on Android.
-            var appDraws = n.Kind is NotificationKind.MedicationDue or NotificationKind.ChildAsk or NotificationKind.RideMissing;
+            var appDraws = n.Kind is NotificationKind.MedicationDue or NotificationKind.ChildAsk or NotificationKind.RideMissing
+                or NotificationKind.HelpCall or NotificationKind.HelpHandled;
             if (n.Kind == NotificationKind.MedicationDue && n.TargetId is { } medicationId)
             {
                 data["medicationId"] = medicationId.ToString();
@@ -69,6 +70,12 @@ public class NotificationPublisher(HallyDbContext db, IPushSender push, TimeProv
             if (n.Kind is NotificationKind.RideMissing or NotificationKind.RideClaimed && n.TargetId is { } eventId)
             {
                 data["rideEventId"] = eventId.ToString();
+            }
+
+            // "Yardım" rings like an alarm with "Ben ilgileniyorum"; "handled" stops it on the other phones.
+            if (n.Kind is NotificationKind.HelpCall or NotificationKind.HelpHandled && n.TargetId is { } helpId)
+            {
+                data["helpId"] = helpId.ToString();
             }
 
             foreach (var token in await push.SendAsync(tokens, new PushMessage(n.Title, n.Body, data, appDraws), ct))

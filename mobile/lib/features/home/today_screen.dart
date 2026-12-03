@@ -13,6 +13,7 @@ import '../family/family_repository.dart';
 import '../capture/capture_repository.dart';
 import '../child_mode/parent_child_mode.dart';
 import '../elder/elder.dart';
+import '../elder/elder_alerts.dart' show ElderAlertsCard;
 import '../elder/elder_screens.dart';
 import '../family/children.dart';
 import '../allowance/allowance_screens.dart' show ParentAllowanceCard;
@@ -131,6 +132,7 @@ class TodayScreen extends ConsumerWidget {
     return [
       if (focus != null && !focus.setupDone) _SetupPromptCard(familyId: familyId),
       FamilyTodayCard(familyId: familyId, data: all),
+      ElderAlertsCard(familyId: familyId),
       ElderStatusStrip(familyId: familyId),
       LiveNowStrip(familyId: familyId),
       ChildFilterBar(familyId: familyId, padding: EdgeInsets.zero),

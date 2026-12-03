@@ -11,7 +11,7 @@ namespace Hally.Api.Tests;
 
 public record PairingCodeBody(string Code, DateTimeOffset ExpiresAt);
 public record ChildProfileBody(Guid Id, string FirstName, string Color, bool HasPhoto);
-public record PairResultBody(string Token, Guid FamilyId, ChildProfileBody Child);
+public record PairResultBody(string Token, Guid FamilyId, ChildProfileBody Child, string Kind = "Child");
 public record ChildItemBody(Guid Id, string Kind, string Title, int Cherries, string State);
 public record ChildRewardBody(Guid Id, string Title, int Cost, int? ScreenMinutes);
 public record ChildScreenStatusBody(DateOnly Day, int? GoalMinutes, int BonusMinutes, int? LimitMinutes, int UsedSeconds, bool Locked);

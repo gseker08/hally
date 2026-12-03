@@ -46,6 +46,8 @@ import 'features/family/invite_partner_screen.dart';
 import 'features/family/join_family_screen.dart';
 import 'features/habits/habits_screen.dart';
 import 'features/home/home_shell.dart';
+import 'features/easy_mode/easy_mode.dart';
+import 'features/elder/elder_alerts.dart';
 import 'features/elder/elder_screens.dart';
 import 'features/measurements/measurements_screen.dart';
 import 'features/medications/medications_screen.dart';
@@ -136,8 +138,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/demo', builder: (_, __) => const DemoScanScreen()),
       GoRoute(path: '/sign-in', builder: (_, __) => const SignInScreen()),
       GoRoute(path: '/join', builder: (_, __) => const EnterInviteScreen()),
-      GoRoute(path: '/kid/pair', builder: (_, __) => const KidPairScreen()),
-      GoRoute(path: '/kid', builder: (_, __) => const KidShell()),
+      GoRoute(path: '/kid/pair', builder: (_, s) => KidPairScreen(easy: s.uri.queryParameters['easy'] == '1')),
+      // A relative's phone opens Kolay mod: no lock, no filters, big buttons.
+      GoRoute(path: '/kid', builder: (_, __) => const ChildOrEasyShell()),
       GoRoute(path: '/i/:token', builder: (_, s) => JoinFamilyScreen(token: s.pathParameters['token']!)),
       GoRoute(path: '/family/new', builder: (_, __) => const FamilySetupScreen()),
       GoRoute(path: '/setup', builder: (_, s) => SetupWizardScreen(familyId: s.uri.queryParameters['familyId'] ?? '', next: s.uri.queryParameters['next'])),
@@ -209,6 +212,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/map/me', builder: (_, __) => const MyLocationScreen()),
       GoRoute(path: '/map/place', builder: (_, s) => PlaceEditScreen(place: s.extra as SavedPlace?)),
       GoRoute(path: '/medications', builder: (_, __) => const MedicationsScreen()),
+      GoRoute(path: '/help', builder: (_, s) => HelpCallScreen(helpId: s.uri.queryParameters['id'] ?? '')),
       GoRoute(path: '/elder', builder: (_, s) => ElderProfileScreen(elderId: s.uri.queryParameters['id'])),
       GoRoute(path: '/screen-time', builder: (_, s) => ScreenTimeScreen(focusChildId: s.uri.queryParameters['child'])),
       GoRoute(path: '/handoff/:childId', builder: (_, s) => HandoffScreen(childId: s.pathParameters['childId']!)),

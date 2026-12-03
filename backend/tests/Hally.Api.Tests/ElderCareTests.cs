@@ -56,7 +56,7 @@ public class ElderCareTests(HallyApiFactory api)
     }
 
     [Fact]
-    public async Task Relatives_have_their_own_limit_and_never_get_child_mode()
+    public async Task Relatives_have_their_own_limit_and_pair_in_kolay_mod()
     {
         var (c, familyId) = await Family();
         Guid first = default;
@@ -73,8 +73,8 @@ public class ElderCareTests(HallyApiFactory api)
         (await c.PostIdempotentAsync($"/api/v1/families/{familyId}/children", new { firstName = "Ela" }))
             .StatusCode.Should().Be(HttpStatusCode.Created, "children are counted separately");
 
-        (await c.PostAsync($"/api/v1/families/{familyId}/children/{first}/pairing-code", null))
-            .StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, "child mode would lock a grown-up's phone");
+        // A relative's phone pairs too, but opens Kolay mod (no lock): see EasyModeTests.
+        (await c.PostAsync($"/api/v1/families/{familyId}/children/{first}/pairing-code", null)).StatusCode.Should().Be(HttpStatusCode.OK);
 
         // Shared processes work as they do for a child.
         (await c.PostIdempotentAsync($"/api/v1/families/{familyId}/medications",

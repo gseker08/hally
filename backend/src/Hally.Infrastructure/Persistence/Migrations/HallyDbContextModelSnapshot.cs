@@ -1779,6 +1779,14 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("birth_year");
 
+                    b.Property<TimeOnly?>("CheckInBy")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("check_in_by");
+
+                    b.Property<DateOnly?>("CheckInRemindedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("check_in_reminded_on");
+
                     b.Property<string>("Color")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -1865,6 +1873,52 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_children_family_id");
 
                     b.ToTable("children", (string)null);
+                });
+
+            modelBuilder.Entity("Hally.Domain.Families.ElderCheckIn", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<Guid?>("ByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("by_user_id");
+
+                    b.Property<Guid>("ChildId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("child_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date")
+                        .HasColumnName("day");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_elder_check_ins");
+
+                    b.HasIndex("ByUserId")
+                        .HasDatabaseName("ix_elder_check_ins_by_user_id");
+
+                    b.HasIndex("FamilyId")
+                        .HasDatabaseName("ix_elder_check_ins_family_id");
+
+                    b.HasIndex("ChildId", "Day")
+                        .IsUnique()
+                        .HasDatabaseName("ix_elder_check_ins_child_id_day");
+
+                    b.ToTable("elder_check_ins", (string)null);
                 });
 
             modelBuilder.Entity("Hally.Domain.Families.Family", b =>
@@ -2069,6 +2123,63 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_family_members_family_id_user_id");
 
                     b.ToTable("family_members", (string)null);
+                });
+
+            modelBuilder.Entity("Hally.Domain.Families.HelpCall", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<double?>("Accuracy")
+                        .HasColumnType("double precision")
+                        .HasColumnName("accuracy");
+
+                    b.Property<int?>("Battery")
+                        .HasColumnType("integer")
+                        .HasColumnName("battery");
+
+                    b.Property<Guid>("ChildId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("child_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<DateTimeOffset?>("HandledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("handled_at");
+
+                    b.Property<Guid?>("HandledByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("handled_by_user_id");
+
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("latitude");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("longitude");
+
+                    b.HasKey("Id")
+                        .HasName("pk_help_calls");
+
+                    b.HasIndex("ChildId")
+                        .HasDatabaseName("ix_help_calls_child_id");
+
+                    b.HasIndex("HandledByUserId")
+                        .HasDatabaseName("ix_help_calls_handled_by_user_id");
+
+                    b.HasIndex("FamilyId", "CreatedAt")
+                        .HasDatabaseName("ix_help_calls_family_id_created_at");
+
+                    b.ToTable("help_calls", (string)null);
                 });
 
             modelBuilder.Entity("Hally.Domain.Families.Invitation", b =>
@@ -2790,6 +2901,10 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("ScheduledFor")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("scheduled_for");
+
+                    b.Property<bool>("TakenBySelf")
+                        .HasColumnType("boolean")
+                        .HasColumnName("taken_by_self");
 
                     b.HasKey("Id")
                         .HasName("pk_medication_doses");
@@ -5826,6 +5941,29 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_children_families_family_id");
                 });
 
+            modelBuilder.Entity("Hally.Domain.Families.ElderCheckIn", b =>
+                {
+                    b.HasOne("Hally.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("ByUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_elder_check_ins_users_by_user_id");
+
+                    b.HasOne("Hally.Domain.Families.Child", null)
+                        .WithMany()
+                        .HasForeignKey("ChildId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_elder_check_ins_children_child_id");
+
+                    b.HasOne("Hally.Domain.Families.Family", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_elder_check_ins_families_family_id");
+                });
+
             modelBuilder.Entity("Hally.Domain.Families.FamilyMember", b =>
                 {
                     b.HasOne("Hally.Domain.Families.Family", null)
@@ -5841,6 +5979,29 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_family_members_users_user_id");
+                });
+
+            modelBuilder.Entity("Hally.Domain.Families.HelpCall", b =>
+                {
+                    b.HasOne("Hally.Domain.Families.Child", null)
+                        .WithMany()
+                        .HasForeignKey("ChildId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_help_calls_children_child_id");
+
+                    b.HasOne("Hally.Domain.Families.Family", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_help_calls_families_family_id");
+
+                    b.HasOne("Hally.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("HandledByUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_help_calls_users_handled_by_user_id");
                 });
 
             modelBuilder.Entity("Hally.Domain.Families.Invitation", b =>

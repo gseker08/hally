@@ -1,0 +1,185 @@
+using System.Net;
+using System.Net.Http.Json;
+using FluentAssertions;
+using Hally.Api.Features.Elder;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Hally.Api.Tests;
+
+public record HelpBody(Guid Id, Guid PersonId, string PersonName, double? Latitude, double? Longitude, int? Battery, Guid? HandledByUserId,
+    string? HandledByName);
+public record ElderStatusBody(Guid PersonId, string FirstName, string? CheckInBy, DateTimeOffset? CheckedInAt, string? CheckedInByName, bool Late,
+    bool HasEasyPhone, HelpBody? ActiveHelp);
+public record EasyMedBody(Guid Id, string Name, List<SlotBody> Today);
+public record EasyHomeBody(Guid PersonId, string FirstName, string? CheckInBy, bool CheckedIn, List<EasyMedBody> Medications, HelpBody? Help);
+
+/// <summary>Kolay mod: a relative's own phone with "İyiyim", "Aldım" and "Yardım". The test clock starts at noon in Istanbul.</summary>
+[Collection(ApiCollection.Name)]
+public class EasyModeTests(HallyApiFactory api)
+{
+    private async Task<int> RunCheckIns()
+    {
+        using var scope = api.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<ElderCheckInJob>().RunAsync(default);
+    }
+
+    private async Task<(HttpClient Owner, HttpClient Partner, Guid FamilyId, PersonBody Ayten, HttpClient Phone, string PushToken)> SetUpAsync()
+    {
+        var owner = await api.SignInAsync($"{Guid.NewGuid():N}@example.com", "Güler Şeker");
+        var family = (await (await owner.PostIdempotentAsync("/api/v1/families", new { name = "Şeker", timeZoneId = "Europe/Istanbul" }))
+            .Content.ReadFromJsonAsync<FamilyBody>())!;
+        var invite = (await (await owner.PostIdempotentAsync($"/api/v1/families/{family.Id}/invitations", null)).Content.ReadFromJsonAsync<InvitationBody>())!;
+        var partner = await api.SignInAsync($"{Guid.NewGuid():N}@example.com", "Mert Şeker", "en");
+        await partner.PostIdempotentAsync($"/api/v1/invitations/{invite.Token}/accept", null);
+        var ayten = (await (await owner.PostIdempotentAsync($"/api/v1/families/{family.Id}/children",
+            new { firstName = "Ayten", birthYear = 1948, kind = "Elder", relation = "Mother", consent = true })).Content.ReadFromJsonAsync<PersonBody>())!;
+
+        // A relative's phone pairs with the same code as a child's, and learns it is Kolay mod.
+        var code = (await (await owner.PostAsync($"/api/v1/families/{family.Id}/children/{ayten.Id}/pairing-code", null))
+            .Content.ReadFromJsonAsync<PairingCodeBody>())!;
+        var paired = (await (await api.CreateClient().PostAsJsonAsync("/api/v1/child/pair", new { code = code.Code, deviceName = "Annemin telefonu" }))
+            .Content.ReadFromJsonAsync<PairResultBody>())!;
+        paired.Kind.Should().Be("Elder");
+        var phone = api.CreateClient();
+        phone.DefaultRequestHeaders.Add("X-Hally-Child", paired.Token);
+        var pushToken = $"elder-{Guid.NewGuid():N}";
+        (await phone.PutAsJsonAsync("/api/v1/child/push-token", new { token = pushToken })).IsSuccessStatusCode.Should().BeTrue();
+        return (owner, partner, family.Id, ayten, phone, pushToken);
+    }
+
+    [Fact]
+    public async Task Help_rings_every_adult_and_the_first_one_takes_it()
+    {
+        var (owner, partner, familyId, ayten, phone, pushToken) = await SetUpAsync();
+        var res = await phone.PostAsJsonAsync("/api/v1/elder/help", new { latitude = 41.01, longitude = 28.97, accuracy = 12, battery = 34 });
+        res.StatusCode.Should().Be(HttpStatusCode.OK);
+        var help = (await res.Content.ReadFromJsonAsync<HelpBody>())!;
+        help.PersonName.Should().Be("Ayten");
+        help.HandledByUserId.Should().BeNull();
+        (await (await phone.PostAsJsonAsync("/api/v1/elder/help", new { latitude = 41.01, longitude = 28.97 })).Content.ReadFromJsonAsync<HelpBody>())!
+            .Id.Should().Be(help.Id, "a second press does not ring everyone again");
+
+        lock (api.Push.Sent)
+        {
+            api.Push.Sent.Should().NotContain(s => s.Token == pushToken && s.Message.Data["kind"] == "HelpCall", "the person's own phone does not ring");
+        }
+
+        var ownerCall = (await owner.GetFromJsonAsync<InboxBody>("/api/v1/me/notifications"))!.Items.Should().ContainSingle(n => n.Kind == "HelpCall").Subject;
+        ownerCall.Title.Should().Be("Ayten yardım istiyor");
+        (await partner.GetFromJsonAsync<InboxBody>("/api/v1/me/notifications"))!.Items.Should().ContainSingle(n => n.Kind == "HelpCall")
+            .Which.Title.Should().Be("Ayten needs help");
+
+        var status = (await partner.GetFromJsonAsync<List<ElderStatusBody>>($"/api/v1/families/{familyId}/elder-status"))!.Single();
+        status.HasEasyPhone.Should().BeTrue();
+        status.ActiveHelp!.Latitude.Should().Be(41.01);
+        status.ActiveHelp.Battery.Should().Be(34);
+
+        var taken = (await (await partner.PostAsync($"/api/v1/families/{familyId}/help-calls/{help.Id}/handle", null))
+            .Content.ReadFromJsonAsync<HelpBody>())!;
+        taken.HandledByName.Should().Be("Mert");
+        // A second press does not steal it.
+        (await (await owner.PostAsync($"/api/v1/families/{familyId}/help-calls/{help.Id}/handle", null)).Content.ReadFromJsonAsync<HelpBody>())!
+            .HandledByName.Should().Be("Mert");
+        (await owner.GetFromJsonAsync<InboxBody>("/api/v1/me/notifications"))!.Items.Should().ContainSingle(n => n.Kind == "HelpHandled")
+            .Which.Title.Should().Be("Mert, Ayten ile ilgileniyor");
+        lock (api.Push.Sent)
+        {
+            api.Push.Sent.Should().Contain(s => s.Token == pushToken && s.Message.Data["kind"] == "HelpHandled" && s.Message.Title == "Mert ilgileniyor");
+        }
+
+        (await phone.GetFromJsonAsync<EasyHomeBody>("/api/v1/elder/home"))!.Help!.HandledByName.Should().Be("Mert");
+
+        // A child's phone cannot raise a relative's help call.
+        var kidFamily = (await (await owner.PostIdempotentAsync($"/api/v1/families/{familyId}/children", new { firstName = "Ela" })).Content.ReadFromJsonAsync<PersonBody>())!;
+        var kidCode = (await (await owner.PostAsync($"/api/v1/families/{familyId}/children/{kidFamily.Id}/pairing-code", null))
+            .Content.ReadFromJsonAsync<PairingCodeBody>())!;
+        var kidPaired = (await (await api.CreateClient().PostAsJsonAsync("/api/v1/child/pair", new { code = kidCode.Code })).Content.ReadFromJsonAsync<PairResultBody>())!;
+        kidPaired.Kind.Should().Be("Child");
+        var kid = api.CreateClient();
+        kid.DefaultRequestHeaders.Add("X-Hally-Child", kidPaired.Token);
+        (await kid.PostAsJsonAsync("/api/v1/elder/help", new { })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Check_in_reminds_the_phone_then_tells_the_family()
+    {
+        var (owner, partner, familyId, ayten, phone, pushToken) = await SetUpAsync();
+        var local = TimeZoneInfo.ConvertTime(api.Clock.GetUtcNow(), TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul"));
+        var time = local.AddMinutes(-1).ToString("HH:mm");
+        (await partner.PutAsJsonAsync($"/api/v1/families/{familyId}/children/{ayten.Id}/check-in-time", new { time = "25:00" })).StatusCode
+            .Should().Be(HttpStatusCode.BadRequest);
+        (await owner.PutAsJsonAsync($"/api/v1/families/{familyId}/children/{ayten.Id}/check-in-time", new { time })).StatusCode
+            .Should().Be(HttpStatusCode.NoContent);
+
+        await RunCheckIns();
+        lock (api.Push.Sent)
+        {
+            api.Push.Sent.Count(s => s.Token == pushToken && s.Message.Data["kind"] == "CheckInAsk").Should().Be(1);
+        }
+
+        await RunCheckIns();
+        lock (api.Push.Sent)
+        {
+            api.Push.Sent.Count(s => s.Token == pushToken && s.Message.Data["kind"] == "CheckInAsk").Should().Be(1, "the phone asks once a day");
+        }
+
+        api.Clock.Advance(TimeSpan.FromMinutes(31));
+        try
+        {
+            await RunCheckIns();
+            await RunCheckIns();
+            var missed = (await owner.GetFromJsonAsync<InboxBody>("/api/v1/me/notifications"))!.Items.Where(n => n.Kind == "CheckInMissed").ToList();
+            missed.Should().ContainSingle().Which.Title.Should().Be("Ayten bugün \"İyiyim\" demedi");
+            (await owner.GetFromJsonAsync<List<ElderStatusBody>>($"/api/v1/families/{familyId}/elder-status"))!.Single().Late.Should().BeTrue();
+
+            // "Konuştum, iyi" from the family settles the day.
+            (await partner.PostAsync($"/api/v1/families/{familyId}/children/{ayten.Id}/check-in", null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+            var status = (await owner.GetFromJsonAsync<List<ElderStatusBody>>($"/api/v1/families/{familyId}/elder-status"))!.Single();
+            status.Late.Should().BeFalse();
+            status.CheckedInByName.Should().Be("Mert");
+            (await phone.PostAsync("/api/v1/elder/checkin", null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+            (await phone.GetFromJsonAsync<EasyHomeBody>("/api/v1/elder/home"))!.CheckedIn.Should().BeTrue();
+        }
+        finally
+        {
+            api.Clock.Advance(TimeSpan.FromMinutes(-31));
+        }
+    }
+
+    [Fact]
+    public async Task Taken_marks_the_nearest_planned_dose_once_and_tells_the_family()
+    {
+        var (owner, partner, familyId, ayten, phone, _) = await SetUpAsync();
+        var partnerToken = $"mert-{Guid.NewGuid():N}";
+        await partner.PutAsJsonAsync("/api/v1/me/devices", new { platform = "android", token = partnerToken });
+        var local = TimeZoneInfo.ConvertTime(api.Clock.GetUtcNow(), TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul"));
+        var med = (await (await owner.PostIdempotentAsync($"/api/v1/families/{familyId}/medications",
+                new { childId = ayten.Id, name = "Beloc", minIntervalMinutes = 240, times = new[] { local.ToString("HH:mm") }, stock = 10 }))
+            .Content.ReadFromJsonAsync<PlanBody>())!;
+
+        var home = (await phone.GetFromJsonAsync<EasyHomeBody>("/api/v1/elder/home"))!;
+        home.Medications.Should().ContainSingle().Which.Today.Should().ContainSingle().Which.Dose.Should().BeNull();
+
+        (await phone.PostAsync($"/api/v1/elder/medications/{med.Id}/taken", null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await phone.PostAsync($"/api/v1/elder/medications/{med.Id}/taken", null)).StatusCode.Should().Be(HttpStatusCode.Conflict,
+            "a second press never records a second dose");
+
+        var plan = (await owner.GetFromJsonAsync<List<PlanBody>>($"/api/v1/families/{familyId}/medications"))!.Single();
+        plan.Stock.Should().Be(9);
+        plan.Today.Single().Dose!.GivenByUserId.Should().BeNull();
+        lock (api.Push.Sent)
+        {
+            api.Push.Sent.Should().Contain(s => s.Token == partnerToken && s.Message.Data["kind"] == "MedicationGiven" && s.Message.Body.StartsWith("Ayten took it"));
+        }
+
+        // "Tansiyon yaz" on her own phone: outside the doctor's range, everyone hears about it.
+        var url = $"/api/v1/families/{familyId}/children/{ayten.Id}/measurements";
+        await owner.PutAsJsonAsync($"{url}/ranges/BloodPressure", new { min = 100, max = 140 });
+        var reading = await phone.PostAsJsonAsync("/api/v1/elder/measurements", new { kind = "BloodPressure", value = 152, value2 = 90, pulse = 70 });
+        reading.StatusCode.Should().Be(HttpStatusCode.Created);
+        (await reading.Content.ReadFromJsonAsync<MeasurementItemBody>())!.OutOfRange.Should().BeTrue();
+        (await owner.GetFromJsonAsync<InboxBody>("/api/v1/me/notifications"))!.Items.Should().ContainSingle(n => n.Kind == "MeasurementAlert")
+            .Which.Body.Should().EndWith("Ayten yazdı.");
+        (await owner.GetFromJsonAsync<MeasurementsBody>(url))!.Items.Single().RecordedByName.Should().BeNull();
+    }
+}

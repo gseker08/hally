@@ -20,6 +20,7 @@ import '../home/live_timers.dart';
 import '../asks/asks.dart' show ApiAsksRepository;
 import '../calls/call_notifications.dart' show acceptCallAction, callToAcceptOnOpen, declineCallAction, declineCallFromNotification, onCallAcceptRequested;
 import '../medications/medications_repository.dart';
+import '../elder/elder_care_repository.dart' show ApiElderCareRepository;
 import '../rides/rides.dart' show ApiRidesRepository;
 
 /// What a notification belongs to and what its buttons act on. Travels as the notification payload (JSON), so
@@ -32,8 +33,8 @@ class NotificationTarget {
     return NotificationTarget(type: j['type'] as String, familyId: j['familyId'] as String, id: j['id'] as String);
   }
 
-  /// `screen`, `study`, `sleep` (id = child id), `med` (id = medication id), `ask` (id = a child's request) or
-  /// `ride` (id = the event with no driver tomorrow).
+  /// `screen`, `study`, `sleep` (id = child id), `med` (id = medication id), `ask` (id = a child's request),
+  /// `ride` (id = the event with no driver tomorrow) or `help` (id = a relative's help call).
   final String type;
   final String familyId;
   final String id;
@@ -49,6 +50,7 @@ class NotificationTarget {
         'ask' => '/asks',
         'call' => '/chats',
         'ride' => '/today',
+        'help' => '/help?id=$id',
         'push' when id.startsWith('/') => id,
         _ => '/notifications',
       };
@@ -94,6 +96,10 @@ abstract interface class DeviceNotifications {
   /// "Yarın götüren yok" from the server (`kind=RideMissing`, data-only on Android) with "Ben alırım".
   Future<void> showRideMissing(NotificationTarget target, String title, String body, AppLocalizations l10n);
 
+  /// "Annem yardım istiyor" (`kind=HelpCall`, data-only on Android): rings like an alarm, even on silent, until
+  /// someone says "Ben ilgileniyorum" or two minutes pass.
+  Future<void> showHelpCall(NotificationTarget target, String title, String body, AppLocalizations l10n);
+
   /// A push that arrived while the app is open (reminders, summaries…), as a normal notification with sound;
   /// tapping it opens [route]. FCM itself stays silent while the app is in the foreground.
   Future<void> showPush(String route, String title, String body, AppLocalizations l10n, {bool message = false});
@@ -115,6 +121,8 @@ class NoDeviceNotifications implements DeviceNotifications {
   Future<void> showChildAsk(NotificationTarget target, String title, String body, AppLocalizations l10n) async {}
   @override
   Future<void> showRideMissing(NotificationTarget target, String title, String body, AppLocalizations l10n) async {}
+  @override
+  Future<void> showHelpCall(NotificationTarget target, String title, String body, AppLocalizations l10n) async {}
   @override
   Future<void> showPush(String route, String title, String body, AppLocalizations l10n, {bool message = false}) async {}
   @override
@@ -156,6 +164,13 @@ const rideCategory = 'hally.ride';
 
 /// iPhone action category of a child's request (PushSender.AskCategory on the server).
 const askCategory = 'hally.ask';
+
+/// "Ben ilgileniyorum" on a help call; iPhone category PushSender.HelpCategory on the server.
+const takeHelpAction = 'help.take';
+const helpCategory = 'hally.help';
+
+/// Android: FLAG_INSISTENT, the alarm repeats until the notification goes away.
+const _insistentFlag = 4;
 
 /// iPhone action category of the medication reminder (the server's push uses it too: PushSender.cs).
 const medicationCategory = 'hally.med';
@@ -344,6 +359,42 @@ class LocalDeviceNotifications implements DeviceNotifications {
   }
 
   @override
+  Future<void> showHelpCall(NotificationTarget target, String title, String body, AppLocalizations l10n) async {
+    await _ready;
+    await _plugin.show(
+      id: notificationIdFor(target.type, target.id),
+      title: title,
+      body: body,
+      payload: target.toPayload(),
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          // Alarm stream: plays at alarm volume even when the phone is on silent or vibrate.
+          'help_call',
+          l10n.helpChannel,
+          channelDescription: l10n.helpChannelDescription,
+          icon: notificationIcon,
+          color: _cherry,
+          importance: Importance.max,
+          priority: Priority.max,
+          category: AndroidNotificationCategory.alarm,
+          fullScreenIntent: true,
+          visibility: NotificationVisibility.public,
+          audioAttributesUsage: AudioAttributesUsage.alarm,
+          playSound: true,
+          sound: const UriAndroidNotificationSound('content://settings/system/alarm_alert'),
+          enableVibration: true,
+          additionalFlags: Int32List.fromList([_insistentFlag]),
+          timeoutAfter: const Duration(minutes: 2).inMilliseconds,
+          actions: [
+            AndroidNotificationAction(takeHelpAction, l10n.helpTake, cancelNotification: false),
+            AndroidNotificationAction('help.open', l10n.helpOpen, showsUserInterface: true, cancelNotification: true),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
   Future<void> cancel(NotificationTarget target) => _plugin.cancel(id: notificationIdFor(target.type, target.id));
 
   @override
@@ -388,6 +439,7 @@ class IosDeviceNotifications implements DeviceNotifications {
                   DarwinNotificationAction.plain(askNoAction, l10n.askNo),
                 ]),
                 DarwinNotificationCategory(rideCategory, actions: [DarwinNotificationAction.plain(takeRideAction, l10n.ridesTake)]),
+                DarwinNotificationCategory(helpCategory, actions: [DarwinNotificationAction.plain(takeHelpAction, l10n.helpTake)]),
               ],
             ),
           ),
@@ -441,6 +493,19 @@ class IosDeviceNotifications implements DeviceNotifications {
       body: body,
       payload: target.toPayload(),
       notificationDetails: const NotificationDetails(iOS: DarwinNotificationDetails(categoryIdentifier: rideCategory)),
+    );
+  }
+
+  @override
+  Future<void> showHelpCall(NotificationTarget target, String title, String body, AppLocalizations l10n) async {
+    await _ready;
+    await _plugin.show(
+      id: notificationIdFor(target.type, target.id),
+      title: title,
+      body: body,
+      payload: target.toPayload(),
+      notificationDetails: const NotificationDetails(
+          iOS: DarwinNotificationDetails(categoryIdentifier: helpCategory, interruptionLevel: InterruptionLevel.timeSensitive, presentSound: true)),
     );
   }
 
@@ -625,6 +690,9 @@ Future<ActionResult> runNotificationAction(ApiClient api, String actionId, Notif
       case takeRideAction:
         await ApiRidesRepository(api).claimOpen(target.familyId, target.id);
         return const ActionDone();
+      case takeHelpAction:
+        await ApiElderCareRepository(api).handleHelp(target.familyId, target.id);
+        return const ActionDone();
     }
   } on DoseWarning catch (w) {
     return ActionDoseRefused(w);
@@ -666,6 +734,21 @@ Future<bool> handleNotificationPush(Map<String, dynamic> data, DeviceNotificatio
         // The other parent answered first: the Evet/Hayır notification on this phone is done.
         await notifications.cancel(target);
         return false;
+    }
+    return false;
+  }
+  final helpId = data['helpId'];
+  if (familyId is String && helpId is String) {
+    final target = NotificationTarget(type: 'help', familyId: familyId, id: helpId);
+    switch (data['kind']) {
+      case 'HelpCall':
+        await notifications.showHelpCall(target, '${data['title'] ?? ''}', '${data['body'] ?? ''}', l10n);
+        return true;
+      case 'HelpHandled':
+        // Someone took it: the alarm on this phone stops, and a quiet line says who.
+        await notifications.cancel(target);
+        await notifications.showPush(target.route, '${data['title'] ?? ''}', '${data['body'] ?? ''}', l10n);
+        return true;
     }
     return false;
   }

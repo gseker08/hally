@@ -39,6 +39,8 @@ public static class JobScheduling
         services.AddScoped<Medications.MedicationService>();
         services.AddScoped<Medications.MedicationDueJob>();
         services.AddScoped<Medications.MedicationScheduleJob>();
+        services.AddScoped<Elder.ElderCareService>();
+        services.AddScoped<Elder.ElderCheckInJob>();
         services.AddScoped<Goals.FamilyGoalService>();
         services.AddScoped<Location.LocationService>();
         if (!config.GetValue("Jobs:Enabled", true))
@@ -69,6 +71,7 @@ public static class JobScheduling
         jobs.AddOrUpdate<ScreenTime.ScreenTimeGoalJob>("screen-time-goals", j => j.RunAsync(CancellationToken.None), Cron.Minutely());
         jobs.AddOrUpdate<Medications.MedicationDueJob>("medication-due", j => j.RunAsync(CancellationToken.None), Cron.Minutely());
         jobs.AddOrUpdate<Medications.MedicationScheduleJob>("medication-schedule", j => j.RunAsync(CancellationToken.None), Cron.Minutely());
+        jobs.AddOrUpdate<Elder.ElderCheckInJob>("elder-checkin", j => j.RunAsync(CancellationToken.None), Cron.Minutely());
         jobs.AddOrUpdate<Goals.FamilyGoalService>("family-goals", j => j.CheckAllAsync(CancellationToken.None), "*/10 * * * *");
         jobs.AddOrUpdate<Allowance.AllowanceService>("weekly-allowance", j => j.WeeklyAsync(CancellationToken.None), "5 * * * *");
         jobs.AddOrUpdate<Calls.CallService>("call-sweep", j => j.SweepAsync(CancellationToken.None), Cron.Minutely());

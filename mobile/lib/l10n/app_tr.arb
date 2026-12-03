@@ -4481,5 +4481,223 @@
   "measureDeleteConfirm": "Bu ölçüm silinsin mi?",
   "measureMissing": "Değerleri girin.",
   "measureRangeClear": "Aralığı kaldır",
-  "shortcutMeasurements": "Ölçümler"
+  "shortcutMeasurements": "Ölçümler",
+  "welcomeEasyPhone": "Bu telefon yakınımın (Kolay mod)",
+  "easyPairTitle": "Kolay mod",
+  "easyPairBody": "Ailenin telefonundaki 6 haneli kodu gir. Büyük düğmeler açılır; kilit ya da sınır yoktur.",
+  "easyHello": "Merhaba {name}",
+  "@easyHello": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "easyFine": "İyiyim",
+  "easyFineHint": "Bugün henüz basmadın",
+  "easyFineHintBy": "Bugün henüz basmadın · kontrol saati {time}",
+  "@easyFineHintBy": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "easyFineDone": "Ailen bugün iyi olduğunu gördü",
+  "easyFineThanks": "Teşekkürler, ailen gördü",
+  "easyTaken": "Aldım",
+  "easyTakenThanks": "Kaydedildi, ailen gördü",
+  "easyAlreadyTaken": "Bu saatin ilacı zaten işaretli.",
+  "easyTakenAt": "Aldın · {time}",
+  "@easyTakenAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "easyMedAt": "Saat {time} ilacı",
+  "@easyMedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "easyMedNext": "sıradaki {time}",
+  "@easyMedNext": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "easyMeasure": "Tansiyon yaz",
+  "easyMeasureBody": "Büyük, küçük ve nabız",
+  "easyMeasureBig": "Büyük",
+  "easyMeasureSmall": "Küçük",
+  "easyMeasurePulse": "Nabız",
+  "easyMeasureSave": "Kaydet",
+  "easyMeasureSaved": "Yazıldı, ailen görecek",
+  "easyMeasureInvalid": "Sayıları kontrol et: büyük, küçükten fazla olmalı.",
+  "easyHelp": "Yardım",
+  "easyHelpHolding": "Bırakma…",
+  "easyHelpHint": "3 saniye basılı tut · Ailene konumunla haber verir",
+  "easyHelpSent": "Ailene haber verildi",
+  "easyHelpSentBody": "Herkesin telefonu çalıyor. Telefonun yanında kal.",
+  "easyHelpComing": "{name} ilgileniyor",
+  "@easyHelpComing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "easyHelpComingBody": "Telefonun yanında kal, seni arayacak.",
+  "easyHelpNoLocation": "Konum gönderilemedi; ailen seni arayacak.",
+  "easyHelp112": "Acil durumda 112'yi ara",
+  "easyHelpBack": "Ana ekrana dön",
+  "easyHelpFailed": "Gönderilemedi. 112'yi ya da aileni ara.",
+  "easyModeSection": "Kolay mod ve günlük kontrol",
+  "easyPhoneTile": "Kolay mod telefonu",
+  "easyPhoneTileOn": "Bağlı · büyük düğmeler, İyiyim, Yardım",
+  "easyPhoneTileOff": "Kendi telefonuna kodla bağla",
+  "easyPhoneTitle": "{name} · Kolay mod",
+  "@easyPhoneTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "easyPhoneStep1": "Yakınının telefonuna Hally'yi indir",
+  "easyPhoneStep2": "Açılışta \"Bu telefon yakınımın\" seçeneğine dokun",
+  "easyPhoneFact1": "Kilit, süre sınırı ya da filtre yok",
+  "easyPhoneFact2": "Büyük düğmeler: İyiyim, Aldım, Tansiyon yaz, Ara",
+  "easyPhoneFact3": "{name} Yardım'a 3 saniye basınca tüm ailenin telefonu konumla çalar",
+  "@easyPhoneFact3": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "easyPhonePairedBody": "{name} artık Kolay mod'da. İyiyim, ilaç ve Yardım buraya gelir.",
+  "@easyPhonePairedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "easyPhoneShareText": "Hally kodun: {code}\nHally'yi aç, \"Bu telefon yakınımın\" seçeneğine dokun ve kodu gir.",
+  "@easyPhoneShareText": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "checkInTimeTitle": "Günlük kontrol",
+  "checkInTimeOff": "Kapalı",
+  "checkInTimeOffBody": "Açınca yakının her gün \"İyiyim\"e basar",
+  "checkInTimeOnBody": "Her gün saat {time} için. Basılmazsa önce ona hatırlatırız, 30 dk sonra size haber veririz.",
+  "@checkInTimeOnBody": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "checkInTimeExplain": "Yakının bu saate kadar \"İyiyim\" demezse telefonu ona sorar. 30 dakika sonra hâlâ yoksa aileye turuncu bir uyarı gider.",
+  "checkInTimePick": "Saat seç",
+  "checkInTimeTurnOff": "Kapat",
+  "checkInLateTitle": "{name} bugün \"İyiyim\" demedi",
+  "@checkInLateTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "checkInLateBody": "Kontrol saati {time} · ona hatırlattık",
+  "@checkInLateBody": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "checkInCall": "Ara",
+  "checkInTalked": "Konuştum, iyi",
+  "checkInDoneSelf": "Bugün \"İyiyim\" dedi · {time}",
+  "@checkInDoneSelf": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "checkInDoneBy": "{name} konuştu, iyi · {time}",
+  "@checkInDoneBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "helpNow": "ŞİMDİ · {time}",
+  "@helpNow": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "helpTitle": "{name} yardım istiyor",
+  "@helpTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "helpLocationAgo": "Konum {minutes} dk önce",
+  "@helpLocationAgo": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "helpNoLocation": "Konum alınamadı",
+  "helpBattery": "pil %{percent}",
+  "@helpBattery": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "helpOpenMap": "Konumu aç",
+  "helpCall112": "112'yi ara",
+  "helpTake": "Ben ilgileniyorum",
+  "helpOpen": "Aç",
+  "helpTakenBy": "{name} ilgileniyor",
+  "@helpTakenBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "helpTakenByMe": "Sen ilgileniyorsun",
+  "helpNote": "Tüm ailenin telefonu sessizde bile çalar. Biri \"Ben ilgileniyorum\" deyince diğerleri görür. Hally acil servis değildir; gerekirse 112'yi ara.",
+  "helpScreenTitle": "Yardım çağrısı",
+  "helpToToday": "Bugün'e dön",
+  "helpChannel": "Yardım çağrıları",
+  "helpChannelDescription": "Yakınının Yardım düğmesi. Sessizde bile alarm gibi çalar."
 }
