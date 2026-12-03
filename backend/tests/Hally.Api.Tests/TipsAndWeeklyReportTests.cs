@@ -128,6 +128,7 @@ public class TipsAndWeeklyReportTests(HallyApiFactory api)
     public async Task The_weekly_report_sums_up_the_week_and_comes_once_on_Sunday_evening()
     {
         var (ayse, f, familyId, ela) = await FamilyAsync();
+        await ayse.MakePlusAsync(familyId);
         var today = Today();
         var task = (await (await ayse.PostIdempotentAsync($"{f}/tasks", new { title = "Fatura öde" })).Content.ReadFromJsonAsync<TaskBody>())!;
         (await ayse.PostIdempotentAsync($"{f}/tasks/{task.Id}/complete", null)).EnsureSuccessStatusCode();

@@ -13,6 +13,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../family/children.dart';
 import '../family/family_repository.dart';
 import 'vault.dart';
+import '../billing/paywall_screen.dart';
 
 String _locale(BuildContext context) => Localizations.localeOf(context).toLanguageTag();
 
@@ -530,8 +531,9 @@ class _VaultEditorState extends ConsumerState<_VaultEditor> {
           expiresOn: _expiresOn,
           onHealthCard: _childId != null && (widget.doc?.onHealthCard ?? _category == VaultCategory.health));
       if (mounted) Navigator.pop(context, saved);
-    } catch (_) {
+    } catch (e) {
       if (mounted) setState(() => _busy = false);
+      if (mounted && openPaywallIfLimited(context, e)) return;
       messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
     }
   }

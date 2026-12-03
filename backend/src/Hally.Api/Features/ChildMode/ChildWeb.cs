@@ -50,7 +50,7 @@ public class PinCheckRequestValidator : AbstractValidator<PinCheckRequest>
 [ApiController]
 [Authorize(Policy = Policies.FamilyMember)]
 [Route("api/v1/families/{familyId:guid}/children/{childId:guid}/web")]
-public class ChildWebController(HallyDbContext db, TimeProvider clock) : ControllerBase
+public class ChildWebController(HallyDbContext db, Billing.EntitlementService entitlements, TimeProvider clock) : ControllerBase
 {
     [HttpGet]
     public async Task<WebSettingsDto> Get(Guid familyId, Guid childId, CancellationToken ct)
@@ -65,6 +65,11 @@ public class ChildWebController(HallyDbContext db, TimeProvider clock) : Control
     public async Task<WebSettingsDto> Set(Guid familyId, Guid childId, WebSettingsRequest request, CancellationToken ct)
     {
         var child = await ChildAsync(familyId, childId, ct);
+        if (request.AllowListOnly && !child.WebAllowListOnly)
+        {
+            await entitlements.EnsureFeatureAsync(familyId, Billing.PaywallTriggers.AllowListOnly, ct);
+        }
+
         child.SetWebFilter(request.Safe, request.AllowListOnly);
         await db.SaveChangesAsync(ct);
         return await Get(familyId, childId, ct);
@@ -77,6 +82,12 @@ public class ChildWebController(HallyDbContext db, TimeProvider clock) : Control
         await ChildAsync(familyId, childId, ct);
         var domain = ChildSite.Normalize(request.Domain) ?? throw new DomainException("site.domain_invalid", "Enter a site like youtube.com.");
         var site = await db.ChildSites.FirstOrDefaultAsync(s => s.ChildId == childId && s.Domain == domain, ct);
+        if (!request.Allowed && site is not { Allowed: false })
+        {
+            // The harmful-site filter is always on; the parents' own block list is what the plan counts.
+            await entitlements.EnsureCanBlockSiteAsync(familyId, await db.ChildSites.CountAsync(s => s.ChildId == childId && !s.Allowed, ct), ct);
+        }
+
         if (site is null)
         {
             if (await db.ChildSites.CountAsync(s => s.ChildId == childId, ct) >= ChildSite.MaxPerChild)

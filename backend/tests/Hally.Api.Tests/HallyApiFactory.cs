@@ -127,6 +127,15 @@ public class ApiCollection : ICollectionFixture<HallyApiFactory>
 
 public static class HttpExtensions
 {
+    /// <summary>Makes the family Hally Plus with a sandbox yearly purchase by this parent (features the free plan
+    /// limits: weekly report, calendar sync, strict device control...).</summary>
+    public static async Task MakePlusAsync(this HttpClient parent, Guid familyId)
+    {
+        var token = $"sandbox:hally_plus_yearly:{Guid.NewGuid():N}";
+        (await parent.PostIdempotentAsync($"/api/v1/families/{familyId}/subscription/purchases",
+            new { store = "GooglePlay", productId = "hally_plus_yearly", token })).EnsureSuccessStatusCode();
+    }
+
     public static Task<HttpResponseMessage> PostIdempotentAsync(this HttpClient client, string url, object? body, string? key = null)
     {
         var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(body ?? new { }) };

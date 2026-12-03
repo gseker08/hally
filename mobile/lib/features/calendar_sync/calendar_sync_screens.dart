@@ -14,6 +14,8 @@ import '../../l10n/gen/app_localizations.dart';
 import '../family/family_repository.dart';
 import 'calendar_sync.dart';
 import '../../core/api/api_error_text.dart';
+import '../billing/paywall_screen.dart';
+import '../billing/billing_repository.dart';
 
 String providerName(AppLocalizations l10n, CalendarProvider p) => switch (p) {
       CalendarProvider.google => l10n.calSyncGoogle,
@@ -174,6 +176,13 @@ class _CalendarConnectScreenState extends ConsumerState<CalendarConnectScreen> {
 
   Future<void> _load({bool ask = false}) async {
     final phone = ref.read(phoneCalendarGatewayProvider);
+    if (ask) {
+      // On the free plan the screen shows Plus instead: don't pop the calendar permission for nothing.
+      try {
+        await ref.read(entitlementProvider.future);
+      } catch (_) {}
+      if (ref.read(planLimitsProvider)?.calendarSync == false) ask = false;
+    }
     var access = await phone.access();
     if (ask && access == CalendarAccess.notDetermined) {
       access = await phone.requestAccess() ? CalendarAccess.granted : await phone.access();
@@ -238,7 +247,10 @@ class _CalendarConnectScreenState extends ConsumerState<CalendarConnectScreen> {
     final name = providerName(l10n, widget.provider);
     final calendars = _calendars;
     final Widget body;
-    if (_access == null) {
+    if (ref.watch(planLimitsProvider)?.calendarSync == false) {
+      // Calendar sync is a Plus feature: say so before asking for calendar access.
+      body = PlusLockedState(trigger: 'calendar_sync', icon: Icons.event_repeat_rounded, title: l10n.plusLockedCalendarTitle, body: l10n.plusLockedCalendarBody);
+    } else if (_access == null) {
       body = const HallyLoading();
     } else if (_access != CalendarAccess.granted) {
       body = _PermissionNeeded(
@@ -528,7 +540,7 @@ Future<void> copyFeedLink(BuildContext context, WidgetRef ref, {bool renew = fal
     await Clipboard.setData(ClipboardData(text: url));
     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.calSyncCopied)));
   } catch (e) {
-    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
+    if (context.mounted && !openPaywallIfLimited(context, e)) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
   }
 }
 

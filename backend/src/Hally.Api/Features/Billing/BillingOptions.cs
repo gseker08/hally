@@ -18,7 +18,25 @@ public class BillingOptions
     /// wired up in the app; App Review rejects a paywall that cannot complete a purchase.</summary>
     public bool FreeLaunch { get; set; }
 
-    public PlanLimitOptions Free { get; set; } = new() { MaxAdults = 2, ScansPerWeek = 3, ScansPerMonth = 0, ActiveShareLinks = 3, RemindersPerItem = 1 };
+    /// <summary>Decided 2026-12-03: safety (SOS, check-in, medication, location), calendar, tasks, messages and any
+    /// number of children and relatives stay free; the smart and convenience parts are limited.</summary>
+    public PlanLimitOptions Free { get; set; } = new()
+    {
+        MaxAdults = 2,
+        ScansPerWeek = 3,
+        ScansPerMonth = 0,
+        ActiveShareLinks = 3,
+        RemindersPerItem = 1,
+        AssistantPerWeek = 15,
+        LockDaysPerWeek = 5,
+        BlockedApps = 5,
+        BlockedSites = 5,
+        AlbumPhotos = 50,
+        VaultDocuments = 5,
+        WeeklyReport = false,
+        CalendarSync = false,
+        StrictDeviceControl = false,
+    };
 
     public PlanLimitOptions Plus { get; set; } = new() { MaxAdults = 6, ScansPerWeek = 0, ScansPerMonth = 100, ActiveShareLinks = 0, RemindersPerItem = 5 };
 
@@ -46,7 +64,18 @@ public class BillingOptions
     public PlanLimits LimitsFor(Plan plan)
     {
         var o = plan == Plan.Plus || FreeLaunch ? Plus : Free;
-        return new PlanLimits(o.MaxAdults, o.ScansPerWeek, o.ScansPerMonth, o.ActiveShareLinks, o.RemindersPerItem);
+        return new PlanLimits(o.MaxAdults, o.ScansPerWeek, o.ScansPerMonth, o.ActiveShareLinks, o.RemindersPerItem)
+        {
+            AssistantPerWeek = o.AssistantPerWeek,
+            LockDaysPerWeek = o.LockDaysPerWeek,
+            BlockedApps = o.BlockedApps,
+            BlockedSites = o.BlockedSites,
+            AlbumPhotos = o.AlbumPhotos,
+            VaultDocuments = o.VaultDocuments,
+            WeeklyReport = o.WeeklyReport,
+            CalendarSync = o.CalendarSync,
+            StrictDeviceControl = o.StrictDeviceControl,
+        };
     }
 }
 
@@ -57,6 +86,15 @@ public class PlanLimitOptions
     public int ScansPerMonth { get; set; }
     public int ActiveShareLinks { get; set; }
     public int RemindersPerItem { get; set; }
+    public int AssistantPerWeek { get; set; }
+    public int LockDaysPerWeek { get; set; }
+    public int BlockedApps { get; set; }
+    public int BlockedSites { get; set; }
+    public int AlbumPhotos { get; set; }
+    public int VaultDocuments { get; set; }
+    public bool WeeklyReport { get; set; } = true;
+    public bool CalendarSync { get; set; } = true;
+    public bool StrictDeviceControl { get; set; } = true;
 }
 
 public class ProductOptions

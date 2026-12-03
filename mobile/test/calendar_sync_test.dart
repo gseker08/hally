@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hally/features/billing/billing_repository.dart';
 import 'package:hally/core/auth/auth_repository.dart';
 import 'package:hally/core/design/theme.dart';
 import 'package:hally/features/calendar_sync/calendar_sync.dart';
@@ -138,6 +139,7 @@ List<Override> _overrides(_Phone phone, _Storage storage, _Api api, _Planning pl
       calendarSyncStorageProvider.overrideWithValue(storage),
       calendarSyncApiProvider.overrideWithValue(api),
       planningRepositoryProvider.overrideWithValue(planning),
+      entitlementProvider.overrideWith((ref) async => null),
     ];
 
 Widget _app(Widget home, List<Override> overrides) {
@@ -312,6 +314,21 @@ void main() {
     expect(storage.value!.calendars, {'g-work': ShareMode.onlyMe, 'g-home': ShareMode.family});
     expect(storage.value!.exportEnabled, isFalse);
     expect(api.lastShare!.map((e) => e['title']), ['Diş hekimi']);
+  });
+
+  testWidgets('on the free plan the connect screen shows what Plus adds and leads to it', (tester) async {
+    _phoneSize(tester);
+    final phone = _Phone(state: CalendarAccess.notDetermined);
+    final storage = _Storage(const CalendarSyncSettings(familyId: 'f1', inviteDone: true));
+    const free = PlanLimits(maxAdults: 2, scansPerWeek: 3, scansPerMonth: 0, activeShareLinks: 3, remindersPerItem: 1, calendarSync: false);
+    await tester.pumpWidget(_app(const CalendarConnectScreen(provider: CalendarProvider.google), [
+      ..._overrides(phone, storage, _Api(), _Planning()),
+      planLimitsProvider.overrideWithValue(free),
+    ]));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('plusLocked.calendar_sync')), findsOneWidget);
+    expect(find.byKey(const Key('plusLocked.open')), findsOneWidget);
+    expect(phone.state, CalendarAccess.notDetermined, reason: 'no calendar permission is asked on the free plan');
   });
 
   testWidgets('without an account on the phone the screen explains how to add it or use the link', (tester) async {

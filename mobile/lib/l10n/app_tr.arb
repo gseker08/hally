@@ -365,7 +365,7 @@
   "assistantReview": "İncele ve onayla",
   "assistantError": "Şu an yanıt veremedim. Biraz sonra tekrar dener misin?",
   "todayAllTasks": "Tüm görevler",
-  "paywallTitle": "Tüm aile için tek Family Plus",
+  "paywallTitle": "Tüm aile için tek Hally Plus",
   "paywallSubtitle": "Bir kişi öder, eşin, bakıcın ve çocuk telefonları da kullanır.",
   "paywallScanLimit": "Bu haftaki {count} ücretsiz taramayı kullandın",
   "@paywallScanLimit": {
@@ -391,7 +391,7 @@
       }
     }
   },
-  "paywallReminderLimit": "Bir işe birden fazla hatırlatma Family Plus ile",
+  "paywallReminderLimit": "Bir işe birden fazla hatırlatma Hally Plus ile",
   "paywallStartTrial": "{days} gün ücretsiz başla",
   "@paywallStartTrial": {
     "placeholders": {
@@ -400,13 +400,13 @@
       }
     }
   },
-  "paywallSubscribe": "Family Plus'a geç",
+  "paywallSubscribe": "Hally Plus'a geç",
   "paywallTrialNote": "Deneme bitmeden Google Play'den iptal edersen ücret alınmaz. Ücretsiz deneme her aile için bir kez.",
   "paywallRenewNote": "Abonelik mağaza hesabından istediğin zaman iptal edilebilir.",
   "paywallRestore": "Satın alımları geri yükle",
   "paywallNotNow": "Şimdi değil",
-  "paywallTrialStarted": "Family Plus denemen başladı",
-  "paywallWelcomePlus": "Family Plus'a hoş geldin",
+  "paywallTrialStarted": "Hally Plus denemen başladı",
+  "paywallWelcomePlus": "Hally Plus'a hoş geldin",
   "paywallStoreSoon": "Mağaza şu an bu cihazda kullanılamıyor. Biraz sonra tekrar dene ya da ücretsiz denemeyi kullan.",
   "paywallPending": "Ödemen onay bekliyor. Onaylanınca Plus kendiliğinden açılır.",
   "paywallNothingToRestore": "Geri yüklenecek bir satın alım bulunamadı",
@@ -416,7 +416,7 @@
   "paywallPriceInStore": "Fiyat mağazada gösterilir",
   "planTitle": "Planım",
   "planFree": "Ücretsiz",
-  "planPlus": "Family Plus",
+  "planPlus": "Hally Plus",
   "planUnlimited": "Sınırsız",
   "planPerWeek": "Haftada {count}",
   "@planPerWeek": {
@@ -482,7 +482,7 @@
       }
     }
   },
-  "joinFamilyFull": "Bu aile ücretsiz planın yetişkin sınırına ulaştı. Seni davet eden kişi Family Plus'a geçince katılabilirsin.",
+  "joinFamilyFull": "Bu aile ücretsiz planın yetişkin sınırına ulaştı. Seni davet eden kişi Hally Plus'a geçince katılabilirsin.",
   "cancel": "Vazgeç",
   "timePickerTitle": "Saat seç",
   "timePickerQuick": "Sık kullanılanlar",
@@ -2711,9 +2711,9 @@
     }
   },
   "paywallStepStartNote": "Paket başlar",
-  "paywallParentsOnly": "Family Plus'ı aileden bir ebeveyn açabilir.",
-  "paywallFamilyCovered": "Family Plus zaten tüm aileyi kapsıyor.",
-  "planFamilyPlus": "Family Plus · Aile planı",
+  "paywallParentsOnly": "Hally Plus'ı aileden bir ebeveyn açabilir.",
+  "paywallFamilyCovered": "Hally Plus zaten tüm aileyi kapsıyor.",
+  "planFamilyPlus": "Hally Plus · Aile planı",
   "planPaidByMe": "Sen ödüyorsun",
   "planPaidBy": "{name} ödüyor",
   "@planPaidBy": {
@@ -4812,5 +4812,242 @@
   "emergencyShareWhatsApp": "WhatsApp ile gönder",
   "emergencyShareOther": "Başka uygulamayla paylaş",
   "emergencyShareNote": "Link 24 saat açık kalır, sonra kendiliğinden kapanır. Uygulama gerekmez.",
-  "privacyPointElder": "Yakınının bilgilerini onun bilgisi ve rızasıyla sen girersin. İlaç, ölçüm ve sağlık bilgileri sadece ailende görünür; çocuğun telefonu görmez. Kolay mod telefonu konumu yalnızca \"Yardım\"a basıldığı anda bir kez gönderir, sürekli izlemez; yardım çağrıları 30 gün, \"İyiyim\" kayıtları 90 gün sonra silinir. Acil durum kartı linki 24 saat sonra kendiliğinden kapanır."
+  "privacyPointElder": "Yakınının bilgilerini onun bilgisi ve rızasıyla sen girersin. İlaç, ölçüm ve sağlık bilgileri sadece ailende görünür; çocuğun telefonu görmez. Kolay mod telefonu konumu yalnızca \"Yardım\"a basıldığı anda bir kez gönderir, sürekli izlemez; yardım çağrıları 30 gün, \"İyiyim\" kayıtları 90 gün sonra silinir. Acil durum kartı linki 24 saat sonra kendiliğinden kapanır.",
+  "assistantLimitReached": "Bu haftaki ücretsiz mesajların bitti. Pazartesi yenilenir; Hally Plus ile sınırsız sorabilirsin.",
+  "plusLockedReportTitle": "Haftalık aile raporu Hally Plus'ta",
+  "plusLockedReportBody": "Haftanın yük dengesi, sınavlar ve öneriler her pazar bildirimle gelsin.",
+  "plusLockedCalendarTitle": "Takvim senkronu Hally Plus'ta",
+  "plusLockedCalendarBody": "Google, iCloud ve Outlook takvimlerin Hally ile eşitlensin, aile planı telefon takviminde de görünsün.",
+  "plusLockedCta": "Hally Plus'a bak",
+  "paywallAssistantLimit": "Bu haftaki {count} ücretsiz mesajı kullandın",
+  "@paywallAssistantLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "paywallAppBlockLimit": "Ücretsiz planda {count} uygulama engellenebilir",
+  "@paywallAppBlockLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "paywallSiteBlockLimit": "Ücretsiz planda {count} site engellenebilir",
+  "@paywallSiteBlockLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "paywallAllowListOnly": "Sadece izin verilen siteler Hally Plus ile",
+  "paywallAlbumLimit": "Ücretsiz albüm {count} fotoğrafla dolu",
+  "@paywallAlbumLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "paywallVaultLimit": "Ücretsiz kasada {count} belge saklanır",
+  "@paywallVaultLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "paywallWeeklyReport": "Haftalık aile raporu Hally Plus ile",
+  "paywallCalendarSync": "Takvim senkronu Hally Plus ile",
+  "paywallLockLimit": "Ücretsiz kilit haftada {count} gün çalışır",
+  "@paywallLockLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "paywallHeroTitle": "Tüm aile için\ntek abonelik",
+  "paywallHeroBody": "Bir kişi öder; eşin, bakıcın, yakınların ve çocuk telefonları da Plus kullanır.",
+  "paywallSaveBadge": "%{count} tasarruf",
+  "@paywallSaveBadge": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "paywallPerMonthOnly": "ayda yalnızca {price}",
+  "@paywallPerMonthOnly": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "paywallSaveLine": "Yıllıkta aylığa göre {amount} daha az ödersin",
+  "@paywallSaveLine": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "paywallMonthlyNote": "istediğin ay bırak",
+  "paywallTrialHow": "Deneme nasıl işler?",
+  "paywallTrialStep1Title": "Bugün · her şey açık",
+  "paywallTrialStep1Body": "Ailedeki herkes Plus'ı hemen kullanır. Bugün ücret alınmaz.",
+  "paywallTrialStep2Title": "{day}. gün · seni uyarırız",
+  "@paywallTrialStep2Title": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "paywallTrialStep2Body": "Deneme bitmeden 2 gün önce bildirim gelir.",
+  "paywallTrialStep3Title": "{day}. gün · paket başlar",
+  "@paywallTrialStep3Title": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "paywallTrialStep3Body": "İptal etmezsen {price} alınır, otomatik yenilenir.",
+  "@paywallTrialStep3Body": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "paywallCompareTitle": "Plus ile ne değişir?",
+  "paywallGroupSmart": "Hally senin yerine yapsın",
+  "paywallGroupTablet": "Çocuğun tableti",
+  "paywallGroupFamily": "Aile ve anılar",
+  "planColFree": "Ücretsiz",
+  "planColPlus": "Plus",
+  "planRowScansTitle": "Çek, Hally okusun",
+  "planRowScansHint": "Okul duyurusu, reçete, randevu kağıdı",
+  "planRowAssistantTitle": "Hally'ye sor, sesle ekle",
+  "planRowAssistantHint": "Sohbet ve “Hally'ye söyle”",
+  "planRowRemindersTitle": "Bir işe hatırlatma",
+  "planRowRemindersHint": "1 gün, 2 saat, 15 dk önce",
+  "planRowReportTitle": "Haftalık aile raporu",
+  "planRowReportHint": "Yük dengesi, öneriler, özet",
+  "planRowCalendarTitle": "Takvim senkronu",
+  "planRowCalendarHint": "Google, iCloud, Outlook",
+  "planRowLockTitle": "“Süren doldu” kilidi",
+  "planRowLockHint": "Süre sayımı ve bildirim her gün ücretsiz",
+  "planRowBlockTitle": "Uygulama ve site engelleme",
+  "planRowBlockHint": "Zararlı site filtresi hep açık",
+  "planRowNewAppsTitle": "Yeni uygulama onayı",
+  "planRowNewAppsHint": "Sen karar verene kadar kapalı, “Açılmasını iste”",
+  "planRowAdultsTitle": "Ailedeki yetişkin",
+  "planRowAdultsHint": "Eş, kardeş, aile üyesi. Bakıcı sayılmaz",
+  "planRowLinksTitle": "Yardımcı linki",
+  "planRowLinksHint": "Komşu, öğretmen, hemşire için",
+  "planRowAlbumTitle": "Aile albümü",
+  "planRowAlbumHint": "Fotoğraf",
+  "planRowVaultTitle": "Belge kasası",
+  "planRowVaultHint": "Kimlik, karne, sağlık belgesi",
+  "planDaysPerWeek": "Haftada {count} gün",
+  "@planDaysPerWeek": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "planEveryDay": "Her gün",
+  "planAtOnce": "Aynı anda {count}",
+  "@planAtOnce": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "planDocs": "{count} belge",
+  "@planDocs": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "planBlockPair": "{apps} + {sites}",
+  "@planBlockPair": {
+    "placeholders": {
+      "apps": {
+        "type": "int"
+      },
+      "sites": {
+        "type": "int"
+      }
+    }
+  },
+  "paywallElderSection": "Yakınının bakımında",
+  "paywallElderTitle": "Yakınına kardeşlerinle birlikte bak",
+  "paywallElder1": "Kardeşlerin ve eşleri dahil {count} yetişkin aynı bakım planında",
+  "@paywallElder1": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "paywallElder2": "Reçeteyi, tahlili, randevu kağıdını çek; Hally takvime ve ilaç listesine işlesin",
+  "paywallElder3": "Doktor randevusuna 1 gün önce ve çıkarken ayrı ayrı hatırlatma",
+  "paywallElder4": "Hemşireye, komşuya dilediğin kadar yardımcı linki",
+  "paywallFreeTitle": "Bunlar her zaman ücretsiz",
+  "paywallFreeBody": "Güvenlik ve temel bakım hiçbir zaman Plus'a bağlanmaz.",
+  "paywallFreeSos": "Yardım çağrısı",
+  "paywallFreeCheckin": "İyiyim kontrolü",
+  "paywallFreeMeds": "İlaç hatırlatmaları",
+  "paywallFreeLocation": "Konum",
+  "paywallFreeCalls": "Mesaj ve görüntülü arama",
+  "paywallFreeChildMode": "Çocuk modu",
+  "paywallFreeKids": "Sınırsız çocuk ve yakın",
+  "paywallFreeCalendar": "Takvim ve görevler",
+  "paywallLegalGoogle": "Hally Plus aylık veya yıllık otomatik yenilenen bir aboneliktir. Ödeme, satın alımı onayladığında Google Play hesabından alınır. Dönem bitmeden en az 24 saat önce iptal etmezsen abonelik aynı fiyatla yenilenir. Aboneliğini Google Play > Ödemeler ve abonelikler bölümünden yönetebilir ya da iptal edebilirsin.",
+  "paywallLegalApple": "Hally Plus aylık veya yıllık otomatik yenilenen bir aboneliktir. Ödeme, satın alımı onayladığında Apple Kimliği hesabından alınır. Dönem bitmeden en az 24 saat önce iptal etmezsen abonelik aynı fiyatla yenilenir. Aboneliğini iPhone Ayarlar > Apple Kimliği > Abonelikler bölümünden yönetebilir ya da iptal edebilirsin. Deneme sırasında satın alırsan kalan deneme süresi sona erer.",
+  "paywallTerms": "Kullanım Koşulları",
+  "paywallPrivacy": "Gizlilik Politikası",
+  "paywallManage": "Aboneliği yönet",
+  "planManageGoogleButton": "Aboneliği Google Play'de yönet",
+  "planManageAppleButton": "Aboneliği App Store'da yönet",
+  "planManageNote": "Plan değiştirme ve iptal mağazadan yapılır. İptal edersen Plus dönem sonuna kadar açık kalır.",
+  "planThisMonthTitle": "Bu ay",
+  "childPhoneLockPaused": "Kilit bu hafta {count} gün çalıştı · her gün için Plus",
+  "@childPhoneLockPaused": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "albumFullBanner": "Albüm {count} fotoğrafla doldu. Yeni aile sohbeti fotoğrafları sohbette kalır; Plus ile sınırsız.",
+  "@albumFullBanner": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "paywallRestoreShort": "Geri yükle",
+  "paywallPerYearSuffix": "/ yıl",
+  "paywallPerMonthSuffix": "/ ay",
+  "paywallTrialFree": "{days} gün ücretsiz",
+  "@paywallTrialFree": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  }
 }

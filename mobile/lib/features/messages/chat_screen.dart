@@ -17,6 +17,7 @@ import 'chat_photo.dart';
 import 'chat_realtime.dart';
 import 'chats_screen.dart';
 import 'messages_repository.dart';
+import '../billing/paywall_screen.dart';
 
 /// One chat (family or direct). Loads the latest page, polls for new messages while open and marks them read.
 class ChatScreen extends ConsumerStatefulWidget {
@@ -255,8 +256,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         ref.invalidate(albumProvider(familyId));
         if (mounted) setState(() => _messages.removeWhere((x) => x.id == m.id));
       }
-    } catch (_) {
-      _showError();
+    } catch (e) {
+      if (mounted && !openPaywallIfLimited(context, e)) _showError();
     }
   }
 

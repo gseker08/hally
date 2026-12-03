@@ -225,6 +225,9 @@ public enum NotificationKind
 
     /// <summary>"Annemi 7 gündür ziyaret eden olmadı" (target = the person).</summary>
     VisitOverdue,
+
+    /// <summary>"Hally Plus denemen 2 gün sonra bitiyor": to the parent who started the store trial.</summary>
+    TrialEnding,
 }
 
 /// <summary>An in-app inbox entry; the same content is pushed to the user's devices.

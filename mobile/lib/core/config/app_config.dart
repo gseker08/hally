@@ -26,4 +26,12 @@ class AppConfig {
 
   /// Sentry DSN (not a secret, but environment-specific). Empty = error reporting off.
   static const sentryDsn = String.fromEnvironment('SENTRY_DSN');
+
+  /// The public pages in site/ (privacy policy, terms of use, KVKK, account deletion).
+  static const siteUrl = String.fromEnvironment('HALLY_SITE_URL', defaultValue: 'https://hally.lusnikaapps.com');
+
+  /// Terms of use: Turkish page for Turkish, English for everyone else.
+  static Uri termsUrl(String languageCode) => Uri.parse('$siteUrl/${languageCode == 'tr' ? 'kosullar' : 'terms'}.html');
+
+  static Uri privacyUrl(String languageCode) => Uri.parse('$siteUrl/${languageCode == 'tr' ? 'gizlilik' : 'privacy'}.html');
 }

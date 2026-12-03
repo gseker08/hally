@@ -33,8 +33,10 @@ public record ChildRewardDto(Guid Id, string Title, int Cost, int? ScreenMinutes
 /// <param name="Bedtime">Locked because the bedtime routine is done (until the morning), not because time ran out.</param>
 /// <param name="Devices">The child's paired phones and tablets.</param>
 /// <param name="LastReportAt">When a paired device last reported its use (only a device whose lock runs reports).</param>
+/// <param name="LockPaused">Time is up but the lock stays open today: the free plan's lock days for this week are used
+/// (the device must not close on its own count either).</param>
 public record ChildScreenDto(DateOnly Day, int? GoalMinutes, int BonusMinutes, int? LimitMinutes, int UsedSeconds, bool Locked,
-    bool Bedtime = false, int Devices = 0, DateTimeOffset? LastReportAt = null)
+    bool Bedtime = false, int Devices = 0, DateTimeOffset? LastReportAt = null, bool LockPaused = false)
 {
     /// <summary>Minutes left today; null without a limit.</summary>
     public int? LeftMinutes => LimitMinutes is { } l ? Math.Max(0, (l * 60 - UsedSeconds + 59) / 60) : null;
@@ -77,6 +79,7 @@ public class ChildModeService(
     Hally.Api.Features.Prep.PrepService prep,
     ScreenTimeService screenTime,
     ChildDevicePush devicePush,
+    Billing.EntitlementService entitlements,
     ILogger<ChildModeService> logger)
 {
     public async Task<ChildHomeDto> HomeAsync(Guid familyId, Guid childId, CancellationToken ct)
@@ -353,7 +356,22 @@ public class ChildModeService(
         }
 
         var screen = await ScreenAsync(child, today, ct);
-        if (screen.Locked)
+        if (screen.Locked && !screen.Bedtime)
+        {
+            var row = await db.ScreenUsages.FirstOrDefaultAsync(u => u.ChildId == childId && u.Day == today, ct);
+            if (row?.MarkLocked(now) == true)
+            {
+                await db.SaveChangesAsync(ct);
+            }
+        }
+
+        if (screen.LockPaused)
+        {
+            await NotifyParentsAsync(familyId, NotificationKind.ScreenTimeGoal, childId,
+                (lang, name) => (Texts.Get(lang, "child.limitReached.title", ("name", name)), Texts.Get(lang, "child.limitReached.body")),
+                $"limit:{childId:N}:{today:yyyyMMdd}:{screen.LimitMinutes}", ct);
+        }
+        else if (screen.Locked)
         {
             await NotifyParentsAsync(familyId, NotificationKind.ScreenTimeGoal, childId,
                 (lang, name) => (Texts.Get(lang, "child.locked.title", ("name", name)), Texts.Get(lang, "child.locked.body")),
@@ -397,8 +415,11 @@ public class ChildModeService(
         int? limit = child.DailyScreenMinutes is { } goal ? goal + bonus : null;
         var tz = await db.Families.AsNoTracking().Where(f => f.Id == child.FamilyId).Select(f => f.TimeZoneId).FirstAsync(ct);
         var night = await bedtime.NightLockedAsync(child.Id, tz, ct);
-        return new ChildScreenDto(today, child.DailyScreenMinutes, bonus, limit, used, night || (limit is { } l && used >= l * 60), night,
-            devices, usage?.UpdatedAt);
+        var timeUp = limit is { } l && used >= l * 60;
+        // The free plan locks on a few days a week; on the others time still counts and the parents still hear.
+        var paused = timeUp && !night && !await entitlements.LockAllowedAsync(child.FamilyId, child.Id, today, ct);
+        return new ChildScreenDto(today, child.DailyScreenMinutes, bonus, limit, used, night || (timeUp && !paused), night,
+            devices, usage?.UpdatedAt, paused);
     }
 
     /// <summary>Adds the claim's cherries (and the habit tick) unless a parent already ticked it, then the streak bonus

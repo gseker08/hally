@@ -11,6 +11,7 @@ import '../../core/design/brand.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../billing/billing_repository.dart';
 import '../family/family_repository.dart';
 import '../elder/elder.dart' show personName;
 import 'child_mode_repository.dart';
@@ -308,6 +309,15 @@ class _ConnectPhoneScreenState extends ConsumerState<ConnectPhoneScreen> {
                         style: theme.textTheme.titleSmall,
                       ),
                       if (s.locked) Padding(padding: const EdgeInsets.only(top: 4), child: HallyPill(label: l10n.childPhoneLocked, color: HallyColors.apricot)),
+                      if (!s.locked && s.lockPaused)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: InkWell(
+                            key: const Key('phone.lockPaused'),
+                            onTap: () => context.push('/paywall?trigger=lock_limit'),
+                            child: HallyPill(label: l10n.childPhoneLockPaused(ref.watch(planLimitsProvider)?.lockDaysPerWeek ?? 5), color: HallyColors.apricot),
+                          ),
+                        ),
                       const SizedBox(height: HallySpace.sm),
                       Wrap(spacing: HallySpace.sm, children: [
                         for (final m in const [15, 30, 60])

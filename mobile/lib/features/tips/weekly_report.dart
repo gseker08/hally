@@ -8,6 +8,7 @@ import '../../core/auth/auth_repository.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../billing/paywall_screen.dart' show PlusLockedState;
 import '../family/children.dart' show childColor;
 
 class ReportExam {
@@ -171,7 +172,9 @@ class _WeeklyReportScreenState extends ConsumerState<WeeklyReportScreen> {
       ),
       body: report.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(weeklyReportProvider((familyId, _offset)))),
+        error: (e, __) => e is ApiException && e.needsPlus
+            ? PlusLockedState(trigger: 'weekly_report', icon: Icons.insights_rounded, title: l10n.plusLockedReportTitle, body: l10n.plusLockedReportBody)
+            : HallyErrorState(onRetry: () => ref.invalidate(weeklyReportProvider((familyId, _offset)))),
         data: (r) => _ReportBody(
           report: r,
           onWeek: (o) => setState(() => _offset = o),

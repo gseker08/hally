@@ -128,6 +128,7 @@ class ChildScreen {
     this.usedSeconds = 0,
     this.locked = false,
     this.bedtime = false,
+    this.lockPaused = false,
     this.devices = 0,
     this.lastReportAt,
   });
@@ -139,6 +140,7 @@ class ChildScreen {
         usedSeconds: j['usedSeconds'] as int? ?? 0,
         locked: j['locked'] as bool? ?? false,
         bedtime: j['bedtime'] as bool? ?? false,
+        lockPaused: j['lockPaused'] as bool? ?? false,
         devices: j['devices'] as int? ?? 0,
         lastReportAt: DateTime.tryParse(j['lastReportAt'] as String? ?? ''),
       );
@@ -151,6 +153,9 @@ class ChildScreen {
 
   /// Locked for the night after the bedtime routine (not because time ran out).
   final bool bedtime;
+
+  /// Time is up but the free plan's lock days for this week are used, so the device stays open.
+  final bool lockPaused;
 
   /// The child's paired phones and tablets.
   final int devices;

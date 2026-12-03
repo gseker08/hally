@@ -238,6 +238,7 @@ public class ChildModeTests(HallyApiFactory api)
     public async Task Apps_found_first_are_allowed_new_ones_wait_blocked_and_a_yes_to_the_childs_ask_opens_them()
     {
         var (parent, familyId, childId, kid, _) = await PairedAsync();
+        await parent.MakePlusAsync(familyId);
         var f = $"/api/v1/families/{familyId}";
         var token = $"kid-{Guid.NewGuid():N}";
         await kid.PutAsJsonAsync("/api/v1/child/push-token", new { token });
@@ -303,6 +304,7 @@ public class ChildModeTests(HallyApiFactory api)
     public async Task Parents_set_the_site_filter_the_device_gets_it_and_settings_open_with_the_parent_pin()
     {
         var (parent, familyId, childId, kid, _) = await PairedAsync();
+        await parent.MakePlusAsync(familyId);
         var f = $"/api/v1/families/{familyId}";
 
         // Harmful sites are blocked from the start.

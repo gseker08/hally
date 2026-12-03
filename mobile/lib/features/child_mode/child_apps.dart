@@ -11,6 +11,7 @@ import '../../core/locale/units.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../family/children.dart';
 import '../screen_time/screen_time_repository.dart' show formatScreenDuration;
+import '../billing/paywall_screen.dart';
 
 /// What the parents decided for one app on a child's devices.
 enum AppRule {
@@ -207,7 +208,7 @@ class _AppsTabState extends ConsumerState<_AppsTab> {
       final apps = await ref.read(childAppsRepositoryProvider).set(familyId, widget.childId, app.package, rule);
       if (mounted) setState(() => _apps = apps);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
+      if (mounted && !openPaywallIfLimited(context, e)) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
     }
   }
 
@@ -370,7 +371,7 @@ class _SitesTabState extends ConsumerState<_SitesTab> {
       final web = await call(ref.read(childWebRepositoryProvider));
       if (mounted) setState(() => _web = web);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
+      if (mounted && !openPaywallIfLimited(context, e)) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
     }
   }
 

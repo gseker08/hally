@@ -15,6 +15,7 @@ public static class JobScheduling
         services.AddScoped<RetentionJob>();
         services.AddScoped<Privacy.CaregiverExpiryJob>();
         services.AddScoped<Billing.SubscriptionRefreshJob>();
+        services.AddScoped<Billing.TrialEndingJob>();
         services.AddScoped<ScreenTime.ScreenTimeService>();
         services.AddScoped<Bedtime.BedtimeService>();
         services.AddScoped<Asks.AskService>();
@@ -92,5 +93,6 @@ public static class JobScheduling
         jobs.AddOrUpdate<Privacy.CaregiverExpiryJob>("caregiver-expiry", j => j.RunAsync(CancellationToken.None), Cron.Hourly());
         jobs.AddOrUpdate<Location.LocationService>("location-expiry", j => j.ExpireAsync(CancellationToken.None), "*/5 * * * *");
         jobs.AddOrUpdate<Billing.SubscriptionRefreshJob>("subscription-refresh", j => j.RunAsync(CancellationToken.None), Cron.Hourly());
+        jobs.AddOrUpdate<Billing.TrialEndingJob>("trial-ending", j => j.RunAsync(CancellationToken.None), "20 * * * *");
     }
 }
