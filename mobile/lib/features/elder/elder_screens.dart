@@ -504,6 +504,22 @@ class ElderProfileScreen extends ConsumerWidget {
           Card(
             child: Column(children: [
               ListTile(
+                key: const Key('elder.visits'),
+                leading: const Icon(Icons.home_rounded),
+                title: Text(l10n.visitPlanTitle),
+                subtitle: Text(l10n.visitTileHint),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => context.push('/visits?person=${elder.id}'),
+              ),
+              ListTile(
+                key: const Key('elder.emergency'),
+                leading: const Icon(Icons.emergency_rounded, color: HallyColors.error),
+                title: Text(l10n.emergencyTitle),
+                subtitle: Text(l10n.emergencyTileHint),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => context.push('/emergency?person=${elder.id}'),
+              ),
+              ListTile(
                 leading: const Icon(Icons.mood_rounded),
                 title: Text(l10n.elderMood),
                 trailing: const Icon(Icons.chevron_right_rounded),

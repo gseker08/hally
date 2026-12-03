@@ -21,12 +21,28 @@ public record VaccineDto(Guid Id, string Name, DateOnly? DueOn, DateOnly? GivenO
 
 public record GrowthDto(Guid Id, DateOnly MeasuredOn, decimal? HeightCm, decimal? WeightKg, decimal? HeadCm);
 
-public record AppointmentDto(Guid Id, Guid EventId, string Title, DateTimeOffset StartsAt, string? Location, string? Doctor, bool Past);
+public record QuestionDto(Guid Id, string Text, bool Done);
+
+/// <param name="Questions">"Doktora soracaklarımız", in the order they were written.</param>
+/// <param name="AfterNote">"Dönüşte not".</param>
+public record AppointmentDto(Guid Id, Guid EventId, string Title, DateTimeOffset StartsAt, string? Location, string? Doctor, bool Past,
+    IReadOnlyList<QuestionDto>? Questions = null, string? AfterNote = null);
+
+public record EmergencyContactDto(string Name, string? Relation, string Phone);
+
+public record SaveContactsRequest(List<EmergencyContactDto> Items);
+
+public record AddQuestionRequest(string Text);
+
+public record QuestionDoneRequest(bool Done);
+
+public record AfterNoteRequest(string? Note);
 
 /// <param name="Appointments">Upcoming ones (soonest first), then the last 5 past ones.</param>
 /// <param name="Growth">Oldest first, for a chart.</param>
+/// <param name="Contacts">"Acil durumda arayın" for the emergency card.</param>
 public record HealthCardDto(Guid ChildId, HealthProfileDto Profile, IReadOnlyList<VaccineDto> Vaccines, IReadOnlyList<GrowthDto> Growth,
-    IReadOnlyList<AppointmentDto> Appointments);
+    IReadOnlyList<AppointmentDto> Appointments, IReadOnlyList<EmergencyContactDto>? Contacts = null);
 
 public record SaveHealthProfileRequest(string? BloodType, string? Allergies, string? Conditions, string? DoctorName, string? DoctorPhone, string? Notes);
 
@@ -65,8 +81,12 @@ public class HealthCardController(HallyDbContext db, IHubContext<ChatHub, IChatC
         var growth = await db.GrowthMeasurements.AsNoTracking().Where(g => g.ChildId == childId)
             .OrderByDescending(g => g.MeasuredOn).ThenByDescending(g => g.CreatedAt).Take(100).ToListAsync(ct);
         var appointments = await db.HealthAppointments.AsNoTracking().Where(a => a.ChildId == childId)
-            .Join(db.Events.AsNoTracking(), a => a.EventId, e => e.Id, (a, e) => new { a.Id, a.EventId, e.Title, e.StartsAt, e.Location, a.Doctor })
+            .Join(db.Events.AsNoTracking(), a => a.EventId, e => e.Id, (a, e) => new { a.Id, a.EventId, e.Title, e.StartsAt, e.Location, a.Doctor, a.AfterNote })
             .ToListAsync(ct);
+        var appointmentIds = appointments.Select(a => a.Id).ToList();
+        var questions = (await db.AppointmentQuestions.AsNoTracking().Where(q => appointmentIds.Contains(q.AppointmentId)).OrderBy(q => q.CreatedAt)
+            .ToListAsync(ct)).ToLookup(q => q.AppointmentId);
+        var contacts = await db.EmergencyContacts.AsNoTracking().Where(c => c.ChildId == childId).OrderBy(c => c.Order).ToListAsync(ct);
 
         var upcoming = appointments.Where(a => a.StartsAt >= now).OrderBy(a => a.StartsAt);
         var past = appointments.Where(a => a.StartsAt < now).OrderByDescending(a => a.StartsAt).Take(5);
@@ -83,7 +103,9 @@ public class HealthCardController(HallyDbContext db, IHubContext<ChatHub, IChatC
                 .Select(v => new VaccineDto(v.Id, v.Name, v.DueOn, v.GivenOn, v.Note, !v.IsGiven && v.DueOn < today))
                 .ToList(),
             growth.OrderBy(g => g.MeasuredOn).Select(g => new GrowthDto(g.Id, g.MeasuredOn, g.HeightCm, g.WeightKg, g.HeadCm)).ToList(),
-            upcoming.Concat(past).Select(a => new AppointmentDto(a.Id, a.EventId, a.Title, a.StartsAt, a.Location, a.Doctor, a.StartsAt < now)).ToList());
+            upcoming.Concat(past).Select(a => new AppointmentDto(a.Id, a.EventId, a.Title, a.StartsAt, a.Location, a.Doctor, a.StartsAt < now,
+                questions[a.Id].Select(q => new QuestionDto(q.Id, q.Text, q.Done)).ToList(), a.AfterNote)).ToList(),
+            contacts.Select(c => new EmergencyContactDto(c.Name, c.Relation, c.Phone)).ToList());
     }
 
     [HttpPut("profile")]
@@ -218,6 +240,80 @@ public class HealthCardController(HallyDbContext db, IHubContext<ChatHub, IChatC
         db.Entry(appointment).State = EntityState.Detached;
         await db.SaveChangesAsync(ct);
         return await Changed(familyId, childId, ct);
+    }
+
+    /// <summary>"Doktora soracaklarımız": adds a question to bring to the appointment.</summary>
+    [CaregiverAllowed(Health = true)]
+    [HttpPost("appointments/{appointmentId:guid}/questions")]
+    public async Task<HealthCardDto> AddQuestion(Guid familyId, Guid childId, Guid appointmentId, AddQuestionRequest request, CancellationToken ct)
+    {
+        await Appointment(familyId, childId, appointmentId, ct);
+        if (await db.AppointmentQuestions.CountAsync(q => q.AppointmentId == appointmentId, ct) >= AppointmentQuestion.MaxPerAppointment)
+        {
+            throw new DomainException("question.too_many", "At most 20 questions per appointment.");
+        }
+
+        db.AppointmentQuestions.Add(new AppointmentQuestion(appointmentId, User.UserId(), request.Text, clock.GetUtcNow()));
+        await db.SaveChangesAsync(ct);
+        return await Changed(familyId, childId, ct);
+    }
+
+    [CaregiverAllowed(Health = true)]
+    [HttpPut("appointments/{appointmentId:guid}/questions/{questionId:guid}")]
+    public async Task<HealthCardDto> QuestionDone(Guid familyId, Guid childId, Guid appointmentId, Guid questionId, QuestionDoneRequest request,
+        CancellationToken ct)
+    {
+        await Appointment(familyId, childId, appointmentId, ct);
+        var q = await db.AppointmentQuestions.FirstOrDefaultAsync(x => x.Id == questionId && x.AppointmentId == appointmentId, ct)
+                ?? throw new NotFoundException("question.not_found", "Question not found.");
+        q.SetDone(request.Done);
+        await db.SaveChangesAsync(ct);
+        return await Changed(familyId, childId, ct);
+    }
+
+    [CaregiverAllowed(Health = true)]
+    [HttpDelete("appointments/{appointmentId:guid}/questions/{questionId:guid}")]
+    public async Task<HealthCardDto> DeleteQuestion(Guid familyId, Guid childId, Guid appointmentId, Guid questionId, CancellationToken ct)
+    {
+        await Appointment(familyId, childId, appointmentId, ct);
+        await db.AppointmentQuestions.Where(x => x.Id == questionId && x.AppointmentId == appointmentId).ExecuteDeleteAsync(ct);
+        return await Changed(familyId, childId, ct);
+    }
+
+    /// <summary>"Dönüşte not": what the doctor said. Prescriptions go to the document vault as photos.</summary>
+    [CaregiverAllowed(Health = true)]
+    [HttpPut("appointments/{appointmentId:guid}/note")]
+    public async Task<HealthCardDto> AfterNote(Guid familyId, Guid childId, Guid appointmentId, AfterNoteRequest request, CancellationToken ct)
+    {
+        var appointment = await Appointment(familyId, childId, appointmentId, ct);
+        appointment.SetAfterNote(request.Note);
+        await db.SaveChangesAsync(ct);
+        return await Changed(familyId, childId, ct);
+    }
+
+    /// <summary>"Acil durumda arayın": replaces the emergency contacts (at most 5, in this order).</summary>
+    [HttpPut("contacts")]
+    public async Task<HealthCardDto> SaveContacts(Guid familyId, Guid childId, SaveContactsRequest request, CancellationToken ct)
+    {
+        await ChildZone(familyId, childId, ct);
+        if (request.Items.Count > EmergencyContact.Max)
+        {
+            throw new DomainException("contact.too_many", "At most 5 contacts.");
+        }
+
+        var now = clock.GetUtcNow();
+        var rows = request.Items.Select((c, i) => new EmergencyContact(familyId, childId, i, c.Name, c.Relation, c.Phone, now)).ToList();
+        await db.EmergencyContacts.Where(c => c.ChildId == childId && c.FamilyId == familyId).ExecuteDeleteAsync(ct);
+        db.EmergencyContacts.AddRange(rows);
+        await db.SaveChangesAsync(ct);
+        return await Changed(familyId, childId, ct);
+    }
+
+    private async Task<HealthAppointment> Appointment(Guid familyId, Guid childId, Guid appointmentId, CancellationToken ct)
+    {
+        await ChildZone(familyId, childId, ct);
+        return await db.HealthAppointments.FirstOrDefaultAsync(a => a.Id == appointmentId && a.ChildId == childId && a.FamilyId == familyId, ct)
+               ?? throw new NotFoundException("appointment.not_found", "Appointment not found.");
     }
 
     /// <summary>19:00 family time the evening before; if that has passed, 2 hours before; null when both have passed.</summary>

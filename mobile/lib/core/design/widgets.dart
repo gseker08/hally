@@ -103,11 +103,14 @@ class HallyPill extends StatelessWidget {
 
 /// Section title with an accent dot and optional count.
 class HallySectionHeader extends StatelessWidget {
-  const HallySectionHeader({super.key, required this.title, this.color, this.count});
+  const HallySectionHeader({super.key, required this.title, this.color, this.count, this.action});
 
   final String title;
   final Color? color;
   final int? count;
+
+  /// A small trailing button, such as "Düzenle".
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -125,6 +128,7 @@ class HallySectionHeader extends StatelessWidget {
           const SizedBox(width: HallySpace.sm + 2),
           Expanded(child: Text(title, style: theme.textTheme.titleLarge?.copyWith(fontSize: 19))),
           if (count != null) HallyPill(label: '$count', color: accent),
+          if (action != null) action!,
         ],
       ),
     );

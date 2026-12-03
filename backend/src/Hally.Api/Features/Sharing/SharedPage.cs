@@ -78,6 +78,68 @@ public static class SharedPage
         return Layout(m.AppName, Html.Encode(title), sb.ToString(), m.Lang);
     }
 
+    /// <summary>"Acil durum kartı": big, plain and printable; phone numbers are tap-to-call.</summary>
+    public static string RenderEmergency(string appName, string lang, Health.EmergencyCardDto c, DateTimeOffset expiresAt, string timeZoneId)
+    {
+        var culture = Texts.Culture(lang);
+        string T(string key) => Texts.Get(lang, key);
+        string E(string? v) => Html.Encode(v ?? "");
+        static string Tel(string phone) => new(phone.Where(ch => char.IsDigit(ch) || ch == '+').ToArray());
+        var sb = new StringBuilder();
+        var name = $"{c.FirstName} {c.FamilyName}".Trim();
+        var sub = new List<string>();
+        if (c.Age is { } age)
+        {
+            sub.Add(Texts.Get(lang, "emergency.age", ("age", age.ToString(culture))));
+        }
+
+        if (c.BloodType is { } blood)
+        {
+            sub.Add(Texts.Get(lang, "emergency.blood", ("type", blood)));
+        }
+
+        sb.Append($"<div class=\"head\"><h1>{E(name)}</h1><p>{E(string.Join(" · ", sub))}</p></div>");
+        void Row(string label, string? value)
+        {
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                sb.Append($"<li><span class=\"w\">{E(label)}</span><span class=\"t\">{E(value)}</span></li>");
+            }
+        }
+
+        sb.Append("<ul>");
+        Row(T("emergency.conditions"), c.Conditions);
+        Row(T("emergency.allergies"), c.Allergies);
+        Row(T("emergency.medications"), string.Join(" · ", c.Medications.Select(m =>
+            string.Join(" ", new[] { m.Name, m.Dose, m.Times.Count > 1 ? $"×{m.Times.Count}" : null }.Where(x => x is not null)))));
+        if (c.DoctorName is not null || c.DoctorPhone is not null)
+        {
+            var phone = c.DoctorPhone is null ? "" : $" · <a href=\"tel:{E(Tel(c.DoctorPhone))}\">{E(c.DoctorPhone)}</a>";
+            sb.Append($"<li><span class=\"w\">{E(T("emergency.doctor"))}</span><span class=\"t\">{E(c.DoctorName)}{phone}</span></li>");
+        }
+
+        Row(T("emergency.notes"), c.Notes);
+        sb.Append("</ul>");
+        if (c.Contacts.Count > 0)
+        {
+            sb.Append($"<h2>{E(T("emergency.contacts"))}</h2><ul>");
+            foreach (var p in c.Contacts)
+            {
+                var who = p.Relation is null ? p.Name : $"{p.Name} ({p.Relation})";
+                sb.Append($"<li><span class=\"t\">{E(who)}</span><a class=\"call\" href=\"tel:{E(Tel(p.Phone))}\">{E(p.Phone)}</a></li>");
+            }
+
+            sb.Append("</ul>");
+        }
+
+        sb.Append($"<p class=\"foot\">{E(T("emergency.note"))}</p>");
+        var expires = FamilyTimeZone.ToFamilyTime(expiresAt, timeZoneId).ToString(T("format.expires"), culture);
+        sb.Append($"<p class=\"foot\">{E(Texts.Get(lang, "page.expires", ("date", expires)))}</p>");
+        const string css = ".head{background:var(--brand);color:var(--onbrand);border-radius:18px;padding:18px;margin:12px 0 14px}.head h1{margin:0 0 4px}.head p{margin:0;opacity:.9}"
+                           + ".call{font-size:20px;font-weight:700;color:var(--brand);text-decoration:none}a{color:var(--brand)}";
+        return Layout(appName, E(T("emergency.title")), sb.ToString(), lang, css);
+    }
+
     public static string Gone(string appName, string lang) => Layout(appName, Texts.Get(lang, "page.gone.title"),
         $"<h1>{Texts.Get(lang, "page.gone.heading")}</h1><p class=\"empty\">{Texts.Get(lang, "page.gone.body")}</p>",
         lang);

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/design/sheet_close.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -180,7 +181,7 @@ class KidSavingsSection extends ConsumerWidget {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => _GoalSheet(goal: goal),
+      builder: (sheetContext) => withSheetClose(sheetContext, _GoalSheet(goal: goal)),
     );
     if (result == null) return;
     try {

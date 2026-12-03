@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/design/sheet_close.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -257,7 +258,7 @@ Future<DateTime?> showAddExpenseSheet(BuildContext context,
       useRootNavigator: true,
       showDragHandle: true,
       isScrollControlled: true,
-      builder: (_) => _AddExpenseSheet(familyId: familyId, meId: meId, adults: adults, initialDate: initialDate),
+      builder: (sheetContext) => withSheetClose(sheetContext, _AddExpenseSheet(familyId: familyId, meId: meId, adults: adults, initialDate: initialDate)),
     );
 
 class _AddExpenseSheet extends ConsumerStatefulWidget {

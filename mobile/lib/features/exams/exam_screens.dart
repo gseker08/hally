@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/design/sheet_close.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -248,7 +249,7 @@ Future<Exam?> showExamEditor(BuildContext context, WidgetRef ref, {required Stri
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) => _ExamEditor(familyId: familyId, exam: exam, childId: childId),
+      builder: (sheetContext) => withSheetClose(sheetContext, _ExamEditor(familyId: familyId, exam: exam, childId: childId)),
     );
 
 class _ExamEditor extends ConsumerStatefulWidget {
