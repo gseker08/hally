@@ -62,6 +62,7 @@ public static class JobScheduling
             return;
         }
 
+        GlobalJobFilters.Filters.Add(new JobFailureLogger(app.Services.GetRequiredService<ILogger<JobFailureLogger>>()));
         var jobs = app.Services.GetRequiredService<IRecurringJobManager>();
         jobs.AddOrUpdate<ReminderDispatcher>("reminders", j => j.RunAsync(CancellationToken.None), Cron.Minutely());
         jobs.AddOrUpdate<EveningPrepJob>("evening-prep", j => j.RunAsync(CancellationToken.None), "*/15 * * * *");

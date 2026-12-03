@@ -38,7 +38,7 @@ workflows:
             "HALLY_DEV_SIGN_IN": "false",
             "HALLY_GOOGLE_SERVER_CLIENT_ID": "$HALLY_GOOGLE_SERVER_CLIENT_ID",
             "HALLY_GOOGLE_IOS_CLIENT_ID": "$HALLY_GOOGLE_IOS_CLIENT_ID",
-            "SENTRY_DSN": ""
+            "SENTRY_DSN": "${SENTRY_DSN_MOBILE:-}"
           }
           JSON
       - name: Flutter packages

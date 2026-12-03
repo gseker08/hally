@@ -46,7 +46,11 @@ cd hally && git pull && cd deploy && docker compose -f docker-compose.prod.yml u
 
 ### Logs and metrics
 
-- `docker compose -f docker-compose.prod.yml logs -f api`
+Full guide: [logging.md](logging.md). In short:
+
+- Search: Seq, through an SSH tunnel: `ssh -L 5380:127.0.0.1:5380 root@SERVER`, then open http://localhost:5380.
+- Errors and alerts: Sentry (`SENTRY_DSN`), which e-mails you.
+- Raw output: `docker compose -f docker-compose.prod.yml logs -f api` (5 × 10 MB per container).
 - Metrics are blocked at Caddy. From the server:
   `docker compose -f docker-compose.prod.yml exec caddy wget -qO- --header "X-Admin-Key: <ADMIN_API_KEY>" http://api:8080/api/v1/admin/metrics`
 

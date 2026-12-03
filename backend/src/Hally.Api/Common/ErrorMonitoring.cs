@@ -1,11 +1,10 @@
-using System.Text.RegularExpressions;
 using Sentry;
 
 namespace Hally.Api.Common;
 
 /// <summary>Sentry error monitoring, on only when <c>Sentry:Dsn</c> is set. Events never carry PII:
 /// no request bodies, cookies or auth headers, no user identity, and link tokens in URLs are masked.</summary>
-public static partial class ErrorMonitoring
+public static class ErrorMonitoring
 {
     public static void AddHallyErrorMonitoring(this WebApplicationBuilder builder)
     {
@@ -25,6 +24,8 @@ public static partial class ErrorMonitoring
             o.TracesSampleRate = builder.Configuration.GetValue("Sentry:TracesSampleRate", 0.1);
             o.MinimumEventLevel = LogLevel.Error;
             o.SetBeforeSend(Scrub);
+            o.SetBeforeSendTransaction(ScrubTransaction);
+            o.SetBeforeBreadcrumb(ScrubBreadcrumb);
         });
     }
 
@@ -32,27 +33,55 @@ public static partial class ErrorMonitoring
     public static SentryEvent Scrub(SentryEvent e, SentryHint _)
     {
         e.User = new SentryUser();
-        e.Request.Data = null;
-        e.Request.Cookies = null;
-        e.Request.QueryString = null;
-        foreach (var header in e.Request.Headers.Keys.Where(k => !SafeHeaders.Contains(k)).ToList())
+        ScrubRequest(e.Request);
+        if (e.Message is { } message)
         {
-            e.Request.Headers.Remove(header);
-        }
-
-        if (e.Request.Url is { } url)
-        {
-            e.Request.Url = MaskTokens(url);
+            e.Message = new SentryMessage { Formatted = LogScrubber.Mask(message.Formatted ?? message.Message) };
         }
 
         return e;
     }
 
-    /// <summary>Helper links (/s/{token}) and invitations (/i/{token}, /invitations/{token}) carry secrets in the path.</summary>
-    public static string MaskTokens(string url) => TokenSegment().Replace(url, "$1/[token]");
+    public static SentryTransaction ScrubTransaction(SentryTransaction t, SentryHint _)
+    {
+        t.User = new SentryUser();
+        ScrubRequest(t.Request);
+        return t;
+    }
+
+    /// <summary>Outgoing HTTP calls are breadcrumbs too: their query strings can hold coordinates (weather) or keys,
+    /// so only the scheme, host and masked path are kept.</summary>
+    public static Breadcrumb? ScrubBreadcrumb(Breadcrumb b, SentryHint _)
+    {
+        var data = b.Data?.ToDictionary(kv => kv.Key, kv => kv.Key == "url" ? StripQuery(kv.Value) : LogScrubber.Mask(kv.Value));
+        return new Breadcrumb(LogScrubber.Mask(b.Message), b.Type!, data, b.Category, b.Level);
+    }
+
+    private static void ScrubRequest(SentryRequest request)
+    {
+        request.Data = null;
+        request.Cookies = null;
+        request.QueryString = null;
+        foreach (var header in request.Headers.Keys.Where(k => !SafeHeaders.Contains(k)).ToList())
+        {
+            request.Headers.Remove(header);
+        }
+
+        if (request.Url is { } url)
+        {
+            request.Url = StripQuery(url);
+        }
+    }
+
+    private static string StripQuery(string url)
+    {
+        var cut = url.IndexOfAny(['?', '#']);
+        return MaskTokens(cut < 0 ? url : url[..cut]);
+    }
+
+    /// <summary>Helper links (/s/{token}), invitations (/i/{token}, /invitations/{token}) and calendar feeds
+    /// (/ics/{token}.ics) carry secrets in the path.</summary>
+    public static string MaskTokens(string url) => LogScrubber.MaskTokens(url);
 
     private static readonly HashSet<string> SafeHeaders = new(StringComparer.OrdinalIgnoreCase) { "User-Agent", "Accept", "Accept-Language", "Content-Type" };
-
-    [GeneratedRegex(@"(/(?:s|i|invitations))/[^/?#]+", RegexOptions.IgnoreCase)]
-    private static partial Regex TokenSegment();
 }
