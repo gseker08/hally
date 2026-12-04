@@ -12,7 +12,7 @@ namespace Hally.Api.Features.Privacy;
 /// A family the user is alone in is deleted with everything in it, including stored photos.
 /// In a shared family the family's plan stays (it belongs to the other adults too), but the user's
 /// personal traces go: assignments, personal reminders, pending invitations, open helper links and direct chats.</summary>
-public class AccountService(HallyDbContext db, IDocumentStore store, CaregiverDepartures departures, TimeProvider clock, ILogger<AccountService> logger)
+public class AccountService(HallyDbContext db, IDocumentStore store, CaregiverDepartures departures, Hally.Api.Auth.LiveAccounts live, TimeProvider clock, ILogger<AccountService> logger)
 {
     /// <param name="actorUserId">Who did it (a parent removing a caregiver, or the person leaving); they get no "left" notification.
     /// Null for the end-date job, so every parent hears.</param>
@@ -50,6 +50,7 @@ public class AccountService(HallyDbContext db, IDocumentStore store, CaregiverDe
         // Logins, sessions, devices, inbox and own chats are removed by cascade.
         await db.Users.Where(u => u.Id == userId).ExecuteDeleteAsync(ct);
         await tx.CommitAsync(ct);
+        live.Forget(userId);
         await departures.FlushAsync(ct);
         await DeleteFilesAsync(keys, ct);
         logger.LogInformation("Account deleted ({Families} families left)", familyIds.Count);

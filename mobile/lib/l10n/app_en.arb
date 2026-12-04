@@ -491,6 +491,7 @@
   "pointsNoRewards": "No rewards yet. E.g. pocket money, a trip to the park.",
   "pointsRedeem": "Get",
   "pointsMissing": "{count} more cherries needed",
+  "familyLimitReached": "You already have a family. Each person can create one family; you can join another by invitation.",
   "pointsNotEnough": "Not enough cherries.",
   "pointsHistory": "History",
   "pointsNoHistory": "No cherries earned yet.",

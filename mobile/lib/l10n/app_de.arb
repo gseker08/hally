@@ -484,6 +484,7 @@
   "pointsNoRewards": "Noch keine Belohnungen. Z. B. Taschengeld, ein Ausflug in den Park.",
   "pointsRedeem": "Einlösen",
   "pointsMissing": "Noch {count} Kirschen nötig",
+  "familyLimitReached": "Du hast bereits eine Familie. Jede Person kann eine Familie gründen; einer anderen kannst du per Einladung beitreten.",
   "pointsNotEnough": "Nicht genug Kirschen.",
   "pointsHistory": "Verlauf",
   "pointsNoHistory": "Noch keine Kirschen verdient.",

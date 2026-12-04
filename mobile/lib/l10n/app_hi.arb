@@ -484,6 +484,7 @@
   "pointsNoRewards": "अभी कोई इनाम नहीं। जैसे: जेबखर्च, पार्क की सैर।",
   "pointsRedeem": "लें",
   "pointsMissing": "{count} चेरी और चाहिए",
+  "familyLimitReached": "आपका पहले से एक परिवार है। हर व्यक्ति एक ही परिवार बना सकता है; किसी दूसरे परिवार में आप न्योते से जुड़ सकते हैं।",
   "pointsNotEnough": "चेरी कम हैं।",
   "pointsHistory": "इतिहास",
   "pointsNoHistory": "अभी कोई चेरी नहीं मिली।",

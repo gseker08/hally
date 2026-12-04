@@ -484,6 +484,7 @@
   "pointsNoRewards": "还没有奖励。例如：零花钱、去公园。",
   "pointsRedeem": "兑换",
   "pointsMissing": "还需要 {count} 颗樱桃",
+  "familyLimitReached": "你已经有一个家庭了。每人只能创建一个家庭；可以通过邀请加入其他家庭。",
   "pointsNotEnough": "樱桃不够。",
   "pointsHistory": "记录",
   "pointsNoHistory": "还没有获得樱桃。",

@@ -484,6 +484,7 @@
   "pointsNoRewards": "Nenhuma recompensa ainda. Ex.: mesada, um passeio no parque.",
   "pointsRedeem": "Pegar",
   "pointsMissing": "Faltam {count} cerejas",
+  "familyLimitReached": "Você já tem uma família. Cada pessoa pode criar uma família; você pode entrar em outra por convite.",
   "pointsNotEnough": "Cerejas insuficientes.",
   "pointsHistory": "Histórico",
   "pointsNoHistory": "Nenhuma cereja ganha ainda.",

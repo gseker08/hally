@@ -484,6 +484,7 @@
   "pointsNoRewards": "Belum ada hadiah. Mis. uang saku, jalan-jalan ke taman.",
   "pointsRedeem": "Ambil",
   "pointsMissing": "Butuh {count} ceri lagi",
+  "familyLimitReached": "Kamu sudah punya keluarga. Setiap orang bisa membuat satu keluarga; kamu bisa bergabung ke keluarga lain lewat undangan.",
   "pointsNotEnough": "Cerinya belum cukup.",
   "pointsHistory": "Riwayat",
   "pointsNoHistory": "Belum ada ceri yang didapat.",

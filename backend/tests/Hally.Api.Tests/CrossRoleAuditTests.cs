@@ -178,6 +178,34 @@ public class CrossRoleAuditTests(HallyApiFactory api)
     {
         (await api.CreateClient().GetAsync("/swagger/v1/swagger.json")).StatusCode.Should().Be(HttpStatusCode.OK);
     }
+
+    [Fact]
+    public async Task A_person_creates_one_family_but_can_still_join_another()
+    {
+        var anne = await api.SignInAsync(Email(), "Ayşe");
+        (await anne.PostIdempotentAsync("/api/v1/families", new { name = "Yılmaz" })).StatusCode.Should().Be(HttpStatusCode.Created);
+        var second = await anne.PostIdempotentAsync("/api/v1/families", new { name = "İkinci" });
+        second.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await second.Content.ReadAsStringAsync()).Should().Contain("family.limit_reached");
+
+        var other = await api.SignInAsync(Email(), "Zeynep");
+        var otherFamily = (await (await other.PostIdempotentAsync("/api/v1/families", new { name = "Kaya" })).Content.ReadFromJsonAsync<FamilyBody>())!;
+        var invite = (await (await other.PostIdempotentAsync($"/api/v1/families/{otherFamily.Id}/invitations", null)).Content.ReadFromJsonAsync<InvitationBody>())!;
+        (await anne.PostIdempotentAsync($"/api/v1/invitations/{invite.Token}/accept", null)).StatusCode.Should().Be(HttpStatusCode.OK, "joining by invitation stays open");
+    }
+
+    [Fact]
+    public async Task A_deleted_accounts_token_stops_working_at_once()
+    {
+        var anne = await api.SignInAsync(Email(), "Ayşe");
+        var family = (await (await anne.PostIdempotentAsync("/api/v1/families", new { name = "Yılmaz" })).Content.ReadFromJsonAsync<FamilyBody>())!;
+        (await anne.GetAsync("/api/v1/me")).StatusCode.Should().Be(HttpStatusCode.OK, "the account is now cached as live");
+        (await anne.DeleteAsync("/api/v1/me?confirm=true")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await anne.GetAsync("/api/v1/me")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await anne.PostIdempotentAsync("/api/v1/families", new { name = "Yeni" })).StatusCode.Should().Be(HttpStatusCode.Unauthorized, "not a 500 from a missing user");
+        (await anne.PostIdempotentAsync($"/api/v1/families/{family.Id}/tasks", new { title = "X", allDay = false })).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
 }
 
 public record MedicationIdBody(Guid Id);

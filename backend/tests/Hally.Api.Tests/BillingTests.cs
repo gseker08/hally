@@ -136,9 +136,12 @@ public class BillingTests(HallyApiFactory api)
         var email = $"{Guid.NewGuid():N}@example.com";
         var (owner, first) = await Family(email);
         await owner.PostIdempotentAsync($"/api/v1/families/{first}/subscription/trial", null);
-        var second = (await (await owner.PostIdempotentAsync("/api/v1/families", new { name = "İkinci" })).Content.ReadFromJsonAsync<FamilyBody>())!;
-        (await Entitlement(owner, second.Id)).TrialAvailable.Should().BeFalse();
-        (await owner.PostIdempotentAsync($"/api/v1/families/{second.Id}/subscription/trial", null)).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        // One family per person, so the second family is someone else's and the adult joins it by invitation.
+        var (other, secondId) = await Family();
+        var invite = (await (await other.PostIdempotentAsync($"/api/v1/families/{secondId}/invitations", null)).Content.ReadFromJsonAsync<InvitationBody>())!;
+        (await owner.PostIdempotentAsync($"/api/v1/invitations/{invite.Token}/accept", null)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await Entitlement(owner, secondId)).TrialAvailable.Should().BeFalse();
+        (await owner.PostIdempotentAsync($"/api/v1/families/{secondId}/subscription/trial", null)).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
     }
 
     [Fact]
