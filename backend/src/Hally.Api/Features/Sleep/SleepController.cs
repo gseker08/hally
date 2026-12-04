@@ -197,7 +197,7 @@ public class SleepController(HallyDbContext db, IHubContext<ChatHub, IChatClient
     {
         try
         {
-            var adults = await db.FamilyMembers.AsNoTracking().Where(m => m.FamilyId == familyId).Select(m => m.UserId).ToListAsync(ct);
+            var adults = await FamilyAudience.UserIdsAsync(db, familyId, [childId], clock.GetUtcNow(), ct);
             await hub.Clients.Groups(adults.Select(ChatHub.UserGroup).ToList()).SleepChanged(new SleepEvent(familyId, childId));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

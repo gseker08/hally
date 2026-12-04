@@ -129,7 +129,7 @@ public class FeedingController(HallyDbContext db, IHubContext<ChatHub, IChatClie
     {
         try
         {
-            var adults = await db.FamilyMembers.AsNoTracking().Where(m => m.FamilyId == familyId).Select(m => m.UserId).ToListAsync(ct);
+            var adults = await FamilyAudience.UserIdsAsync(db, familyId, [childId], clock.GetUtcNow(), ct);
             await hub.Clients.Groups(adults.Select(ChatHub.UserGroup).ToList()).FeedingChanged(new FeedingEvent(familyId, childId));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

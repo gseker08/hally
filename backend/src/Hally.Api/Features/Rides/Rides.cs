@@ -319,8 +319,15 @@ public class RidesController(RideService rides) : ControllerBase
     /// <param name="to">Last day, at most 14 days after <paramref name="from"/> (default the same day).</param>
     [CaregiverAllowed]
     [HttpGet("rides")]
-    public Task<IReadOnlyList<RideSlotDto>> List(Guid familyId, [FromQuery] DateOnly from, [FromQuery] DateOnly? to, CancellationToken ct) =>
-        rides.ListAsync(familyId, from, to ?? from, HttpContext.Access(), ct);
+    public async Task<ActionResult<IReadOnlyList<RideSlotDto>>> List(Guid familyId, [FromQuery] DateOnly? from, [FromQuery] DateOnly? to, CancellationToken ct)
+    {
+        if (from is not { } start)
+        {
+            return Problem(statusCode: 400, title: "'from' is required.", type: "https://hally.app/problems/request.date_invalid");
+        }
+
+        return Ok(await rides.ListAsync(familyId, start, to ?? start, HttpContext.Access(), ct));
+    }
 
     [CaregiverAllowed]
     [HttpPut("events/{eventId:guid}/rides/{day}/{leg}")]

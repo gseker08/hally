@@ -44,6 +44,7 @@ builder.Services.AddDbContext<HallyDbContext>(o => o.UseNpgsql(connectionString)
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton(sp => new Hally.Api.Features.ChildMode.PairGuard(
     sp.GetRequiredService<IConfiguration>().GetValue("ChildMode:PairFailuresPer10MinutesGlobal", 200)));
+builder.Services.AddSingleton(sp => new DemoGuard(sp.GetRequiredService<IConfiguration>().GetValue("Demo:ScansPerHourGlobal", 100)));
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IAnalytics, DbAnalytics>();
 builder.Services.AddScoped<TokenService>();
@@ -119,7 +120,7 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy(ChildDeviceAuth.ChildOnlyPolicy, p => p.AddAuthenticationSchemes(ChildDeviceAuth.Scheme)
         .RequireClaim(ChildDeviceAuth.ChildIdClaim).RequireClaim(ChildDeviceAuth.KindClaim, nameof(Hally.Domain.Families.CareKind.Child)));
 
-builder.Services.AddControllers().AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.AddControllers(o => o.Filters.Add<DateRangeFilter>()).AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddFluentValidationAutoValidation();
 builder.Services.AddSignalR().AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddScoped<Hally.Api.Features.Messages.ChatRealtime>();
@@ -127,13 +128,19 @@ builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ProblemExceptionHandler>();
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen(o => o.SwaggerDoc("v1", new() { Title = $"{builder.Configuration["App:Name"] ?? "Hally"} API", Version = "v1" }));
+builder.Services.AddSwaggerGen(o =>
+{
+    o.SwaggerDoc("v1", new() { Title = $"{builder.Configuration["App:Name"] ?? "Hally"} API", Version = "v1" });
+    // Two features have a SendMessageRequest; full names keep the schema ids apart (the document failed with 500).
+    o.CustomSchemaIds(t => t.FullName?.Replace("+", "."));
+});
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     // Anonymous demo scans call the paid AI provider: a few per client per hour.
+    // An IPv6 /64 counts as one client (one connection can use any address in it); DemoGuard adds a server-wide cap.
     o.AddPolicy(DemoController.RateLimitPolicy, ctx => RateLimitPartition.GetFixedWindowLimiter(
-        ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        Hally.Api.Features.ChildMode.PairGuard.ClientKey(ctx.Connection.RemoteIpAddress),
         _ => new FixedWindowRateLimiterOptions
         {
             PermitLimit = builder.Configuration.GetValue("Demo:ScansPerHour", 5),

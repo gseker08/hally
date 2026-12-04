@@ -124,7 +124,7 @@ public class ScreenTimeService(
     {
         try
         {
-            var adults = await db.FamilyMembers.AsNoTracking().Where(m => m.FamilyId == familyId).Select(m => m.UserId).ToListAsync(ct);
+            var adults = await FamilyAudience.UserIdsAsync(db, familyId, [status.ChildId], clock.GetUtcNow(), ct);
             var e = new ScreenTimeEvent(familyId, status);
             await hub.Clients.Groups(adults.Select(ChatHub.UserGroup).ToList()).ScreenTimeChanged(e);
         }
@@ -149,8 +149,7 @@ public class ScreenTimeService(
         var family = await db.Families.AsNoTracking().FirstAsync(f => f.Id == familyId, ct);
         var child = await db.Children.AsNoTracking().FirstAsync(c => c.Id == status.ChildId, ct);
         var day = FamilyTimeZone.LocalDate(status.AsOf, family.TimeZoneId);
-        var adults = await db.FamilyMembers.AsNoTracking().Where(m => m.FamilyId == familyId)
-            .Join(db.Users.AsNoTracking(), m => m.UserId, u => u.Id, (m, u) => new { u.Id, u.Locale }).ToListAsync(ct);
+        var adults = await FamilyAudience.UsersAsync(db, familyId, [child.Id], clock.GetUtcNow(), ct);
         var added = false;
         foreach (var adult in adults)
         {
