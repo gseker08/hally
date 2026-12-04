@@ -26,8 +26,7 @@ String formatDoseTime(BuildContext context, DateTime t, {DateTime? now}) {
 }
 
 /// Hours like "6 sa" / "6 h"; minutes when not whole hours.
-String formatInterval(AppLocalizations l10n, int minutes) =>
-    minutes % 60 == 0 ? l10n.medicationHours(minutes ~/ 60) : l10n.medicationMinutes(minutes);
+String formatInterval(AppLocalizations l10n, int minutes) => minutes % 60 == 0 ? l10n.medicationHours(minutes ~/ 60) : l10n.medicationMinutes(minutes);
 
 /// One line on how a medicine stands today: for a daily plan the missed or next planned dose, else the last dose.
 /// The bool is true when it needs attention (orange, never red).
@@ -180,8 +179,9 @@ class _MedicationCardState extends ConsumerState<MedicationCard> {
     final me = ref.read(meProvider).valueOrNull?.id;
     final title = l10n.medicationRefillTask(widget.medication.name);
     try {
-      await ref.read(planningRepositoryProvider).createTask(widget.familyId,
-          title: title, dueDate: DateTime.now(), childIds: [widget.medication.childId], assigneeUserId: me);
+      await ref
+          .read(planningRepositoryProvider)
+          .createTask(widget.familyId, title: title, dueDate: DateTime.now(), childIds: [widget.medication.childId], assigneeUserId: me);
       ref.invalidate(todayProvider(widget.familyId));
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -386,8 +386,11 @@ class _SlotRow extends StatelessWidget {
     final theme = Theme.of(context);
     final dose = slot.dose;
     final (icon, color, text) = dose != null
-        ? (Icons.check_circle_rounded, HallyColors.mintDeep,
-            l10n.medicationSlotGiven(formatDoseTime(context, dose.givenAt), dose.givenByName ?? l10n.medicationSomeone))
+        ? (
+            Icons.check_circle_rounded,
+            HallyColors.mintDeep,
+            l10n.medicationSlotGiven(formatDoseTime(context, dose.givenAt), dose.givenByName ?? l10n.medicationSomeone)
+          )
         : slot.missed
             ? (Icons.error_outline_rounded, HallyColors.apricot, l10n.medicationSlotMissed)
             : (Icons.radio_button_unchecked_rounded, theme.colorScheme.onSurfaceVariant, l10n.medicationSlotPending);
@@ -458,26 +461,26 @@ class _DoseHistory extends ConsumerWidget {
             spacing: HallySpace.xs,
             children: [
               if (!ref.watch(isCaregiverProvider))
-              TextButton.icon(
-                key: const Key('medication.edit'),
-                onPressed: () async {
-                  Navigator.pop(context);
-                  await showMedicationSheet(context, ref, familyId: familyId, children: children, medication: m);
-                },
-                icon: const Icon(Icons.edit_outlined),
-                label: Text(l10n.medicationEdit),
-              ),
+                TextButton.icon(
+                  key: const Key('medication.edit'),
+                  onPressed: () async {
+                    Navigator.pop(context);
+                    await showMedicationSheet(context, ref, familyId: familyId, children: children, medication: m);
+                  },
+                  icon: const Icon(Icons.edit_outlined),
+                  label: Text(l10n.medicationEdit),
+                ),
               if (!ref.watch(isCaregiverProvider))
-              TextButton.icon(
-                key: const Key('medication.end'),
-                onPressed: () async {
-                  await ref.read(medicationsRepositoryProvider).update(familyId, m.id, MedicationInput.from(m, active: false));
-                  ref.invalidate(medicationsProvider(familyId));
-                  if (context.mounted) Navigator.pop(context);
-                },
-                icon: const Icon(Icons.check_circle_outline_rounded),
-                label: Text(l10n.medicationEnd),
-              ),
+                TextButton.icon(
+                  key: const Key('medication.end'),
+                  onPressed: () async {
+                    await ref.read(medicationsRepositoryProvider).update(familyId, m.id, MedicationInput.from(m, active: false));
+                    ref.invalidate(medicationsProvider(familyId));
+                    if (context.mounted) Navigator.pop(context);
+                  },
+                  icon: const Icon(Icons.check_circle_outline_rounded),
+                  label: Text(l10n.medicationEnd),
+                ),
             ],
           ),
           const Divider(),
@@ -531,6 +534,7 @@ int? intervalFromTimes(List<String> times) {
   }
   return (gap - 180).clamp(60, 24 * 60);
 }
+
 const _maxChoices = [2, 3, 4, 5];
 
 /// Add or edit a medication. The interval is the parents' own rule; Hally does not suggest one.
@@ -656,141 +660,142 @@ class _MedicationSheetState extends ConsumerState<_MedicationSheet> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-            Text(editing ? l10n.medicationEdit : l10n.medicationAdd, style: theme.textTheme.titleLarge),
-            const SizedBox(height: HallySpace.sm),
-            if (!editing)
-              Wrap(
-                spacing: HallySpace.sm,
-                children: [
-                  for (final c in widget.children)
-                    ChoiceChip(
-                      key: Key('medication.child.${c.id}'),
-                      avatar: ChildBadge(child: c, size: 20),
-                      label: Text(c.firstName),
-                      selected: _childId == c.id,
-                      onSelected: (_) => setState(() => _childId = c.id),
-                    ),
-                ],
-              ),
-            TextField(
-              key: const Key('medication.name'),
-              controller: _name,
-              maxLength: 60,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(labelText: l10n.medicationName, hintText: l10n.medicationNameHint),
-            ),
-            TextField(
-              key: const Key('medication.dose'),
-              controller: _dose,
-              maxLength: 40,
-              decoration: InputDecoration(labelText: l10n.medicationDose, hintText: l10n.medicationDoseHint),
-            ),
-            SegmentedButton<bool>(
-              key: const Key('medication.mode'),
-              showSelectedIcon: false,
-              segments: [
-                ButtonSegment(value: false, label: Text(l10n.medicationPlanWhenNeeded, key: const Key('medication.mode.whenNeeded'))),
-                ButtonSegment(value: true, label: Text(l10n.medicationPlanDaily, key: const Key('medication.mode.daily'))),
-              ],
-              selected: {_scheduled},
-              onSelectionChanged: (v) => setState(() => _scheduled = v.first),
-            ),
-            if (_scheduled) ...[
-              const SizedBox(height: HallySpace.sm),
-              Wrap(
-                spacing: HallySpace.sm,
-                runSpacing: HallySpace.xs,
-                children: [
-                  for (final t in _times)
-                    InputChip(
-                      key: Key('medication.time.$t'),
-                      avatar: const Icon(Icons.schedule_rounded, size: 18),
-                      label: Text(t),
-                      deleteIcon: Icon(Icons.close_rounded, size: 18, key: Key('medication.timeRemove.$t')),
-                      onDeleted: () => setState(() => _times.remove(t)),
-                    ),
-                  ActionChip(
-                    key: const Key('medication.addTime'),
-                    avatar: const Icon(Icons.add_rounded, size: 18),
-                    label: Text(l10n.medicationAddTime),
-                    onPressed: _addTime,
-                  ),
-                ],
-              ),
-              const SizedBox(height: HallySpace.xs),
-              Text(l10n.medicationPlanHint, style: theme.textTheme.bodySmall),
-            ],
-            const SizedBox(height: HallySpace.sm),
-            Text(_scheduled ? l10n.medicationIntervalOptional : l10n.medicationInterval, style: theme.textTheme.labelLarge),
-            const SizedBox(height: HallySpace.xs),
-            Wrap(
-              spacing: HallySpace.sm,
-              runSpacing: HallySpace.xs,
-              children: [
-                for (final h in _intervalChoices)
-                  ChoiceChip(
-                    key: Key('medication.interval.$h'),
-                    label: Text(l10n.medicationHours(h)),
-                    selected: _hours == h,
-                    onSelected: (_) => setState(() => _hours = h),
-                  ),
-              ],
-            ),
-            const SizedBox(height: HallySpace.sm),
-            Text(l10n.medicationMaxLabel, style: theme.textTheme.labelLarge),
-            const SizedBox(height: HallySpace.xs),
-            Wrap(
-              spacing: HallySpace.sm,
-              runSpacing: HallySpace.xs,
-              children: [
-                ChoiceChip(label: Text(l10n.medicationNoMax), selected: _max == null, onSelected: (_) => setState(() => _max = null)),
-                for (final n in _maxChoices)
-                  ChoiceChip(key: Key('medication.max.$n'), label: Text('$n'), selected: _max == n, onSelected: (_) => setState(() => _max = n)),
-              ],
-            ),
-            SwitchListTile(
-              key: const Key('medication.remind'),
-              contentPadding: EdgeInsets.zero,
-              value: _remind,
-              onChanged: (v) => setState(() => _remind = v),
-              title: Text(l10n.medicationRemind),
-            ),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: TextField(
-                    key: const Key('medication.stock'),
-                    controller: _stock,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(labelText: l10n.medicationStockLabel, helperText: l10n.medicationStockHint, helperMaxLines: 2),
-                  ),
-                ),
-                const SizedBox(width: HallySpace.sm),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(l10n.medicationUnitsPerDose, style: theme.textTheme.labelMedium),
+                  Text(editing ? l10n.medicationEdit : l10n.medicationAdd, style: theme.textTheme.titleLarge),
+                  const SizedBox(height: HallySpace.sm),
+                  if (!editing)
                     Wrap(
-                      spacing: HallySpace.xs,
+                      spacing: HallySpace.sm,
                       children: [
-                        for (final n in const [1, 2])
-                          ChoiceChip(key: Key('medication.units.$n'), label: Text('$n'), selected: _units == n, onSelected: (_) => setState(() => _units = n)),
+                        for (final c in widget.children)
+                          ChoiceChip(
+                            key: Key('medication.child.${c.id}'),
+                            avatar: ChildBadge(child: c, size: 20),
+                            label: Text(c.firstName),
+                            selected: _childId == c.id,
+                            onSelected: (_) => setState(() => _childId = c.id),
+                          ),
                       ],
                     ),
+                  TextField(
+                    key: const Key('medication.name'),
+                    controller: _name,
+                    maxLength: 60,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: InputDecoration(labelText: l10n.medicationName, hintText: l10n.medicationNameHint),
+                  ),
+                  TextField(
+                    key: const Key('medication.dose'),
+                    controller: _dose,
+                    maxLength: 40,
+                    decoration: InputDecoration(labelText: l10n.medicationDose, hintText: l10n.medicationDoseHint),
+                  ),
+                  SegmentedButton<bool>(
+                    key: const Key('medication.mode'),
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(value: false, label: Text(l10n.medicationPlanWhenNeeded, key: const Key('medication.mode.whenNeeded'))),
+                      ButtonSegment(value: true, label: Text(l10n.medicationPlanDaily, key: const Key('medication.mode.daily'))),
+                    ],
+                    selected: {_scheduled},
+                    onSelectionChanged: (v) => setState(() => _scheduled = v.first),
+                  ),
+                  if (_scheduled) ...[
+                    const SizedBox(height: HallySpace.sm),
+                    Wrap(
+                      spacing: HallySpace.sm,
+                      runSpacing: HallySpace.xs,
+                      children: [
+                        for (final t in _times)
+                          InputChip(
+                            key: Key('medication.time.$t'),
+                            avatar: const Icon(Icons.schedule_rounded, size: 18),
+                            label: Text(t),
+                            deleteIcon: Icon(Icons.close_rounded, size: 18, key: Key('medication.timeRemove.$t')),
+                            onDeleted: () => setState(() => _times.remove(t)),
+                          ),
+                        ActionChip(
+                          key: const Key('medication.addTime'),
+                          avatar: const Icon(Icons.add_rounded, size: 18),
+                          label: Text(l10n.medicationAddTime),
+                          onPressed: _addTime,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: HallySpace.xs),
+                    Text(l10n.medicationPlanHint, style: theme.textTheme.bodySmall),
                   ],
-                ),
-              ],
-            ),
-            const SizedBox(height: HallySpace.sm),
-            TextField(
-              key: const Key('medication.notes'),
-              controller: _notes,
-              maxLength: 300,
-              maxLines: 2,
-              decoration: InputDecoration(labelText: l10n.medicationNotes),
-            ),
-            Text(l10n.medicationDisclaimer, style: theme.textTheme.bodySmall),
+                  const SizedBox(height: HallySpace.sm),
+                  Text(_scheduled ? l10n.medicationIntervalOptional : l10n.medicationInterval, style: theme.textTheme.labelLarge),
+                  const SizedBox(height: HallySpace.xs),
+                  Wrap(
+                    spacing: HallySpace.sm,
+                    runSpacing: HallySpace.xs,
+                    children: [
+                      for (final h in _intervalChoices)
+                        ChoiceChip(
+                          key: Key('medication.interval.$h'),
+                          label: Text(l10n.medicationHours(h)),
+                          selected: _hours == h,
+                          onSelected: (_) => setState(() => _hours = h),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: HallySpace.sm),
+                  Text(l10n.medicationMaxLabel, style: theme.textTheme.labelLarge),
+                  const SizedBox(height: HallySpace.xs),
+                  Wrap(
+                    spacing: HallySpace.sm,
+                    runSpacing: HallySpace.xs,
+                    children: [
+                      ChoiceChip(label: Text(l10n.medicationNoMax), selected: _max == null, onSelected: (_) => setState(() => _max = null)),
+                      for (final n in _maxChoices)
+                        ChoiceChip(key: Key('medication.max.$n'), label: Text('$n'), selected: _max == n, onSelected: (_) => setState(() => _max = n)),
+                    ],
+                  ),
+                  SwitchListTile(
+                    key: const Key('medication.remind'),
+                    contentPadding: EdgeInsets.zero,
+                    value: _remind,
+                    onChanged: (v) => setState(() => _remind = v),
+                    title: Text(l10n.medicationRemind),
+                  ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          key: const Key('medication.stock'),
+                          controller: _stock,
+                          keyboardType: TextInputType.number,
+                          decoration: InputDecoration(labelText: l10n.medicationStockLabel, helperText: l10n.medicationStockHint, helperMaxLines: 2),
+                        ),
+                      ),
+                      const SizedBox(width: HallySpace.sm),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(l10n.medicationUnitsPerDose, style: theme.textTheme.labelMedium),
+                          Wrap(
+                            spacing: HallySpace.xs,
+                            children: [
+                              for (final n in const [1, 2])
+                                ChoiceChip(
+                                    key: Key('medication.units.$n'), label: Text('$n'), selected: _units == n, onSelected: (_) => setState(() => _units = n)),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: HallySpace.sm),
+                  TextField(
+                    key: const Key('medication.notes'),
+                    controller: _notes,
+                    maxLength: 300,
+                    maxLines: 2,
+                    decoration: InputDecoration(labelText: l10n.medicationNotes),
+                  ),
+                  Text(l10n.medicationDisclaimer, style: theme.textTheme.bodySmall),
                 ],
               ),
             ),

@@ -129,7 +129,7 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('medication.save')));
     await tester.tap(find.byKey(const Key('medication.save')));
     await tester.pumpAndSettle();
-    expect(find.text('Çocuk, ilaç adı ve doz aralığını seçin.'), findsOneWidget);
+    expect(find.text('Kimin için olduğunu, ilaç adını ve doz aralığını seçin.'), findsOneWidget);
     expect(repo.calls, isEmpty);
 
     await tester.enterText(find.byKey(const Key('medication.name')), 'Ateş şurubu');

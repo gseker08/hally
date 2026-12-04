@@ -26,7 +26,16 @@ const _family = FamilyDetails(id: 'f1', name: 'Yılmaz', timeZoneId: 'Europe/Ist
 ]);
 
 class _Calls implements CallsApi {
+  _Calls([this.reachable = const ['family', 'u2', 'u3', 'child:c1', 'child:c2']]);
+
   final started = <(String, bool)>[];
+
+  /// Who the server says may be called.
+  final List<String> reachable;
+
+  @override
+  Future<List<CallContact>> contacts() async =>
+      [for (final to in reachable) CallContact(to: to, party: CallParty(identity: to, name: to, kind: 'Parent'))];
 
   @override
   Future<CallJoin> start(String to, {bool video = true}) async {
@@ -132,6 +141,14 @@ void main() {
     await tester.pump();
     expect(calls.started, [('child:c1', true)]);
     expect(find.byKey(const Key('chat.u3.voice')), findsOneWidget);
+
+    // Someone the server says this person may not call gets no call buttons (a caregiver and another family member).
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(_app(const ChatsScreen(), calls: _Calls(['family', 'u2', 'child:c1'])));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('chat.u3.voice')), findsNothing);
+    expect(find.byKey(const Key('chat.u3.video')), findsNothing);
+    expect(find.byKey(const Key('chat.child:c1.voice')), findsOneWidget);
 
     // A child without a paired phone offers pairing instead.
     expect(find.byKey(const Key('chat.child:c2.pair')), findsOneWidget);

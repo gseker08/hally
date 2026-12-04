@@ -7,6 +7,7 @@ import '../../core/auth/auth_repository.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../billing/billing_repository.dart' show planLimitsProvider;
 import '../exams/exams.dart' show examsRepositoryProvider;
 import '../../core/api/api_error_text.dart';
 import '../../core/design/time_picker.dart';
@@ -452,6 +453,7 @@ class TipsSettingsScreen extends ConsumerWidget {
           Future<void> report({String? day, String? time, bool clear = false}) =>
               save(() => repo.saveSettings(familyId, enabled: s.enabled, reportDay: day ?? s.reportDay, reportTime: clear ? null : (time ?? s.reportTime)));
           final defaultTime = s.reportDay == 'Monday' ? '08:00' : '19:00';
+          final reportLocked = ref.watch(planLimitsProvider)?.weeklyReport == false;
           return ListView(
             padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.md, 48),
             children: [
@@ -485,14 +487,24 @@ class TipsSettingsScreen extends ConsumerWidget {
                   margin: EdgeInsets.zero,
                   child: Column(
                     children: [
-                      SwitchListTile(
-                        key: const Key('tips.report'),
-                        value: s.reportTime != null,
-                        onChanged: (v) => v ? report(time: defaultTime) : report(clear: true),
-                        title: Text(l10n.tipSettingsReport),
-                        subtitle: Text(l10n.tipSettingsReportBody),
-                      ),
-                      if (s.reportTime != null) ...[
+                      // Free plan: the weekly report is Plus, so the switch shows a lock and opens the offer.
+                      if (reportLocked)
+                        ListTile(
+                          key: const Key('tips.reportLocked'),
+                          title: Text(l10n.tipSettingsReport),
+                          subtitle: Text(l10n.tipSettingsReportBody),
+                          trailing: const Icon(Icons.lock_rounded),
+                          onTap: () => context.push('/paywall?trigger=weekly_report'),
+                        )
+                      else
+                        SwitchListTile(
+                          key: const Key('tips.report'),
+                          value: s.reportTime != null,
+                          onChanged: (v) => v ? report(time: defaultTime) : report(clear: true),
+                          title: Text(l10n.tipSettingsReport),
+                          subtitle: Text(l10n.tipSettingsReportBody),
+                        ),
+                      if (s.reportTime != null && !reportLocked) ...[
                         Padding(
                           padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.xs, HallySpace.md, HallySpace.xs),
                           child: SizedBox(

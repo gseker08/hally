@@ -195,7 +195,7 @@ public class BedtimeController(HallyDbContext db, TimeProvider clock) : Controll
 
 /// <summary>The child's phone: tonight's steps and checking them off.</summary>
 [ApiController]
-[Authorize(Policy = ChildDeviceAuth.Policy)]
+[Authorize(Policy = ChildDeviceAuth.ChildOnlyPolicy)]
 [Route("api/v1/child/bedtime")]
 public class ChildBedtimeController(HallyDbContext db, BedtimeService bedtime) : ControllerBase
 {

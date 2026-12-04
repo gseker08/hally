@@ -11,6 +11,7 @@ public record HelpBody(Guid Id, Guid PersonId, string PersonName, double? Latitu
 public record ElderStatusBody(Guid PersonId, string FirstName, string? CheckInBy, DateTimeOffset? CheckedInAt, string? CheckedInByName, bool Late,
     bool HasEasyPhone, HelpBody? ActiveHelp);
 public record EasyMedBody(Guid Id, string Name, List<SlotBody> Today);
+public record CodeBody(string Code);
 public record EasyHomeBody(Guid PersonId, string FirstName, string? CheckInBy, bool CheckedIn, List<EasyMedBody> Medications, HelpBody? Help);
 
 /// <summary>Kolay mod: a relative's own phone with "İyiyim", "Aldım" and "Yardım". The test clock starts at noon in Istanbul.</summary>
@@ -161,12 +162,14 @@ public class EasyModeTests(HallyApiFactory api)
         home.Medications.Should().ContainSingle().Which.Today.Should().ContainSingle().Which.Dose.Should().BeNull();
 
         (await phone.PostAsync($"/api/v1/elder/medications/{med.Id}/taken", null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await phone.PostAsync($"/api/v1/elder/medications/{med.Id}/taken", null)).StatusCode.Should().Be(HttpStatusCode.Conflict,
-            "a second press never records a second dose");
+        var again = await phone.PostAsync($"/api/v1/elder/medications/{med.Id}/taken", null);
+        again.StatusCode.Should().Be(HttpStatusCode.Conflict, "a second press never records a second dose");
+        (await again.Content.ReadFromJsonAsync<CodeBody>())!.Code.Should().Be("elder.already_taken");
 
         var plan = (await owner.GetFromJsonAsync<List<PlanBody>>($"/api/v1/families/{familyId}/medications"))!.Single();
         plan.Stock.Should().Be(9);
         plan.Today.Single().Dose!.GivenByUserId.Should().BeNull();
+        plan.Today.Single().Dose!.GivenByName.Should().Be("Ayten", "she marked it herself on her own phone");
         lock (api.Push.Sent)
         {
             api.Push.Sent.Should().Contain(s => s.Token == partnerToken && s.Message.Data["kind"] == "MedicationGiven" && s.Message.Body.StartsWith("Ayten took it"));
@@ -181,6 +184,47 @@ public class EasyModeTests(HallyApiFactory api)
         (await owner.GetFromJsonAsync<InboxBody>("/api/v1/me/notifications"))!.Items.Should().ContainSingle(n => n.Kind == "MeasurementAlert")
             .Which.Body.Should().EndWith("Ayten yazdı.");
         (await owner.GetFromJsonAsync<MeasurementsBody>(url))!.Items.Single().RecordedByName.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Taken_long_after_the_planned_time_says_there_is_no_time_to_mark()
+    {
+        var (owner, _, familyId, ayten, phone, _) = await SetUpAsync();
+        var local = TimeZoneInfo.ConvertTime(api.Clock.GetUtcNow(), TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul"));
+        var med = (await (await owner.PostIdempotentAsync($"/api/v1/families/{familyId}/medications",
+                new { childId = ayten.Id, name = "Beloc", minIntervalMinutes = 240, times = new[] { local.AddHours(-7).ToString("HH:mm") } }))
+            .Content.ReadFromJsonAsync<PlanBody>())!;
+
+        // Seven hours late: no planned time is near, so the phone says so instead of "already marked".
+        var late = await phone.PostAsync($"/api/v1/elder/medications/{med.Id}/taken", null);
+        late.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await late.Content.ReadFromJsonAsync<CodeBody>())!.Code.Should().Be("elder.no_slot");
+    }
+
+    [Fact]
+    public async Task A_relatives_phone_cannot_use_the_child_mode_features()
+    {
+        var (_, _, _, _, phone, _) = await SetUpAsync();
+        (await phone.GetAsync("/api/v1/child/home")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await phone.GetAsync("/api/v1/child/asks")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await phone.PostAsJsonAsync("/api/v1/child/screen/request", new { minutes = 15 })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        // Its own features and calling the family still work.
+        (await phone.GetAsync("/api/v1/elder/home")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await phone.GetAsync("/api/v1/child/calls/contacts")).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task A_relation_is_the_adders_own()
+    {
+        var (owner, partner, familyId, ayten, _, _) = await SetUpAsync();
+        var me = (await owner.GetFromJsonAsync<MeBody>("/api/v1/me"))!;
+        ayten.RelationOf.Should().Be(me.Id, "\"Annem\" is the mother of the parent who added her");
+
+        // The other parent renames her and keeps the relation: it stays the first parent's.
+        var url = $"/api/v1/families/{familyId}/children/{ayten.Id}";
+        var renamed = (await (await partner.PutAsJsonAsync(url, new { firstName = "Ayten Hanım", birthYear = 1948, color = ayten.Color, relation = "Mother" }))
+            .Content.ReadFromJsonAsync<PersonBody>())!;
+        renamed.RelationOf.Should().Be(me.Id);
     }
 
     [Fact]

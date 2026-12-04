@@ -12,7 +12,6 @@ import '../../l10n/gen/app_localizations.dart';
 import '../family/family_photos.dart';
 import '../family/family_repository.dart';
 import '../calls/call_controller.dart';
-import '../calls/calls_repository.dart';
 import 'chat_realtime.dart';
 import 'messages_repository.dart';
 
@@ -196,7 +195,7 @@ class _ChatTile extends ConsumerWidget {
             : member.isCaregiver
                 ? l10n.callRoleCaregiver
                 : l10n.callRoleParent;
-    final callable = familyId == null ? null : ref.watch(callContactsProvider(familyId)).valueOrNull;
+    final callable = ref.watch(callContactsProvider).valueOrNull;
     final canCall = (chat.isFamily ? !isCaregiver : chat.paired && (chat.isChild || member != null)) &&
         (callable?.contains(chat.isFamily ? familyChatKey : chat.key) ?? false);
     Future<void> open() async {

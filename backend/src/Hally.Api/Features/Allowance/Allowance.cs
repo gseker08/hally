@@ -286,7 +286,7 @@ public class AllowanceController(HallyDbContext db, AllowanceService allowance) 
 
 /// <summary>The child's phone: Birikimim (savings goal) and "Harçlığa çevir".</summary>
 [ApiController]
-[Authorize(Policy = ChildDeviceAuth.Policy)]
+[Authorize(Policy = ChildDeviceAuth.ChildOnlyPolicy)]
 [Route("api/v1/child/savings")]
 public class ChildSavingsController(AllowanceService allowance) : ControllerBase
 {

@@ -84,7 +84,9 @@ class ProfileScreen extends ConsumerWidget {
                     Text(me.displayName, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
                     if (family != null)
                       Text(
-                        role == null ? family.name : '${family.name} · ${me.primaryFamily?.isRelative == true ? l10n.roleRelative : role == 'Caregiver' ? l10n.roleCaregiver : l10n.roleParent}',
+                        role == null
+                            ? family.name
+                            : '${family.name} · ${me.primaryFamily?.isRelative == true ? l10n.roleRelative : role == 'Caregiver' ? l10n.roleCaregiver : l10n.roleParent}',
                         style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                       ),
                   ],
@@ -116,14 +118,17 @@ class ProfileScreen extends ConsumerWidget {
                 if (role != 'Caregiver')
                   tile(const Key('profile.calls'), Icons.videocam_rounded, HallyColors.cherry, l10n.callSettingsEntry, l10n.callSettingsTitle,
                       () => context.push('/call-settings')),
-                tile(const Key('profile.security'), Icons.fingerprint, HallyColors.lavender, l10n.securityTitle, l10n.securitySubtitle,
-                    () => context.push('/parent-lock')),
+                // Ebeveyn kilidi guards parent-only actions and share links are parents' too: a caregiver has neither.
+                if (role != 'Caregiver')
+                  tile(const Key('profile.security'), Icons.fingerprint, HallyColors.lavender, l10n.securityTitle, l10n.securitySubtitle,
+                      () => context.push('/parent-lock')),
                 tile(const Key('profile.tips'), Icons.lightbulb_rounded, HallyColors.butter, l10n.tipSettingsTitle, l10n.tipSettingsSubtitle,
                     () => context.push('/tips-settings')),
                 tile(const Key('family.language'), Icons.translate_rounded, HallyColors.apricot, l10n.languageTitle,
                     languageLabel(l10n, ref.watch(languageProvider)), () => showLanguageSheet(context)),
-                tile(const Key('family.helperLinks'), Icons.volunteer_activism_rounded, HallyColors.mint, l10n.familyHelperLinks,
-                    l10n.familyHelperLinksBody, () => context.push('/share-links')),
+                if (role != 'Caregiver')
+                  tile(const Key('family.helperLinks'), Icons.volunteer_activism_rounded, HallyColors.mint, l10n.familyHelperLinks, l10n.familyHelperLinksBody,
+                      () => context.push('/share-links')),
                 tile(const Key('family.privacy'), Icons.shield_rounded, HallyColors.sky, l10n.privacyTitle, l10n.familyPrivacyBody,
                     () => context.push('/privacy')),
               ],

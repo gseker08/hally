@@ -619,7 +619,7 @@ public class PrepController(PrepService prep) : ControllerBase
 
 /// <summary>The child's phone ticks its own lists.</summary>
 [ApiController]
-[Authorize(Policy = ChildDeviceAuth.Policy)]
+[Authorize(Policy = ChildDeviceAuth.ChildOnlyPolicy)]
 [Route("api/v1/child/prep")]
 public class ChildPrepController(PrepService prep) : ControllerBase
 {

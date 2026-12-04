@@ -28,7 +28,7 @@ public record MoodWeekDto(DateOnly From, DateOnly To, DateOnly Today, IReadOnlyL
 
 /// <summary>"Bugün nasılsın?" from the child's phone: one answer a day, one cherry whatever the answer.</summary>
 [ApiController]
-[Authorize(Policy = ChildDeviceAuth.Policy)]
+[Authorize(Policy = ChildDeviceAuth.ChildOnlyPolicy)]
 [Route("api/v1/child/mood")]
 public class ChildMoodController(HallyDbContext db, TimeProvider clock) : ControllerBase
 {

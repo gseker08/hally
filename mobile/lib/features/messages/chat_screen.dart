@@ -283,7 +283,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     // Messages and call cards, oldest first.
     final timeline = <Object>[..._messages, ...calls]..sort((a, b) => _timeOf(a).compareTo(_timeOf(b)));
     // Call buttons only for someone this person may call (a caregiver: the parents, not other family members).
-    final callable = familyId == null ? null : ref.watch(callContactsProvider(familyId)).valueOrNull;
+    final callable = ref.watch(callContactsProvider).valueOrNull;
     final canCall = callable?.contains(isFamily ? familyChatKey : widget.chatKey) ?? false;
     final canFamilyCall = isFamily && !ref.watch(isCaregiverProvider) && canCall;
     void call(bool video) => ref.read(callControllerProvider.notifier).start(isFamily ? familyChatKey : widget.chatKey, video: video);

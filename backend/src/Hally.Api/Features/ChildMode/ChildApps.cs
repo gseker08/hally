@@ -225,7 +225,7 @@ public class ChildAppsController(ChildAppService apps) : ControllerBase
 
 /// <summary>The child's device: report apps, get rules, ask for a blocked app.</summary>
 [ApiController]
-[Authorize(Policy = ChildDeviceAuth.Policy)]
+[Authorize(Policy = ChildDeviceAuth.ChildOnlyPolicy)]
 [Route("api/v1/child/apps")]
 public class ChildDeviceAppsController(ChildAppService apps, AskService asks) : ControllerBase
 {

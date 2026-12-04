@@ -373,7 +373,7 @@ public class AsksController(AskService asks) : ControllerBase
 
 /// <summary>The child's phone: "Bir şey iste" and the answers.</summary>
 [ApiController]
-[Authorize(Policy = ChildDeviceAuth.Policy)]
+[Authorize(Policy = ChildDeviceAuth.ChildOnlyPolicy)]
 [Route("api/v1/child/asks")]
 public class ChildAsksController(AskService asks) : ControllerBase
 {

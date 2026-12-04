@@ -143,6 +143,13 @@ final activeCallsApiProvider = Provider<CallsApi?>((ref) {
   return familyId == null ? null : ref.watch(familyCallsApiProvider(familyId));
 });
 
+/// Who this person may call now (the server's rules: a caregiver only the parents, and the children in their care when
+/// the family allows it). Chat rows and chat headers show call buttons only for these.
+final callContactsProvider = FutureProvider.autoDispose<Set<String>>((ref) async {
+  final api = ref.watch(activeCallsApiProvider);
+  return api == null ? const {} : {for (final c in await api.contacts()) c.to};
+});
+
 /// One call at a time on this phone: ringing, entering the room, the room itself and hanging up. The call screen
 /// ([CallOverlay]) shows whenever the phase is not idle.
 class CallController extends Notifier<CallState> {

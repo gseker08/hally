@@ -36,7 +36,7 @@ public record FamilyActivitiesDto(WeatherPlaceDto? Place, IReadOnlyList<OwnActiv
 /// goes through the same parent approval as chores, and the cherries land in the child's jar.
 /// </summary>
 [ApiController]
-[Authorize(Policy = ChildDeviceAuth.Policy)]
+[Authorize(Policy = ChildDeviceAuth.ChildOnlyPolicy)]
 [Route("api/v1/child/activities")]
 public class ChildActivitiesController(HallyDbContext db, ChildModeService childMode, IWeatherService weather, TimeProvider clock) : ControllerBase
 {
