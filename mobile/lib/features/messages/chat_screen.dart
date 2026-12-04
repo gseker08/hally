@@ -282,16 +282,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final myIdentity = myId == null ? null : 'u:${myId.replaceAll('-', '')}';
     // Messages and call cards, oldest first.
     final timeline = <Object>[..._messages, ...calls]..sort((a, b) => _timeOf(a).compareTo(_timeOf(b)));
-    final canFamilyCall = isFamily && !ref.watch(isCaregiverProvider);
+    // Call buttons only for someone this person may call (a caregiver: the parents, not other family members).
+    final callable = familyId == null ? null : ref.watch(callContactsProvider(familyId)).valueOrNull;
+    final canCall = callable?.contains(isFamily ? familyChatKey : widget.chatKey) ?? false;
+    final canFamilyCall = isFamily && !ref.watch(isCaregiverProvider) && canCall;
     void call(bool video) => ref.read(callControllerProvider.notifier).start(isFamily ? familyChatKey : widget.chatKey, video: video);
 
     return Scaffold(
       appBar: AppBar(
         title: isFamily ? _FamilyTitle(title: title) : Text(title),
         actions: [
-          if (!isFamily)
+          if (!isFamily && canCall)
             IconButton(key: const Key('chat.voiceCall'), tooltip: l10n.callVoice, onPressed: () => call(false), icon: const Icon(Icons.call_rounded)),
-          if (!isFamily || canFamilyCall)
+          if ((!isFamily && canCall) || canFamilyCall)
             IconButton(
                 key: const Key('chat.videoCall'),
                 tooltip: isFamily ? l10n.callFamily : l10n.callVideo,

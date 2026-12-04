@@ -12,6 +12,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../family/family_photos.dart';
 import '../family/family_repository.dart';
 import '../calls/call_controller.dart';
+import '../calls/calls_repository.dart';
 import 'chat_realtime.dart';
 import 'messages_repository.dart';
 
@@ -195,7 +196,9 @@ class _ChatTile extends ConsumerWidget {
             : member.isCaregiver
                 ? l10n.callRoleCaregiver
                 : l10n.callRoleParent;
-    final canCall = chat.isFamily ? !isCaregiver : chat.paired && (chat.isChild || member != null);
+    final callable = familyId == null ? null : ref.watch(callContactsProvider(familyId)).valueOrNull;
+    final canCall = (chat.isFamily ? !isCaregiver : chat.paired && (chat.isChild || member != null)) &&
+        (callable?.contains(chat.isFamily ? familyChatKey : chat.key) ?? false);
     Future<void> open() async {
       await context.push('/chats/${chat.key}', extra: title);
       if (familyId != null) ref.invalidate(chatListProvider(familyId));
@@ -241,7 +244,8 @@ class _ChatTile extends ConsumerWidget {
               Text(chatTime(context, last.createdAt), style: theme.textTheme.labelSmall),
           ],
         ),
-        onTap: chat.isChild && !chat.paired ? null : open,
+        // An unpaired child's chat still opens when it has messages (sent before the phone left child mode).
+        onTap: chat.isChild && !chat.paired && last == null ? null : open,
       ),
     );
   }

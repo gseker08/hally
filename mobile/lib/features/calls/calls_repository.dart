@@ -236,6 +236,11 @@ class ChildCallsApi extends _DioCallsApi {
 
 final familyCallsApiProvider = Provider.family<FamilyCallsApi, String>((ref, familyId) => FamilyCallsApi(ref.watch(apiClientProvider), familyId));
 
+/// Who this person may call now (the server's rules: a caregiver only the parents, and the children in their care when
+/// the family allows it). Chat rows and chat headers show call buttons only for these.
+final callContactsProvider = FutureProvider.autoDispose.family<Set<String>, String>(
+    (ref, familyId) async => {for (final c in await ref.watch(familyCallsApiProvider(familyId)).contacts()) c.to});
+
 final childCallsApiProvider = Provider<ChildCallsApi>((ref) => ChildCallsApi(ref.watch(childSessionStorageProvider)));
 
 /// Call cards for one chat (newest first).
