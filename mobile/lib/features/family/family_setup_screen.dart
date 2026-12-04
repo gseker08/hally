@@ -12,6 +12,7 @@ import '../demo/demo_repository.dart';
 import 'family_repository.dart';
 import '../../core/locale/app_language.dart';
 import '../../core/api/api_error_text.dart';
+import '../../core/api/api_client.dart';
 
 /// IANA zones offered at setup, launch markets first.
 const supportedTimeZones = [
@@ -55,7 +56,7 @@ class _FamilySetupScreenState extends ConsumerState<FamilySetupScreen> {
       if (mounted) context.go('/setup?familyId=${family.id}&next=${Uri.encodeComponent('/family/${family.id}/invite')}');
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(AppLocalizations.of(context), e))));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is ApiException && e.code == 'family.limit_reached' ? AppLocalizations.of(context).familyLimitReached : apiErrorText(AppLocalizations.of(context), e))));
       }
     } finally {
       if (mounted) setState(() => _busy = false);

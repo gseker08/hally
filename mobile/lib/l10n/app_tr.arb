@@ -1003,6 +1003,7 @@
       }
     }
   },
+  "familyLimitReached": "Zaten bir ailen var. Her kişi bir aile kurabilir; başka bir aileye davetle katılabilirsin.",
   "pointsNotEnough": "Yeterli kiraz yok.",
   "pointsHistory": "Geçmiş",
   "pointsNoHistory": "Henüz kiraz kazanılmadı.",

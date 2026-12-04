@@ -484,6 +484,7 @@
   "pointsNoRewards": "まだごほうびはありません。例：おこづかい、公園へのお出かけ。",
   "pointsRedeem": "もらう",
   "pointsMissing": "あと{count}チェリー必要",
+  "familyLimitReached": "すでに家族があります。家族を作れるのは1人1つまでです。ほかの家族には招待で参加できます。",
   "pointsNotEnough": "チェリーが足りません。",
   "pointsHistory": "履歴",
   "pointsNoHistory": "まだチェリーはありません。",

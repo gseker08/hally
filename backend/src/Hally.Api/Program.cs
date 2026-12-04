@@ -110,8 +110,19 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
 
             return Task.CompletedTask;
         },
+        // A deleted account's token stops working at once, not when it expires.
+        OnTokenValidated = async ctx =>
+        {
+            if (!Guid.TryParse(ctx.Principal?.FindFirst("sub")?.Value, out var userId)) return;
+            var services = ctx.HttpContext.RequestServices;
+            if (!await services.GetRequiredService<LiveAccounts>().ExistsAsync(services.GetRequiredService<Hally.Infrastructure.Persistence.HallyDbContext>(), userId, ctx.HttpContext.RequestAborted))
+            {
+                ctx.Fail("account deleted");
+            }
+        },
     };
 });
+builder.Services.AddSingleton<LiveAccounts>();
 builder.Services.AddAuthentication().AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, ChildDeviceAuthHandler>(ChildDeviceAuth.Scheme, null);
 builder.Services.AddScoped<IAuthorizationHandler, FamilyMemberHandler>();
 builder.Services.AddAuthorizationBuilder()

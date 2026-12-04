@@ -110,6 +110,12 @@ public class FamiliesController(HallyDbContext db, IAnalytics analytics, IDocume
     public async Task<IActionResult> Create(CreateFamilyRequest request, CancellationToken ct)
     {
         var userId = User.UserId();
+        // One family per person (the owner of one cannot open another); joining other families by invitation stays open.
+        if (await db.FamilyMembers.AnyAsync(m => m.UserId == userId && m.Role == FamilyRole.Owner, ct))
+        {
+            throw new Features.Proposals.ConflictException("family.limit_reached", "You already have a family. Each person can create one family.");
+        }
+
         var family = new Family(request.Name, request.TimeZoneId ?? FamilyTimeZone.Default, userId);
         db.Families.Add(family);
         analytics.Track(AnalyticsEvents.FamilyCreated, userId, family.Id,

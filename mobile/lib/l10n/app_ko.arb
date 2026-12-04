@@ -484,6 +484,7 @@
   "pointsNoRewards": "아직 보상이 없어요. 예: 용돈, 공원 나들이.",
   "pointsRedeem": "받기",
   "pointsMissing": "체리 {count}개가 더 필요해요",
+  "familyLimitReached": "이미 가족이 있어요. 한 사람당 가족은 하나만 만들 수 있어요. 다른 가족에는 초대로 참여할 수 있어요.",
   "pointsNotEnough": "체리가 부족해요.",
   "pointsHistory": "기록",
   "pointsNoHistory": "아직 모은 체리가 없어요.",
