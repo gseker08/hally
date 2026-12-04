@@ -335,10 +335,10 @@ class _ConnectPhoneScreenState extends ConsumerState<ConnectPhoneScreen> {
             ),
           ],
           HallySectionHeader(title: l10n.exitPinSection),
-          _ExitPinCard(familyId: widget.familyId, childName: name),
+          _ExitPinCard(familyId: widget.familyId, childName: name, elder: elder),
           Padding(
             padding: const EdgeInsets.only(top: HallySpace.xs),
-            child: Text(l10n.exitPinNote, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            child: Text(elder ? l10n.exitPinNoteElder : l10n.exitPinNote, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
           ),
           if (!elder) ..._childSettings(context, l10n, approval),
         ],
@@ -515,10 +515,11 @@ class ChildClaimsCard extends ConsumerWidget {
 
 /// The family's exit PIN: whether it is set, and a button to set or change it.
 class _ExitPinCard extends ConsumerWidget {
-  const _ExitPinCard({required this.familyId, required this.childName});
+  const _ExitPinCard({required this.familyId, required this.childName, this.elder = false});
 
   final String familyId;
   final String childName;
+  final bool elder;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -540,7 +541,7 @@ class _ExitPinCard extends ConsumerWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(l10n.exitPinTitle, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 2),
-                  Text(l10n.exitPinBody(childName), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                  Text(elder ? l10n.exitPinBodyElder(childName) : l10n.exitPinBody(childName), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                 ]),
               ),
             ]),

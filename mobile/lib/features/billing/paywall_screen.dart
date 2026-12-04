@@ -15,6 +15,7 @@ import '../../core/design/brand.dart';
 import '../../core/design/widgets.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../elder/elder.dart';
 import '../family/family_repository.dart';
 import 'billing_repository.dart';
 import '../../core/api/api_error_text.dart';
@@ -446,13 +447,19 @@ class _Covered extends ConsumerWidget {
     String first(String name) => name.trim().split(' ').first;
     final people = <(String, String, Color)>[
       for (final m in family.members)
-        (first(m.displayName), m.isCaregiver ? '${first(m.displayName)} (${l10n.planCaregiverTag})' : first(m.displayName),
-            m.isCaregiver ? HallyColors.sage : HallyColors.cherry),
-      for (final p in family.people)
-        (p.firstName, p.isElder ? (p.relation?.isNotEmpty == true ? p.relation! : p.firstName) : p.firstName,
-            p.isElder ? HallyColors.lavender : HallyColors.peach),
+        (
+          first(m.displayName),
+          m.isRelative
+              ? '${first(m.displayName)} (${l10n.roleRelative})'
+              : m.isCaregiver
+                  ? '${first(m.displayName)} (${l10n.planCaregiverTag})'
+                  : first(m.displayName),
+          m.isCaregiver ? HallyColors.sage : HallyColors.cherry
+        ),
+      for (final p in family.people) (p.firstName, personName(l10n, p), p.isElder ? HallyColors.lavender : HallyColors.peach),
     ];
-    final shown = people.take(6).toList();
+    // Everyone: the plan is for the whole family, so nobody is left out of the list.
+    final shown = people;
     return Wrap(
       key: const Key('paywall.covered'),
       alignment: WrapAlignment.center,

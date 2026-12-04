@@ -518,6 +518,19 @@ class _DoseHistory extends ConsumerWidget {
 }
 
 const _intervalChoices = [4, 6, 8, 12, 24];
+
+/// The spacing rule for fixed times when none is picked: the shortest gap between two planned times (across midnight
+/// too) less the three hours "Aldım" may come early, at least an hour. Null without times.
+int? intervalFromTimes(List<String> times) {
+  if (times.isEmpty) return null;
+  final minutes = [for (final t in times) int.parse(t.substring(0, 2)) * 60 + int.parse(t.substring(3, 5))]..sort();
+  var gap = 24 * 60;
+  for (var i = 0; i < minutes.length; i++) {
+    final next = i + 1 < minutes.length ? minutes[i + 1] : minutes.first + 24 * 60;
+    if (next - minutes[i] < gap) gap = next - minutes[i];
+  }
+  return (gap - 180).clamp(60, 24 * 60);
+}
 const _maxChoices = [2, 3, 4, 5];
 
 /// Add or edit a medication. The interval is the parents' own rule; Hally does not suggest one.
@@ -583,7 +596,9 @@ class _MedicationSheetState extends ConsumerState<_MedicationSheet> {
 
   Future<void> _save() async {
     final l10n = AppLocalizations.of(context);
-    if (_childId == null || _name.text.trim().isEmpty || _hours == null) {
+    // With fixed times the spacing comes from the times themselves; picking it is optional then.
+    final interval = _hours != null ? _hours! * 60 : (_scheduled ? intervalFromTimes(_times) : null);
+    if (_childId == null || _name.text.trim().isEmpty || interval == null && !_scheduled) {
       setState(() => _error = l10n.medicationMissing);
       return;
     }
@@ -595,7 +610,7 @@ class _MedicationSheetState extends ConsumerState<_MedicationSheet> {
       childId: _childId!,
       name: _name.text.trim(),
       dose: _dose.text.trim().isEmpty ? null : _dose.text.trim(),
-      minIntervalMinutes: _hours! * 60,
+      minIntervalMinutes: interval!,
       maxDosesPerDay: _max,
       remindNextDose: _remind,
       notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
@@ -630,11 +645,17 @@ class _MedicationSheetState extends ConsumerState<_MedicationSheet> {
     final editing = widget.medication != null;
     return Padding(
       padding: EdgeInsets.fromLTRB(HallySpace.lg, 0, HallySpace.lg, MediaQuery.viewInsetsOf(context).bottom + HallySpace.lg),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+      // The form scrolls; the error and "Kaydet" stay in view below it.
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
             Text(editing ? l10n.medicationEdit : l10n.medicationAdd, style: theme.textTheme.titleLarge),
             const SizedBox(height: HallySpace.sm),
             if (!editing)
@@ -700,7 +721,7 @@ class _MedicationSheetState extends ConsumerState<_MedicationSheet> {
               Text(l10n.medicationPlanHint, style: theme.textTheme.bodySmall),
             ],
             const SizedBox(height: HallySpace.sm),
-            Text(l10n.medicationInterval, style: theme.textTheme.labelLarge),
+            Text(_scheduled ? l10n.medicationIntervalOptional : l10n.medicationInterval, style: theme.textTheme.labelLarge),
             const SizedBox(height: HallySpace.xs),
             Wrap(
               spacing: HallySpace.sm,
@@ -770,14 +791,17 @@ class _MedicationSheetState extends ConsumerState<_MedicationSheet> {
               decoration: InputDecoration(labelText: l10n.medicationNotes),
             ),
             Text(l10n.medicationDisclaimer, style: theme.textTheme.bodySmall),
-            if (_error != null) ...[
-              const SizedBox(height: HallySpace.sm),
-              Text(_error!, style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.error)),
-            ],
-            const SizedBox(height: HallySpace.md),
-            FilledButton(key: const Key('medication.save'), onPressed: _busy ? null : _save, child: Text(l10n.eventSave)),
+                ],
+              ),
+            ),
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: HallySpace.sm),
+            Text(_error!, key: const Key('medication.error'), style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.error)),
           ],
-        ),
+          const SizedBox(height: HallySpace.md),
+          FilledButton(key: const Key('medication.save'), onPressed: _busy ? null : _save, child: Text(l10n.eventSave)),
+        ],
       ),
     );
   }

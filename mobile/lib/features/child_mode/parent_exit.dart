@@ -17,9 +17,12 @@ const parentExitHold = Duration(seconds: 3);
 
 /// The hidden way out of child mode: holding [child] for [parentExitHold] asks for the parents' PIN.
 class ParentExitGesture extends StatelessWidget {
-  const ParentExitGesture({super.key, required this.child});
+  const ParentExitGesture({super.key, required this.child, this.elder = false});
 
   final Widget child;
+
+  /// Kolay mod: a grown-up's phone, so the sheet talks about Kolay mod, not child mode.
+  final bool elder;
 
   @override
   Widget build(BuildContext context) => RawGestureDetector(
@@ -30,7 +33,7 @@ class ParentExitGesture extends StatelessWidget {
             () => LongPressGestureRecognizer(duration: parentExitHold),
             (r) => r.onLongPress = () {
               HapticFeedback.heavyImpact();
-              showParentExitSheet(context);
+              showParentExitSheet(context, elder: elder);
             },
           ),
         },
@@ -38,15 +41,17 @@ class ParentExitGesture extends StatelessWidget {
       );
 }
 
-Future<void> showParentExitSheet(BuildContext context) => showModalBottomSheet<void>(
+Future<void> showParentExitSheet(BuildContext context, {bool elder = false}) => showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => const _ParentExitSheet(),
+      builder: (_) => _ParentExitSheet(elder: elder),
     );
 
 class _ParentExitSheet extends ConsumerStatefulWidget {
-  const _ParentExitSheet();
+  const _ParentExitSheet({this.elder = false});
+
+  final bool elder;
 
   @override
   ConsumerState<_ParentExitSheet> createState() => _ParentExitSheetState();
@@ -76,7 +81,9 @@ class _ParentExitSheetState extends ConsumerState<_ParentExitSheet> {
           ? l10n.kidExitWrong(e.triesLeft ?? 0)
           : e.blocked
               ? l10n.kidExitBlocked
-              : l10n.kidExitNoPin);
+              : widget.elder
+                  ? l10n.easyExitNoPin
+                  : l10n.kidExitNoPin);
       _pad.currentState?.clear();
     } catch (e) {
       setState(() => _error = apiErrorText(l10n, e));
@@ -96,13 +103,13 @@ class _ParentExitSheetState extends ConsumerState<_ParentExitSheet> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(l10n.kidExitTitle, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Text(widget.elder ? l10n.easyExitTitle : l10n.kidExitTitle, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
-            Text(l10n.kidExitBody, textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            Text(widget.elder ? l10n.easyExitBody : l10n.kidExitBody, textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
             const SizedBox(height: HallySpace.md),
             PinPad(key: _pad, enabled: !_busy, error: _error, onComplete: _submit),
             const SizedBox(height: HallySpace.md),
-            Text(l10n.kidExitHelp, textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            Text(widget.elder ? l10n.easyExitHelp : l10n.kidExitHelp, textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
           ],
         ),
       ),

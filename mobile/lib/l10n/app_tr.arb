@@ -720,11 +720,12 @@
   "medicationDose": "Doz (isteğe bağlı)",
   "medicationDoseHint": "ör. 5 ml",
   "medicationInterval": "İki doz arası en az",
+  "medicationIntervalOptional": "İki doz arası en az (isteğe bağlı)",
   "medicationMaxLabel": "24 saatte en fazla",
   "medicationNoMax": "Sınır yok",
   "medicationRemind": "Sonraki doz zamanı gelince hatırlat",
   "medicationNotes": "Not (isteğe bağlı)",
-  "medicationMissing": "Çocuk, ilaç adı ve doz aralığını seçin.",
+  "medicationMissing": "Kimin için olduğunu, ilaç adını ve doz aralığını seçin.",
   "medicationDisclaimer": "Hally doz önermez. Aralığı doktorunuzun ya da prospektüsün talimatına göre siz girersiniz; Hally yalnızca kaydı tutar ve erken doza karşı uyarır.",
   "@medicationGiven": {
     "placeholders": {
@@ -2624,6 +2625,10 @@
   },
   "kidExitBlocked": "Çok fazla yanlış deneme. 15 dakika sonra tekrar dene.",
   "kidExitNoPin": "Henüz ebeveyn PIN'i yok. Ebeveyn telefonundan Aile → çocuk → Telefon ekranında belirleyin.",
+  "easyExitTitle": "Kolay mod'dan çık",
+  "easyExitBody": "Bu telefon Kolay mod'dan çıkar ve başlangıç ekranına döner. Tekrar bağlamak için yeni kod gerekir.",
+  "easyExitHelp": "PIN yok mu? Ailenden biri kendi telefonunda Kolay mod telefonu ekranından bağlantıyı kaldırabilir.",
+  "easyExitNoPin": "Henüz PIN yok. Ailenden biri kendi telefonunda Kolay mod telefonu ekranından belirleyebilir.",
   "exitPinSection": "Çıkış PIN'i",
   "exitPinTitle": "Ebeveyn PIN'i",
   "exitPinBody": "Çocuğun telefonunda çocuk modundan çıkmak için 4 haneli PIN. {name} bilmemeli.",
@@ -2639,6 +2644,15 @@
   "exitPinChange": "PIN'i değiştir",
   "exitPinCreate": "PIN belirle",
   "exitPinNote": "PIN tüm çocuk telefonlarında geçerlidir. Çıkmak için çocuğun telefonunda \"Merhaba\" yazısını 3 saniye basılı tutun. Unutursanız buradan yenisini koyar ya da telefonun bağlantısını yukarıdan kaldırırsınız.",
+  "exitPinBodyElder": "{name} telefonunu Kolay mod'dan çıkarmak için 4 haneli PIN.",
+  "@exitPinBodyElder": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exitPinNoteElder": "Çıkmak için Kolay mod telefonunda \"Merhaba\" yazısını 3 saniye basılı tutun. Unutursanız buradan yenisini koyar ya da telefonun bağlantısını yukarıdan kaldırırsınız.",
   "exitPinNew": "Yeni PIN belirle",
   "exitPinNewHint": "Onaylamak için bir kez daha girilecek",
   "exitPinRepeat": "PIN'i tekrar gir",

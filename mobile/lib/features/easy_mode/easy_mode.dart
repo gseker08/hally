@@ -339,7 +339,7 @@ class EasyHomeView extends ConsumerWidget {
               Row(children: [
                 Expanded(
                   // Holding the greeting for three seconds asks for the parents' PIN (leaving Kolay mod).
-                  child: ParentExitGesture(child: Text(l10n.easyHello(home.firstName), style: _easyText.copyWith(fontSize: 28, color: theme.colorScheme.onSurface))),
+                  child: ParentExitGesture(elder: true, child: Text(l10n.easyHello(home.firstName), style: _easyText.copyWith(fontSize: 28, color: theme.colorScheme.onSurface))),
                 ),
                 Text(TimeOfDay.fromDateTime(now).format(context), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
               ]),
