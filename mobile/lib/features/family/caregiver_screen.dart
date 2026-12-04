@@ -159,7 +159,10 @@ class _CaregiverScreenState extends ConsumerState<CaregiverScreen> {
             AccessPeriodChips(period: period, customUntil: m.accessUntil, onChanged: (p) => _period(m, p), onPickDate: () => _period(m, AccessPeriod.custom)),
             ],
             if (family.people.isNotEmpty) ...[
-              HallySectionHeader(title: m.isRelative ? l10n.inviteRelativeChildren : l10n.inviteCaregiverChildren),
+              HallySectionHeader(
+                  title: family.elders.isNotEmpty
+                      ? (m.isRelative ? l10n.inviteRelativePeople : l10n.inviteCaregiverPeople)
+                      : (m.isRelative ? l10n.inviteRelativeChildren : l10n.inviteCaregiverChildren)),
               Wrap(
                 spacing: HallySpace.sm,
                 runSpacing: HallySpace.sm,

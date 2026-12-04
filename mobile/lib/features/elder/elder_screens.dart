@@ -465,7 +465,7 @@ class ElderProfileScreen extends ConsumerWidget {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(elder.firstName, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-                  Text([relationLabel(l10n, elder.relation), if (age != null) l10n.elderAge(age)].join(' · '),
+                  Text([if (elder.relationMine) relationLabel(l10n, elder.relation), if (age != null) l10n.elderAge(age)].join(' · '),
                       style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                 ]),
               ),

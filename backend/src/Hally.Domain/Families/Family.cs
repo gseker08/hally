@@ -248,14 +248,18 @@ public class Family : Entity
 
     /// <summary>Adds a "Yakınım" profile. <paramref name="consentAt"/> records that the relative knows and agreed to their
     /// health data being kept (KVKK explicit consent); it is required.</summary>
-    public Child AddElder(string firstName, int? birthYear, ElderRelation relation, DateTimeOffset? consentAt, string? color = null)
+    /// <param name="relationOf">The family member <paramref name="relation"/> is about ("Annem" is their mother).</param>
+    public Child AddElder(string firstName, int? birthYear, ElderRelation relation, DateTimeOffset? consentAt, string? color = null,
+        Guid? relationOf = null)
     {
         if (consentAt is null)
         {
             throw new DomainException("elder.consent_required", "Confirm that your relative knows and agreed.");
         }
 
-        return AddPerson(firstName, birthYear, color, CareKind.Elder, relation, consentAt);
+        var elder = AddPerson(firstName, birthYear, color, CareKind.Elder, relation, consentAt);
+        elder.RelationOf = relationOf;
+        return elder;
     }
 
     private Child AddPerson(string firstName, int? birthYear, string? color, CareKind kind, ElderRelation? relation, DateTimeOffset? consentAt)
@@ -596,6 +600,10 @@ public class Child : Entity
     /// <summary>Elders: how the person who added them is related ("Annem"). Null for children.</summary>
     public ElderRelation? Relation { get; private set; }
 
+    /// <summary>Elders: the family member <see cref="Relation"/> is about. Only they see "Annem"; everyone else sees the
+    /// first name. Null for profiles added before this was kept.</summary>
+    public Guid? RelationOf { get; internal set; }
+
     /// <summary>Elders: when a family member confirmed the relative knows and agreed to their health data being kept.</summary>
     public DateTimeOffset? ConsentAt { get; private set; }
 
@@ -617,14 +625,19 @@ public class Child : Entity
 
     public void CheckInReminded(DateOnly day) => CheckInRemindedOn = day;
 
-    public void SetRelation(ElderRelation relation)
+    /// <summary>A changed relation is now about <paramref name="by"/>, the member who changed it; the same one keeps its owner.</summary>
+    public void SetRelation(ElderRelation relation, Guid? by = null)
     {
         if (Kind != CareKind.Elder)
         {
             throw new DomainException("child.not_elder", "Only a relative has a relation.");
         }
 
-        Relation = relation;
+        if (Relation != relation)
+        {
+            Relation = relation;
+            RelationOf = by;
+        }
     }
 
     /// <summary>Elders were born long ago; children within the last 25 years.</summary>

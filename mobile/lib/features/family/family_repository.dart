@@ -101,7 +101,15 @@ class CaregiverAccess {
 /// optional birth year, a colour key (see `childColor`) and an optional photo.
 class ChildProfile {
   const ChildProfile(
-      {required this.id, required this.firstName, this.birthYear, this.color = 'sky', this.photoUrl, this.kind = 'Child', this.relation});
+      {required this.id,
+      required this.firstName,
+      this.birthYear,
+      this.color = 'sky',
+      this.photoUrl,
+      this.kind = 'Child',
+      this.relation,
+      this.relationOf,
+      this.relationMine = true});
 
   factory ChildProfile.fromJson(Map<String, dynamic> j) => ChildProfile(
         id: j['id'] as String,
@@ -111,6 +119,21 @@ class ChildProfile {
         photoUrl: j['photoUrl'] as String?,
         kind: j['kind'] as String? ?? 'Child',
         relation: j['relation'] as String?,
+        relationOf: j['relationOf'] as String?,
+      );
+
+  /// The same profile as [viewerId] sees it: "Annem" is only that member's mother (see [relationMine]).
+  ChildProfile forViewer(String? viewerId, {required bool viewerIsOwner}) => ChildProfile(
+        id: id,
+        firstName: firstName,
+        birthYear: birthYear,
+        color: color,
+        photoUrl: photoUrl,
+        kind: kind,
+        relation: relation,
+        relationOf: relationOf,
+        // Profiles from before the server kept it: the family's founder most likely added them.
+        relationMine: relationOf != null ? relationOf == viewerId : viewerIsOwner,
       );
 
   final String id;
@@ -121,8 +144,15 @@ class ChildProfile {
   /// "Child" or "Elder".
   final String kind;
 
-  /// Elders: how they are related to the family ("Mother", "Father", "MaternalGrandmother"…); null for children.
+  /// Elders: how they are related to the member who added them ("Mother", "Father", "MaternalGrandmother"…); null for
+  /// children.
   final String? relation;
+
+  /// Elders: the member [relation] is about.
+  final String? relationOf;
+
+  /// Whether [relation] is the signed-in person's own ("Annem"). Everyone else sees the first name.
+  final bool relationMine;
 
   bool get isElder => kind == 'Elder';
 
@@ -170,6 +200,21 @@ class FamilyDetails {
 
   /// "Yakınım" profiles.
   List<ChildProfile> get elders => [for (final p in people) if (p.isElder) p];
+
+  /// The family as [viewerId] sees it (see [ChildProfile.relationMine]).
+  FamilyDetails forViewer(String? viewerId) {
+    final owner = members.any((m) => m.userId == viewerId && m.role == 'Owner');
+    return FamilyDetails(
+      id: id,
+      name: name,
+      timeZoneId: timeZoneId,
+      members: members,
+      children: [for (final p in people) p.forViewer(viewerId, viewerIsOwner: owner)],
+      photoUrl: photoUrl,
+      caresForChildren: caresForChildren,
+      caresForElders: caresForElders,
+    );
+  }
 
   /// Setup wizard "Hally ile kime bakıyorsun?".
   final bool caresForChildren;
@@ -362,7 +407,8 @@ class ApiFamilyRepository implements FamilyRepository {
 
 final familyRepositoryProvider = Provider<FamilyRepository>((ref) => ApiFamilyRepository(ref.watch(apiClientProvider)));
 
-final familyProvider = FutureProvider.family<FamilyDetails, String>((ref, id) => ref.watch(familyRepositoryProvider).get(id));
+final familyProvider = FutureProvider.family<FamilyDetails, String>(
+    (ref, id) async => (await ref.watch(familyRepositoryProvider).get(id)).forViewer(ref.read(meProvider).valueOrNull?.id));
 
 /// True when the signed-in person is a caregiver in their family: parent-only actions are hidden then.
 /// Parents (mother, father) have equal rights.
