@@ -182,7 +182,7 @@ public class MedicationService(
             var child = await db.Children.AsNoTracking().Where(c => c.Id == med.ChildId).Select(c => c.FirstName).FirstAsync(ct);
             var giver = giverId is null ? null : await db.Users.AsNoTracking().Where(u => u.Id == giverId).Select(u => u.DisplayName).FirstAsync(ct);
             var first = giver is null ? null : giver.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? giver;
-            var others = (await FamilyAudience.UsersAsync(db, med.FamilyId, [med.ChildId], clock.GetUtcNow(), ct)).Where(u => u.Id != giverId).ToList();
+            var others = (await FamilyAudience.MedicationUsersAsync(db, med.FamilyId, med.ChildId, clock.GetUtcNow(), ct)).Where(u => u.Id != giverId).ToList();
             var ids = others.Select(o => o.Id).ToList();
             var devices = await db.Devices.AsNoTracking().Where(d => ids.Contains(d.UserId)).ToListAsync(ct);
             var time = FamilyTimeZone.ToFamilyTime(dose.GivenAt, family.TimeZoneId).ToString("HH:mm");
@@ -265,7 +265,7 @@ public class MedicationDueJob(HallyDbContext db, NotificationPublisher publisher
 
             var family = await db.Families.AsNoTracking().FirstAsync(f => f.Id == med.FamilyId, ct);
             var child = await db.Children.AsNoTracking().Where(c => c.Id == med.ChildId).Select(c => c.FirstName).FirstAsync(ct);
-            var adults = await FamilyAudience.UsersAsync(db, med.FamilyId, [med.ChildId], now, ct);
+            var adults = await FamilyAudience.MedicationUsersAsync(db, med.FamilyId, med.ChildId, now, ct);
             var lastTime = FamilyTimeZone.ToFamilyTime(last.GivenAt, family.TimeZoneId).ToString("HH:mm");
             foreach (var adult in adults)
             {
@@ -318,7 +318,7 @@ public class MedicationScheduleJob(HallyDbContext db, NotificationPublisher publ
             var given = await db.MedicationDoses.AsNoTracking().Where(d => d.MedicationId == med.Id && d.ScheduledFor >= from)
                 .Select(d => d.ScheduledFor).ToListAsync(ct);
             var person = await db.Children.AsNoTracking().Where(c => c.Id == med.ChildId).Select(c => c.FirstName).FirstAsync(ct);
-            var adults = await FamilyAudience.UsersAsync(db, med.FamilyId, [med.ChildId], now, ct);
+            var adults = await FamilyAudience.MedicationUsersAsync(db, med.FamilyId, med.ChildId, now, ct);
             foreach (var slot in slots.Where(s => !given.Contains(s)))
             {
                 var time = FamilyTimeZone.ToFamilyTime(slot, tz).ToString("HH:mm");

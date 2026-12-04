@@ -13,6 +13,19 @@ public static class FamilyAudience
         member.Role != FamilyRole.Caregiver
         || (member.HasAccess(now) && (member.ChildIds.Count == 0 || childIds.Count == 0 || childIds.Any(member.ChildIds.Contains)));
 
+    /// <summary>Medicines: as <see cref="Hears"/>, but a relative ("Aile üyesi") only with the health permission.</summary>
+    public static bool HearsMedication(FamilyMember member, Guid childId, DateTimeOffset now) =>
+        Hears(member, [childId], now) && (!member.IsRelative || member.CanSeeHealth);
+
+    public static async Task<List<(Guid Id, string Locale)>> MedicationUsersAsync(HallyDbContext db, Guid familyId, Guid childId, DateTimeOffset now,
+        CancellationToken ct)
+    {
+        var members = await db.FamilyMembers.AsNoTracking().Where(m => m.FamilyId == familyId).ToListAsync(ct);
+        var ids = members.Where(m => HearsMedication(m, childId, now)).Select(m => m.UserId).ToList();
+        var users = await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id)).Select(u => new { u.Id, u.Locale }).ToListAsync(ct);
+        return users.Select(u => (u.Id, u.Locale)).ToList();
+    }
+
     public static async Task<List<Guid>> UserIdsAsync(HallyDbContext db, Guid familyId, IReadOnlyCollection<Guid> childIds, DateTimeOffset now,
         CancellationToken ct)
     {

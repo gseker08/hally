@@ -69,7 +69,7 @@ public class MedicationsController(HallyDbContext db, MedicationService medicati
     [CaregiverAllowed]
     [HttpGet]
     public async Task<List<MedicationDto>> List(Guid familyId, [FromQuery] bool includeInactive, CancellationToken ct) =>
-        (await medications.ListAsync(familyId, includeInactive, ct)).Where(m => HttpContext.Access().SeesChild(m.ChildId)).ToList();
+        (await medications.ListAsync(familyId, includeInactive, ct)).Where(m => HttpContext.Access().SeesMedication(m.ChildId)).ToList();
 
     [HttpPost]
     [Idempotent]
@@ -166,7 +166,7 @@ public class MedicationsController(HallyDbContext db, MedicationService medicati
         // Row lock on the medication: concurrent doses for it wait here, then see each other.
         var med = await db.Medications.FromSqlInterpolated($"SELECT * FROM medications WHERE id = {medicationId} AND family_id = {familyId} FOR UPDATE")
                       .FirstOrDefaultAsync(ct);
-        if (med is null || !HttpContext.Access().SeesChild(med.ChildId))
+        if (med is null || !HttpContext.Access().SeesMedication(med.ChildId))
         {
             throw new NotFoundException("medication.not_found", "Medication not found.");
         }
@@ -213,7 +213,7 @@ public class MedicationsController(HallyDbContext db, MedicationService medicati
     private async Task<Medication> Find(Guid familyId, Guid medicationId, CancellationToken ct)
     {
         var med = await db.Medications.FirstOrDefaultAsync(m => m.FamilyId == familyId && m.Id == medicationId, ct);
-        return med is not null && HttpContext.Access().SeesChild(med.ChildId)
+        return med is not null && HttpContext.Access().SeesMedication(med.ChildId)
             ? med
             : throw new NotFoundException("medication.not_found", "Medication not found.");
     }

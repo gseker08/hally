@@ -25,12 +25,17 @@ public sealed class CaregiverAllowedAttribute : Attribute
 }
 
 /// <summary>What the caller may see in the route's family, set once membership was checked.</summary>
-public record FamilyAccessInfo(FamilyRole Role, IReadOnlySet<Guid>? ChildScope, bool CanSeeHealth)
+/// <param name="Relative">An "Aile üyesi" (a caregiver with a kinship), not a hired caregiver.</param>
+public record FamilyAccessInfo(FamilyRole Role, IReadOnlySet<Guid>? ChildScope, bool CanSeeHealth, bool Relative = false)
 {
     public bool IsParent => Role is FamilyRole.Owner or FamilyRole.Adult;
 
     /// <summary>A caregiver with a child list sees only those children; everyone else sees all.</summary>
     public bool SeesChild(Guid childId) => ChildScope is null || ChildScope.Contains(childId);
+
+    /// <summary>Medicines: a caregiver gives them, so sees them for their children; a relative ("Aile üyesi") only
+    /// with the health permission (user's decision, 2026-12-04).</summary>
+    public bool SeesMedication(Guid childId) => SeesChild(childId) && (!Relative || CanSeeHealth);
 
     /// <summary>Items tagged with children (tasks, events). Untagged items belong to the whole family and stay visible.</summary>
     public bool SeesTagged(IReadOnlyCollection<Guid> childIds) => ChildScope is null || childIds.Count == 0 || childIds.Any(ChildScope.Contains);
@@ -83,7 +88,7 @@ public class FamilyMemberHandler(HallyDbContext db, IHttpContextAccessor http, T
                 return;
             }
 
-            ctx.SetAccess(new FamilyAccessInfo(member.Role, childScope, member.CanSeeHealth));
+            ctx.SetAccess(new FamilyAccessInfo(member.Role, childScope, member.CanSeeHealth, member.IsRelative));
         }
         else
         {

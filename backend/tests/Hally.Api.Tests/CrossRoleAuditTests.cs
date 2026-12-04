@@ -106,6 +106,33 @@ public class CrossRoleAuditTests(HallyApiFactory api)
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_relative_sees_and_hears_about_medicines_only_with_the_health_permission(bool canSeeHealth)
+    {
+        var (parent, _, f, ela, _, caregiver) = await FamilyWithCaregiverOfElaAsync();
+        var invite = (await (await parent.PostIdempotentAsync($"{f}/invitations", new { role = "relative", kinship = "PaternalGrandmother", canSeeHealth }))
+            .Content.ReadFromJsonAsync<RoleInvitationBody>())!;
+        var relative = await api.SignInAsync(Email(), "Babaanne");
+        (await relative.PostIdempotentAsync($"/api/v1/invitations/{invite.Token}/accept", null)).StatusCode.Should().Be(HttpStatusCode.OK);
+        var med = (await (await parent.PostIdempotentAsync($"{f}/medications",
+            new { childId = ela.Id, name = "Ateş şurubu", dose = "5 ml", minIntervalMinutes = 240, maxDosesPerDay = 4, remindNextDose = true }))
+            .Content.ReadFromJsonAsync<MedicationIdBody>())!;
+        (await parent.PostIdempotentAsync($"{f}/medications/{med.Id}/doses", new { })).StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var list = await relative.GetFromJsonAsync<List<MedicationIdBody>>($"{f}/medications");
+        list!.Any(m => m.Id == med.Id).Should().Be(canSeeHealth);
+        (await relative.GetAsync($"{f}/medications/{med.Id}/doses")).StatusCode.Should().Be(canSeeHealth ? HttpStatusCode.OK : HttpStatusCode.NotFound);
+        // The caregiver who looks after Ela gives her medicines, with or without the health card.
+        (await caregiver.GetFromJsonAsync<List<MedicationIdBody>>($"{f}/medications"))!.Should().Contain(m => m.Id == med.Id);
+
+        await WithClockAdvanced(TimeSpan.FromHours(4).Add(TimeSpan.FromMinutes(1)), async () =>
+            await Run(sp => sp.GetRequiredService<Hally.Api.Features.Medications.MedicationDueJob>().RunAsync(default)));
+        (await relative.GetFromJsonAsync<InboxBody>("/api/v1/me/notifications"))!.Items.Any(n => n.Kind == "MedicationDue").Should().Be(canSeeHealth);
+        (await caregiver.GetFromJsonAsync<InboxBody>("/api/v1/me/notifications"))!.Items.Should().Contain(n => n.Kind == "MedicationDue");
+    }
+
+    [Theory]
     [InlineData("rides")]
     [InlineData("rides?from=0001-01-01")]
     [InlineData("rides?from=9999-12-31&to=9999-12-31")]

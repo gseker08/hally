@@ -157,7 +157,8 @@ public class InsightsController(HallyDbContext db, TimeProvider clock) : Control
         if (!access.IsParent)
         {
             // Caregivers see the day-to-day logs, not money; health only when a parent allowed it.
-            return new ChildInsightsDto(childId, first, last, today, child.DailyScreenMinutes, child.DailyStudyMinutes, list, habitDtos, medDtos,
+            return new ChildInsightsDto(childId, first, last, today, child.DailyScreenMinutes, child.DailyStudyMinutes, list, habitDtos,
+                access.SeesMedication(childId) ? medDtos : [],
                 points.Sum(p => p.Points), 0,
                 access.CanSeeHealth ? await Health(childId, today, now, ct) : new HealthSnapshotDto(null, null, null, 0, 0, null, null, false));
         }
