@@ -22,7 +22,7 @@ public record DemoScanDto(string? Summary, IReadOnlyList<DemoItemDto> Items);
 [AllowAnonymous]
 [Route("api/v1/demo")]
 [EnableRateLimiting(DemoController.RateLimitPolicy)]
-public class DemoController(ExtractionService extraction, IAnalytics analytics, HallyDbContext db, TimeProvider clock) : ControllerBase
+public class DemoController(ExtractionService extraction, IAnalytics analytics, HallyDbContext db, DemoGuard guard, TimeProvider clock) : ControllerBase
 {
     public const string RateLimitPolicy = "demo";
     private static readonly string[] ImageTypes = ["image/jpeg", "image/png", "image/webp", "image/heic"];
@@ -51,6 +51,11 @@ public class DemoController(ExtractionService extraction, IAnalytics analytics, 
             return Problem(statusCode: 400, title: "Send a known sampleId or an image.", type: "https://hally.app/problems/demo.empty");
         }
 
+        if (!guard.TryScan())
+        {
+            return Problem(statusCode: 429, title: "The demo is busy right now. Try again later.", type: "https://hally.app/problems/demo.busy");
+        }
+
         var zone = FamilyTimeZone.IsValid(timeZoneId) ? timeZoneId! : FamilyTimeZone.Default;
         var today = DateOnly.FromDateTime(FamilyTimeZone.ToFamilyTime(clock.GetUtcNow(), zone).DateTime);
         var context = new FamilyContext(zone, today, Locales.Normalize(locale), []);
@@ -60,5 +65,23 @@ public class DemoController(ExtractionService extraction, IAnalytics analytics, 
             new Dictionary<string, object?> { ["source"] = images.Count > 0 ? "photo" : "sample", ["count"] = result.Drafts.Count });
         await db.SaveChangesAsync(ct); // only the anonymous analytics event is persisted
         return Ok(new DemoScanDto(result.Summary, result.Drafts.Select(d => new DemoItemDto(d.Kind.ToString(), d.Payload)).ToList()));
+    }
+}
+
+/// <summary>Server-wide cap on anonymous demo scans, which call the paid AI provider. The per-client limit alone does not
+/// stop someone with many addresses.</summary>
+public sealed class DemoGuard(int scansPerHour)
+{
+    private readonly System.Threading.RateLimiting.FixedWindowRateLimiter _scans = new(new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
+    {
+        PermitLimit = Math.Max(1, scansPerHour),
+        Window = TimeSpan.FromHours(1),
+        QueueLimit = 0,
+    });
+
+    public bool TryScan()
+    {
+        using var lease = _scans.AttemptAcquire(1);
+        return lease.IsAcquired;
     }
 }

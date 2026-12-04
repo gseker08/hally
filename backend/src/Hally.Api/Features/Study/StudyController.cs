@@ -276,8 +276,7 @@ public class StudyController(
     {
         var (tz, child) = await Load(familyId, childId, ct);
         var status = await StatusAsync(tz, child, ct);
-        var adults = await db.FamilyMembers.AsNoTracking().Where(m => m.FamilyId == familyId)
-            .Join(db.Users.AsNoTracking(), m => m.UserId, u => u.Id, (m, u) => new { u.Id, u.Locale }).ToListAsync(ct);
+        var adults = await FamilyAudience.UsersAsync(db, familyId, [childId], clock.GetUtcNow(), ct);
         try
         {
             await hub.Clients.Groups(adults.Select(a => ChatHub.UserGroup(a.Id)).ToList()).StudyChanged(new StudyEvent(familyId, childId));

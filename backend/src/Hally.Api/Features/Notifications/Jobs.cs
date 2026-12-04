@@ -1,3 +1,4 @@
+using Hally.Api.Common;
 using Hally.Api.Features.Events;
 using Hally.Api.Features.Proposals;
 using Hally.Domain.Common;
@@ -29,7 +30,7 @@ public class ReminderDispatcher(HallyDbContext db, NotificationPublisher publish
         var familyIds = due.Select(r => r.FamilyId).Distinct().ToList();
         var zones = await db.Families.AsNoTracking().Where(f => familyIds.Contains(f.Id)).ToDictionaryAsync(f => f.Id, f => f.TimeZoneId, ct);
         var members = await db.FamilyMembers.AsNoTracking().Where(m => familyIds.Contains(m.FamilyId))
-            .Join(db.Users.AsNoTracking(), m => m.UserId, u => u.Id, (m, u) => new { m.FamilyId, u.Id, u.Locale }).ToListAsync(ct);
+            .Join(db.Users.AsNoTracking(), m => m.UserId, u => u.Id, (m, u) => new { m.FamilyId, u.Id, u.Locale, Member = m }).ToListAsync(ct);
 
         var sent = 0;
         foreach (var reminder in due)
@@ -42,7 +43,10 @@ public class ReminderDispatcher(HallyDbContext db, NotificationPublisher publish
             }
 
             var zone = zones[reminder.FamilyId];
-            var recipients = members.Where(m => m.FamilyId == reminder.FamilyId && (reminder.RecipientUserId is null || m.Id == reminder.RecipientUserId));
+            // A reminder for everyone reaches only those who may see the task or event (not a caregiver whose access
+            // ended or who does not look after the child it is about).
+            var recipients = members.Where(m => m.FamilyId == reminder.FamilyId && (reminder.RecipientUserId is null || m.Id == reminder.RecipientUserId)
+                                                && FamilyAudience.Hears(m.Member, target.Value.ChildIds, now));
             foreach (var user in recipients)
             {
                 var localAt = target.Value.At is { } at ? FamilyTimeZone.ToFamilyTime(at, zone) : (DateTimeOffset?)null;
@@ -62,16 +66,16 @@ public class ReminderDispatcher(HallyDbContext db, NotificationPublisher publish
         return sent;
     }
 
-    private async Task<(string Title, DateTimeOffset? At, bool AllDay)?> LoadTarget(Reminder r, CancellationToken ct)
+    private async Task<(string Title, DateTimeOffset? At, bool AllDay, List<Guid> ChildIds)?> LoadTarget(Reminder r, CancellationToken ct)
     {
         if (r.Target == ReminderTarget.Task)
         {
             var task = await db.Tasks.AsNoTracking().FirstOrDefaultAsync(t => t.Id == r.TargetId && t.FamilyId == r.FamilyId, ct);
-            return task is { State: TaskState.Open } ? (task.Title, task.DueAt, task.AllDay) : null;
+            return task is { State: TaskState.Open } ? (task.Title, task.DueAt, task.AllDay, task.ChildIds) : null;
         }
 
         var evt = await db.Events.AsNoTracking().FirstOrDefaultAsync(e => e.Id == r.TargetId && e.FamilyId == r.FamilyId, ct);
-        return evt is null ? null : (evt.Title, evt.StartsAt, evt.AllDay);
+        return evt is null ? null : (evt.Title, evt.StartsAt, evt.AllDay, evt.ChildIds);
     }
 }
 
@@ -88,8 +92,8 @@ public class EveningPrepJob(HallyDbContext db, NotificationPublisher publisher, 
         {
             var local = FamilyTimeZone.ToFamilyTime(now, family.TimeZoneId);
             var users = await db.FamilyMembers.AsNoTracking().Where(m => m.FamilyId == family.Id)
-                .Join(db.Users.AsNoTracking(), m => m.UserId, u => u.Id, (m, u) => u)
-                .Where(u => u.EveningPrepEnabled && u.EveningPrepHour == local.Hour).ToListAsync(ct);
+                .Join(db.Users.AsNoTracking(), m => m.UserId, u => u.Id, (m, u) => new { User = u, Member = m })
+                .Where(x => x.User.EveningPrepEnabled && x.User.EveningPrepHour == local.Hour).ToListAsync(ct);
             if (users.Count == 0)
             {
                 continue;
@@ -108,15 +112,23 @@ public class EveningPrepJob(HallyDbContext db, NotificationPublisher publisher, 
                 continue;
             }
 
-            var highlights = events.Select(e => e.AllDay ? e.Title : $"{e.Title} {FamilyTimeZone.ToFamilyTime(e.StartsAt, family.TimeZoneId):HH:mm}")
-                .Concat(tasks.Select(t => t.Title)).Take(3).ToList();
-            foreach (var user in users)
+            foreach (var (user, member) in users.Select(x => (x.User, x.Member)))
             {
-                var (title, body) = NotificationTexts.EveningPrep(user.Locale, tasks.Count, events.Count, highlights);
+                // Each adult hears about what they may see: a caregiver only their children's items and the family's.
+                var myTasks = tasks.Where(t => FamilyAudience.Hears(member, t.ChildIds, now)).ToList();
+                var myEvents = events.Where(e => FamilyAudience.Hears(member, e.ChildIds, now)).ToList();
+                if (myTasks.Count == 0 && myEvents.Count == 0)
+                {
+                    continue;
+                }
+
+                var highlights = myEvents.Select(e => e.AllDay ? e.Title : $"{e.Title} {FamilyTimeZone.ToFamilyTime(e.StartsAt, family.TimeZoneId):HH:mm}")
+                    .Concat(myTasks.Select(t => t.Title)).Take(3).ToList();
+                var (title, body) = NotificationTexts.EveningPrep(user.Locale, myTasks.Count, myEvents.Count, highlights);
                 if (await publisher.AddAsync(user.Id, family.Id, NotificationKind.EveningPrep, title, body, null, null,
                         $"prep:{family.Id:N}:{tomorrow:yyyyMMdd}:{user.Id:N}", ct))
                 {
-                    analytics.Track(AnalyticsEvents.EveningPrepSent, user.Id, family.Id, new Dictionary<string, object?> { ["tasks"] = tasks.Count, ["events"] = events.Count });
+                    analytics.Track(AnalyticsEvents.EveningPrepSent, user.Id, family.Id, new Dictionary<string, object?> { ["tasks"] = myTasks.Count, ["events"] = myEvents.Count });
                     sent++;
                 }
             }

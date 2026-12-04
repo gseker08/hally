@@ -43,6 +43,7 @@ public class TasksController(HallyDbContext db, IAnalytics analytics, TimeProvid
         [FromQuery] Guid? child, [FromQuery] int page = 1, [FromQuery] int pageSize = 50, CancellationToken ct = default)
     {
         pageSize = Math.Clamp(pageSize, 1, 200);
+        page = Math.Clamp(page, 1, 10_000);
         var query = db.Tasks.AsNoTracking().Where(t => t.FamilyId == familyId);
         if (Enum.TryParse<TaskState>(state, true, out var s))
         {

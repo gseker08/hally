@@ -29,7 +29,9 @@ public class CallsUnavailableException() : Exception("Calls are not set up on th
 /// room for a short while; the server never sees or stores the audio or video.</summary>
 public class LiveKitTokens(IOptions<CallOptions> options, TimeProvider clock)
 {
-    public static readonly TimeSpan TokenLifetime = TimeSpan.FromHours(6);
+    /// <summary>A room token only has to be good for joining: once in, the media server hands the app fresh tokens for
+    /// reconnects. Short, so a token copied off a phone (or kept by someone who left) cannot open the room later.</summary>
+    public static readonly TimeSpan TokenLifetime = TimeSpan.FromMinutes(10);
 
     private readonly JsonWebTokenHandler _handler = new() { SetDefaultTimesOnTokenCreation = false };
 
