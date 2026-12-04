@@ -79,7 +79,12 @@ jobs:
                       "services":{"appinvite_service":{"other_platform_oauth_client":[]}}}],
            "configuration_version":"1"}
           JSON
-      - run: flutter build apk --debug
+      # One ABI and a smaller Gradle heap: the full three-ABI debug build with an 8 GB heap exhausts the runner
+      # (out of disk, then a runner shutdown). A compile check needs only one.
+      - name: Build debug APK (arm64)
+        run: |
+          sed -i 's/-Xmx8G/-Xmx4G/; s/-XX:MaxMetaspaceSize=4G/-XX:MaxMetaspaceSize=1G/' android/gradle.properties
+          flutter build apk --debug --target-platform android-arm64
 
   # Builds the iPhone app (with its widget and share extensions) without signing, so Xcode, CocoaPods/Swift package
   # and Swift problems show up here too. Signing and TestFlight need an Apple Developer account: see docs/mobile/ios.md.
