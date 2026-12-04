@@ -217,7 +217,11 @@ class _InvitePartnerScreenState extends ConsumerState<InvitePartnerScreen> {
             title: l10n.roleRelative,
             body: l10n.inviteRoleRelativeBody,
             selected: _role == _Role.relative,
-            onTap: () => _change(() => _role = _Role.relative),
+            // Each card starts with everyone selected: a caregiver's narrower pick must not carry over.
+            onTap: () => _change(() {
+              if (_role != _Role.relative) _children.clear();
+              _role = _Role.relative;
+            }),
           ),
           const SizedBox(height: HallySpace.sm),
           _RoleCard(
@@ -227,7 +231,10 @@ class _InvitePartnerScreenState extends ConsumerState<InvitePartnerScreen> {
             title: l10n.roleCaregiver,
             body: l10n.inviteRoleCaregiverBody,
             selected: _role == _Role.caregiver,
-            onTap: () => _change(() => _role = _Role.caregiver),
+            onTap: () => _change(() {
+              if (_role != _Role.caregiver) _children.clear();
+              _role = _Role.caregiver;
+            }),
           ),
           const SizedBox(height: HallySpace.sm),
           _RoleCard(
@@ -298,7 +305,12 @@ class _InvitePartnerScreenState extends ConsumerState<InvitePartnerScreen> {
             ],
             if (children.isNotEmpty) ...[
               const SizedBox(height: HallySpace.lg),
-              Text(_role == _Role.relative ? l10n.inviteRelativeChildren : l10n.inviteCaregiverChildren, style: theme.textTheme.titleSmall),
+              // With a relative (Yakınım) in the list it is not only children.
+              Text(
+                  children.any((c) => c.isElder)
+                      ? (_role == _Role.relative ? l10n.inviteRelativePeople : l10n.inviteCaregiverPeople)
+                      : (_role == _Role.relative ? l10n.inviteRelativeChildren : l10n.inviteCaregiverChildren),
+                  style: theme.textTheme.titleSmall),
               const SizedBox(height: HallySpace.sm),
               Wrap(
                 spacing: HallySpace.sm,

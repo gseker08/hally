@@ -10,6 +10,7 @@ import 'app.dart';
 import 'core/config/app_config.dart';
 import 'core/locale/app_language.dart';
 import 'core/monitoring/error_scrubber.dart';
+import 'core/session/app_session.dart';
 import 'features/notifications/ios_background.dart';
 
 Future<void> main() async {
@@ -17,10 +18,7 @@ Future<void> main() async {
   // iPhone widgets read what the app saves in the shared App Group.
   if (!kIsWeb && Platform.isIOS) await HomeWidget.setAppGroupId(iosAppGroup);
   final language = await SecureLanguageStorage().read();
-  void run() => runApp(ProviderScope(
-        overrides: [initialLanguageProvider.overrideWithValue(language)],
-        child: const HallyApp(),
-      ));
+  void run() => runApp(_SessionRoot(initialLanguage: language));
 
   // Crash and error reports only when a DSN is passed (--dart-define=SENTRY_DSN=...). No PII is sent:
   // no user identity, IP or request bodies, and no screenshots or view hierarchy.
@@ -43,4 +41,48 @@ Future<void> main() async {
     },
     appRunner: run,
   );
+}
+
+/// One ProviderScope per signed-in session: [AppSession.restart] replaces it, and the language is read again so a
+/// choice made during the session is kept.
+class _SessionRoot extends StatefulWidget {
+  const _SessionRoot({required this.initialLanguage});
+
+  final AppLanguage initialLanguage;
+
+  @override
+  State<_SessionRoot> createState() => _SessionRootState();
+}
+
+class _SessionRootState extends State<_SessionRoot> {
+  late AppLanguage _language = widget.initialLanguage;
+  int _generation = AppSession.generation.value;
+
+  @override
+  void initState() {
+    super.initState();
+    AppSession.generation.addListener(_restart);
+  }
+
+  @override
+  void dispose() {
+    AppSession.generation.removeListener(_restart);
+    super.dispose();
+  }
+
+  Future<void> _restart() async {
+    final language = await SecureLanguageStorage().read();
+    if (!mounted) return;
+    setState(() {
+      _language = language;
+      _generation = AppSession.generation.value;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => ProviderScope(
+        key: ValueKey(_generation),
+        overrides: [initialLanguageProvider.overrideWithValue(_language)],
+        child: const HallyApp(),
+      );
 }

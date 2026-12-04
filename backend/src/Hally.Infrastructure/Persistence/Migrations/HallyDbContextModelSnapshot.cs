@@ -1956,6 +1956,10 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(24)")
                         .HasColumnName("relation");
 
+                    b.Property<Guid?>("RelationOf")
+                        .HasColumnType("uuid")
+                        .HasColumnName("relation_of");
+
                     b.Property<int?>("ScreenGoalRestoreMinutes")
                         .HasColumnType("integer")
                         .HasColumnName("screen_goal_restore_minutes");

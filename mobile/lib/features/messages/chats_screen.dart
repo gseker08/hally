@@ -195,7 +195,9 @@ class _ChatTile extends ConsumerWidget {
             : member.isCaregiver
                 ? l10n.callRoleCaregiver
                 : l10n.callRoleParent;
-    final canCall = chat.isFamily ? !isCaregiver : chat.paired && (chat.isChild || member != null);
+    final callable = ref.watch(callContactsProvider).valueOrNull;
+    final canCall = (chat.isFamily ? !isCaregiver : chat.paired && (chat.isChild || member != null)) &&
+        (callable?.contains(chat.isFamily ? familyChatKey : chat.key) ?? false);
     Future<void> open() async {
       await context.push('/chats/${chat.key}', extra: title);
       if (familyId != null) ref.invalidate(chatListProvider(familyId));
@@ -241,7 +243,8 @@ class _ChatTile extends ConsumerWidget {
               Text(chatTime(context, last.createdAt), style: theme.textTheme.labelSmall),
           ],
         ),
-        onTap: chat.isChild && !chat.paired ? null : open,
+        // An unpaired child's chat still opens when it has messages (sent before the phone left child mode).
+        onTap: chat.isChild && !chat.paired && last == null ? null : open,
       ),
     );
   }

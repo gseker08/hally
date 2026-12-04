@@ -30,9 +30,10 @@ String relationLabel(AppLocalizations l10n, String? relation) => switch (relatio
       _ => l10n.relOther,
     };
 
-/// What the app calls a relative: their relation ("Annem"), or their first name for "Diğer".
+/// What the app calls a relative: their relation ("Annem") for the member who added them, otherwise (and for "Diğer")
+/// their first name.
 String elderName(AppLocalizations l10n, ChildProfile p) =>
-    p.relation == null || p.relation == 'Other' ? p.firstName : relationLabel(l10n, p.relation);
+    p.relation == null || p.relation == 'Other' || !p.relationMine ? p.firstName : relationLabel(l10n, p.relation);
 
 /// A person's name on screen: a child's first name, a relative's relation.
 String personName(AppLocalizations l10n, ChildProfile p) => p.isElder ? elderName(l10n, p) : p.firstName;

@@ -533,7 +533,7 @@ public class SchoolController(SchoolService school) : ControllerBase
 
 /// <summary>The child's phone: tick tomorrow's bag and say "Çantam hazır!".</summary>
 [ApiController]
-[Authorize(Policy = ChildDeviceAuth.Policy)]
+[Authorize(Policy = ChildDeviceAuth.ChildOnlyPolicy)]
 [Route("api/v1/child/school/bag")]
 public class ChildSchoolController(SchoolService school) : ControllerBase
 {

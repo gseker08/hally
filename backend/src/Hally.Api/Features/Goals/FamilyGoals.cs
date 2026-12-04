@@ -229,7 +229,7 @@ public class FamilyGoalController(FamilyGoalService goals) : ControllerBase
 
 /// <summary>The child's phone shows the same goal in the jar tab.</summary>
 [ApiController]
-[Authorize(Policy = ChildDeviceAuth.Policy)]
+[Authorize(Policy = ChildDeviceAuth.ChildOnlyPolicy)]
 [Route("api/v1/child/goal")]
 public class ChildGoalController(FamilyGoalService goals) : ControllerBase
 {

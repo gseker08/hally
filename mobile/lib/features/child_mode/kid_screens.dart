@@ -162,6 +162,10 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
       ref.read(callControllerProvider.notifier).poll();
       // New messages without push (no Google services, or push not allowed): check now and then.
       if (t.tick % 5 == 0) ref.invalidate(kidChatListProvider);
+      // Something waits for a parent's approval: its cherries show up without pulling the page down.
+      if (t.tick % 5 == 0 && (ref.read(childHomeProvider).valueOrNull?.today.any((i) => i.isPending) ?? false)) {
+        ref.invalidate(childHomeProvider);
+      }
     });
     unawaited(_registerPush());
   }
@@ -256,7 +260,10 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
               ),
               bottomNavigationBar: NavigationBar(
                 selectedIndex: _tab,
-                onDestinationSelected: (i) => setState(() => _tab = i),
+                onDestinationSelected: (i) {
+                  if (i == 0 && _tab != 0) ref.invalidate(childHomeProvider);
+                  setState(() => _tab = i);
+                },
                 destinations: [
                   NavigationDestination(key: const Key('kid.tab.today'), icon: const Icon(Icons.wb_sunny_outlined), selectedIcon: const Icon(Icons.wb_sunny_rounded), label: l10n.kidTabToday),
                   NavigationDestination(

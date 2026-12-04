@@ -52,6 +52,8 @@ class _FakeCalls implements CallsApi {
   Future<List<CallContact>> contacts() async => const [
         CallContact(to: 'p1', party: CallParty(identity: 'u:p1', name: 'Elif', kind: 'Parent', userId: 'p1')),
         CallContact(to: 'p2', party: CallParty(identity: 'u:p2', name: 'Murat', kind: 'Parent', userId: 'p2')),
+        CallContact(to: 'u2', party: CallParty(identity: 'u:u2', name: 'Ayşe', kind: 'Parent', userId: 'u2')),
+        CallContact(to: 'family', party: CallParty(identity: 'family', name: 'Aile', kind: 'Family')),
       ];
 
   @override

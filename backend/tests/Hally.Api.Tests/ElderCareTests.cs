@@ -4,7 +4,7 @@ using FluentAssertions;
 
 namespace Hally.Api.Tests;
 
-public record PersonBody(Guid Id, string FirstName, int? BirthYear, string Color, string Kind, string? Relation);
+public record PersonBody(Guid Id, string FirstName, int? BirthYear, string Color, string Kind, string? Relation, Guid? RelationOf = null);
 public record CareFamilyBody(Guid Id, List<PersonBody> Children, bool CaresForChildren, bool CaresForElders);
 
 [Collection(ApiCollection.Name)]

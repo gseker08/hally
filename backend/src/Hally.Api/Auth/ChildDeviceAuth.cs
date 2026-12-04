@@ -20,9 +20,14 @@ public static class ChildDeviceAuth
     public const string Header = "X-Hally-Child";
     public const string Policy = "child-device";
 
+    /// <summary>A child's phone only, not a relative's Kolay mod phone (which shares the pairing and this scheme). Chores,
+    /// cherries, screen time, asks, school and the other child-mode features use it.</summary>
+    public const string ChildOnlyPolicy = "child-device-child";
+
     public const string ChildIdClaim = "child_id";
     public const string FamilyIdClaim = "family_id";
     public const string DeviceIdClaim = "device_id";
+    public const string KindClaim = "care_kind";
 
     public static Guid ChildId(this ClaimsPrincipal user) => Guid.Parse(user.FindFirstValue(ChildIdClaim)!);
 
@@ -59,11 +64,13 @@ public class ChildDeviceAuthHandler(
             await db.SaveChangesAsync(Context.RequestAborted);
         }
 
+        var kind = await db.Children.AsNoTracking().Where(c => c.Id == device.ChildId).Select(c => c.Kind).FirstOrDefaultAsync(Context.RequestAborted);
         var identity = new ClaimsIdentity(
         [
             new Claim(ChildDeviceAuth.ChildIdClaim, device.ChildId.ToString()),
             new Claim(ChildDeviceAuth.FamilyIdClaim, device.FamilyId.ToString()),
             new Claim(ChildDeviceAuth.DeviceIdClaim, device.Id.ToString()),
+            new Claim(ChildDeviceAuth.KindClaim, kind.ToString()),
         ], ChildDeviceAuth.Scheme);
         return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), ChildDeviceAuth.Scheme));
     }

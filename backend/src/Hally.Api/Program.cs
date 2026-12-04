@@ -115,7 +115,9 @@ builder.Services.AddAuthentication().AddScheme<Microsoft.AspNetCore.Authenticati
 builder.Services.AddScoped<IAuthorizationHandler, FamilyMemberHandler>();
 builder.Services.AddAuthorizationBuilder()
     .AddPolicy(Policies.FamilyMember, p => p.RequireAuthenticatedUser().AddRequirements(new FamilyMemberRequirement()))
-    .AddPolicy(ChildDeviceAuth.Policy, p => p.AddAuthenticationSchemes(ChildDeviceAuth.Scheme).RequireClaim(ChildDeviceAuth.ChildIdClaim));
+    .AddPolicy(ChildDeviceAuth.Policy, p => p.AddAuthenticationSchemes(ChildDeviceAuth.Scheme).RequireClaim(ChildDeviceAuth.ChildIdClaim))
+    .AddPolicy(ChildDeviceAuth.ChildOnlyPolicy, p => p.AddAuthenticationSchemes(ChildDeviceAuth.Scheme)
+        .RequireClaim(ChildDeviceAuth.ChildIdClaim).RequireClaim(ChildDeviceAuth.KindClaim, nameof(Hally.Domain.Families.CareKind.Child)));
 
 builder.Services.AddControllers().AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddFluentValidationAutoValidation();

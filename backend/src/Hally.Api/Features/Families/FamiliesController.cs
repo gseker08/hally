@@ -45,11 +45,14 @@ public record CaregiverAccessRequest(DateTimeOffset? AccessUntil, IReadOnlyList<
 /// <param name="PhotoUrl">Relative URL of the profile photo (it changes when the photo does), or null for none.</param>
 /// <param name="Kind">"Child" or "Elder" ("Yakınım").</param>
 /// <param name="Relation">Elders: how they are related, e.g. "Mother". Null for children.</param>
-public record ChildDto(Guid Id, string FirstName, int? BirthYear, string Color, string? PhotoUrl = null, string Kind = "Child", string? Relation = null)
+/// <param name="RelationOf">Elders: whose <paramref name="Relation"/> it is (the member who added them). The app shows "Annem"
+/// only to them and the first name to everyone else. Null when unknown (added before it was kept).</param>
+public record ChildDto(Guid Id, string FirstName, int? BirthYear, string Color, string? PhotoUrl = null, string Kind = "Child", string? Relation = null,
+    Guid? RelationOf = null)
 {
     public static ChildDto From(Child c) => new(c.Id, c.FirstName, c.BirthYear, c.Color,
         c.PhotoUpdatedAt is { } at ? $"/api/v1/families/{c.FamilyId}/children/{c.Id}/photo?v={at.ToUnixTimeMilliseconds()}" : null,
-        c.Kind.ToString(), c.Relation?.ToString());
+        c.Kind.ToString(), c.Relation?.ToString(), c.RelationOf);
 }
 /// <param name="PhotoUrl">Relative URL of the family's profile photo, or null for none.</param>
 /// <param name="CaresForChildren">Setup wizard answer: the family looks after children.</param>
@@ -138,7 +141,7 @@ public class FamiliesController(HallyDbContext db, IAnalytics analytics, IDocume
         var child = request.IsElder
             ? family.AddElder(request.FirstName, request.BirthYear,
                 Enum.TryParse<ElderRelation>(request.Relation, true, out var rel) ? rel : ElderRelation.Other,
-                request.Consent ? clock.GetUtcNow() : null, request.Color)
+                request.Consent ? clock.GetUtcNow() : null, request.Color, User.UserId())
             : family.AddChild(request.FirstName, request.BirthYear, request.Color);
         analytics.Track(AnalyticsEvents.ChildAdded, User.UserId(), familyId,
             new Dictionary<string, object?> { ["kind"] = child.Kind.ToString() });
@@ -155,7 +158,7 @@ public class FamiliesController(HallyDbContext db, IAnalytics analytics, IDocume
         child.Update(request.FirstName, request.BirthYear, request.Color);
         if (child.IsElder && Enum.TryParse<ElderRelation>(request.Relation, true, out var rel))
         {
-            child.SetRelation(rel);
+            child.SetRelation(rel, User.UserId());
         }
 
         await db.SaveChangesAsync(ct);

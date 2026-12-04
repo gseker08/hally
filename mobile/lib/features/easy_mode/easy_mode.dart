@@ -40,14 +40,20 @@ class EasyMedication {
   final String? dose;
   final List<DoseSlot> today;
 
-  /// The planned time to press "Aldım" for now: the first one not taken whose time has come (up to three hours
-  /// early, like the server), or null.
+  /// The planned time to press "Aldım" for now: the first one not taken from three hours before to six hours after
+  /// its time (the server's window), or null.
   DoseSlot? openSlot(DateTime now) {
     for (final s in today) {
-      if (!s.given && now.isAfter(s.at.subtract(const Duration(hours: 3)))) return s;
+      if (!s.given && now.isAfter(s.at.subtract(const Duration(hours: 3))) && !now.isAfter(s.at.add(lateWindow))) return s;
     }
     return null;
   }
+
+  /// Past this, "Aldım" can no longer mark a planned time: the card says it was not taken and the family decides.
+  static const lateWindow = Duration(hours: 6);
+
+  /// The latest planned time today that was not marked and is too late for "Aldım".
+  DoseSlot? lastMissed(DateTime now) => today.where((s) => !s.given && now.isAfter(s.at.add(lateWindow))).lastOrNull;
 
   /// The last dose taken today, for "Aldın · 08:05".
   DoseSlot? get lastTaken => today.where((s) => s.given).lastOrNull;
@@ -73,8 +79,13 @@ class EasyHome {
   final HelpCall? help;
 }
 
-/// "Aldım" came second: the dose for that time is already marked.
-class AlreadyTakenException implements Exception {}
+/// "Aldım" was not recorded. [code]: `elder.already_taken` (that time is already marked), `elder.no_slot` (no planned
+/// time near now) or `elder.too_soon` (the family's spacing rule).
+class AlreadyTakenException implements Exception {
+  const AlreadyTakenException([this.code = 'elder.already_taken']);
+
+  final String code;
+}
 
 /// What a relative's phone (Kolay mod) calls. A 401 means the family unpaired it.
 abstract interface class EasyApi {
@@ -110,7 +121,10 @@ class DioEasyApi implements EasyApi {
         await _sessions.clear();
         throw UnpairedException();
       }
-      if (e.response?.statusCode == 409) throw AlreadyTakenException();
+      if (e.response?.statusCode == 409) {
+        final data = e.response?.data;
+        throw AlreadyTakenException(data is Map && data['code'] is String ? data['code'] as String : 'elder.already_taken');
+      }
       throw ApiClient.toApiException(e);
     }
   }
@@ -325,7 +339,7 @@ class EasyHomeView extends ConsumerWidget {
               Row(children: [
                 Expanded(
                   // Holding the greeting for three seconds asks for the parents' PIN (leaving Kolay mod).
-                  child: ParentExitGesture(child: Text(l10n.easyHello(home.firstName), style: _easyText.copyWith(fontSize: 28, color: theme.colorScheme.onSurface))),
+                  child: ParentExitGesture(elder: true, child: Text(l10n.easyHello(home.firstName), style: _easyText.copyWith(fontSize: 28, color: theme.colorScheme.onSurface))),
                 ),
                 Text(TimeOfDay.fromDateTime(now).format(context), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
               ]),
@@ -472,8 +486,13 @@ class _MedCardState extends ConsumerState<_MedCard> {
       await ref.read(easyApiProvider).taken(widget.med.id);
       HapticFeedback.mediumImpact();
       _say(messenger, SnackBar(content: Text(l10n.easyTakenThanks, style: const TextStyle(fontSize: 18))));
-    } on AlreadyTakenException {
-      _say(messenger, SnackBar(content: Text(l10n.easyAlreadyTaken, style: const TextStyle(fontSize: 18))));
+    } on AlreadyTakenException catch (e) {
+      final text = switch (e.code) {
+        'elder.no_slot' => l10n.easyNoSlot,
+        'elder.too_soon' => l10n.easyTooSoon,
+        _ => l10n.easyAlreadyTaken,
+      };
+      _say(messenger, SnackBar(content: Text(text, style: const TextStyle(fontSize: 18))));
     } on UnpairedException {
       ref.invalidate(childSessionProvider);
     } catch (_) {
@@ -492,9 +511,12 @@ class _MedCardState extends ConsumerState<_MedCard> {
     final m = widget.med;
     final open = m.openSlot(widget.now);
     final last = m.lastTaken;
-    final next = m.today.where((s) => !s.given).firstOrNull;
+    final next = m.today.where((s) => !s.given && !widget.now.isAfter(s.at.add(EasyMedication.lateWindow))).firstOrNull;
+    final missed = m.lastMissed(widget.now);
     final when = open != null
         ? l10n.easyMedAt(open.time)
+        : missed != null && (last == null || missed.at.isAfter(last.at))
+            ? l10n.easyMedMissed(missed.time) + (next == null ? '' : ' · ${l10n.easyMedNext(next.time)}')
         : last != null
             ? l10n.easyTakenAt(TimeOfDay.fromDateTime(last.dose!.givenAt).format(context)) + (next == null ? '' : ' · ${l10n.easyMedNext(next.time)}')
             : next == null

@@ -1,6 +1,7 @@
 using Hally.Api.Features.Messages;
 using Hally.Api.Features.Notifications;
 using Hally.Domain.Common;
+using Hally.Domain.Families;
 using Hally.Domain.Health;
 using Hally.Domain.Notifications;
 using Hally.Domain.Users;
@@ -109,10 +110,7 @@ public class MedicationService(
             return null;
         }
 
-        var tz = await db.Families.AsNoTracking().Where(f => f.Id == m.FamilyId).Select(f => f.TimeZoneId).FirstAsync(ct);
-        var day = FamilyTimeZone.LocalDate(at, tz);
-        var slots = new[] { day.AddDays(-1), day, day.AddDays(1) }.SelectMany(d => m.SlotsOn(d, tz))
-            .Where(s => at >= s.AddHours(-3) && at <= s.AddHours(6)).ToList();
+        var slots = await NearSlotsAsync(m, at, ct);
         if (slots.Count == 0)
         {
             return null;
@@ -125,11 +123,36 @@ public class MedicationService(
         return slots.Where(s => !taken.Contains(s)).OrderBy(s => (s - at).Duration()).Select(s => (DateTimeOffset?)s).FirstOrDefault();
     }
 
+    /// <summary>Whether a planned time near <paramref name="at"/> (same window as <see cref="SlotForAsync"/>) exists and is
+    /// already marked.</summary>
+    public async Task<bool> AnySlotMarkedNearAsync(Medication m, DateTimeOffset at, CancellationToken ct)
+    {
+        if (!m.IsScheduled)
+        {
+            return false;
+        }
+
+        var slots = await NearSlotsAsync(m, at, ct);
+        return slots.Count > 0 && await db.MedicationDoses.AsNoTracking().AnyAsync(d => d.MedicationId == m.Id && d.ScheduledFor != null && slots.Contains(d.ScheduledFor.Value), ct);
+    }
+
+    /// <summary>Planned times "Aldım" can mark at <paramref name="at"/>: from 3 hours before to 6 hours after each.</summary>
+    private async Task<List<DateTimeOffset>> NearSlotsAsync(Medication m, DateTimeOffset at, CancellationToken ct)
+    {
+        var tz = await db.Families.AsNoTracking().Where(f => f.Id == m.FamilyId).Select(f => f.TimeZoneId).FirstAsync(ct);
+        var day = FamilyTimeZone.LocalDate(at, tz);
+        return new[] { day.AddDays(-1), day, day.AddDays(1) }.SelectMany(d => m.SlotsOn(d, tz))
+            .Where(s => at >= s.AddHours(-3) && at <= s.AddHours(6)).ToList();
+    }
+
     public async Task<DoseDto> ToDtoAsync(MedicationDose d, CancellationToken ct)
     {
+        // No user: the relative pressed "Aldım" on their own phone (Kolay mod), so the dose shows their name.
         var name = d.GivenByUserId is { } uid
             ? await db.Users.AsNoTracking().Where(u => u.Id == uid).Select(u => u.DisplayName).FirstOrDefaultAsync(ct)
-            : null;
+            : await db.Medications.AsNoTracking().Where(m => m.Id == d.MedicationId)
+                .Join(db.Children, m => m.ChildId, c => c.Id, (m, c) => new { c.FirstName, c.Kind })
+                .Where(x => x.Kind == CareKind.Elder).Select(x => x.FirstName).FirstOrDefaultAsync(ct);
         return new DoseDto(d.Id, d.MedicationId, d.GivenAt, d.GivenByUserId, name, d.Note, d.OverrodeWarning, d.ScheduledFor);
     }
 

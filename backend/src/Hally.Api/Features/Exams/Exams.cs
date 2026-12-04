@@ -444,7 +444,7 @@ public class ExamsController(ExamService exams) : ControllerBase
 
 /// <summary>The child's phone: "Çalıştım" for an upcoming exam (one cherry a day, with the usual parent approval).</summary>
 [ApiController]
-[Authorize(Policy = ChildDeviceAuth.Policy)]
+[Authorize(Policy = ChildDeviceAuth.ChildOnlyPolicy)]
 [Route("api/v1/child/exams")]
 public class ChildExamsController(ChildModeService childMode) : ControllerBase
 {

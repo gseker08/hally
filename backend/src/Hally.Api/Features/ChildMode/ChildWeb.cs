@@ -129,7 +129,7 @@ public class ChildWebController(HallyDbContext db, Billing.EntitlementService en
 
 /// <summary>The child's device: settings guarded by the parents' PIN, and protections turned off.</summary>
 [ApiController]
-[Authorize(Policy = ChildDeviceAuth.Policy)]
+[Authorize(Policy = ChildDeviceAuth.ChildOnlyPolicy)]
 [Route("api/v1/child")]
 public class ChildProtectionController(HallyDbContext db, NotificationPublisher publisher, TimeProvider clock, ILogger<ChildProtectionController> logger) : ControllerBase
 {

@@ -248,7 +248,8 @@ public class ChildModeController(HallyDbContext db, ChildModeService childMode, 
 
 /// <summary>
 /// What a paired child phone calls (header <c>X-Hally-Child</c>). The child is fixed by the device, so no route takes a
-/// family or child id: a child phone can never reach another child or any parent endpoint.
+/// family or child id: a child phone can never reach another child or any parent endpoint. A relative's Kolay mod phone
+/// pairs the same way but may only use pairing and exit here (<see cref="ChildDeviceAuth.ChildOnlyPolicy"/>).
 /// </summary>
 [ApiController]
 [Authorize(Policy = ChildDeviceAuth.Policy)]
@@ -322,9 +323,11 @@ public class ChildController(HallyDbContext db, ChildModeService childMode, Asks
         return NoContent();
     }
 
+    [Authorize(Policy = ChildDeviceAuth.ChildOnlyPolicy)]
     [HttpGet("home")]
     public Task<ChildHomeDto> Home(CancellationToken ct) => childMode.HomeAsync(User.ChildFamilyId(), User.ChildId(), ct);
 
+    [Authorize(Policy = ChildDeviceAuth.ChildOnlyPolicy)]
     [HttpPost("chores/{choreId:guid}/done")]
     public async Task<ChildHomeDto> ChoreDone(Guid choreId, CancellationToken ct)
     {
@@ -332,6 +335,7 @@ public class ChildController(HallyDbContext db, ChildModeService childMode, Asks
         return await Home(ct);
     }
 
+    [Authorize(Policy = ChildDeviceAuth.ChildOnlyPolicy)]
     [HttpPost("habits/{habitId:guid}/done")]
     public async Task<ChildHomeDto> HabitDone(Guid habitId, CancellationToken ct)
     {
@@ -340,6 +344,7 @@ public class ChildController(HallyDbContext db, ChildModeService childMode, Asks
     }
 
     /// <summary>Spends cherries; 422 <c>points.not_enough</c> when the jar is short.</summary>
+    [Authorize(Policy = ChildDeviceAuth.ChildOnlyPolicy)]
     [HttpPost("rewards/{rewardId:guid}/redeem")]
     public async Task<ChildHomeDto> Redeem(Guid rewardId, CancellationToken ct)
     {
@@ -348,15 +353,18 @@ public class ChildController(HallyDbContext db, ChildModeService childMode, Asks
     }
 
     /// <summary>The phone's measured screen time today (its running total); the answer says whether to lock.</summary>
+    [Authorize(Policy = ChildDeviceAuth.ChildOnlyPolicy)]
     [HttpPost("screen")]
     public Task<ChildScreenDto> Report(ScreenReportRequest request, CancellationToken ct) =>
         childMode.ReportUsageAsync(User.ChildFamilyId(), User.ChildId(), request.UsedSeconds, ct);
 
+    [Authorize(Policy = ChildDeviceAuth.ChildOnlyPolicy)]
     [HttpGet("screen")]
     public Task<ChildScreenDto> Screen(CancellationToken ct) => childMode.ScreenAsync(User.ChildFamilyId(), User.ChildId(), ct);
 
     /// <summary>"Biraz daha süre isteyebilir miyim?": a request the parents answer with Evet/Hayır; a yes adds the
     /// minutes. Asking again while it waits does nothing.</summary>
+    [Authorize(Policy = ChildDeviceAuth.ChildOnlyPolicy)]
     [HttpPost("screen/request")]
     public async Task<IActionResult> RequestTime(MinutesRequest request, CancellationToken ct)
     {
