@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/config/app_config.dart';
 import 'core/design/theme.dart';
+import 'core/auth/auth_repository.dart';
 import 'core/locale/app_language.dart';
+import 'core/session/app_session.dart';
 import 'features/assistant/voice_launch.dart';
 import 'features/billing/billing_repository.dart';
 import 'features/calls/call_screen.dart';
@@ -35,6 +37,13 @@ class HallyApp extends ConsumerWidget {
     ref.watch(voiceLaunchProvider);
     // The ringtone while a call rings here, the ring-back tone while this phone calls someone.
     ref.watch(callSoundsProvider);
+    // A different person (or nobody) is signed in now: start over so nothing of the previous session is shown.
+    ref.listen(meProvider, (previous, next) {
+      if (!next.hasValue) return;
+      if (AppSession.needsRestart(previous?.valueOrNull?.id, next.value?.id)) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => AppSession.restart());
+      }
+    });
     return MaterialApp.router(
       scaffoldMessengerKey: hallyMessengerKey,
       title: AppConfig.appName,

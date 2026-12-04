@@ -79,8 +79,9 @@ public class EasyModeController(HallyDbContext db, ElderCareService care, Medica
         return NoContent();
     }
 
-    /// <summary>"Aldım" for the planned time closest to now. 409 <c>elder.already_taken</c> when that time is already
-    /// marked (by the person or a family member) or no planned time is near, so a dose is never recorded twice.</summary>
+    /// <summary>"Aldım" for the planned time closest to now. 409 with <c>code</c>, so a dose is never recorded twice:
+    /// <c>elder.already_taken</c> (that time is already marked, by the person or a family member), <c>elder.no_slot</c>
+    /// (no planned time from 3 hours before to 6 hours after now) or <c>elder.too_soon</c> (the spacing rule).</summary>
     [HttpPost("medications/{medicationId:guid}/taken")]
     public async Task<IActionResult> Taken(Guid medicationId, CancellationToken ct)
     {
@@ -95,7 +96,11 @@ public class EasyModeController(HallyDbContext db, ElderCareService care, Medica
         if (slot is null || med.Check(recent, now) is not null)
         {
             await tx.RollbackAsync(ct);
-            return Conflict(new { code = "elder.already_taken" });
+            // The phone says which: a time already marked, no planned time near now (more than 6 hours late), or the
+            // last dose was too recent for the family's spacing rule.
+            var code = slot is not null ? "elder.too_soon"
+                : await medications.AnySlotMarkedNearAsync(med, now, ct) ? "elder.already_taken" : "elder.no_slot";
+            return Conflict(new { code });
         }
 
         var dose = new MedicationDose(med, null, now, null, false, now, slot);

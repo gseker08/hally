@@ -4523,6 +4523,8 @@
   "easyTaken": "Aldım",
   "easyTakenThanks": "Kaydedildi, ailen gördü",
   "easyAlreadyTaken": "Bu saatin ilacı zaten işaretli.",
+  "easyNoSlot": "Şu an işaretlenecek bir ilaç saati yok.",
+  "easyTooSoon": "Son dozdan bu yana yeterli süre geçmedi. Emin değilsen aileni ara.",
   "easyTakenAt": "Aldın · {time}",
   "@easyTakenAt": {
     "placeholders": {
@@ -4533,6 +4535,14 @@
   },
   "easyMedAt": "Saat {time} ilacı",
   "@easyMedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "easyMedMissed": "Saat {time} ilacı işaretlenmedi",
+  "@easyMedMissed": {
     "placeholders": {
       "time": {
         "type": "String"
