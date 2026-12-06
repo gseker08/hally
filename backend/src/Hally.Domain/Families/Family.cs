@@ -133,6 +133,11 @@ public class Family : Entity
         TimeZoneId = timeZoneId;
     }
 
+    /// <summary>"Arkadaş aileni davet et" code (see Billing.Referral); made the first time a parent opens the invite page.</summary>
+    public string? ReferralCode { get; private set; }
+
+    public void SetReferralCode(string code) => ReferralCode ??= code;
+
     /// <summary>Storage key of the encrypted family profile (set by a parent) photo, or null when there is none.</summary>
     public string? PhotoKey { get; private set; }
     public string? PhotoContentType { get; private set; }

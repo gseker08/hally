@@ -15,6 +15,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../family/family_repository.dart' show isCaregiverProvider;
 import 'sharing_repository.dart';
 import 'story_card.dart';
+import '../referral/referral.dart' show ReferralCard;
 import '../streak/streak.dart' show streakProvider;
 
 typedef _CardArgs = (String familyId, int offset, bool includeChildNames);
@@ -140,6 +141,11 @@ class _WeeklyCardScreenState extends ConsumerState<WeeklyCardScreen> {
               ),
             ),
           ),
+          // A shared week is when friends ask "what is this app?": offer the invite right under it.
+          if (!ref.watch(isCaregiverProvider)) ...[
+            const SizedBox(height: HallySpace.md),
+            const ReferralCard(),
+          ],
         ],
       ),
     );

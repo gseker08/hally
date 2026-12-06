@@ -161,6 +161,8 @@ void main() {
     await tester.tap(find.byKey(const Key('kid.tab.jar')));
     await tester.pumpAndSettle();
 
+    // The goal sits under the tree.
+    await tester.scrollUntilVisible(find.byKey(const Key('goal.card')), 200, scrollable: find.byType(Scrollable).first);
     expect(find.byKey(const Key('goal.card')), findsOneWidget);
     expect(find.text('34 kiraz daha. Birlikte yaparız! 💪'), findsOneWidget);
     await tester.tap(find.byKey(const Key('goal.card')));

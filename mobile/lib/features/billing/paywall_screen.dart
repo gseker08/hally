@@ -944,6 +944,7 @@ class PlanScreen extends ConsumerWidget {
             'Active' => l10n.planStatusEnds(ends),
             'GracePeriod' => l10n.planStatusGrace,
             'TrialDenied' => l10n.planTrialDeniedStatus(ends),
+            'Gift' => l10n.planStatusGift(e.giftUntil == null ? '' : dateFormat.format(e.giftUntil!)),
             _ => l10n.planStatusFree,
           };
           final l = e.limits;

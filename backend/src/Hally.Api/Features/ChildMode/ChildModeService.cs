@@ -59,7 +59,9 @@ public record ChildHomeDto(
     IReadOnlyList<Hally.Api.Features.Exams.ChildExamDto>? Exams = null,
     Hally.Api.Features.School.ChildSchoolDto? School = null,
     IReadOnlyList<Hally.Api.Features.SpecialDays.SpecialDayDto>? SpecialDays = null,
-    IReadOnlyList<Hally.Api.Features.Prep.PrepListDto>? Prep = null);
+    IReadOnlyList<Hally.Api.Features.Prep.PrepListDto>? Prep = null,
+    int Earned = 0,
+    IReadOnlyList<string>? Badges = null);
 
 public record ClaimDto(Guid Id, Guid ChildId, string ChildName, string Kind, string Title, int Cherries, DateOnly Day, DateTimeOffset At);
 
@@ -93,7 +95,9 @@ public class ChildModeService(
             .Select(p => new { p.Kind, p.Points, p.Day, p.ChoreId, p.HabitId }).ToListAsync(ct);
         var balance = entries.Sum(e => e.Points);
         var week = entries.Where(e => e.Points > 0 && e.Kind != PointKind.Allowance && e.Day >= weekStart).Sum(e => e.Points);
-        var streak = CherryStreak.Length(ActiveDays(entries.Select(e => (e.Kind, e.Points, e.Day))), today);
+        var ledger = entries.Select(e => (e.Kind, e.Points, e.Day)).ToList();
+        var activeDays = ActiveDays(ledger);
+        var streak = CherryStreak.Length(activeDays, today);
 
         var pending = await db.ChildClaims.AsNoTracking()
             .Where(c => c.ChildId == childId && c.Day == today && c.Status == ClaimStatus.Pending).Select(c => c.ItemId).ToListAsync(ct);
@@ -121,7 +125,9 @@ public class ChildModeService(
             await ExamsAsync(childId, today, ct),
             await school.ChildAsync(familyId, childId, family.TimeZoneId, ct),
             await specialDays.ForChildAsync(familyId, ct),
-            await prep.ForChildAsync(familyId, childId, family.TimeZoneId, ct));
+            await prep.ForChildAsync(familyId, childId, family.TimeZoneId, ct),
+            ChildBadges.Earned(ledger),
+            ChildBadges.Compute(ledger, activeDays));
     }
 
     /// <summary>The child says "Yaptım!". With approval on it waits for a parent, otherwise the cherries land at once.

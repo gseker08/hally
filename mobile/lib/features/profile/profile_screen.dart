@@ -7,6 +7,7 @@ import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../core/locale/app_language.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../referral/referral.dart' show ReferralCard;
 import '../billing/billing_repository.dart';
 import '../family/family_photos.dart';
 import '../family/family_repository.dart';
@@ -105,6 +106,11 @@ class ProfileScreen extends ConsumerWidget {
             _PlanCard(entitlement: ref.watch(entitlementProvider).valueOrNull),
             const SizedBox(height: HallySpace.md),
           ],
+          // Gifting Plus changes the family's plan, so only parents invite (a caregiver is a guest here).
+          if (family != null && role != 'Caregiver') ...[
+            const ReferralCard(),
+            const SizedBox(height: HallySpace.md),
+          ],
           Card(
             margin: EdgeInsets.zero,
             child: Column(
@@ -169,6 +175,8 @@ class _PlanCard extends StatelessWidget {
         : plus
             ? (e.state == 'Trialing'
                 ? l10n.planTrialShort
+                : e.state == 'Gift'
+                ? l10n.planGiftShort
                 : !e.purchasedByMe && e.purchasedByInFamily && e.purchasedByName != null
                     ? l10n.planFamilyShort(e.purchasedByName!)
                     : l10n.planPlusShort)

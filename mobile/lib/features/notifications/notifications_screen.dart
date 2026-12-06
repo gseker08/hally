@@ -68,6 +68,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                           'WeeklyReport' => Icons.insights_rounded,
                           'SpecialDay' => Icons.cake_rounded,
                           'RideMissing' || 'RideClaimed' => Icons.directions_car_rounded,
+                          'ReferralJoined' => Icons.card_giftcard_rounded,
                           _ => Icons.alarm_rounded,
                         },
                         color: n.kind == 'EveningPrep' ? HallyColors.cherry : HallyColors.apricot,
@@ -75,7 +76,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                       title: Text(n.title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: n.read ? FontWeight.w500 : FontWeight.w700)),
                       subtitle: Text('${n.body}\n${DateFormat.MMMd(locale).add_Hm().format(n.createdAt)}'),
                       isThreeLine: true,
-                      onTap: n.kind == 'ExamResult' && n.targetId != null
+                      onTap: n.kind == 'ReferralJoined'
+                          ? () => context.push('/invite-family')
+                          : n.kind == 'ExamResult' && n.targetId != null
                           ? () => context.push('/exams/${n.targetId}/result')
                           : n.kind == 'WeeklyReport'
                               ? () => context.push('/weekly-report')

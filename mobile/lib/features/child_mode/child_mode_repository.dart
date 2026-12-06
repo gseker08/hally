@@ -190,6 +190,8 @@ class ChildHome {
     this.school,
     this.specialDays = const [],
     this.prep = const [],
+    this.earned = 0,
+    this.badges = const [],
   });
 
   factory ChildHome.fromJson(Map<String, dynamic> j) {
@@ -213,6 +215,8 @@ class ChildHome {
       school: j['school'] == null ? null : ChildSchool.fromJson(j['school'] as Map<String, dynamic>),
       specialDays: [for (final d in j['specialDays'] as List? ?? const []) SpecialDay.fromJson(d as Map<String, dynamic>)],
       prep: [for (final l in j['prep'] as List? ?? const []) PrepList.fromJson(l as Map<String, dynamic>)],
+      earned: j['earned'] as int? ?? 0,
+      badges: [for (final b in j['badges'] as List? ?? const []) b as String],
     );
   }
 
@@ -246,6 +250,12 @@ class ChildHome {
 
   /// Today's lessons and tomorrow's bag (Ders programı); null without a timetable.
   final ChildSchool? school;
+
+  /// Every cherry ever earned (spending never lowers it): the tree's level comes from this.
+  final int earned;
+
+  /// Badge ids earned so far (see `kidBadges` for the whole list).
+  final List<String> badges;
 
   /// The cheapest reward still out of reach (the "next reward" bar).
   ChildReward? get nextReward {

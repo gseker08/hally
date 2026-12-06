@@ -5249,5 +5249,174 @@
         "type": "int"
       }
     }
-  }
+  },
+  "kidTabTree": "Ağacım",
+  "kidTreeTitle": "Ağacım · Seviye {level}",
+  "@kidTreeTitle": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "kidLevel1": "Tohum",
+  "kidLevel2": "Filiz",
+  "kidLevel3": "Fidan",
+  "kidLevel4": "Kiraz Kaşifi",
+  "kidLevel5": "Bahçıvan",
+  "kidLevel6": "Kiraz Ustası",
+  "kidLevel7": "Kiraz Efsanesi",
+  "kidLevelNext": "Sonraki seviyeye {count} kiraz",
+  "@kidLevelNext": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kidTreeCount": "{count} kiraz",
+  "@kidTreeCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kidTreeRewardLeft": "{count} kiraz · {reward} için {left} kaldı",
+  "@kidTreeRewardLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "reward": {
+        "type": "String"
+      },
+      "left": {
+        "type": "int"
+      }
+    }
+  },
+  "kidBadges": "Rozetler",
+  "kidBadgeLocked": "Henüz kazanılmadı",
+  "kidBadgeHave": "Bu rozet senin! Harika iş.",
+  "kidBadgeFirstCherry": "İlk Kiraz",
+  "kidBadgeFirstCherryHow": "İlk kirazını kazan.",
+  "kidBadgeHelper": "Yardımsever",
+  "kidBadgeHelperHow": "20 görev tamamla.",
+  "kidBadgeHabitHero": "Alışkanlık Kahramanı",
+  "kidBadgeHabitHeroHow": "Alışkanlıklarını 10 kez yap.",
+  "kidBadgeFeelings": "Duygu Kâşifi",
+  "kidBadgeFeelingsHow": "7 gün \"Bugün nasılsın?\" sorusunu cevapla.",
+  "kidBadgeSleepHero": "Uyku Kahramanı",
+  "kidBadgeSleepHeroHow": "Uyku rutinini 7 kez bitir.",
+  "kidBadgeBusyBee": "Çalışkan Arı",
+  "kidBadgeBusyBeeHow": "Sınavların için 5 kez \"Çalıştım\" de.",
+  "kidBadgeBagReady": "Çantam Hazır",
+  "kidBadgeBagReadyHow": "Çantanı 5 kez hazırla.",
+  "kidBadgeStreak": "7 Gün Seri",
+  "kidBadgeStreakHow": "7 gün üst üste bir iş yap.",
+  "kidBadgeScreenFree": "Ekransız Kâşif",
+  "kidBadgeScreenFreeHow": "5 ekransız etkinlik yap.",
+  "kidBadgeFirstReward": "İlk Ödül",
+  "kidBadgeFirstRewardHow": "Kirazlarınla ilk ödülünü al.",
+  "kidShowFamily": "Aileme göster",
+  "kidShowPick": "Kime gösterelim?",
+  "kidShowCaption": "Ağacım seviye {level} oldu! 🍒",
+  "@kidShowCaption": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "kidShowSent": "Gönderildi!",
+  "kidLevelUpTitle": "Seviye {level}!",
+  "@kidLevelUpTitle": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "kidLevelUpBody": "Altın kiraz senin! Yeni unvanın: {name}",
+  "@kidLevelUpBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "kidLevelUpOk": "Süper!",
+  "referralTitle": "Arkadaş aileni davet et",
+  "referralCardBody": "Katılınca ikinize 1 ay Plus",
+  "referralHeadline": "İkinize 1 ay Hally Plus",
+  "referralBody": "Kodunu bir arkadaş ailesiyle paylaş. Hally'ye katılıp kodu yazdıklarında iki aile de 1 ay Plus kazanır.",
+  "referralYourCode": "Davet kodunuz",
+  "referralCopied": "Kod kopyalandı",
+  "referralSend": "Davet gönder",
+  "referralShareText": "Ailemizin işlerini Hally ile paylaşıyoruz, siz de deneyin! Hally'yi indirin, Profil → Arkadaş aileni davet et ekranına {code} kodunu yazın: ikimize 1 ay Plus hediye. {url}",
+  "@referralShareText": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      },
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "referralJoined": "aile katıldı",
+  "@referralJoined": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "referralGiftedDays": "gün Plus kazandınız",
+  "@referralGiftedDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "referralGiftUntil": "Hediye Plus {date} tarihine kadar açık",
+  "@referralGiftUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "referralInvitedBy": "{family} ailesinin davetiyle katıldınız",
+  "@referralInvitedBy": {
+    "placeholders": {
+      "family": {
+        "type": "String"
+      }
+    }
+  },
+  "referralHaveCode": "Bir davet kodun mu var?",
+  "referralHaveCodeBody": "Sizi davet eden ailenin kodunu yaz, ikinize 1 ay Plus.",
+  "referralUse": "Kullan",
+  "referralRedeemed": "Kod kabul edildi! 1 ay Plus sizin.",
+  "referralHow": "Nasıl çalışır?",
+  "referralStep1": "Kodunu ya da davet mesajını arkadaş ailene gönder.",
+  "referralStep2": "Hally'yi indirip ailelerini kursunlar.",
+  "referralStep3": "Profil → Arkadaş aileni davet et ekranında kodu yazsınlar: ikinize 1 ay Plus.",
+  "referralFinePrint": "Kod, ailenin kuruluşundan sonraki 14 gün içinde girilebilir. Davet eden aile yılda en fazla 12 ay hediye alır. Hediye aylar üst üste eklenir ve otomatik yenilenmez, ödeme istenmez.",
+  "referralErrorInvalid": "Bu kod bulunamadı. Harfleri kontrol eder misin?",
+  "referralErrorOwn": "Bu sizin kendi kodunuz.",
+  "referralErrorUsed": "Bu aile zaten bir davet kodu kullandı.",
+  "referralErrorLate": "Davet kodu, aile kurulduktan sonraki ilk 14 günde girilebilir.",
+  "planStatusGift": "Hediye Plus · {date} tarihine kadar",
+  "@planStatusGift": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "planGiftShort": "Hediye Plus"
 }
