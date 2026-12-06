@@ -62,7 +62,7 @@ public class RolesTests(HallyApiFactory api)
         var (parent, caregiver, family) = await FamilyWithCaregiverAsync();
         var f = $"/api/v1/families/{family.Id}";
         var child = (await (await parent.PostIdempotentAsync($"{f}/children", new { firstName = "Ela" })).Content.ReadFromJsonAsync<ChildBody>())!;
-        var task = (await (await parent.PostIdempotentAsync($"{f}/tasks", new { title = "Ela'yı okuldan al" })).Content.ReadFromJsonAsync<TaskBody>())!;
+        var task = (await (await parent.PostIdempotentAsync($"{f}/tasks", new { title = "Ela'yı okuldan al", childIds = new[] { child.Id } })).Content.ReadFromJsonAsync<TaskBody>())!;
 
         // Allowed: seeing the day, completing tasks, logging care.
         (await caregiver.GetAsync(f)).StatusCode.Should().Be(HttpStatusCode.OK);
@@ -154,6 +154,9 @@ public class RolesTests(HallyApiFactory api)
         await parent.PostIdempotentAsync($"{f}/tasks", new { title = "Ela yüzme", childIds = new[] { ela.Id } });
         await parent.PostIdempotentAsync($"{f}/tasks", new { title = "Deniz aşı", childIds = new[] { deniz.Id } });
         await parent.PostIdempotentAsync($"{f}/tasks", new { title = "Market" });
+        var parentMe = (await parent.GetFromJsonAsync<MeBody>("/api/v1/me"))!;
+        await parent.PostIdempotentAsync($"{f}/tasks", new { title = "Fatura öde", assigneeUserId = parentMe.Id });
+        await parent.PostIdempotentAsync($"{f}/tasks", new { title = "Ela'yı doktora götür", childIds = new[] { ela.Id }, assigneeUserId = parentMe.Id });
 
         var seen = (await caregiver.GetFromJsonAsync<ScopedFamilyBody>(f))!;
         seen.Children.Select(c => c.FirstName).Should().Equal("Ela");
@@ -162,9 +165,32 @@ public class RolesTests(HallyApiFactory api)
         me.CanSeeHealth.Should().BeFalse();
         me.AccessUntil.Should().BeCloseTo(until, TimeSpan.FromSeconds(1));
 
+        // Tasks: only the caregiver's own and their children's; a parent's tasks and whole-family tasks stay with
+        // the parents (user's rule, 2026-12-06).
+        await parent.PostIdempotentAsync($"{f}/tasks", new { title = "Ela'nın çantası", assigneeUserId = me.UserId });
         var tasks = (await caregiver.GetFromJsonAsync<List<TaskBody>>($"{f}/tasks"))!;
-        tasks.Select(t => t.Title).Should().BeEquivalentTo("Ela yüzme", "Market");
-        (await parent.GetFromJsonAsync<List<TaskBody>>($"{f}/tasks"))!.Should().HaveCount(3);
+        tasks.Select(t => t.Title).Should().BeEquivalentTo("Ela yüzme", "Ela'nın çantası");
+        (await parent.GetFromJsonAsync<List<TaskBody>>($"{f}/tasks"))!.Should().HaveCount(6);
+        var hidden = (await parent.GetFromJsonAsync<List<TaskBody>>($"{f}/tasks"))!.First(t => t.Title == "Fatura öde");
+        (await caregiver.GetAsync($"{f}/tasks/{hidden.Id}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await caregiver.PostIdempotentAsync($"{f}/tasks/{hidden.Id}/complete", null)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        // Cherry chores: the caregiver ticks and unticks today's chore of their own child only; rewards stay with parents.
+        var room = (await (await parent.PostAsJsonAsync($"{f}/chores", new { title = "Odanı topla", points = 5 })).Content.ReadFromJsonAsync<ChoreBody>())!;
+        var ticked = await caregiver.PostAsync($"{f}/children/{ela.Id}/chores/{room.Id}/done", null);
+        ticked.StatusCode.Should().Be(HttpStatusCode.OK);
+        var entry = (await ticked.Content.ReadFromJsonAsync<PointsBoardBody>())!.Children.Single(c => c.ChildId == ela.Id).DoneToday[room.Id];
+        (await caregiver.PostAsync($"{f}/children/{deniz.Id}/chores/{room.Id}/done", null)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        var undone = await caregiver.DeleteAsync($"{f}/children/{ela.Id}/points/{entry}");
+        undone.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await undone.Content.ReadFromJsonAsync<PointsBoardBody>())!.Children.Single(c => c.ChildId == ela.Id).Balance.Should().Be(0);
+        var reward = (await (await parent.PostAsJsonAsync($"{f}/rewards", new { title = "Park", cost = 5 })).Content.ReadFromJsonAsync<RewardBody>())!;
+        await parent.PostAsync($"{f}/children/{ela.Id}/chores/{room.Id}/done", null);
+        var spent = (await (await parent.PostAsync($"{f}/children/{ela.Id}/rewards/{reward.Id}/redeem", null)).Content.ReadFromJsonAsync<PointsBoardBody>())!;
+        var history = (await parent.GetFromJsonAsync<List<Dictionary<string, object>>>($"{f}/children/{ela.Id}/points"))!;
+        var rewardEntry = history.First(h => h["kind"].ToString() == "Reward")["id"].ToString();
+        (await caregiver.DeleteAsync($"{f}/children/{ela.Id}/points/{rewardEntry}")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        _ = spent;
         (await caregiver.PostIdempotentAsync($"{f}/children/{deniz.Id}/screen-time/start", null)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await caregiver.PostIdempotentAsync($"{f}/children/{ela.Id}/screen-time/start", null)).IsSuccessStatusCode.Should().BeTrue();
         (await caregiver.GetFromJsonAsync<Dictionary<string, object>>($"{f}/screen-time"))!["children"].ToString().Should().NotContain(deniz.Id.ToString());

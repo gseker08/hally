@@ -64,7 +64,8 @@ public class TasksController(HallyDbContext db, IAnalytics analytics, TimeProvid
             .Skip((Math.Max(page, 1) - 1) * pageSize).Take(pageSize).ToListAsync(ct);
         var now = clock.GetUtcNow();
         var access = HttpContext.Access();
-        return items.Where(t => access.SeesTagged(t.ChildIds)).Select(t => ToDto(t, now)).ToList();
+        var me = User.UserId();
+        return items.Where(t => access.SeesTask(t.ChildIds, t.AssigneeUserId, me)).Select(t => ToDto(t, now)).ToList();
     }
 
     [CaregiverAllowed]
@@ -140,7 +141,7 @@ public class TasksController(HallyDbContext db, IAnalytics analytics, TimeProvid
     {
         var q = track ? db.Tasks : db.Tasks.AsNoTracking();
         var task = await q.FirstOrDefaultAsync(t => t.Id == taskId && t.FamilyId == familyId, ct);
-        return task is not null && HttpContext.Access().SeesTagged(task.ChildIds)
+        return task is not null && HttpContext.Access().SeesTask(task.ChildIds, task.AssigneeUserId, User.UserId())
             ? task
             : throw new NotFoundException("task.not_found", "Task not found.");
     }

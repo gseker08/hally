@@ -38,6 +38,23 @@ const _family = FamilyDetails(
   ],
 );
 
+/// What the server sends a caregiver who looks after Can only: Can, and the tasks that are theirs or Can's.
+const _caregiverFamily = FamilyDetails(
+  id: 'f1',
+  name: 'Yılmaz',
+  timeZoneId: 'Europe/Istanbul',
+  members: [
+    FamilyMember(userId: 'u1', displayName: 'Ayşe Yılmaz', role: 'Owner'),
+    FamilyMember(userId: 'u3', displayName: 'Zeynep Kaya', role: 'Caregiver'),
+  ],
+  children: [ChildProfile(id: 'c2', firstName: 'Can', color: 'mint')],
+);
+
+const _caregiverTasks = [
+  TaskItem(id: 't3', title: 'Can\'ı servise bırak', allDay: true, state: 'Open', assigneeUserId: 'u3'),
+  TaskItem(id: 't4', title: 'Can\'ın ödevine bak', allDay: true, state: 'Open', childIds: ['c2']),
+];
+
 class _FakePoints implements PointsRepository {
   final calls = <String>[];
   final chores = const [
@@ -86,10 +103,11 @@ class _NoTasks implements PlanningRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Widget _app(Widget home, _FakePoints repo, {Brightness brightness = Brightness.light}) => ProviderScope(
+Widget _app(Widget home, _FakePoints repo, {Brightness brightness = Brightness.light, bool caregiver = false}) => ProviderScope(
       overrides: [
         meProvider.overrideWith((ref) async => _me),
-        familyProvider.overrideWith((ref, id) async => _family),
+        familyProvider.overrideWith((ref, id) async => caregiver ? _caregiverFamily : _family),
+        if (caregiver) isCaregiverProvider.overrideWithValue(true),
         pointsRepositoryProvider.overrideWithValue(repo),
         planningRepositoryProvider.overrideWithValue(_NoTasks()),
         chatRealtimeProvider.overrideWithValue(NoChatRealtime()),
@@ -202,6 +220,38 @@ void main() {
     await tester.tap(find.byKey(const Key('cherryChore.undo')));
     await tester.pumpAndSettle();
     expect(repo.calls, ['done c1 room', 'undo c1 e-room']);
+  });
+
+  testWidgets('caregiver: only their own and their child\'s tasks and chores', (tester) async {
+    _phone(tester);
+    final repo = _FakePoints()..ticked['c2'] = {};
+    await tester.pumpWidget(_app(
+      Scaffold(
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.all(HallySpace.md),
+            children: [
+              Builder(builder: (context) => HallySectionHeader(title: 'Bugün yapılacaklar', color: HallyModule.tasks, count: _caregiverTasks.length)),
+              for (final t in _caregiverTasks) TaskTile(task: t, familyId: 'f1', color: HallyColors.mint),
+              const CherryChoresSection(familyId: 'f1'),
+            ],
+          ),
+        ),
+      ),
+      repo,
+      caregiver: true,
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Kediyi besle'), findsOneWidget);
+    expect(find.text('Odanı topla'), findsNothing);
+    expect(find.byKey(const Key('assignee.u3')), findsOneWidget);
+    await _shot(tester, 'bakici-bugun');
+
+    await tester.tap(find.byKey(const Key('cherryChore.c2.cat.check')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('cherryChore.undo')));
+    await tester.pumpAndSettle();
+    expect(repo.calls, ['done c2 cat', 'undo c2 e-cat']);
   });
 
   testWidgets('tasks: open cherry chores under Açık, ticked ones under Tamamlanan', (tester) async {
