@@ -5144,5 +5144,110 @@
         "type": "String"
       }
     }
+  },
+  "storyFamilyWeek": "{family} ailesinin haftası",
+  "@storyFamilyWeek": {
+    "placeholders": {
+      "family": {
+        "type": "String"
+      }
+    }
+  },
+  "storyTitle": "{n} işi birlikte hallettik.",
+  "@storyTitle": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "storyQuietTitle": "Bu hafta sakin geçti.",
+  "storyBalance": "yük dengesi",
+  "storyEvents": "etkinlik",
+  "storyHally": "Hally'nin hallettiği",
+  "storyHelper": "yardımcının işi",
+  "storyChildItems": "{name} için",
+  "@storyChildItems": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "storySignature": "hally ile halledildi",
+  "storyDownload": "Hally'yi indir",
+  "storyShareText": "Ailemizin haftası Hally ile: {url}",
+  "@storyShareText": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "storyFormatStory": "Hikâye (9:16)",
+  "storyFormatPost": "Gönderi (4:5)",
+  "weeklyPromptTitle": "Haftanızın kartı hazır",
+  "weeklyPromptBody": "Bu hafta {n} işi birlikte hallettiniz. Paylaşmak ister misin?",
+  "@weeklyPromptBody": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "weeklyPromptAction": "Kartı gör",
+  "streakDays": "{n} gün",
+  "@streakDays": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "streakPillSemantics": "Aile serisi: {n} gün",
+  "@streakPillSemantics": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "streakTitle": "Aile serisi: {n} gün",
+  "@streakTitle": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "streakHow": "Ailede her gün en az bir iş bitince seri bir gün uzar. Kim bitirdiği fark etmez, hep birlikte sayılır.",
+  "streakRestLeft": "Haftada bir gün mola hakkın var: o gün hiçbir iş bitmese de seri bozulmaz.",
+  "streakRestUsed": "Bu haftanın mola hakkı kullanıldı. Yarından itibaren her gün bir iş bitirmek seriyi korur.",
+  "streakTodayPending": "Bugün bir iş bitince seri {n} gün olur.",
+  "@streakTodayPending": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "streakCelebrateTitle": "{n} gün aile serisi!",
+  "@streakCelebrateTitle": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "streakCelebrateBody": "Her gün bir şeyi birlikte hallettiniz. Kendinizi kutlayın.",
+  "streakShare": "Paylaş",
+  "streakClose": "Harika!",
+  "storyStreak": "{n} gün aile serisi!",
+  "@storyStreak": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
   }
 }
