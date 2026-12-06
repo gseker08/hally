@@ -195,7 +195,7 @@ class _RidesSheetState extends ConsumerState<_RidesSheet> {
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(HallySpace.lg, HallySpace.sm, HallySpace.lg, HallySpace.lg),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(_slot.title, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+        Text(_slot.title, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: 2),
         Text(
           [DateFormat.MMMMEEEEd(locale).add_Hm().format(_slot.startsAt), if (_slot.location != null) _slot.location!].join(' · '),

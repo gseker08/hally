@@ -94,7 +94,7 @@ class VaultGate extends ConsumerWidget {
             child: Icon(Icons.lock_rounded, size: 42, color: HallyColors.accent(HallyColors.cherry, b)),
           ),
           const SizedBox(height: HallySpace.md),
-          Text(l10n.vaultLocked, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+          Text(l10n.vaultLocked, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: HallySpace.xs),
           Text(l10n.vaultLockedBody, textAlign: TextAlign.center),
           const SizedBox(height: HallySpace.lg),

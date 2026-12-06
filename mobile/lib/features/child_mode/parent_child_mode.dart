@@ -135,7 +135,7 @@ class _ConnectPhoneScreenState extends ConsumerState<ConnectPhoneScreen> {
                   children: [
                     Icon(Icons.check_circle_rounded, size: 44, color: HallyColors.accent(HallyColors.sage, b)),
                     const SizedBox(height: HallySpace.sm),
-                    Text(l10n.childPhonePairedTitle, textAlign: TextAlign.center, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                    Text(l10n.childPhonePairedTitle, textAlign: TextAlign.center, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
                     const SizedBox(height: HallySpace.xs),
                     Text(elder ? l10n.easyPhonePairedBody(name) : l10n.childPhonePairedBody(name), textAlign: TextAlign.center),
                     const SizedBox(height: HallySpace.md),
@@ -162,7 +162,7 @@ class _ConnectPhoneScreenState extends ConsumerState<ConnectPhoneScreen> {
                           CircleAvatar(
                             radius: 12,
                             backgroundColor: HallyColors.softOf(HallyColors.cherry, b),
-                            child: Text('${i + 1}', style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w800, color: HallyColors.accent(HallyColors.cherry, b))),
+                            child: Text('${i + 1}', style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700, color: HallyColors.accent(HallyColors.cherry, b))),
                           ),
                           const SizedBox(width: HallySpace.sm),
                           Expanded(child: Text(step)),
@@ -188,7 +188,7 @@ class _ConnectPhoneScreenState extends ConsumerState<ConnectPhoneScreen> {
                                 alignment: Alignment.center,
                                 decoration:
                                     BoxDecoration(border: Border.all(color: HallyColors.line, width: 2), borderRadius: BorderRadius.circular(HallyRadius.sm)),
-                                child: Text(digit, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+                                child: Text(digit, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
                               ),
                           ],
                         ),

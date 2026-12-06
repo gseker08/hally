@@ -123,7 +123,7 @@ class _Incoming extends ConsumerWidget {
           Text(call.caller.name,
               key: const Key('call.incoming.name'),
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white, fontFamily: HallyFonts.display, fontWeight: FontWeight.w800, fontSize: 32)),
+              style: const TextStyle(color: Colors.white, fontFamily: HallyFonts.display, fontWeight: FontWeight.w700, fontSize: 32)),
           const SizedBox(height: 6),
           Text(l10n.callIsCalling, style: const TextStyle(color: Colors.white70, fontSize: 15)),
           const Spacer(flex: 2),
@@ -192,7 +192,7 @@ class _Waiting extends ConsumerWidget {
             const SizedBox(height: 26),
             Text(name,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white, fontFamily: HallyFonts.display, fontWeight: FontWeight.w800, fontSize: 30)),
+                style: const TextStyle(color: Colors.white, fontFamily: HallyFonts.display, fontWeight: FontWeight.w700, fontSize: 30)),
             const SizedBox(height: 8),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 32),

@@ -232,7 +232,7 @@ Future<void> showHandOffSheet(BuildContext context, WidgetRef ref, {required Str
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(l10n.handOffTitle, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+              Text(l10n.handOffTitle, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
               const SizedBox(height: 2),
               Text(task.title, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               const SizedBox(height: HallySpace.sm),
@@ -378,7 +378,7 @@ class _DeckCard extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: HallySpace.sm + 2),
-                Text(title, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, height: 1.15)),
+                Text(title, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, height: 1.15)),
                 if (who != null) ...[const SizedBox(height: 6), who],
                 const SizedBox(height: HallySpace.xs),
                 Row(

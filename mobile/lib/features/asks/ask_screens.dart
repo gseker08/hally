@@ -58,7 +58,7 @@ class KidAskCard extends ConsumerWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(l10n.askTitle,
-                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: HallyColors.accent(HallyColors.cherry, b))),
+                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: HallyColors.accent(HallyColors.cherry, b))),
                 if (latest == null)
                   Text(l10n.askCardHint, style: theme.textTheme.bodySmall)
                 else
@@ -310,7 +310,7 @@ class _AskDetailSheetState extends State<_AskDetailSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('${p.emoji} ${p.title}', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+          Text('${p.emoji} ${p.title}', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: HallySpace.sm),
           Text(p.question!, style: theme.textTheme.titleMedium),
           const SizedBox(height: HallySpace.sm),

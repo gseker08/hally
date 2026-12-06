@@ -529,7 +529,7 @@ class PrepListCard extends ConsumerWidget {
             const SizedBox(width: HallySpace.sm),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(prepListLabel(list, children), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                Text(prepListLabel(list, children), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                 if (list.startsAt != null)
                   Text('${list.eventTitle ?? ''} · ${DateFormat.Hm(_locale(context)).format(list.startsAt!)}', style: theme.textTheme.bodySmall),
               ]),
@@ -672,7 +672,7 @@ class PrepTodayCard extends ConsumerWidget {
             const SizedBox(width: HallySpace.sm),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(l10n.prepTomorrowTitle, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                Text(l10n.prepTomorrowTitle, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                 for (final l in shown)
                   Text(
                     '${l.emoji} ${prepListLabel(l, children)} · ${l.complete ? l10n.prepReady : l10n.prepMissing(l.items.length - l.doneCount)}',
@@ -709,7 +709,7 @@ Future<void> showPrepPicker(BuildContext context, WidgetRef ref, {required Strin
       child: ListView(shrinkWrap: true, children: [
         Padding(
           padding: const EdgeInsets.all(HallySpace.md),
-          child: Text(l10n.prepPickTemplate, style: Theme.of(c).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          child: Text(l10n.prepPickTemplate, style: Theme.of(c).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
         ),
         for (final t in templates)
           ListTile(
@@ -779,7 +779,7 @@ class KidPrepCards extends ConsumerWidget {
                   const SizedBox(width: HallySpace.sm),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(list.eventTitle ?? list.title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                      Text(list.eventTitle ?? list.title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                       if (list.dropOff != null) Text(l10n.kidPrepDropOff(list.dropOff!), style: theme.textTheme.bodySmall),
                       if (list.pickUp != null) Text(l10n.kidPrepPickUp(list.pickUp!), style: theme.textTheme.bodySmall),
                     ]),
@@ -788,7 +788,7 @@ class KidPrepCards extends ConsumerWidget {
               ),
               const SizedBox(height: HallySpace.sm),
               Text(list.complete ? l10n.kidPrepReady : l10n.kidPrepProgress(list.doneCount, list.items.length),
-                  key: Key('kid.prep.${list.id}.progress'), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                  key: Key('kid.prep.${list.id}.progress'), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
               const SizedBox(height: 4),
               ClipRRect(
                 borderRadius: BorderRadius.circular(HallyRadius.pill),

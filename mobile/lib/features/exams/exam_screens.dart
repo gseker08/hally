@@ -297,7 +297,7 @@ class ExamDateBox extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text('${date.day}', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, height: 1, color: fg)),
+          Text('${date.day}', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, height: 1, color: fg)),
           const SizedBox(height: 2),
           Text(withinWeek ? DateFormat('EEEE', _locale(context)).format(date) : DateFormat('MMM', _locale(context)).format(date),
               style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: fg), maxLines: 1, overflow: TextOverflow.fade, softWrap: false),
@@ -436,7 +436,7 @@ class _ExamEditorState extends ConsumerState<_ExamEditor> {
               children: [
                 Expanded(
                     child: Text(widget.exam == null ? l10n.examsNew : l10n.examsEdit,
-                        style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800))),
+                        style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
                 if (widget.exam != null && ref.watch(canDeleteRecordsProvider))
                   IconButton(key: const Key('exam.delete'), tooltip: l10n.examsDelete, onPressed: _busy ? null : _delete, icon: const Icon(Icons.delete_outline)),
               ],
@@ -713,7 +713,7 @@ class _ExamResultScreenState extends ConsumerState<ExamResultScreen> {
                       keyboardType: TextInputType.number,
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(3)],
                       textAlign: TextAlign.center,
-                      style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800, color: HallyColors.accent(HallyColors.cherry, b)),
+                      style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700, color: HallyColors.accent(HallyColors.cherry, b)),
                       decoration: const InputDecoration(hintText: '–', suffixText: '/ 100'),
                     ),
                   ]),

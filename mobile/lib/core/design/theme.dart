@@ -47,11 +47,11 @@ ThemeData buildHallyTheme(Brightness brightness) {
   final text = base.textTheme
       .apply(bodyColor: ink, displayColor: ink)
       .copyWith(
-        displayMedium: display(base.textTheme.displayMedium, FontWeight.w800, spacing: -1.5),
-        displaySmall: display(base.textTheme.displaySmall, FontWeight.w800, spacing: -1),
-        headlineMedium: display(base.textTheme.headlineMedium, FontWeight.w700, spacing: -0.5),
-        headlineSmall: display(base.textTheme.headlineSmall, FontWeight.w700, spacing: -0.3),
-        titleLarge: display(base.textTheme.titleLarge, FontWeight.w700, spacing: -0.2),
+        displayMedium: display(base.textTheme.displayMedium, FontWeight.w700, spacing: -1.2),
+        displaySmall: display(base.textTheme.displaySmall, FontWeight.w700, spacing: -0.8),
+        headlineMedium: display(base.textTheme.headlineMedium, FontWeight.w600, spacing: -0.5),
+        headlineSmall: display(base.textTheme.headlineSmall, FontWeight.w600, spacing: -0.3),
+        titleLarge: display(base.textTheme.titleLarge, FontWeight.w600, spacing: -0.2),
         titleMedium: base.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600, color: ink),
         titleSmall: base.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600, color: ink),
         bodyLarge: base.textTheme.bodyLarge?.copyWith(height: 1.45, color: ink),
@@ -60,11 +60,11 @@ ThemeData buildHallyTheme(Brightness brightness) {
         bodySmall: base.textTheme.bodySmall?.copyWith(color: muted, fontSize: 13, height: 1.35),
         labelMedium: base.textTheme.labelMedium?.copyWith(fontSize: 13),
         labelSmall: base.textTheme.labelSmall?.copyWith(fontSize: 12),
-        labelLarge: base.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700, fontSize: 16),
+        labelLarge: base.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600, fontSize: 16),
       );
 
   final buttonShape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(HallyRadius.md));
-  const buttonText = TextStyle(fontFamily: HallyFonts.body, fontWeight: FontWeight.w700, fontSize: 16);
+  const buttonText = TextStyle(fontFamily: HallyFonts.body, fontWeight: FontWeight.w600, fontSize: 16);
 
   return base.copyWith(
     scaffoldBackgroundColor: dark ? HallyColors.canvasDark : HallyColors.canvas,
@@ -113,7 +113,8 @@ ThemeData buildHallyTheme(Brightness brightness) {
       style: TextButton.styleFrom(
         textStyle: buttonText.copyWith(fontSize: 15),
         shape: buttonShape,
-        foregroundColor: scheme.primary,
+        // Cherry is kept for the main action on a screen; secondary text actions read in ink.
+        foregroundColor: ink,
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
@@ -124,7 +125,7 @@ ThemeData buildHallyTheme(Brightness brightness) {
       enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(HallyRadius.md), borderSide: BorderSide(color: line, width: 1.5)),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(HallyRadius.md),
-        borderSide: BorderSide(color: scheme.primary, width: 2),
+        borderSide: BorderSide(color: ink.withValues(alpha: 0.7), width: 1.6),
       ),
       hintStyle: TextStyle(color: muted),
     ),
@@ -133,9 +134,10 @@ ThemeData buildHallyTheme(Brightness brightness) {
       side: BorderSide(color: line),
       labelStyle: TextStyle(fontFamily: HallyFonts.body, fontWeight: FontWeight.w600, color: ink, fontSize: 13),
       backgroundColor: surface,
-      selectedColor: HallyColors.softOf(HallyColors.cherry, brightness),
-      secondarySelectedColor: HallyColors.softOf(HallyColors.cherry, brightness),
-      checkmarkColor: scheme.primary,
+      // Selection is neutral; cherry stays on the main actions.
+      selectedColor: dark ? HallyColors.surfaceAltDark : HallyColors.selected,
+      secondarySelectedColor: dark ? HallyColors.surfaceAltDark : HallyColors.selected,
+      checkmarkColor: ink,
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
     ),
     bottomSheetTheme: BottomSheetThemeData(
@@ -158,7 +160,7 @@ ThemeData buildHallyTheme(Brightness brightness) {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(HallyRadius.md)),
     ),
     dividerTheme: DividerThemeData(color: line, thickness: 1),
-    progressIndicatorTheme: ProgressIndicatorThemeData(color: scheme.primary, linearTrackColor: line, circularTrackColor: line),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: scheme.secondary, linearTrackColor: line, circularTrackColor: line),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
       backgroundColor: scheme.primary,
       foregroundColor: scheme.onPrimary,
@@ -168,15 +170,15 @@ ThemeData buildHallyTheme(Brightness brightness) {
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: SegmentedButton.styleFrom(
-        selectedBackgroundColor: HallyColors.softOf(HallyColors.cherry, brightness),
-        selectedForegroundColor: dark ? HallyColors.cherryStrongDark : HallyColors.cherryStrong,
+        selectedBackgroundColor: dark ? HallyColors.surfaceAltDark : HallyColors.selected,
+        selectedForegroundColor: ink,
         side: BorderSide(color: line),
         textStyle: const TextStyle(fontFamily: HallyFonts.body, fontWeight: FontWeight.w600),
       ),
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? scheme.onPrimary : muted),
-      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? scheme.primary : line),
+      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? scheme.secondary : line),
       trackOutlineColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.transparent : line),
     ),
     navigationBarTheme: NavigationBarThemeData(
@@ -185,9 +187,9 @@ ThemeData buildHallyTheme(Brightness brightness) {
       surfaceTintColor: Colors.transparent,
     ),
     tabBarTheme: TabBarThemeData(
-      labelColor: dark ? HallyColors.cherryDark : HallyColors.cherryStrong,
+      labelColor: ink,
       unselectedLabelColor: muted,
-      indicatorColor: dark ? HallyColors.cherryDark : HallyColors.cherry,
+      indicatorColor: ink,
       dividerColor: line,
     ),
     popupMenuTheme: PopupMenuThemeData(

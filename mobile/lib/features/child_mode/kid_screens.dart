@@ -107,7 +107,7 @@ class _KidPairScreenState extends ConsumerState<KidPairScreen> {
               maxLength: 6,
               textAlign: TextAlign.center,
               inputFormatters: const [PairingCodeFormatter()],
-              style: theme.textTheme.headlineMedium?.copyWith(letterSpacing: 12, fontWeight: FontWeight.w800),
+              style: theme.textTheme.headlineMedium?.copyWith(letterSpacing: 12, fontWeight: FontWeight.w700),
               decoration: InputDecoration(hintText: '••••••', labelText: l10n.kidPairCode, errorText: _error),
               onSubmitted: (_) => _pair(),
             ),
@@ -317,7 +317,7 @@ class _KidToday extends ConsumerWidget {
         Text(DateFormat('EEEE', locale).format(DateTime.now()), style: theme.textTheme.bodySmall),
         // Holding the greeting is the hidden parent exit (no button a child could find).
         ParentExitGesture(
-          child: Text(l10n.kidHello(home.firstName), key: const Key('kid.hello'), style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+          child: Text(l10n.kidHello(home.firstName), key: const Key('kid.hello'), style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
         ),
         const SizedBox(height: HallySpace.md),
         if (home.bedtime case final bed? when bed.due) KidBedtimeCard(bedtime: bed),
@@ -340,7 +340,7 @@ class _KidToday extends ConsumerWidget {
                       const CherryIcon(size: 28),
                       const SizedBox(width: 4),
                       Text('${home.balance}',
-                          key: const Key('kid.balance'), style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800, color: HallyColors.accent(HallyColors.cherry, b))),
+                          key: const Key('kid.balance'), style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700, color: HallyColors.accent(HallyColors.cherry, b))),
                     ]),
                     Text(l10n.kidCherries, style: theme.textTheme.bodySmall),
                     if (home.streakDays > 0) Text('🔥 ${l10n.kidStreak(home.streakDays)}', style: theme.textTheme.labelSmall),
@@ -390,7 +390,7 @@ class _KidToday extends ConsumerWidget {
               const Text('🎁', style: TextStyle(fontSize: 20)),
               const SizedBox(width: HallySpace.sm),
               Expanded(child: Text(l10n.kidNextReward(next.title), style: const TextStyle(fontWeight: FontWeight.w700))),
-              Text('${home.balance}/${next.cost}', style: TextStyle(fontWeight: FontWeight.w800, color: HallyColors.accent(HallyColors.lavender, b))),
+              Text('${home.balance}/${next.cost}', style: TextStyle(fontWeight: FontWeight.w700, color: HallyColors.accent(HallyColors.lavender, b))),
             ]),
           ),
         ],
@@ -423,7 +423,7 @@ class _KidSpecialDayCard extends StatelessWidget {
         child: Row(children: [
           SpecialDayCountdownBox(daysLeft: day.daysLeft, color: HallyColors.cherry, size: 54, solid: true),
           const SizedBox(width: HallySpace.md),
-          Expanded(child: Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800))),
+          Expanded(child: Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
         ]),
       ),
     );
@@ -468,7 +468,7 @@ class _KidExamCard extends ConsumerWidget {
               const SizedBox(width: HallySpace.sm),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                  Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                   if (exam.topics != null) Text(exam.topics!, style: theme.textTheme.bodyMedium),
                 ]),
               ),
@@ -568,7 +568,7 @@ class _ScreenPanel extends StatelessWidget {
                 backgroundColor: color.withValues(alpha: 0.15),
               ),
               Column(mainAxisSize: MainAxisSize.min, children: [
-                Text(left == null ? '∞' : '$left', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                Text(left == null ? '∞' : '$left', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                 if (left != null) Text(l10n.kidScreenLeft, style: theme.textTheme.labelSmall?.copyWith(fontSize: 9)),
               ]),
             ]),
@@ -602,7 +602,7 @@ class _KidJar extends StatelessWidget {
         _Panel(
           color: HallyColors.softOf(HallyColors.butter, b),
           child: Column(children: [
-            Text('✨ ${l10n.kidGoldenIn(home.nextBonusIn)}', style: const TextStyle(fontWeight: FontWeight.w800)),
+            Text('✨ ${l10n.kidGoldenIn(home.nextBonusIn)}', style: const TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: HallySpace.sm),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -739,9 +739,9 @@ class _KidRewards extends ConsumerWidget {
       padding: const EdgeInsets.all(HallySpace.md),
       children: [
         Row(children: [
-          Expanded(child: Text(l10n.kidRewardsTitle, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800))),
+          Expanded(child: Text(l10n.kidRewardsTitle, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
           const CherryIcon(size: 22),
-          Text(' ${home.balance}', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: HallyColors.accent(HallyColors.cherry, b))),
+          Text(' ${home.balance}', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: HallyColors.accent(HallyColors.cherry, b))),
         ]),
         const SizedBox(height: HallySpace.md),
         if (home.rewards.isEmpty)
@@ -834,7 +834,7 @@ class _KidLockViewState extends ConsumerState<KidLockView> {
                       ),
                     ),
                     const SizedBox(height: HallySpace.md),
-                    Text(l10n.kidLockTitle, textAlign: TextAlign.center, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, color: HallyColors.accent(HallyColors.cherry, b))),
+                    Text(l10n.kidLockTitle, textAlign: TextAlign.center, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700, color: HallyColors.accent(HallyColors.cherry, b))),
                     const SizedBox(height: HallySpace.sm),
                     Text('${l10n.kidLockUsed(_duration(l10n, used))}\n${l10n.kidLockTomorrow}', textAlign: TextAlign.center),
                     const SizedBox(height: HallySpace.lg),
@@ -933,7 +933,7 @@ class _LockSetupCard extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l10n.kidLockSetupTitle, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+            Text(l10n.kidLockSetupTitle, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
             Text(l10n.kidLockSetupBody, style: theme.textTheme.bodySmall),
             step(const Key('kid.lockSetup.usage'), l10n.kidLockSetupUsage, status.usageAccess, lock.openUsageAccess),

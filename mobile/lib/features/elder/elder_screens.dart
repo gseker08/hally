@@ -123,7 +123,7 @@ class _CareProfileSheet extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l10n.careProfileTitle, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Text(l10n.careProfileTitle, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: HallySpace.sm),
             if (family.children.isNotEmpty)
               option(
@@ -268,7 +268,7 @@ class ElderTodayScreen extends ConsumerWidget {
             const SizedBox(height: HallySpace.md),
             Text(date, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
             const SizedBox(height: 2),
-            Text(l10n.elderTodayTitle(name), style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800, height: 1.1)),
+            Text(l10n.elderTodayTitle(name), style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700, height: 1.1)),
             ElderAlertsCard(familyId: familyId, personId: elder.id),
             const SizedBox(height: HallySpace.md),
             if (!caregiver) ...[
@@ -360,7 +360,7 @@ class _Tile extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(value, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+            Text(value, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
             Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600)),
           ],
         ),
@@ -464,7 +464,7 @@ class ElderProfileScreen extends ConsumerWidget {
               const SizedBox(width: HallySpace.md),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(elder.firstName, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+                  Text(elder.firstName, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
                   Text([if (elder.relationMine) relationLabel(l10n, elder.relation), if (age != null) l10n.elderAge(age)].join(' · '),
                       style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                 ]),
@@ -616,7 +616,7 @@ class _ElderSheetState extends ConsumerState<_ElderSheet> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(widget.elder == null ? l10n.elderAdd : l10n.elderEdit, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+              Text(widget.elder == null ? l10n.elderAdd : l10n.elderEdit, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
               const SizedBox(height: HallySpace.md),
               ElderFields(
                 name: _name,

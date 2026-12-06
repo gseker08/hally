@@ -30,6 +30,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
     try {
       final repo = ref.read(habitsRepositoryProvider);
       done ? await repo.uncheck(familyId, habit.id, day) : await repo.check(familyId, habit.id, day);
+      if (!done) HallyHaptics.done();
       ref.invalidate(habitsProvider(familyId));
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(AppLocalizations.of(context), e))));

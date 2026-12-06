@@ -122,7 +122,7 @@ class ReferralCard extends StatelessWidget {
           const SizedBox(width: HallySpace.sm + 4),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(l10n.referralTitle, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+              Text(l10n.referralTitle, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
               Text(l10n.referralCardBody, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
             ]),
           ),
@@ -182,7 +182,7 @@ class _ReferralBody extends ConsumerWidget {
               child: Icon(Icons.card_giftcard_rounded, size: 46, color: pal.fg),
             ),
             const SizedBox(height: HallySpace.md),
-            Text(l10n.referralHeadline, textAlign: TextAlign.center, style: theme.textTheme.headlineSmall?.copyWith(color: pal.fg, fontWeight: FontWeight.w800)),
+            Text(l10n.referralHeadline, textAlign: TextAlign.center, style: theme.textTheme.headlineSmall?.copyWith(color: pal.fg, fontWeight: FontWeight.w700)),
             const SizedBox(height: HallySpace.xs),
             Text(l10n.referralBody, textAlign: TextAlign.center, style: theme.textTheme.bodyLarge?.copyWith(color: pal.body ?? pal.fg)),
             const SizedBox(height: HallySpace.md),
@@ -207,7 +207,7 @@ class _ReferralBody extends ConsumerWidget {
                         fit: BoxFit.scaleDown,
                         child: Text(info.spaced,
                             key: const Key('referral.code'),
-                            style: const TextStyle(fontFamily: HallyFonts.display, fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: 3, color: HallyColors.cherryStrong)),
+                            style: const TextStyle(fontFamily: HallyFonts.display, fontSize: 30, fontWeight: FontWeight.w700, letterSpacing: 3, color: HallyColors.cherryStrong)),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -271,7 +271,7 @@ class _Stat extends StatelessWidget {
       padding: const EdgeInsets.all(HallySpace.md),
       decoration: BoxDecoration(color: HallyColors.softOf(color, b), borderRadius: BorderRadius.circular(HallyRadius.md)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(value, style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800, color: HallyColors.accent(color, b))),
+        Text(value, style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700, color: HallyColors.accent(color, b))),
         Text(label, style: theme.textTheme.bodyMedium),
       ]),
     );
@@ -294,7 +294,7 @@ class _Steps extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(HallySpace.md),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(l10n.referralHow, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          Text(l10n.referralHow, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: HallySpace.sm),
           for (var i = 0; i < steps.length; i++)
             Padding(
@@ -303,7 +303,7 @@ class _Steps extends StatelessWidget {
                 CircleAvatar(
                   radius: 13,
                   backgroundColor: HallyColors.softOf(HallyColors.cherry, b),
-                  child: Text('${i + 1}', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: HallyColors.accent(HallyColors.cherry, b))),
+                  child: Text('${i + 1}', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: HallyColors.accent(HallyColors.cherry, b))),
                 ),
                 const SizedBox(width: 10),
                 Expanded(child: Padding(padding: const EdgeInsets.only(top: 3), child: Text(steps[i], style: theme.textTheme.bodyMedium))),
@@ -365,7 +365,7 @@ class _RedeemCardState extends ConsumerState<_RedeemCard> {
       child: Padding(
         padding: const EdgeInsets.all(HallySpace.md),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(l10n.referralHaveCode, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          Text(l10n.referralHaveCode, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 2),
           Text(l10n.referralHaveCodeBody, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
           const SizedBox(height: HallySpace.sm),

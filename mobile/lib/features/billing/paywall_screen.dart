@@ -416,7 +416,7 @@ class _Hero extends StatelessWidget {
               const SizedBox(width: 6),
               Text('Hally Plus',
                   style: TextStyle(
-                      fontFamily: HallyFonts.display, fontWeight: FontWeight.w800, fontSize: 17, color: HallyColors.readableOn(HallyColors.cherryStrong, b))),
+                      fontFamily: HallyFonts.display, fontWeight: FontWeight.w700, fontSize: 17, color: HallyColors.readableOn(HallyColors.cherryStrong, b))),
             ],
           ),
         ),
@@ -424,7 +424,7 @@ class _Hero extends StatelessWidget {
         Text(title,
             key: const Key('paywall.title'),
             textAlign: TextAlign.center,
-            style: theme.textTheme.headlineMedium?.copyWith(fontFamily: HallyFonts.display, fontWeight: FontWeight.w800, height: 1.15)),
+            style: theme.textTheme.headlineMedium?.copyWith(fontFamily: HallyFonts.display, fontWeight: FontWeight.w700, height: 1.15)),
         const SizedBox(height: HallySpace.sm),
         Text(body, textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.45)),
       ],
@@ -478,7 +478,7 @@ class _Covered extends ConsumerWidget {
                       radius: 23,
                       backgroundColor: HallyColors.softOf(color, b),
                       child: Text(name.isEmpty ? '?' : name.characters.first.toUpperCase(),
-                          style: TextStyle(fontWeight: FontWeight.w800, color: HallyColors.readableOn(color, b))),
+                          style: TextStyle(fontWeight: FontWeight.w700, color: HallyColors.readableOn(color, b))),
                     ),
                     Positioned(
                       right: -3,
@@ -552,7 +552,7 @@ class _PlanCard extends StatelessWidget {
                           text: price ?? l10n.paywallPriceInStore,
                           style: price == null
                               ? theme.textTheme.bodySmall
-                              : TextStyle(fontFamily: HallyFonts.display, fontWeight: FontWeight.w800, fontSize: 22, color: theme.colorScheme.onSurface)),
+                              : TextStyle(fontFamily: HallyFonts.display, fontWeight: FontWeight.w700, fontSize: 22, color: theme.colorScheme.onSurface)),
                       if (price != null) TextSpan(text: ' $period', style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600)),
                     ]),
                   ),
@@ -569,7 +569,7 @@ class _PlanCard extends StatelessWidget {
                   decoration: BoxDecoration(color: HallyColors.readableOn(HallyColors.sage, b), borderRadius: BorderRadius.circular(10)),
                   child: Text(badge!,
                       key: const Key('paywall.badge'),
-                      style: TextStyle(color: theme.scaffoldBackgroundColor, fontSize: 11.5, fontWeight: FontWeight.w800)),
+                      style: TextStyle(color: theme.scaffoldBackgroundColor, fontSize: 11.5, fontWeight: FontWeight.w700)),
                 ),
               ),
           ],
@@ -629,7 +629,7 @@ class _TrialTimeline extends StatelessWidget {
           children: [
             Text(l10n.paywallTrialHow, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: HallySpace.sm + 2),
-            step(dot(HallyColors.cherry, Text('1', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: HallyColors.readableOn(HallyColors.cherry, b)))),
+            step(dot(HallyColors.cherry, Text('1', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: HallyColors.readableOn(HallyColors.cherry, b)))),
                 l10n.paywallTrialStep1Title, l10n.paywallTrialStep1Body),
             step(dot(HallyColors.butter, Icon(Icons.notifications_rounded, size: 13, color: HallyColors.readableOn(HallyColors.butter, b))),
                 l10n.paywallTrialStep2Title(reminderDay), l10n.paywallTrialStep2Body),
@@ -704,7 +704,7 @@ class _Comparison extends StatelessWidget {
         (Icons.lock_rounded, HallyColors.peach, l10n.planRowVaultTitle, l10n.planRowVaultHint, docs(free), docs(plus)),
       ]),
     ];
-    final label = theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w800, color: theme.colorScheme.onSurfaceVariant, letterSpacing: .3);
+    final label = theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700, color: theme.colorScheme.onSurfaceVariant, letterSpacing: .3);
     final plusColor = HallyColors.readableOn(HallyColors.cherry, b);
     return Card(
       key: const Key('paywall.compare'),
@@ -757,7 +757,7 @@ class _Comparison extends StatelessWidget {
                         decoration: BoxDecoration(color: HallyColors.softOf(HallyColors.cherry, b), borderRadius: BorderRadius.circular(10)),
                         child: p == '✓'
                             ? Icon(Icons.check_rounded, size: 18, color: plusColor)
-                            : Text(p, textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w800, color: plusColor)),
+                            : Text(p, textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700, color: plusColor)),
                       ),
                     ],
                   ),
@@ -789,7 +789,7 @@ class _ElderCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(l10n.paywallElderTitle, style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: 15.5)),
+          Text(l10n.paywallElderTitle, style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 15.5)),
           const SizedBox(height: HallySpace.xs),
           for (final line in [l10n.paywallElder1(maxAdults), l10n.paywallElder2, l10n.paywallElder3, l10n.paywallElder4])
             Padding(
@@ -829,7 +829,7 @@ class _AlwaysFree extends StatelessWidget {
           Row(children: [
             Icon(Icons.favorite_rounded, size: 18, color: fg),
             const SizedBox(width: 6),
-            Expanded(child: Text(l10n.paywallFreeTitle, style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: 15))),
+            Expanded(child: Text(l10n.paywallFreeTitle, style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 15))),
           ]),
           const SizedBox(height: 4),
           Text(l10n.paywallFreeBody, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurface)),

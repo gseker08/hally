@@ -113,7 +113,7 @@ class _Chart extends StatelessWidget {
                     color: m.isCaregiver ? HallyColors.mist : HallyColors.powder,
                   ),
                   const Spacer(),
-                  Text('${m.total}', key: Key('balance.total.${m.userId}'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                  Text('${m.total}', key: Key('balance.total.${m.userId}'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
                 ],
               ),
               const SizedBox(height: 6),

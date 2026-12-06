@@ -63,7 +63,7 @@ class ProviderMark extends StatelessWidget {
           child: ShaderMask(
             shaderCallback: (r) => const LinearGradient(colors: [HallyColors.mist, HallyColors.mist, HallyColors.sage, HallyColors.sage], stops: [0, .5, .5, 1])
                 .createShader(r),
-            child: Text('31', style: TextStyle(fontFamily: HallyFonts.display, fontWeight: FontWeight.w800, fontSize: size * 0.4, color: Colors.white)),
+            child: Text('31', style: TextStyle(fontFamily: HallyFonts.display, fontWeight: FontWeight.w700, fontSize: size * 0.4, color: Colors.white)),
           ),
         ),
       CalendarProvider.icloud => Container(
@@ -119,7 +119,7 @@ Future<void> showCalendarConnectSheet(BuildContext context, WidgetRef ref) async
                 ],
               ),
               const SizedBox(height: HallySpace.lg),
-              Text(l10n.calSyncInviteTitle, textAlign: TextAlign.center, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+              Text(l10n.calSyncInviteTitle, textAlign: TextAlign.center, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
               const SizedBox(height: HallySpace.sm),
               Text(l10n.calSyncInviteBody, textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               const SizedBox(height: HallySpace.md),
@@ -450,7 +450,7 @@ class NoAccountHelp extends ConsumerWidget {
       children: [
         Center(child: ProviderMark(provider: provider, size: 72)),
         const SizedBox(height: HallySpace.md),
-        Text(l10n.calSyncNoAccountTitle(brand), textAlign: TextAlign.center, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+        Text(l10n.calSyncNoAccountTitle(brand), textAlign: TextAlign.center, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: HallySpace.xs),
         Text(l10n.calSyncNoAccountBody, textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
         const SizedBox(height: HallySpace.md),
@@ -515,7 +515,7 @@ class _Step extends StatelessWidget {
             height: 24,
             alignment: Alignment.center,
             decoration: BoxDecoration(color: HallyColors.softOf(HallyColors.powder, b), shape: BoxShape.circle),
-            child: Text('$number', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: HallyColors.readableOn(HallyColors.powder, b))),
+            child: Text('$number', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: HallyColors.readableOn(HallyColors.powder, b))),
           ),
           const SizedBox(width: HallySpace.sm),
           Expanded(child: Text(text, style: Theme.of(context).textTheme.bodyMedium)),

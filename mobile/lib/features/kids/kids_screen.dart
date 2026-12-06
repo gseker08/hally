@@ -366,7 +366,7 @@ class _Summary extends StatelessWidget {
           children: [
             Row(
               children: [
-                Expanded(child: Text(l10n.kidsTodayOf(child.firstName), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800))),
+                Expanded(child: Text(l10n.kidsTodayOf(child.firstName), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
                 if (onEdit != null)
                   IconButton(key: const Key('kids.edit'), tooltip: l10n.insightsEditChild, onPressed: onEdit, icon: const Icon(Icons.edit_outlined, size: 20)),
                 if (onAllowance != null)
@@ -433,7 +433,7 @@ class _Ring extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.all(8),
-            child: FittedBox(child: Text(value, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800))),
+            child: FittedBox(child: Text(value, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
           ),
         ],
       ),
@@ -490,7 +490,7 @@ class _Tile extends StatelessWidget {
             ),
             const SizedBox(height: HallySpace.sm + 2),
             const Spacer(),
-            if (data.value != null) Text(data.value!, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, height: 1.1)),
+            if (data.value != null) Text(data.value!, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, height: 1.1)),
             Text(data.title, style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700, color: fg), maxLines: 1, overflow: TextOverflow.ellipsis),
             if (data.note != null)
               Text(data.note!,

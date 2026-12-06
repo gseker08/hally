@@ -420,7 +420,7 @@ class _Stat extends StatelessWidget {
         Icon(icon, color: color),
         const SizedBox(height: 6),
         Text(label, style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-        Text(value, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+        Text(value, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
       ]),
     );
   }
@@ -481,7 +481,7 @@ class _VisitPlanSheetState extends ConsumerState<VisitPlanSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(l10n.visitPlanTitle, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Text(l10n.visitPlanTitle, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
             Text(l10n.visitPlanHint, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
             const SizedBox(height: HallySpace.sm),
             for (var i = 0; i < _rows.length; i++)
@@ -603,7 +603,7 @@ class _EmergencyCardScreenState extends ConsumerState<EmergencyCardScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(label, style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               Text(value,
-                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: strong ? FontWeight.w800 : FontWeight.w600, color: strong ? HallyColors.error : null)),
+                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: strong ? FontWeight.w700 : FontWeight.w600, color: strong ? HallyColors.error : null)),
             ]),
           );
 
@@ -624,7 +624,7 @@ class _EmergencyCardScreenState extends ConsumerState<EmergencyCardScreen> {
                     const SizedBox(width: HallySpace.md),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(c.firstName, style: theme.textTheme.headlineSmall?.copyWith(color: theme.colorScheme.onPrimary, fontWeight: FontWeight.w800)),
+                        Text(c.firstName, style: theme.textTheme.headlineSmall?.copyWith(color: theme.colorScheme.onPrimary, fontWeight: FontWeight.w700)),
                         Text(
                             [if (c.age != null) l10n.elderAge(c.age!), if (c.bloodType != null) l10n.emergencyBlood(c.bloodType!)].join(' · '),
                             style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.onPrimary.withValues(alpha: .9))),
@@ -784,7 +784,7 @@ class _EmergencyContactsSheetState extends ConsumerState<EmergencyContactsSheet>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(l10n.emergencyContacts, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Text(l10n.emergencyContacts, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: HallySpace.sm),
             for (var i = 0; i < _rows.length; i++)
               Padding(
