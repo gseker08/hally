@@ -2234,5 +2234,17 @@
   "storyFormatPost": "Post (4:5)",
   "weeklyPromptTitle": "O cartão da sua semana está pronto",
   "weeklyPromptBody": "Vocês resolveram {n} coisas juntos esta semana. Quer compartilhar?",
-  "weeklyPromptAction": "Ver o cartão"
+  "weeklyPromptAction": "Ver o cartão",
+  "streakDays": "{n} dias",
+  "streakPillSemantics": "Sequência da família: {n} dias",
+  "streakTitle": "Sequência da família: {n} dias",
+  "streakHow": "A cada dia em que alguém da família conclui pelo menos uma tarefa, a sequência cresce um dia. Não importa quem: conta para todos.",
+  "streakRestLeft": "Vocês têm um dia de descanso por semana: a sequência resiste a um dia sem tarefas.",
+  "streakRestUsed": "O descanso desta semana já foi usado. Agora, uma tarefa por dia mantém a sequência.",
+  "streakTodayPending": "Concluam uma tarefa hoje e serão {n} dias.",
+  "streakCelebrateTitle": "{n} dias de sequência em família!",
+  "streakCelebrateBody": "Vocês resolveram algo juntos todos os dias. Comemorem!",
+  "streakShare": "Compartilhar",
+  "streakClose": "Ótimo!",
+  "storyStreak": "{n} dias de sequência!"
 }

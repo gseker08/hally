@@ -9,13 +9,13 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/analytics/analytics.dart';
 import '../../core/auth/auth_repository.dart';
 import '../../core/config/app_config.dart';
-import '../../core/design/brand.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../family/family_repository.dart' show isCaregiverProvider;
 import 'sharing_repository.dart';
 import 'story_card.dart';
+import '../streak/streak.dart' show streakProvider;
 
 typedef _CardArgs = (String familyId, int offset, bool includeChildNames);
 
@@ -125,7 +125,14 @@ class _WeeklyCardScreenState extends ConsumerState<WeeklyCardScreen> {
                     child: FittedBox(
                     child: RepaintBoundary(
                       key: _card,
-                      child: WeeklyStoryCard(key: const Key('weekly.image'), summary: s, familyName: family.name, format: _format),
+                      child: WeeklyStoryCard(
+                        key: const Key('weekly.image'),
+                        summary: s,
+                        familyName: family.name,
+                        format: _format,
+                        // The streak is "now": it belongs on this week's card only.
+                        streakDays: _offset == 0 ? ref.watch(streakProvider(family.id)).valueOrNull?.days : null,
+                      ),
                     ),
                   ),
                   ),
@@ -170,6 +177,7 @@ class WeeklyStoryPrompt extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final b = theme.brightness;
+    final pal = StoryPalette.current;
     return Padding(
       padding: const EdgeInsets.only(bottom: HallySpace.md),
       child: HallyPressable(
@@ -178,27 +186,27 @@ class WeeklyStoryPrompt extends ConsumerWidget {
         child: Container(
           padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.md, HallySpace.xs, HallySpace.md),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(colors: [Color(0xFFFBEFF1), Color(0xFFF3DCE2), Color(0xFFEBC6D0)]),
+            gradient: LinearGradient(colors: pal.background),
             borderRadius: BorderRadius.circular(HallyRadius.lg),
             boxShadow: HallyShadows.soft(b),
           ),
           child: Row(
             children: [
-              const HallyMark(size: 40, colors: HallyMarkColors.onLight),
+              HallyMark(size: 40, colors: pal.mark),
               const SizedBox(width: HallySpace.sm + 4),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(l10n.weeklyPromptTitle, style: theme.textTheme.titleMedium?.copyWith(color: HallyColors.cherryStrong, fontWeight: FontWeight.w800)),
+                    Text(l10n.weeklyPromptTitle, style: theme.textTheme.titleMedium?.copyWith(color: pal.fg, fontWeight: FontWeight.w800)),
                     const SizedBox(height: 2),
-                    Text(l10n.weeklyPromptBody(s.tasksCompleted), style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.ink)),
+                    Text(l10n.weeklyPromptBody(s.tasksCompleted), style: theme.textTheme.bodySmall?.copyWith(color: pal.body ?? pal.fg.withValues(alpha: 0.92))),
                     const SizedBox(height: HallySpace.sm),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(color: HallyColors.cherryStrong, borderRadius: BorderRadius.circular(HallyRadius.pill)),
+                      decoration: BoxDecoration(color: pal.pillBg, borderRadius: BorderRadius.circular(HallyRadius.pill)),
                       child: Text(l10n.weeklyPromptAction,
-                          style: theme.textTheme.labelLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
+                          style: theme.textTheme.labelLarge?.copyWith(color: pal.pillFg, fontWeight: FontWeight.w800)),
                     ),
                   ],
                 ),
@@ -206,7 +214,7 @@ class WeeklyStoryPrompt extends ConsumerWidget {
               IconButton(
                 key: const Key('today.weeklyStory.close'),
                 tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                icon: const Icon(Icons.close_rounded, color: HallyColors.cherryStrong),
+                icon: Icon(Icons.close_rounded, color: pal.fg),
                 onPressed: () => ref.read(_promptClosedProvider.notifier).update((w) => {...w, week}),
               ),
             ],

@@ -31,6 +31,7 @@ import 'next_up.dart';
 import '../profile/profile_screen.dart';
 import '../school/school_screens.dart' show TodayBagCards;
 import '../setup/focus.dart';
+import '../streak/streak.dart' show StreakCelebrationListener, StreakPill;
 import '../sharing/weekly_card_screen.dart' show WeeklyStoryPrompt;
 import '../setup/setup_wizard.dart';
 import '../prep/prep_screens.dart' show PrepTodayCard;
@@ -72,6 +73,7 @@ class TodayScreen extends ConsumerWidget {
                 data: today.valueOrNull,
                 caregiverFor: _caregiverFor(context, ref, familyId),
                 tip: TodayTipCard(familyId: familyId),
+                streak: StreakPill(familyId: familyId),
                 rings: today.valueOrNull == null ? null : FamilyTodayCard(familyId: familyId, data: today.valueOrNull!),
                 leading: family != null && showsCareSwitcher(family) ? CareProfilePill(familyId: familyId) : null,
                 shortcuts: kidAreas == null || kidAreas.isEmpty ? null : TodayFocusShortcuts(areas: kidAreas, familyId: familyId),
@@ -131,6 +133,7 @@ class TodayScreen extends ConsumerWidget {
     final cherries = focus?.shows(FocusArea.cherries) ?? true;
     return [
       if (focus != null && !focus.setupDone) _SetupPromptCard(familyId: familyId),
+      StreakCelebrationListener(familyId: familyId),
       NextUpCard(familyId: familyId, data: d),
       WeeklyStoryPrompt(familyId: familyId),
       ElderAlertsCard(familyId: familyId),
@@ -198,7 +201,11 @@ class TodayHero extends StatelessWidget {
       this.shortcuts,
       this.tip,
       this.rings,
+      this.streak,
       this.leading});
+
+  /// "🔥 12 gün" next to the wordmark.
+  final Widget? streak;
 
   /// "Ailem bugün": everyone's ring, under the greeting. Null while the day is loading.
   final Widget? rings;
@@ -244,6 +251,7 @@ class TodayHero extends StatelessWidget {
               children: [
                 if (leading case final l?) Expanded(child: Align(alignment: Alignment.centerLeft, child: l)) else ...[
                   const HallyWordmark(height: 26),
+                  if (streak case final pill?) ...[const SizedBox(width: HallySpace.sm), pill],
                   const Spacer(),
                 ],
                 IconButton(

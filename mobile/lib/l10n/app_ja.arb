@@ -2298,5 +2298,17 @@
   "storyFormatPost": "投稿 (4:5)",
   "weeklyPromptTitle": "今週のカードができました",
   "weeklyPromptBody": "今週は{n}件を一緒に片づけました。シェアしますか？",
-  "weeklyPromptAction": "カードを見る"
+  "weeklyPromptAction": "カードを見る",
+  "streakDays": "{n}日",
+  "streakPillSemantics": "家族の連続記録：{n}日",
+  "streakTitle": "家族の連続記録：{n}日",
+  "streakHow": "家族の誰かが1日に1件以上タスクを終えるたびに、記録が1日伸びます。誰が終えても、みんなの記録です。",
+  "streakRestLeft": "週に1日は休みOK：何も終わらない日があっても記録は途切れません。",
+  "streakRestUsed": "今週の休みは使いました。これからは毎日1件終えると記録が続きます。",
+  "streakTodayPending": "今日1件終えると{n}日になります。",
+  "streakCelebrateTitle": "家族で{n}日連続！",
+  "streakCelebrateBody": "毎日いっしょに何かを片づけました。自分たちをほめてあげましょう。",
+  "streakShare": "シェア",
+  "streakClose": "やった！",
+  "storyStreak": "家族で{n}日連続！"
 }

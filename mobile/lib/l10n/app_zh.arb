@@ -2298,5 +2298,17 @@
   "storyFormatPost": "帖子 (4:5)",
   "weeklyPromptTitle": "本周卡片已准备好",
   "weeklyPromptBody": "本周你们一起完成了 {n} 件事。要分享吗？",
-  "weeklyPromptAction": "查看卡片"
+  "weeklyPromptAction": "查看卡片",
+  "streakDays": "{n} 天",
+  "streakPillSemantics": "家庭连续记录：{n} 天",
+  "streakTitle": "家庭连续记录：{n} 天",
+  "streakHow": "家里每天只要有人完成至少一件事，连续记录就加一天。谁完成都算，大家共享。",
+  "streakRestLeft": "每周有一天休息日：即使那天什么都没完成，记录也不会中断。",
+  "streakRestUsed": "本周的休息日已用掉。接下来每天完成一件事就能保持记录。",
+  "streakTodayPending": "今天完成一件事，就是 {n} 天了。",
+  "streakCelebrateTitle": "全家连续 {n} 天！",
+  "streakCelebrateBody": "你们每天都一起完成了一些事。为自己庆祝一下吧。",
+  "streakShare": "分享",
+  "streakClose": "太棒了！",
+  "storyStreak": "全家连续 {n} 天！"
 }

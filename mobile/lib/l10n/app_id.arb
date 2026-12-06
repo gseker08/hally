@@ -2234,5 +2234,17 @@
   "storyFormatPost": "Postingan (4:5)",
   "weeklyPromptTitle": "Kartu minggu kalian sudah siap",
   "weeklyPromptBody": "Minggu ini kalian menyelesaikan {n} hal bersama. Mau dibagikan?",
-  "weeklyPromptAction": "Lihat kartu"
+  "weeklyPromptAction": "Lihat kartu",
+  "streakDays": "{n} hari",
+  "streakPillSemantics": "Rentetan keluarga: {n} hari",
+  "streakTitle": "Rentetan keluarga: {n} hari",
+  "streakHow": "Setiap hari ada anggota keluarga yang menyelesaikan minimal satu tugas, rentetan bertambah sehari. Siapa pun yang menyelesaikan, dihitung untuk semua.",
+  "streakRestLeft": "Ada satu hari libur per minggu: rentetan tetap aman meski sehari tanpa tugas.",
+  "streakRestUsed": "Hari libur minggu ini sudah dipakai. Mulai sekarang, selesaikan satu tugas per hari agar rentetan aman.",
+  "streakTodayPending": "Selesaikan satu tugas hari ini, jadi {n} hari.",
+  "streakCelebrateTitle": "Rentetan keluarga {n} hari!",
+  "streakCelebrateBody": "Setiap hari kalian menyelesaikan sesuatu bersama. Rayakan!",
+  "streakShare": "Bagikan",
+  "streakClose": "Keren!",
+  "storyStreak": "Rentetan {n} hari!"
 }

@@ -2298,5 +2298,17 @@
   "storyFormatPost": "게시물 (4:5)",
   "weeklyPromptTitle": "이번 주 카드가 준비됐어요",
   "weeklyPromptBody": "이번 주 함께 {n}가지를 해냈어요. 공유할까요?",
-  "weeklyPromptAction": "카드 보기"
+  "weeklyPromptAction": "카드 보기",
+  "streakDays": "{n}일",
+  "streakPillSemantics": "가족 연속 기록: {n}일",
+  "streakTitle": "가족 연속 기록: {n}일",
+  "streakHow": "가족 중 누군가 하루에 한 가지 이상 끝내면 기록이 하루 늘어나요. 누가 했든 모두의 기록이에요.",
+  "streakRestLeft": "일주일에 하루는 쉬어도 돼요: 아무것도 못 한 날이 있어도 기록이 이어져요.",
+  "streakRestUsed": "이번 주 휴식일은 사용했어요. 이제 매일 하나씩 끝내면 기록이 이어져요.",
+  "streakTodayPending": "오늘 하나만 끝내면 {n}일이 돼요.",
+  "streakCelebrateTitle": "가족 {n}일 연속!",
+  "streakCelebrateBody": "매일 함께 무언가를 해냈어요. 스스로를 축하해요.",
+  "streakShare": "공유",
+  "streakClose": "좋아요!",
+  "storyStreak": "가족 {n}일 연속!"
 }

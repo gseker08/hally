@@ -2298,5 +2298,17 @@
   "storyFormatPost": "Beitrag (4:5)",
   "weeklyPromptTitle": "Eure Wochenkarte ist fertig",
   "weeklyPromptBody": "Ihr habt diese Woche {n} Dinge gemeinsam erledigt. Teilen?",
-  "weeklyPromptAction": "Karte ansehen"
+  "weeklyPromptAction": "Karte ansehen",
+  "streakDays": "{n} Tage",
+  "streakPillSemantics": "Familien-Serie: {n} Tage",
+  "streakTitle": "Familien-Serie: {n} Tage",
+  "streakHow": "An jedem Tag, an dem jemand in der Familie mindestens eine Aufgabe erledigt, wächst die Serie um einen Tag. Egal wer: Es zählt für alle.",
+  "streakRestLeft": "Ihr habt einen Ruhetag pro Woche: Die Serie hält auch einen Tag ohne Erledigtes aus.",
+  "streakRestUsed": "Der Ruhetag dieser Woche ist verbraucht. Ab jetzt hält eine erledigte Aufgabe pro Tag die Serie.",
+  "streakTodayPending": "Erledigt heute eine Aufgabe, dann sind es {n} Tage.",
+  "streakCelebrateTitle": "{n} Tage Familien-Serie!",
+  "streakCelebrateBody": "Ihr habt jeden Tag gemeinsam etwas geschafft. Feiert euch.",
+  "streakShare": "Teilen",
+  "streakClose": "Super!",
+  "storyStreak": "{n} Tage Familien-Serie!"
 }

@@ -2367,5 +2367,17 @@
   "storyFormatPost": "Post (4:5)",
   "weeklyPromptTitle": "Your week's card is ready",
   "weeklyPromptBody": "You got {n} things done together this week. Want to share it?",
-  "weeklyPromptAction": "See the card"
+  "weeklyPromptAction": "See the card",
+  "streakDays": "{n} days",
+  "streakPillSemantics": "Family streak: {n} days",
+  "streakTitle": "Family streak: {n} days",
+  "streakHow": "Each day someone in the family finishes at least one task, the streak grows by a day. It doesn't matter who: it counts for everyone.",
+  "streakRestLeft": "You get one rest day a week: the streak survives a day with nothing done.",
+  "streakRestUsed": "This week's rest day is used. From now on, finish one thing a day to keep it.",
+  "streakTodayPending": "Finish one thing today and it's {n} days.",
+  "streakCelebrateTitle": "{n}-day family streak!",
+  "streakCelebrateBody": "You got something done together every day. Celebrate yourselves.",
+  "streakShare": "Share",
+  "streakClose": "Great!",
+  "storyStreak": "{n}-day family streak!"
 }
