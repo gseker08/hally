@@ -2315,5 +2315,7 @@
   "referralErrorUsed": "Keluarga ini sudah memakai kode undangan.",
   "referralErrorLate": "Kode undangan hanya bisa dimasukkan dalam 14 hari pertama keluarga.",
   "planStatusGift": "Plus hadiah · sampai {date}",
-  "planGiftShort": "Plus hadiah"
+  "planGiftShort": "Plus hadiah",
+  "cherryChoresTitle": "Tugas ceri",
+  "cherryChoreDoneToast": "{name} dapat +{count} ceri"
 }

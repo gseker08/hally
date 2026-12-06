@@ -34,6 +34,8 @@ import '../setup/focus.dart';
 import '../streak/streak.dart' show StreakCelebrationListener, StreakPill;
 import '../sharing/weekly_card_screen.dart' show WeeklyStoryPrompt;
 import '../setup/setup_wizard.dart';
+import '../points/cherry_chores_today.dart';
+import '../points/points_repository.dart' show pointsBoardProvider;
 import '../prep/prep_screens.dart' show PrepTodayCard;
 import '../vault/vault_screens.dart' show SharedVaultCard;
 import '../rides/rides_widgets.dart' show EventRideRow, TomorrowRidesCard;
@@ -62,6 +64,7 @@ class TodayScreen extends ConsumerWidget {
         edgeOffset: 60,
         onRefresh: () {
           ref.invalidate(tipsProvider(familyId));
+          ref.invalidate(pointsBoardProvider(familyId));
           return ref.refresh(todayProvider(familyId).future);
         },
         child: CustomScrollView(
@@ -162,7 +165,7 @@ class TodayScreen extends ConsumerWidget {
             },
           ),
         ),
-      if (d.isEmpty)
+      if (d.isEmpty && choresToday(ref, familyId).isEmpty)
         HallyEntrance(
           index: i++,
           child: Padding(
@@ -183,6 +186,9 @@ class TodayScreen extends ConsumerWidget {
         HallySectionHeader(title: l10n.todayDue, color: HallyModule.tasks, count: rest.dueToday.length),
         for (final t in rest.dueToday) HallyEntrance(index: i++, child: TaskTile(task: t, familyId: familyId, color: HallyColors.mint)),
       ],
+      // Cherry chores added on Kirazlar: they are not tasks (they come back every day and pay cherries), so they get
+      // their own list here; ticking one is the same as ticking it on Kirazlar.
+      HallyEntrance(index: i++, child: CherryChoresSection(familyId: familyId)),
       if (rest.events.isNotEmpty) ...[
         HallySectionHeader(title: l10n.todayEvents, color: HallyModule.calendar, count: rest.events.length),
         for (final (n, e) in rest.events.indexed) HallyEntrance(index: i++, child: TodayEventTile(event: e, familyId: familyId, last: n == rest.events.length - 1)),

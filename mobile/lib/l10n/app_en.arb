@@ -2448,5 +2448,7 @@
   "referralErrorUsed": "This family already used an invite code.",
   "referralErrorLate": "Invite codes can be entered in a family's first 14 days.",
   "planStatusGift": "Gifted Plus · until {date}",
-  "planGiftShort": "Gifted Plus"
+  "planGiftShort": "Gifted Plus",
+  "cherryChoresTitle": "Cherry chores",
+  "cherryChoreDoneToast": "{name} earned +{count} cherries"
 }

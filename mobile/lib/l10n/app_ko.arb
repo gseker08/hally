@@ -2379,5 +2379,7 @@
   "referralErrorUsed": "이 가족은 이미 초대 코드를 사용했어요.",
   "referralErrorLate": "초대 코드는 가족을 만든 뒤 14일 안에만 입력할 수 있어요.",
   "planStatusGift": "선물받은 Plus · {date}까지",
-  "planGiftShort": "선물받은 Plus"
+  "planGiftShort": "선물받은 Plus",
+  "cherryChoresTitle": "체리 할 일",
+  "cherryChoreDoneToast": "{name}이(가) 체리 +{count}개를 받았어요"
 }

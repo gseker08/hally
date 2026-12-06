@@ -5418,5 +5418,17 @@
       }
     }
   },
-  "planGiftShort": "Hediye Plus"
+  "planGiftShort": "Hediye Plus",
+  "cherryChoresTitle": "Kiraz görevleri",
+  "cherryChoreDoneToast": "{name} +{count} kiraz kazandı",
+  "@cherryChoreDoneToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

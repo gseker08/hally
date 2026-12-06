@@ -2315,5 +2315,7 @@
   "referralErrorUsed": "यह परिवार पहले ही निमंत्रण कोड इस्तेमाल कर चुका है।",
   "referralErrorLate": "निमंत्रण कोड परिवार बनने के पहले 14 दिनों में ही डाला जा सकता है।",
   "planStatusGift": "उपहार वाला Plus · {date} तक",
-  "planGiftShort": "उपहार वाला Plus"
+  "planGiftShort": "उपहार वाला Plus",
+  "cherryChoresTitle": "चेरी काम",
+  "cherryChoreDoneToast": "{name} ने +{count} चेरी कमाईं"
 }

@@ -2379,5 +2379,7 @@
   "referralErrorUsed": "この家族はすでに招待コードを使っています。",
   "referralErrorLate": "招待コードは家族作成から 14 日以内のみ入力できます。",
   "planStatusGift": "プレゼントの Plus・{date} まで",
-  "planGiftShort": "プレゼントの Plus"
+  "planGiftShort": "プレゼントの Plus",
+  "cherryChoresTitle": "さくらんぼのお手伝い",
+  "cherryChoreDoneToast": "{name}が +{count} さくらんぼ獲得"
 }

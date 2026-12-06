@@ -2379,5 +2379,7 @@
   "referralErrorUsed": "这个家庭已经用过邀请码了。",
   "referralErrorLate": "邀请码只能在家庭创建后的 14 天内输入。",
   "planStatusGift": "赠送的 Plus · 至 {date}",
-  "planGiftShort": "赠送的 Plus"
+  "planGiftShort": "赠送的 Plus",
+  "cherryChoresTitle": "樱桃任务",
+  "cherryChoreDoneToast": "{name} 获得 +{count} 颗樱桃"
 }

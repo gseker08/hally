@@ -2379,5 +2379,7 @@
   "referralErrorUsed": "Diese Familie hat schon einen Einladungscode genutzt.",
   "referralErrorLate": "Einladungscodes gelten nur in den ersten 14 Tagen einer Familie.",
   "planStatusGift": "Geschenktes Plus · bis {date}",
-  "planGiftShort": "Geschenktes Plus"
+  "planGiftShort": "Geschenktes Plus",
+  "cherryChoresTitle": "Kirsch-Aufgaben",
+  "cherryChoreDoneToast": "{name} hat +{count} Kirschen verdient"
 }

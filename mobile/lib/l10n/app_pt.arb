@@ -2315,5 +2315,7 @@
   "referralErrorUsed": "Esta família já usou um código de convite.",
   "referralErrorLate": "Códigos de convite valem nos primeiros 14 dias da família.",
   "planStatusGift": "Plus de presente · até {date}",
-  "planGiftShort": "Plus de presente"
+  "planGiftShort": "Plus de presente",
+  "cherryChoresTitle": "Tarefas de cerejas",
+  "cherryChoreDoneToast": "{name} ganhou +{count} cerejas"
 }

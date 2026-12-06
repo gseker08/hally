@@ -1,0 +1,208 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hally/core/auth/auth_repository.dart';
+import 'package:hally/core/design/theme.dart';
+import 'package:hally/core/design/tokens.dart';
+import 'package:hally/features/family/children.dart';
+import 'package:hally/features/family/family_repository.dart';
+import 'package:hally/features/home/family_today.dart';
+import 'package:hally/features/messages/chat_realtime.dart';
+import 'package:hally/features/planning/planning_repository.dart';
+import 'package:hally/features/planning/tasks_screen.dart';
+import 'package:hally/features/points/cherry_chores_today.dart';
+import 'package:hally/features/points/points_repository.dart';
+import 'package:hally/l10n/gen/app_localizations.dart';
+
+const _me = Me(id: 'u1', displayName: 'Ayşe', locale: 'tr', families: [FamilyRef(id: 'f1', name: 'Yılmaz')]);
+
+const _family = FamilyDetails(
+  id: 'f1',
+  name: 'Yılmaz',
+  timeZoneId: 'Europe/Istanbul',
+  members: [FamilyMember(userId: 'u1', displayName: 'Ayşe Yılmaz', role: 'Owner')],
+  children: [
+    ChildProfile(id: 'c1', firstName: 'Elif', color: 'sky'),
+    ChildProfile(id: 'c2', firstName: 'Can', color: 'mint'),
+  ],
+);
+
+class _FakePoints implements PointsRepository {
+  final calls = <String>[];
+  final chores = const [
+    Chore(id: 'room', title: 'Odanı topla', points: 5, childId: 'c1'),
+    Chore(id: 'draw', title: 'Resim çiz', points: 10, childId: 'c1'),
+    Chore(id: 'cat', title: 'Kediyi besle', points: 2, childId: 'c2'),
+  ];
+  final ticked = <String, Map<String, String>>{'c1': {}, 'c2': {'cat': 'e-cat'}};
+
+  PointsBoard get _board => PointsBoard(
+        chores: chores,
+        children: [for (final c in ['c1', 'c2']) ChildPoints(childId: c, doneToday: Map.of(ticked[c]!))],
+      );
+
+  @override
+  Future<PointsBoard> board(String familyId) async => _board;
+
+  @override
+  Future<PointsBoard> done(String familyId, String childId, String choreId) async {
+    calls.add('done $childId $choreId');
+    ticked[childId]![choreId] = 'e-$choreId';
+    return _board;
+  }
+
+  @override
+  Future<PointsBoard> undo(String familyId, String childId, String entryId) async {
+    calls.add('undo $childId $entryId');
+    ticked[childId]!.removeWhere((_, v) => v == entryId);
+    return _board;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _NoTasks implements PlanningRepository {
+  @override
+  Future<List<TaskItem>> tasks(String familyId, {required String state}) async => const [];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+Widget _app(Widget home, _FakePoints repo, {Brightness brightness = Brightness.light}) => ProviderScope(
+      overrides: [
+        meProvider.overrideWith((ref) async => _me),
+        familyProvider.overrideWith((ref, id) async => _family),
+        pointsRepositoryProvider.overrideWithValue(repo),
+        planningRepositoryProvider.overrideWithValue(_NoTasks()),
+        chatRealtimeProvider.overrideWithValue(NoChatRealtime()),
+      ],
+      child: MaterialApp(
+        theme: buildHallyTheme(brightness),
+        locale: const Locale('tr'),
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: home,
+      ),
+    );
+
+/// The part of Today this change touches: the rings, the child chips and "Kiraz görevleri".
+class _TodayPart extends StatelessWidget {
+  const _TodayPart();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.all(HallySpace.md),
+            children: const [
+              FamilyTodayCard(familyId: 'f1', data: TodayData(overdue: [], dueToday: [], events: [], waiting: [])),
+              SizedBox(height: HallySpace.md),
+              ChildFilterBar(familyId: 'f1', padding: EdgeInsets.zero),
+              CherryChoresSection(familyId: 'f1'),
+            ],
+          ),
+        ),
+      );
+}
+
+void _phone(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1080, 2340);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+}
+
+/// With SHOTS=dir, saves a PNG of the screen for review.
+Future<void> _shot(WidgetTester tester, String name) async {
+  final dir = Platform.environment['SHOTS'];
+  if (dir == null) return;
+  await tester.runAsync(() async {
+    final render = tester.renderObject<RenderRepaintBoundary>(find.byType(RepaintBoundary).first);
+    final image = await render.toImage(pixelRatio: 2);
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    File('$dir/$name.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+  });
+}
+
+Future<void> _loadFonts() async {
+  if (Platform.environment['SHOTS'] == null) return;
+  Future<void> family(String name, List<String> files) async {
+    final loader = FontLoader(name);
+    for (final f in files) {
+      loader.addFont(Future.value(ByteData.sublistView(File(f).readAsBytesSync())));
+    }
+    await loader.load();
+  }
+
+  await family('Figtree', [for (final w in [400, 500, 600, 700]) 'assets/fonts/Figtree-$w.ttf']);
+  await family('Bricolage Grotesque', [for (final w in [600, 700, 800]) 'assets/fonts/BricolageGrotesque-$w.ttf']);
+  final flutterRoot = Platform.environment['FLUTTER_ROOT'];
+  if (flutterRoot != null) {
+    await family('MaterialIcons', ['$flutterRoot/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);
+  }
+}
+
+void main() {
+  setUpAll(_loadFonts);
+
+  testWidgets('today: cherry chores from Kirazlar show and tick, and fill the child ring', (tester) async {
+    _phone(tester);
+    final repo = _FakePoints();
+    await tester.pumpWidget(_app(const _TodayPart(), repo));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Kiraz görevleri'), findsOneWidget);
+    expect(find.text('Odanı topla'), findsOneWidget);
+    expect(find.text('Resim çiz'), findsOneWidget);
+    expect(find.text('Kediyi besle'), findsOneWidget);
+    // Elif: 0 of 2 chores done; Can: 1 of 1.
+    expect(find.bySemanticsLabel('Elif, 0/2 bitti'), findsOneWidget);
+    expect(find.bySemanticsLabel('Can, 1/1 bitti'), findsOneWidget);
+    await _shot(tester, 'bugun-kiraz-gorevleri');
+
+    // Elif's chip shows only Elif's chores.
+    await tester.tap(find.byKey(const Key('childFilter.c1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Kediyi besle'), findsNothing);
+    expect(find.text('Odanı topla'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('cherryChore.c1.room.check')));
+    await tester.pumpAndSettle();
+    expect(repo.calls, ['done c1 room']);
+    expect(find.text('🍒  Elif +5 kiraz kazandı'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('cherryChore.undo')));
+    await tester.pumpAndSettle();
+    expect(repo.calls, ['done c1 room', 'undo c1 e-room']);
+  });
+
+  testWidgets('tasks: open cherry chores under Açık, ticked ones under Tamamlanan', (tester) async {
+    _phone(tester);
+    final repo = _FakePoints();
+    await tester.pumpWidget(_app(const TasksScreen(), repo));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Açık görev yok'), findsNothing);
+    expect(find.text('Odanı topla'), findsOneWidget);
+    expect(find.text('Resim çiz'), findsOneWidget);
+    expect(find.text('Kediyi besle'), findsNothing);
+    await _shot(tester, 'gorevler-kiraz-gorevleri');
+
+    await tester.tap(find.text('Tamamlanan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kediyi besle'), findsOneWidget);
+    expect(find.text('Odanı topla'), findsNothing);
+  });
+}

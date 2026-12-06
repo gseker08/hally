@@ -16,14 +16,17 @@ import '../../core/api/api_error_text.dart';
 
 /// Chore stars for one child at a time: balance, today's chores to tick, rewards to spend stars on.
 class PointsScreen extends ConsumerStatefulWidget {
-  const PointsScreen({super.key});
+  const PointsScreen({super.key, this.initialChildId});
+
+  /// Opens on this child (from a cherry chore row on Today or Görevler).
+  final String? initialChildId;
 
   @override
   ConsumerState<PointsScreen> createState() => _PointsScreenState();
 }
 
 class _PointsScreenState extends ConsumerState<PointsScreen> {
-  String? _childId;
+  late String? _childId = widget.initialChildId;
   bool _busy = false;
 
   Future<void> _act(String familyId, Future<void> Function(PointsRepository repo) action) async {
