@@ -23,6 +23,7 @@ import '../messages/chats_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../planning/event_editor.dart';
 import '../planning/planning_repository.dart';
+import '../planning/assignee_badge.dart';
 import '../planning/task_sheet.dart';
 import '../handoff/handoff_cards.dart';
 import 'family_today.dart';
@@ -592,6 +593,10 @@ class _TaskTileState extends ConsumerState<TaskTile> {
                       ],
                     ),
                   ),
+                  if (t.assigneeUserId != null) ...[
+                    AssigneeBadge(familyId: widget.familyId, userId: t.assigneeUserId),
+                    const SizedBox(width: HallySpace.sm),
+                  ],
                   if (t.childIds.isNotEmpty) ...[
                     ChildBadges(familyId: widget.familyId, childIds: t.childIds),
                     const SizedBox(width: HallySpace.sm),

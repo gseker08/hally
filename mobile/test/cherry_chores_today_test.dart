@@ -13,6 +13,8 @@ import 'package:hally/core/design/tokens.dart';
 import 'package:hally/features/family/children.dart';
 import 'package:hally/features/family/family_repository.dart';
 import 'package:hally/features/home/family_today.dart';
+import 'package:hally/features/home/today_screen.dart' show TaskTile;
+import 'package:hally/core/design/widgets.dart';
 import 'package:hally/features/messages/chat_realtime.dart';
 import 'package:hally/features/planning/planning_repository.dart';
 import 'package:hally/features/planning/tasks_screen.dart';
@@ -26,7 +28,10 @@ const _family = FamilyDetails(
   id: 'f1',
   name: 'Yılmaz',
   timeZoneId: 'Europe/Istanbul',
-  members: [FamilyMember(userId: 'u1', displayName: 'Ayşe Yılmaz', role: 'Owner')],
+  members: [
+    FamilyMember(userId: 'u1', displayName: 'Ayşe Yılmaz', role: 'Owner'),
+    FamilyMember(userId: 'u2', displayName: 'Mert Yılmaz', role: 'Parent'),
+  ],
   children: [
     ChildProfile(id: 'c1', firstName: 'Elif', color: 'sky'),
     ChildProfile(id: 'c2', firstName: 'Can', color: 'mint'),
@@ -68,9 +73,14 @@ class _FakePoints implements PointsRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+const _parentTasks = [
+  TaskItem(id: 't1', title: 'Faturayı öde', allDay: true, state: 'Open', assigneeUserId: 'u2'),
+  TaskItem(id: 't2', title: 'Veli formunu imzala', allDay: true, state: 'Open', assigneeUserId: 'u1'),
+];
+
 class _NoTasks implements PlanningRepository {
   @override
-  Future<List<TaskItem>> tasks(String familyId, {required String state}) async => const [];
+  Future<List<TaskItem>> tasks(String familyId, {required String state}) async => state == 'Open' ? _parentTasks : const [];
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -107,11 +117,13 @@ class _TodayPart extends StatelessWidget {
         body: SafeArea(
           child: ListView(
             padding: const EdgeInsets.all(HallySpace.md),
-            children: const [
-              FamilyTodayCard(familyId: 'f1', data: TodayData(overdue: [], dueToday: [], events: [], waiting: [])),
-              SizedBox(height: HallySpace.md),
-              ChildFilterBar(familyId: 'f1', padding: EdgeInsets.zero),
-              CherryChoresSection(familyId: 'f1'),
+            children: [
+              const FamilyTodayCard(familyId: 'f1', data: TodayData(overdue: [], dueToday: _parentTasks, events: [], waiting: [])),
+              const SizedBox(height: HallySpace.md),
+              const ChildFilterBar(familyId: 'f1', padding: EdgeInsets.zero),
+              Builder(builder: (context) => HallySectionHeader(title: 'Bugün yapılacaklar', color: HallyModule.tasks, count: _parentTasks.length)),
+              for (final t in _parentTasks) TaskTile(task: t, familyId: 'f1', color: HallyColors.mint),
+              const CherryChoresSection(familyId: 'f1'),
             ],
           ),
         ),
@@ -170,6 +182,10 @@ void main() {
     // Elif: 0 of 2 chores done; Can: 1 of 1.
     expect(find.bySemanticsLabel('Elif, 0/2 bitti'), findsOneWidget);
     expect(find.bySemanticsLabel('Can, 1/1 bitti'), findsOneWidget);
+    // Parents' own tasks stay, with who they are for; the parents' rings count only them.
+    expect(find.byKey(const Key('assignee.u2')), findsOneWidget);
+    expect(find.byKey(const Key('assignee.u1')), findsOneWidget);
+    expect(find.bySemanticsLabel('Mert, 0/1 bitti'), findsOneWidget);
     await _shot(tester, 'bugun-kiraz-gorevleri');
 
     // Elif's chip shows only Elif's chores.
@@ -198,6 +214,8 @@ void main() {
     expect(find.text('Odanı topla'), findsOneWidget);
     expect(find.text('Resim çiz'), findsOneWidget);
     expect(find.text('Kediyi besle'), findsNothing);
+    expect(find.text('Faturayı öde'), findsOneWidget);
+    expect(find.byKey(const Key('assignee.u2')), findsOneWidget);
     await _shot(tester, 'gorevler-kiraz-gorevleri');
 
     await tester.tap(find.text('Tamamlanan'));

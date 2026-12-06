@@ -14,6 +14,7 @@ import '../points/cherry_chores_today.dart';
 import '../points/points_repository.dart' show pointsBoardProvider;
 import '../sharing/helper_share_sheet.dart';
 import '../sharing/sharing_repository.dart';
+import 'assignee_badge.dart';
 import 'planning_repository.dart';
 import 'task_sheet.dart';
 import '../../core/api/api_error_text.dart';
@@ -123,11 +124,20 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                                     ChildBadges(familyId: familyId, childIds: t.childIds, size: 20),
                                   ],
                                 ),
-                                subtitle: Text(t.dueAt == null
+                                subtitle: Wrap(
+                                  spacing: HallySpace.sm,
+                                  runSpacing: 4,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    Text(t.dueAt == null
                                     ? l10n.taskNoDate
                                     : t.allDay
                                         ? DateFormat.MMMEd(locale).format(t.dueAt!)
                                         : DateFormat.MMMEd(locale).add_Hm().format(t.dueAt!)),
+                                    // Whose task it is (mother, father, caregiver).
+                                    AssigneeBadge(familyId: familyId, userId: t.assigneeUserId),
+                                  ],
+                                ),
                               ),
                             ),
                         ],
