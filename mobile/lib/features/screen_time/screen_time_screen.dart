@@ -15,6 +15,7 @@ import '../child_mode/child_mode_repository.dart';
 import 'screen_time_repository.dart';
 import '../../core/locale/units.dart';
 import '../../core/api/api_error_text.dart';
+import 'package:hally/core/design/icons.dart';
 
 
 /// Rebuilds every second while [running] so a running timer counts up on screen.
@@ -80,10 +81,10 @@ class ScreenTimeCard extends ConsumerWidget {
       child: Column(
         children: [
           ListTile(
-            leading: const HallyIconBadge(icon: Icons.timer_rounded, color: HallyColors.sky),
+            leading: const HallyIconBadge(icon: HallyIcons.timer, color: HallyColors.sky),
             title: Text(l10n.screenTimeTitle),
             subtitle: Text(l10n.screenTimeBody),
-            trailing: const Icon(Icons.chevron_right_rounded),
+            trailing: const Icon(HallyIcons.caretRight),
             onTap: () => context.push('/screen-time'),
           ),
           for (final c in children) ScreenTimeRow(familyId: familyId, child: c, status: status[c.id]),
@@ -177,14 +178,14 @@ class _ScreenTimeRowState extends ConsumerState<ScreenTimeRow> {
                       key: Key('screenTime.stop.${widget.child.id}'),
                       onPressed: _busy || status == null ? null : _toggle,
                       style: FilledButton.styleFrom(minimumSize: const Size(0, 44), padding: const EdgeInsets.symmetric(horizontal: HallySpace.md)),
-                      icon: const Icon(Icons.stop_rounded),
+                      icon: const Icon(HallyIcons.stop),
                       label: Text(l10n.screenTimeStop),
                     )
                   : OutlinedButton.icon(
                       key: Key('screenTime.start.${widget.child.id}'),
                       onPressed: _busy || status == null ? null : _toggle,
                       style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44), padding: const EdgeInsets.symmetric(horizontal: HallySpace.md)),
-                      icon: const Icon(Icons.play_arrow_rounded),
+                      icon: const Icon(HallyIcons.play),
                       label: Text(l10n.screenTimeStart),
                     ),
             ],
@@ -216,7 +217,7 @@ class ScreenTimeScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.screenTimeTitle)),
       body: children.isEmpty
-          ? HallyEmptyState(icon: Icons.timer_outlined, title: l10n.screenTimeTitle, body: l10n.screenTimeNoChildren)
+          ? HallyEmptyState(icon: HallyIcons.timer, title: l10n.screenTimeTitle, body: l10n.screenTimeNoChildren)
           : today.when(
               loading: () => const HallyLoading(),
               error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(screenTimeProvider(familyId))),
@@ -280,27 +281,27 @@ class _ChildActions extends ConsumerWidget {
           TextButton.icon(
             key: Key('screenTime.goal.${child.id}'),
             onPressed: () => _showGoalSheet(context, ref, familyId, child, goal),
-            icon: const Icon(Icons.flag_outlined),
+            icon: const Icon(HallyIcons.flag),
             label: Text(goal == null ? l10n.screenTimeSetGoal : '${l10n.screenTimeGoal}: ${formatScreenDuration(goal * 60, lang: langOf(context))}'),
           ),
           TextButton.icon(
             key: Key('screenTime.add.${child.id}'),
             onPressed: () => _showAddSheet(context, ref, familyId, child),
-            icon: const Icon(Icons.more_time_rounded),
+            icon: const Icon(HallyIcons.clockCountdown),
             label: Text(l10n.screenTimeAddMinutes),
           ),
           if (parent && device != null && device.devices > 0)
             TextButton.icon(
               key: Key('screenTime.apps.${child.id}'),
               onPressed: () => context.push('/child/${child.id}/apps'),
-              icon: const Icon(Icons.apps_rounded),
+              icon: const Icon(HallyIcons.squaresFour),
               label: Text(l10n.childAppsTitle),
             ),
           if (parent && goal != null)
             TextButton.icon(
               key: Key('screenTime.bonus.${child.id}'),
               onPressed: () => _showBonusSheet(context, ref, familyId, child),
-              icon: const Icon(Icons.add_circle_outline_rounded),
+              icon: const Icon(HallyIcons.plusCircle),
               label: Text(l10n.screenTimeBonus),
             ),
         ],

@@ -18,6 +18,7 @@ import 'chat_realtime.dart';
 import 'chats_screen.dart';
 import 'messages_repository.dart';
 import '../billing/paywall_screen.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// One chat (family or direct). Loads the latest page, polls for new messages while open and marks them read.
 class ChatScreen extends ConsumerStatefulWidget {
@@ -227,7 +228,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             if (toAlbum)
               ListTile(
                 key: const Key('chat.action.album'),
-                leading: const Icon(Icons.photo_library_rounded),
+                leading: const Icon(HallyIcons.images),
                 title: Text(l10n.albumAdd),
                 subtitle: Text(l10n.albumAddBody),
                 onTap: () => Navigator.of(context).pop('album'),
@@ -235,7 +236,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             if (mine)
               ListTile(
                 key: const Key('chat.action.delete'),
-                leading: const Icon(Icons.delete_outline_rounded),
+                leading: const Icon(HallyIcons.trash),
                 title: Text(l10n.chatDeleteMessage),
                 subtitle: m.hasPhoto && widget.chatKey == familyChatKey ? Text(l10n.chatDeletePhotoBody) : null,
                 onTap: () => Navigator.of(context).pop('delete'),
@@ -293,13 +294,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         title: isFamily ? _FamilyTitle(title: title) : Text(title),
         actions: [
           if (!isFamily && canCall)
-            IconButton(key: const Key('chat.voiceCall'), tooltip: l10n.callVoice, onPressed: () => call(false), icon: const Icon(Icons.call_rounded)),
+            IconButton(key: const Key('chat.voiceCall'), tooltip: l10n.callVoice, onPressed: () => call(false), icon: const Icon(HallyIcons.phone)),
           if ((!isFamily && canCall) || canFamilyCall)
             IconButton(
                 key: const Key('chat.videoCall'),
                 tooltip: isFamily ? l10n.callFamily : l10n.callVideo,
                 onPressed: () => call(true),
-                icon: const Icon(Icons.videocam_rounded)),
+                icon: const Icon(HallyIcons.videoCamera)),
           const SizedBox(width: HallySpace.xs),
         ],
       ),
@@ -312,7 +313,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     ? HallyErrorState(onRetry: _load)
                     : timeline.isEmpty
                         ? HallyEmptyState(
-                            icon: Icons.chat_bubble_outline_rounded,
+                            icon: HallyIcons.chatCircle,
                             title: isFamily ? l10n.chatFamilyEmpty : l10n.chatDirectEmpty,
                             body: isFamily ? l10n.chatFamilyEmptyBody : l10n.chatDirectEmptyBody,
                           )
@@ -360,7 +361,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     key: const Key('chat.photo'),
                     tooltip: l10n.chatPhotoAdd,
                     onPressed: _sending ? null : _sendPhoto,
-                    icon: const Icon(Icons.add_photo_alternate_rounded),
+                    icon: const Icon(HallyIcons.imageSquare),
                   ),
                   Expanded(
                     child: TextField(
@@ -379,7 +380,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     key: const Key('chat.send'),
                     tooltip: l10n.chatSend,
                     onPressed: _sending ? null : _send,
-                    icon: const Icon(Icons.send_rounded),
+                    icon: const Icon(HallyIcons.paperPlaneRight),
                   ),
                 ],
               ),
@@ -441,7 +442,7 @@ class _Bubble extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(message.taskId != null ? Icons.check_circle_outline_rounded : Icons.event_rounded, size: 16, color: fg),
+                            Icon(message.taskId != null ? HallyIcons.checkCircle : HallyIcons.calendarBlank, size: 16, color: fg),
                             const SizedBox(width: 4),
                             Flexible(
                               child: Text(message.linkTitle!,

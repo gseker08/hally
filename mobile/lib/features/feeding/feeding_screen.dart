@@ -15,6 +15,7 @@ import 'feeding_repository.dart';
 import '../../core/locale/units.dart';
 import '../../core/api/api_error_text.dart';
 import '../../core/design/time_picker.dart';
+import 'package:hally/core/design/icons.dart';
 
 String _hm(BuildContext context, DateTime t) => DateFormat.Hm(Localizations.localeOf(context).toLanguageTag()).format(t);
 
@@ -43,9 +44,9 @@ String feedingSummary(AppLocalizations l10n, FeedingEntry e, {required String la
     };
 
 IconData feedingIcon(String kind) => switch (kind) {
-      'Breast' => Icons.favorite_rounded,
-      'Bottle' => Icons.local_drink_rounded,
-      _ => Icons.restaurant_rounded,
+      'Breast' => HallyIcons.heart,
+      'Bottle' => HallyIcons.drop,
+      _ => HallyIcons.forkKnife,
     };
 
 
@@ -86,7 +87,7 @@ class _FeedingScreenState extends ConsumerState<FeedingScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.feedingTitle)),
       body: children.isEmpty
-          ? HallyEmptyState(icon: Icons.restaurant_rounded, title: l10n.feedingTitle, body: l10n.feedingNoChildren)
+          ? HallyEmptyState(icon: HallyIcons.forkKnife, title: l10n.feedingTitle, body: l10n.feedingNoChildren)
           : status.when(
               loading: () => const HallyLoading(),
               error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(feedingStatusProvider(familyId))),
@@ -190,7 +191,7 @@ class FeedingHistoryScreen extends ConsumerWidget {
         onPressed: () async {
           if (await showAddFeedingSheet(context, familyId: familyId, childId: child.id, kind: 'Bottle') == true) ref.invalidate(feedingHistoryProvider(key));
         },
-        icon: const Icon(Icons.add_rounded),
+        icon: const Icon(HallyIcons.plus),
         label: Text(l10n.feedingAdd),
       ),
       body: history.when(
@@ -229,7 +230,7 @@ class FeedingHistoryScreen extends ConsumerWidget {
                 trailing: IconButton(
                   key: Key('feeding.delete.${e.id}'),
                   tooltip: l10n.sleepDelete,
-                  icon: const Icon(Icons.delete_outline_rounded),
+                  icon: const Icon(HallyIcons.trash),
                   onPressed: () async {
                     await ref.read(feedingRepositoryProvider).delete(familyId, child.id, e.id);
                     ref.invalidate(feedingHistoryProvider(key));
@@ -326,9 +327,9 @@ class _AddFeedingSheetState extends ConsumerState<_AddFeedingSheet> {
   Widget _stepper(String key, String value, VoidCallback? minus, VoidCallback? plus) => Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          IconButton.filledTonal(key: Key('feeding.$key.minus'), onPressed: minus, icon: const Icon(Icons.remove_rounded)),
+          IconButton.filledTonal(key: Key('feeding.$key.minus'), onPressed: minus, icon: const Icon(HallyIcons.minus)),
           SizedBox(width: 110, child: Text(value, key: Key('feeding.$key.value'), textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall)),
-          IconButton.filledTonal(key: Key('feeding.$key.plus'), onPressed: plus, icon: const Icon(Icons.add_rounded)),
+          IconButton.filledTonal(key: Key('feeding.$key.plus'), onPressed: plus, icon: const Icon(HallyIcons.plus)),
         ],
       );
 
@@ -388,7 +389,7 @@ class _AddFeedingSheetState extends ConsumerState<_AddFeedingSheet> {
           ListTile(
             key: const Key('feeding.time'),
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.schedule_rounded),
+            leading: const Icon(HallyIcons.clock),
             title: Text(l10n.feedingTime),
             trailing: Text(_time == null ? l10n.feedingNow : _time!.format(context), style: theme.textTheme.titleMedium),
             onTap: () async {

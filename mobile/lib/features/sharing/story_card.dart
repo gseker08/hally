@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../core/design/brand.dart';
 import '../../core/design/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// The family's week as the server counts it (GET weekly-summary). Child names come only when asked for.
 class WeeklySummary {
@@ -227,7 +228,7 @@ class WeeklyStoryCard extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                           decoration: BoxDecoration(color: const Color(0xFFFFD66B), borderRadius: BorderRadius.circular(16)),
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            const Icon(Icons.local_fire_department_rounded, size: 18, color: Color(0xFFC2410C)),
+                            const Icon(HallyIcons.fire, size: 18, color: Color(0xFFC2410C)),
                             const SizedBox(width: 5),
                             Flexible(
                               child: Text(l10n.storyStreak(n),

@@ -12,6 +12,7 @@ import '../family/family_repository.dart';
 import 'ai_consent.dart';
 import 'privacy_repository.dart';
 import '../../core/api/api_error_text.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// Plain-language privacy summary, data export, leaving the family and deleting the account.
 class PrivacyScreen extends ConsumerStatefulWidget {
@@ -100,23 +101,23 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
     final aiConsent = ref.watch(aiConsentProvider).valueOrNull ?? false;
 
     final points = [
-      (Icons.verified_user_rounded, HallyColors.cherry, l10n.privacyPointApproval),
+      (HallyIcons.shieldCheck, HallyColors.cherry, l10n.privacyPointApproval),
       (
-        Icons.psychology_rounded,
+        HallyIcons.brain,
         HallyColors.sky,
         info?.aiProviderNoTraining == true ? l10n.privacyPointAiNoTraining : l10n.privacyPointAiProcessing,
       ),
-      (Icons.mic_rounded, HallyModule.assistant, l10n.privacyPointVoice),
-      (Icons.lock_rounded, HallyColors.mint, l10n.privacyPointPhotos(info?.originalsRetentionDays ?? 30)),
-      (Icons.child_care_rounded, HallyColors.apricot, l10n.privacyPointChildren),
-      (Icons.favorite_rounded, HallyColors.sage, l10n.privacyPointElder),
-      (Icons.forum_rounded, HallyColors.mint, l10n.privacyPointChat),
-      (Icons.lock_rounded, HallyColors.cherry, l10n.privacyPointVault),
-      (Icons.event_repeat_rounded, HallyColors.lavender, l10n.privacyPointCalendar),
-      (Icons.place_rounded, HallyColors.mist, l10n.privacyPointLocation),
-      (Icons.videocam_rounded, HallyColors.sky, l10n.privacyPointCalls),
-      (Icons.link_rounded, HallyColors.rose, l10n.privacyPointLinks),
-      (Icons.analytics_rounded, HallyColors.cherry, l10n.privacyPointAnalytics),
+      (HallyIcons.microphone, HallyModule.assistant, l10n.privacyPointVoice),
+      (HallyIcons.lock, HallyColors.mint, l10n.privacyPointPhotos(info?.originalsRetentionDays ?? 30)),
+      (HallyIcons.baby, HallyColors.apricot, l10n.privacyPointChildren),
+      (HallyIcons.heart, HallyColors.sage, l10n.privacyPointElder),
+      (HallyIcons.chatsCircle, HallyColors.mint, l10n.privacyPointChat),
+      (HallyIcons.lock, HallyColors.cherry, l10n.privacyPointVault),
+      (HallyIcons.calendarDots, HallyColors.lavender, l10n.privacyPointCalendar),
+      (HallyIcons.mapPin, HallyColors.mist, l10n.privacyPointLocation),
+      (HallyIcons.videoCamera, HallyColors.sky, l10n.privacyPointCalls),
+      (HallyIcons.link, HallyColors.rose, l10n.privacyPointLinks),
+      (HallyIcons.chartBar, HallyColors.cherry, l10n.privacyPointAnalytics),
     ];
 
     return Scaffold(
@@ -144,7 +145,7 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
           Card(
             child: SwitchListTile(
               key: const Key('privacy.aiConsent'),
-              secondary: const Icon(Icons.psychology_rounded),
+              secondary: const Icon(HallyIcons.brain),
               title: Text(l10n.privacyAiConsent),
               subtitle: Text(aiConsent ? l10n.privacyAiConsentOn : l10n.privacyAiConsentOff),
               value: aiConsent,
@@ -162,7 +163,7 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
               children: [
                 ListTile(
                   key: const Key('privacy.export'),
-                  leading: const Icon(Icons.download_rounded),
+                  leading: const Icon(HallyIcons.downloadSimple),
                   title: Text(l10n.privacyExport),
                   subtitle: Text(l10n.privacyExportBody),
                   enabled: !_busy,
@@ -171,14 +172,14 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
                 if (family != null)
                   ListTile(
                     key: const Key('privacy.leave'),
-                    leading: const Icon(Icons.logout_rounded),
+                    leading: const Icon(HallyIcons.signOut),
                     title: Text(l10n.privacyLeave(family.name)),
                     enabled: !_busy,
                     onTap: () => _leave(family.id, family.members.length <= 1),
                   ),
                 ListTile(
                   key: const Key('privacy.delete'),
-                  leading: const Icon(Icons.delete_forever_rounded, color: HallyColors.error),
+                  leading: const Icon(HallyIcons.trash, color: HallyColors.error),
                   title: Text(l10n.privacyDelete, style: const TextStyle(color: HallyColors.error)),
                   subtitle: Text(l10n.privacyDeleteHint),
                   enabled: !_busy,

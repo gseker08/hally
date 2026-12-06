@@ -10,6 +10,7 @@ import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'family_photos.dart';
 import 'family_repository.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// Invite token waiting for the user to sign in (from a deep link opened while signed out).
 final pendingInviteTokenProvider = StateProvider<String?>((ref) => null);
@@ -124,7 +125,7 @@ class _JoinFamilyScreenState extends ConsumerState<JoinFamilyScreen> {
               fallback: CircleAvatar(
                 radius: 40,
                 backgroundColor: HallyColors.softOf(HallyColors.cherry, Theme.of(context).brightness),
-                child: Icon(Icons.family_restroom, size: 40, color: HallyColors.readableOn(HallyColors.cherry, Theme.of(context).brightness)),
+                child: Icon(HallyIcons.usersThree, size: 40, color: HallyColors.readableOn(HallyColors.cherry, Theme.of(context).brightness)),
               ),
             ),
             const SizedBox(height: HallySpace.lg),

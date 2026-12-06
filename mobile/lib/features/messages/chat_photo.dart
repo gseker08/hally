@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../core/design/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'messages_repository.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// A photo picked for sending: the bytes plus what the upload needs.
 class PickedPhoto {
@@ -50,13 +51,13 @@ Future<ImageSource?> askPhotoSource(BuildContext context) {
         children: [
           ListTile(
             key: const Key('chat.photo.camera'),
-            leading: const Icon(Icons.photo_camera_rounded),
+            leading: const Icon(HallyIcons.camera),
             title: Text(l10n.chatPhotoCamera),
             onTap: () => Navigator.of(context).pop(ImageSource.camera),
           ),
           ListTile(
             key: const Key('chat.photo.gallery'),
-            leading: const Icon(Icons.photo_library_rounded),
+            leading: const Icon(HallyIcons.images),
             title: Text(l10n.chatPhotoGallery),
             onTap: () => Navigator.of(context).pop(ImageSource.gallery),
           ),
@@ -104,7 +105,7 @@ class _PhotoPreviewPageState extends State<PhotoPreviewPage> {
             child: InteractiveViewer(
               child: Center(
                 child: Image.memory(widget.photo.bytes, key: const Key('chat.photo.preview'), fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => const Icon(Icons.image_rounded, color: Colors.white54, size: 64)),
+                    errorBuilder: (_, __, ___) => const Icon(HallyIcons.image, color: Colors.white54, size: 64)),
               ),
             ),
           ),
@@ -137,7 +138,7 @@ class _PhotoPreviewPageState extends State<PhotoPreviewPage> {
                     key: const Key('chat.photo.send'),
                     tooltip: l10n.chatSend,
                     onPressed: () => Navigator.of(context).pop(_caption.text.trim()),
-                    icon: const Icon(Icons.send_rounded),
+                    icon: const Icon(HallyIcons.paperPlaneRight),
                   ),
                 ],
               ),
@@ -189,7 +190,7 @@ class _ChatPhotoState extends ConsumerState<ChatPhoto> {
                   constraints: const BoxConstraints(maxHeight: 280, minWidth: 120, minHeight: 80),
                   child: Image.memory(bytes, fit: BoxFit.cover, gaplessPlayback: true,
                       semanticLabel: l10n.chatPhoto,
-                      errorBuilder: (_, __, ___) => _placeholder(theme, Icons.broken_image_rounded)),
+                      errorBuilder: (_, __, ___) => _placeholder(theme, HallyIcons.imageBroken)),
                 ),
               ),
             );
@@ -198,7 +199,7 @@ class _ChatPhotoState extends ConsumerState<ChatPhoto> {
             return InkWell(
               key: Key('chat.photo.${widget.messageId}.retry'),
               onTap: () => setState(() => _bytes = _load()),
-              child: _placeholder(theme, Icons.refresh_rounded, label: l10n.chatPhotoRetry),
+              child: _placeholder(theme, HallyIcons.arrowClockwise, label: l10n.chatPhotoRetry),
             );
           }
           return _placeholder(theme, null);

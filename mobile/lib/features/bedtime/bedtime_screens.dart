@@ -17,6 +17,7 @@ import '../../core/locale/units.dart';
 import '../child_mode/parent_exit.dart' show ParentExitGesture;
 import '../../core/api/api_error_text.dart';
 import '../../core/design/time_picker.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// The night palette of the bedtime screens (the same in light and dark mode).
 abstract final class _Night {
@@ -177,7 +178,7 @@ class _StepTile extends StatelessWidget {
                   border: Border.all(color: done ? _Night.lavender : _Night.muted, width: 2),
                 ),
                 child: done
-                    ? const Icon(Icons.check_rounded, size: 20, color: _Night.sky)
+                    ? const Icon(HallyIcons.check, size: 20, color: _Night.sky)
                     : Text(now ? '' : '${index + 1}', style: const TextStyle(color: _Night.muted, fontWeight: FontWeight.w700)),
               ),
               const SizedBox(width: HallySpace.sm + 4),
@@ -304,7 +305,7 @@ class _KidNightViewState extends ConsumerState<KidNightView> with SingleTickerPr
                         key: const Key('bed.play'),
                         style: FilledButton.styleFrom(backgroundColor: _Night.lavender, foregroundColor: _Night.sky, minimumSize: const Size(0, 44)),
                         onPressed: () => _toggle(story),
-                        icon: Icon(_speaking ? Icons.stop_rounded : Icons.play_arrow_rounded),
+                        icon: Icon(_speaking ? HallyIcons.stop : HallyIcons.play),
                         label: Text(_speaking ? l10n.bedStop : l10n.bedPlay),
                       ),
                       const SizedBox(width: HallySpace.sm + 4),
@@ -327,7 +328,7 @@ class _KidNightViewState extends ConsumerState<KidNightView> with SingleTickerPr
                       child: TextButton.icon(
                         style: TextButton.styleFrom(foregroundColor: _Night.muted),
                         onPressed: () => launchUrl(Uri.parse('tel:112')),
-                        icon: const Icon(Icons.call_rounded),
+                        icon: const Icon(HallyIcons.phone),
                         label: Text(l10n.kidLockEmergency),
                       ),
                     ),
@@ -335,7 +336,7 @@ class _KidNightViewState extends ConsumerState<KidNightView> with SingleTickerPr
                       child: TextButton.icon(
                         style: TextButton.styleFrom(foregroundColor: _Night.muted),
                         onPressed: () => ref.invalidate(childHomeProvider),
-                        icon: const Icon(Icons.refresh_rounded),
+                        icon: const Icon(HallyIcons.arrowClockwise),
                         label: Text(l10n.kidLockCheck),
                       ),
                     ),
@@ -388,7 +389,7 @@ class KidBedtimeCard extends ConsumerWidget {
         leading: const Text('🌙', style: TextStyle(fontSize: 28)),
         title: Text(l10n.bedCard, style: theme.textTheme.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
         subtitle: Text(l10n.bedCardBody(bedtime.done, bedtime.steps.length), style: const TextStyle(color: _Night.muted)),
-        trailing: const Icon(Icons.chevron_right_rounded, color: _Night.muted),
+        trailing: const Icon(HallyIcons.caretRight, color: _Night.muted),
         onTap: () => ref.read(bedtimeLaterProvider.notifier).state = false,
       ),
     );
@@ -486,7 +487,7 @@ class _BedtimeSettingsScreenState extends ConsumerState<BedtimeSettingsScreen> {
                     alignment: Alignment.centerLeft,
                     child: HallyPill(
                       key: const Key('bed.tonight'),
-                      icon: Icons.bedtime_rounded,
+                      icon: HallyIcons.moon,
                       color: HallyColors.lavender,
                       label: s.tonightFinishedAt != null
                           ? l10n.bedTonightDone(DateFormat.Hm(Localizations.localeOf(context).toLanguageTag()).format(s.tonightFinishedAt!.toLocal()))
@@ -501,7 +502,7 @@ class _BedtimeSettingsScreenState extends ConsumerState<BedtimeSettingsScreen> {
                     SwitchListTile(key: const Key('bed.enabled'), title: Text(l10n.bedEnabled), value: r.enabled, onChanged: (v) => _set(enabled: v)),
                     ListTile(
                       key: const Key('bed.time'),
-                      leading: const Icon(Icons.schedule_rounded),
+                      leading: const Icon(HallyIcons.clock),
                       title: Text(l10n.bedTime),
                       trailing: Text(r.time, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                       onTap: _pickTime,
@@ -520,7 +521,7 @@ class _BedtimeSettingsScreenState extends ConsumerState<BedtimeSettingsScreen> {
                         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                           if (i > 0)
                             IconButton(
-                              icon: const Icon(Icons.arrow_upward_rounded),
+                              icon: const Icon(HallyIcons.arrowUp),
                               onPressed: () => _set(
                                   steps: [...r.steps]
                                     ..insert(i - 1, r.steps[i])
@@ -529,13 +530,13 @@ class _BedtimeSettingsScreenState extends ConsumerState<BedtimeSettingsScreen> {
                           if (r.steps.length > 1)
                             IconButton(
                               key: Key('bed.remove.$i'),
-                              icon: const Icon(Icons.close_rounded),
+                              icon: const Icon(HallyIcons.x),
                               onPressed: () => _set(steps: [...r.steps]..removeAt(i)),
                             ),
                         ]),
                       ),
                     if (r.steps.length < 8)
-                      ListTile(key: const Key('bed.add'), leading: const Icon(Icons.add_rounded), title: Text(l10n.bedAddStep), onTap: _addStep),
+                      ListTile(key: const Key('bed.add'), leading: const Icon(HallyIcons.plus), title: Text(l10n.bedAddStep), onTap: _addStep),
                   ]),
                 ),
                 HallySectionHeader(title: l10n.bedCherries),
@@ -554,7 +555,7 @@ class _BedtimeSettingsScreenState extends ConsumerState<BedtimeSettingsScreen> {
                   margin: EdgeInsets.zero,
                   child: SwitchListTile(
                     key: const Key('bed.lock'),
-                    secondary: const Icon(Icons.lock_clock_rounded),
+                    secondary: const Icon(HallyIcons.lockKey),
                     title: Text(l10n.bedLockMorning),
                     value: r.lockUntilMorning,
                     onChanged: (v) => _set(lock: v),

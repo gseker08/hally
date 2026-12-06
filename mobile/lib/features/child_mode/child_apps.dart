@@ -12,6 +12,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../family/children.dart';
 import '../screen_time/screen_time_repository.dart' show formatScreenDuration;
 import '../billing/paywall_screen.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// What the parents decided for one app on a child's devices.
 enum AppRule {
@@ -225,7 +226,7 @@ class _AppsTabState extends ConsumerState<_AppsTab> {
       data: (loaded) {
         final apps = _apps ?? loaded;
         if (apps.isEmpty) {
-          return HallyEmptyState(icon: Icons.apps_rounded, title: l10n.childAppsTitle, body: l10n.childAppsEmpty);
+          return HallyEmptyState(icon: HallyIcons.squaresFour, title: l10n.childAppsTitle, body: l10n.childAppsEmpty);
         }
         return RefreshIndicator(
           onRefresh: () async {
@@ -400,18 +401,18 @@ class _SitesTabState extends ConsumerState<_SitesTab> {
                       ListTile(
                         key: Key('web.site.${site.domain}'),
                         dense: true,
-                        leading: Icon(allowed ? Icons.check_circle_outline_rounded : Icons.block_rounded, color: allowed ? HallyColors.sage : theme.colorScheme.outline),
+                        leading: Icon(allowed ? HallyIcons.checkCircle : HallyIcons.prohibit, color: allowed ? HallyColors.sage : theme.colorScheme.outline),
                         title: Text(site.domain),
                         trailing: IconButton(
                           tooltip: l10n.childWebRemove,
-                          icon: const Icon(Icons.close_rounded),
+                          icon: const Icon(HallyIcons.x),
                           onPressed: () => _run((r) => r.remove(widget.familyId, widget.childId, site.id)),
                         ),
                       ),
                     ListTile(
                       key: Key(allowed ? 'web.addAllowed' : 'web.add'),
                       dense: true,
-                      leading: const Icon(Icons.add_rounded),
+                      leading: const Icon(HallyIcons.plus),
                       title: Text(allowed ? l10n.childWebAddAllowed : l10n.childWebAdd),
                       onTap: () => _add(allowed: allowed),
                     ),

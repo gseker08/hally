@@ -9,6 +9,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../family/family_repository.dart';
 import 'rides.dart';
 import '../../core/api/api_error_text.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// "🚗 Güler · 🏠 ?" under a child's event; tapping opens [showRidesSheet]. Nothing when the event needs no rides.
 class EventRideRow extends ConsumerWidget {
@@ -113,13 +114,13 @@ class _RidesSheetState extends ConsumerState<_RidesSheet> {
               leading: CircleAvatar(child: Text(m.displayName.isEmpty ? '?' : m.displayName.characters.first)),
               title: Text(m.displayName),
               subtitle: m.isCaregiver ? Text(l10n.roleCaregiver) : null,
-              trailing: current?.userId == m.userId ? const Icon(Icons.check_rounded) : null,
+              trailing: current?.userId == m.userId ? const Icon(HallyIcons.check) : null,
               onTap: () => Navigator.of(context).pop(m.userId),
             ),
           if (current != null)
             ListTile(
               key: const Key('rides.pick.clear'),
-              leading: const Icon(Icons.remove_circle_outline_rounded),
+              leading: const Icon(HallyIcons.minusCircle),
               title: Text(l10n.ridesClear),
               onTap: () => Navigator.of(context).pop(''),
             ),

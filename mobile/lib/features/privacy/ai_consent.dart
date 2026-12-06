@@ -7,6 +7,7 @@ import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'privacy_repository.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// Whether the user agreed that photos, text and assistant messages are sent to the AI provider.
 ///
@@ -85,10 +86,10 @@ class AiConsentSheet extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final points = [
-      (Icons.cloud_upload_rounded, providerName == null ? l10n.aiConsentWhat : l10n.aiConsentWhatNamed(providerName!)),
-      (Icons.child_care_rounded, l10n.aiConsentChildren),
-      (Icons.block_rounded, l10n.aiConsentNoAds),
-      (Icons.undo_rounded, l10n.aiConsentWithdraw),
+      (HallyIcons.cloudArrowUp, providerName == null ? l10n.aiConsentWhat : l10n.aiConsentWhatNamed(providerName!)),
+      (HallyIcons.baby, l10n.aiConsentChildren),
+      (HallyIcons.prohibit, l10n.aiConsentNoAds),
+      (HallyIcons.arrowCounterClockwise, l10n.aiConsentWithdraw),
     ];
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(HallySpace.lg, HallySpace.lg, HallySpace.lg, HallySpace.lg),

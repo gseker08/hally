@@ -13,6 +13,7 @@ import 'handoff_repository.dart';
 import 'handoff_screen.dart';
 import '../../core/locale/units.dart';
 import '../../core/api/api_error_text.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// Caregiver's Today: one "Günü bitir" row per child they look after; a sent report shows a tick and can be updated.
 class CaregiverHandoffCard extends ConsumerWidget {
@@ -37,7 +38,7 @@ class CaregiverHandoffCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(children: [
-            Icon(Icons.nights_stay_rounded, color: HallyColors.readableOn(HallyColors.cherry, b)),
+            Icon(HallyIcons.moonStars, color: HallyColors.readableOn(HallyColors.cherry, b)),
             const SizedBox(width: HallySpace.sm),
             Text(l10n.handoffTitle, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
           ]),

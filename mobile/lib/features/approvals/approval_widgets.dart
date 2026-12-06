@@ -12,6 +12,7 @@ import '../planning/planning_repository.dart';
 import '../points/points_repository.dart';
 import '../school/school.dart';
 import 'approvals.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// "⏳ Onay bekliyor" under a row a caregiver suggested.
 class PendingPill extends StatelessWidget {
@@ -22,7 +23,7 @@ class PendingPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      HallyPill(label: label ?? AppLocalizations.of(context).changePending, color: HallyColors.apricot, icon: Icons.hourglass_top_rounded);
+      HallyPill(label: label ?? AppLocalizations.of(context).changePending, color: HallyColors.apricot, icon: HallyIcons.hourglassHigh);
 }
 
 /// "Ayşe ekledi" under a record a caregiver or relative added.
@@ -32,7 +33,7 @@ class AddedByPill extends StatelessWidget {
   final String name;
 
   @override
-  Widget build(BuildContext context) => HallyPill(label: AppLocalizations.of(context).changeAddedBy(name), color: HallyColors.mist, icon: Icons.person_outline_rounded);
+  Widget build(BuildContext context) => HallyPill(label: AppLocalizations.of(context).changeAddedBy(name), color: HallyColors.mist, icon: HallyIcons.user);
 }
 
 /// The kind of a suggestion in words: "Yeni sınav", "Dersi kaldırma".

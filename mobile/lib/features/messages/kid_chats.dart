@@ -16,6 +16,7 @@ import '../child_mode/child_mode_repository.dart';
 import 'chat_photo.dart';
 import 'chats_screen.dart' show chatPollInterval, chatTime;
 import 'messages_repository.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// The child's phone: chats with the adults the parents allow (the same people the child can call).
 /// A chat is addressed by the adult's user id.
@@ -176,7 +177,7 @@ class _KidContact extends ConsumerWidget {
               ),
               _BigButton(
                 key: Key('kid.chat.$userId.write'),
-                icon: Icons.chat_bubble_rounded,
+                icon: HallyIcons.chatCircle,
                 tooltip: l10n.kidWrite,
                 filled: false,
                 onTap: write,
@@ -184,7 +185,7 @@ class _KidContact extends ConsumerWidget {
               const SizedBox(width: 10),
               _BigButton(
                 key: Key('kid.call.$userId'),
-                icon: Icons.videocam_rounded,
+                icon: HallyIcons.videoCamera,
                 tooltip: l10n.callVideo,
                 filled: true,
                 onTap: () => ref.read(callControllerProvider.notifier).start(userId, video: true),
@@ -358,7 +359,7 @@ class _KidChatScreenState extends ConsumerState<KidChatScreen> {
             key: const Key('kid.chat.video'),
             tooltip: l10n.callVideo,
             onPressed: () => ref.read(callControllerProvider.notifier).start(widget.userId, video: true),
-            icon: const Icon(Icons.videocam_rounded),
+            icon: const Icon(HallyIcons.videoCamera),
           ),
         ],
       ),
@@ -369,7 +370,7 @@ class _KidChatScreenState extends ConsumerState<KidChatScreen> {
               : _failed
                   ? HallyErrorState(onRetry: _load)
                   : _messages.isEmpty
-                      ? HallyEmptyState(icon: Icons.chat_bubble_outline_rounded, title: l10n.kidChatEmpty, body: l10n.kidChatEmptyBody)
+                      ? HallyEmptyState(icon: HallyIcons.chatCircle, title: l10n.kidChatEmpty, body: l10n.kidChatEmptyBody)
                       : ListView.builder(
                           key: const Key('kid.chat.messages'),
                           reverse: true,
@@ -420,7 +421,7 @@ class _KidChatScreenState extends ConsumerState<KidChatScreen> {
                     key: const Key('kid.chat.photo'),
                     tooltip: l10n.chatPhotoAdd,
                     onPressed: _sending ? null : _sendPhoto,
-                    icon: const Icon(Icons.add_photo_alternate_rounded)),
+                    icon: const Icon(HallyIcons.imageSquare)),
                 Expanded(
                   child: TextField(
                     key: const Key('kid.chat.input'),
@@ -436,7 +437,7 @@ class _KidChatScreenState extends ConsumerState<KidChatScreen> {
                   key: const Key('kid.chat.send'),
                   tooltip: l10n.chatSend,
                   onPressed: _sending ? null : () => _send(_input.text),
-                  icon: const Icon(Icons.send_rounded),
+                  icon: const Icon(HallyIcons.paperPlaneRight),
                 ),
               ]),
             ]),

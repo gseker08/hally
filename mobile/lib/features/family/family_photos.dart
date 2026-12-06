@@ -11,6 +11,7 @@ import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'child_photo.dart';
 import 'family_repository.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// The signed-in person's own photo URL in their family, or null.
 final myPhotoUrlProvider = Provider<String?>((ref) {
@@ -137,7 +138,7 @@ class EditablePhoto extends StatelessWidget {
                     color: HallyColors.cherryStrong,
                     border: Border.all(color: theme.colorScheme.surface, width: 2.5),
                   ),
-                  child: Icon(Icons.photo_camera_rounded, size: badge * 0.5, color: Colors.white),
+                  child: Icon(HallyIcons.camera, size: badge * 0.5, color: Colors.white),
                 ),
               ),
             ],

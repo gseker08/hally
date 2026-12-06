@@ -7,6 +7,7 @@ import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'notifications_repository.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// Inbox of reminders and evening summaries, plus the evening summary setting.
 class NotificationsScreen extends ConsumerStatefulWidget {
@@ -47,30 +48,30 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               const _EveningPrepCard(),
               const SizedBox(height: HallySpace.md),
               if (data.items.isEmpty)
-                HallyEmptyState(icon: Icons.notifications_none_rounded, title: l10n.notificationsEmpty, body: l10n.notificationsEmptyBody)
+                HallyEmptyState(icon: HallyIcons.bell, title: l10n.notificationsEmpty, body: l10n.notificationsEmptyBody)
               else
                 for (final n in data.items)
                   Card(
                     child: ListTile(
                       leading: HallyIconBadge(
                         icon: switch (n.kind) {
-                          'EveningPrep' => Icons.nights_stay_rounded,
-                          'ScreenTimeGoal' => Icons.timer_rounded,
-                          'MedicationDue' || 'MedicationMissed' || 'MedicationRefill' => Icons.medication_rounded,
-                          'MeasurementAlert' => Icons.monitor_heart_rounded,
-                          'HelpCall' || 'HelpHandled' => Icons.sos_rounded,
-                          'CheckInMissed' => Icons.sentiment_neutral_rounded,
-                          'VisitTurn' || 'VisitOverdue' => Icons.home_rounded,
-                          'StudyGoal' || 'ExamStudy' => Icons.menu_book_rounded,
-                          'ExamResult' => Icons.edit_note_rounded,
-                          'SchoolBag' || 'PrepListsEvening' || 'PrepListDone' => Icons.backpack_rounded,
-                          'VaultExpiring' => Icons.lock_clock_rounded,
-                          'WeeklyReport' => Icons.insights_rounded,
-                          'SpecialDay' => Icons.cake_rounded,
-                          'RideMissing' || 'RideClaimed' => Icons.directions_car_rounded,
-                          'ReferralJoined' => Icons.card_giftcard_rounded,
-                          'ChangeProposed' || 'ChangeDecided' => Icons.fact_check_rounded,
-                          _ => Icons.alarm_rounded,
+                          'EveningPrep' => HallyIcons.moonStars,
+                          'ScreenTimeGoal' => HallyIcons.timer,
+                          'MedicationDue' || 'MedicationMissed' || 'MedicationRefill' => HallyIcons.pill,
+                          'MeasurementAlert' => HallyIcons.heartbeat,
+                          'HelpCall' || 'HelpHandled' => HallyIcons.siren,
+                          'CheckInMissed' => HallyIcons.smileyMeh,
+                          'VisitTurn' || 'VisitOverdue' => HallyIcons.house,
+                          'StudyGoal' || 'ExamStudy' => HallyIcons.bookOpen,
+                          'ExamResult' => HallyIcons.notePencil,
+                          'SchoolBag' || 'PrepListsEvening' || 'PrepListDone' => HallyIcons.backpack,
+                          'VaultExpiring' => HallyIcons.lockKey,
+                          'WeeklyReport' => HallyIcons.chartLineUp,
+                          'SpecialDay' => HallyIcons.cake,
+                          'RideMissing' || 'RideClaimed' => HallyIcons.car,
+                          'ReferralJoined' => HallyIcons.gift,
+                          'ChangeProposed' || 'ChangeDecided' => HallyIcons.listChecks,
+                          _ => HallyIcons.alarm,
                         },
                         color: n.kind == 'EveningPrep' ? HallyColors.cherry : HallyColors.apricot,
                       ),
@@ -139,7 +140,7 @@ class _EveningPrepCard extends ConsumerWidget {
         children: [
           SwitchListTile(
             key: const Key('prep.enabled'),
-            secondary: const HallyIconBadge(icon: Icons.nights_stay_rounded, color: HallyColors.cherry),
+            secondary: const HallyIconBadge(icon: HallyIcons.moonStars, color: HallyColors.cherry),
             title: Text(l10n.eveningPrepTitle),
             subtitle: Text(l10n.eveningPrepBody),
             value: settings.eveningPrepEnabled,
@@ -182,7 +183,7 @@ class NotificationBell extends ConsumerWidget {
         isLabelVisible: unread > 0,
         label: Text('$unread'),
         backgroundColor: HallyColors.cherry,
-        child: Icon(Icons.notifications_none_rounded, color: color),
+        child: Icon(HallyIcons.bell, color: color),
       ),
     );
   }

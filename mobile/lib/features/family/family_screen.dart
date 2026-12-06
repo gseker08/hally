@@ -14,6 +14,7 @@ import 'family_photos.dart';
 import 'family_repository.dart';
 import 'invite_partner_screen.dart';
 import 'kinship.dart';
+import 'package:hally/core/design/icons.dart';
 
 class FamilyScreen extends ConsumerWidget {
   const FamilyScreen({super.key});
@@ -49,14 +50,14 @@ class FamilyScreen extends ConsumerWidget {
                     margin: EdgeInsets.zero,
                     child: ListTile(
                       key: const Key('family.chats'),
-                      leading: const HallyIconBadge(icon: Icons.forum_rounded, color: HallyModule.messages, size: 40),
+                      leading: const HallyIconBadge(icon: HallyIcons.chatsCircle, color: HallyModule.messages, size: 40),
                       title: Text(l10n.chatsTitle),
                       subtitle: Text(l10n.familyChatsBody),
                       trailing: Badge(
                         isLabelVisible: unread > 0,
                         label: Text('$unread'),
                         backgroundColor: HallyColors.accent(HallyColors.cherry, Theme.of(context).brightness),
-                        child: const Icon(Icons.chevron_right_rounded),
+                        child: const Icon(HallyIcons.caretRight),
                       ),
                       onTap: () async {
                         await context.push('/chats');
@@ -94,7 +95,7 @@ class FamilyScreen extends ConsumerWidget {
                               label: memberRoleLabel(l10n, m),
                               color: memberRoleColor(m),
                             ),
-                            if (m.isCaregiver) const Icon(Icons.chevron_right_rounded),
+                            if (m.isCaregiver) const Icon(HallyIcons.caretRight),
                           ],
                         ),
                       ),
@@ -113,7 +114,7 @@ class FamilyScreen extends ConsumerWidget {
                     ),
                     child: Row(
                       children: [
-                        const HallyIconBadge(icon: Icons.person_add_alt_1_rounded, color: HallyColors.mint, size: 42),
+                        const HallyIconBadge(icon: HallyIcons.userPlus, color: HallyColors.mint, size: 42),
                         const SizedBox(width: HallySpace.md),
                         Expanded(
                           child: Column(
@@ -125,7 +126,7 @@ class FamilyScreen extends ConsumerWidget {
                             ],
                           ),
                         ),
-                        Icon(Icons.chevron_right_rounded, color: HallyColors.readableOn(HallyColors.mint, Theme.of(context).brightness)),
+                        Icon(HallyIcons.caretRight, color: HallyColors.readableOn(HallyColors.mint, Theme.of(context).brightness)),
                       ],
                     ),
                   ),
@@ -133,28 +134,28 @@ class FamilyScreen extends ConsumerWidget {
                 HallySectionHeader(title: l10n.familyTogether),
                 HallyTileGrid(
                   children: [
-                    _SharedTile(key: const Key('family.map'), icon: Icons.place_rounded, color: HallyColors.cherry,
+                    _SharedTile(key: const Key('family.map'), icon: HallyIcons.mapPin, color: HallyColors.cherry,
                         title: l10n.locTitle, body: l10n.locTileBody, route: '/map'),
-                    _SharedTile(key: const Key('family.shopping'), icon: Icons.shopping_basket_rounded, color: HallyModule.shopping,
+                    _SharedTile(key: const Key('family.shopping'), icon: HallyIcons.basket, color: HallyModule.shopping,
                         title: l10n.shoppingTitle, body: l10n.shoppingBody, route: '/shopping'),
-                    _SharedTile(key: const Key('family.schoolRun'), icon: Icons.directions_car_rounded, color: HallyModule.duties,
+                    _SharedTile(key: const Key('family.schoolRun'), icon: HallyIcons.car, color: HallyModule.duties,
                         title: l10n.dutiesTitle, body: l10n.dutiesBody, route: '/school-run'),
-                    _SharedTile(key: const Key('family.specialDays'), icon: Icons.cake_rounded, color: HallyColors.cherry,
+                    _SharedTile(key: const Key('family.specialDays'), icon: HallyIcons.cake, color: HallyColors.cherry,
                         title: l10n.specialDaysTitle, body: l10n.specialDaysTileBody, route: '/special-days'),
-                    _SharedTile(key: const Key('family.album'), icon: Icons.photo_library_rounded, color: HallyColors.mint,
+                    _SharedTile(key: const Key('family.album'), icon: HallyIcons.images, color: HallyColors.mint,
                         title: l10n.albumTitle, body: l10n.albumTileBody, route: '/album'),
-                    _SharedTile(key: const Key('family.prep'), icon: Icons.backpack_rounded, color: HallyColors.apricot,
+                    _SharedTile(key: const Key('family.prep'), icon: HallyIcons.backpack, color: HallyColors.apricot,
                         title: l10n.prepTitle, body: l10n.prepTileBody, route: '/prep'),
                     if (!(ref.watch(meProvider).valueOrNull?.primaryFamily?.isRelative ?? false))
-                      _SharedTile(key: const Key('family.vault'), icon: Icons.lock_rounded, color: HallyColors.cherry,
+                      _SharedTile(key: const Key('family.vault'), icon: HallyIcons.lock, color: HallyColors.cherry,
                           title: l10n.vaultTitle, body: l10n.vaultTileBody, route: '/vault'),
-                    _SharedTile(key: const Key('family.expenses'), icon: Icons.account_balance_wallet_rounded, color: HallyModule.expenses,
+                    _SharedTile(key: const Key('family.expenses'), icon: HallyIcons.wallet, color: HallyModule.expenses,
                         title: l10n.expensesTitle, body: l10n.expensesBody, route: '/expenses'),
-                    _SharedTile(key: const Key('family.weeklyCard'), icon: Icons.auto_awesome_rounded, color: HallyColors.lavender,
+                    _SharedTile(key: const Key('family.weeklyCard'), icon: HallyIcons.sparkle, color: HallyColors.lavender,
                         title: l10n.familyWeeklyCard, body: l10n.familyWeeklyReportBody, route: '/weekly-report'),
-                    _SharedTile(key: const Key('family.balance'), icon: Icons.balance_rounded, color: HallyColors.lavender,
+                    _SharedTile(key: const Key('family.balance'), icon: HallyIcons.scales, color: HallyColors.lavender,
                         title: l10n.balanceTileTitle, body: l10n.balanceTileBody, route: '/balance'),
-                    _SharedTile(key: const Key('family.goal'), icon: Icons.flag_rounded, color: HallyColors.cherry,
+                    _SharedTile(key: const Key('family.goal'), icon: HallyIcons.flag, color: HallyColors.cherry,
                         title: l10n.goalTitle, body: l10n.goalTileBody, route: '/family-goal?familyId=${f.id}'),
                   ],
                 ),
@@ -163,7 +164,7 @@ class FamilyScreen extends ConsumerWidget {
                   child: TextButton.icon(
                     key: const Key('family.allFeatures'),
                     onPressed: () => context.push('/features'),
-                    icon: const Icon(Icons.apps_rounded),
+                    icon: const Icon(HallyIcons.squaresFour),
                     label: Text(l10n.allFeaturesTitle),
                   ),
                 ),
@@ -280,7 +281,7 @@ class _FamilyHero extends ConsumerWidget {
                           const SizedBox(height: HallySpace.xs),
                           Row(
                             children: [
-                              Icon(Icons.favorite_rounded, size: 16, color: HallyColors.accent(HallyColors.cherry, b)),
+                              Icon(HallyIcons.heart, size: 16, color: HallyColors.accent(HallyColors.cherry, b)),
                               const SizedBox(width: 6),
                               Flexible(
                                 child: Text(

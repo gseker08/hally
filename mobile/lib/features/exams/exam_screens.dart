@@ -18,6 +18,7 @@ import '../approvals/approval_widgets.dart';
 import '../approvals/approvals.dart';
 import 'exams.dart';
 import '../../core/api/api_error_text.dart';
+import 'package:hally/core/design/icons.dart';
 
 String _locale(BuildContext context) => Localizations.localeOf(context).toLanguageTag();
 
@@ -108,7 +109,7 @@ class _ExamsScreenState extends ConsumerState<ExamsScreen> {
                 key: const Key('exams.add'),
                 style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
                 onPressed: () => showExamEditor(context, ref, familyId: familyId, childId: filter),
-                icon: const Icon(Icons.add, size: 18),
+                icon: const Icon(HallyIcons.plus, size: 18),
                 label: Text(l10n.examsAdd),
               ),
             ),
@@ -131,7 +132,7 @@ class _ExamsScreenState extends ConsumerState<ExamsScreen> {
                 HallySectionHeader(title: l10n.examsUpcoming, count: upcoming.length + newOnes.length),
                 for (final c in newOnes) _PendingExamCard(change: c, child: _childOf(children, c.childId ?? '')),
                 if (upcoming.isEmpty && newOnes.isEmpty)
-                  HallyEmptyState(icon: Icons.edit_note_rounded, title: l10n.examsEmpty, body: l10n.examsEmptyBody)
+                  HallyEmptyState(icon: HallyIcons.notePencil, title: l10n.examsEmpty, body: l10n.examsEmptyBody)
                 else
                   for (final e in upcoming)
                     _ExamCard(
@@ -438,7 +439,7 @@ class _ExamEditorState extends ConsumerState<_ExamEditor> {
                     child: Text(widget.exam == null ? l10n.examsNew : l10n.examsEdit,
                         style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
                 if (widget.exam != null && ref.watch(canDeleteRecordsProvider))
-                  IconButton(key: const Key('exam.delete'), tooltip: l10n.examsDelete, onPressed: _busy ? null : _delete, icon: const Icon(Icons.delete_outline)),
+                  IconButton(key: const Key('exam.delete'), tooltip: l10n.examsDelete, onPressed: _busy ? null : _delete, icon: const Icon(HallyIcons.trash)),
               ],
             ),
             if (children.length > 1) ...[
@@ -478,7 +479,7 @@ class _ExamEditorState extends ConsumerState<_ExamEditor> {
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
                 hintText: l10n.examsSubjectHint,
-                prefixIcon: Icon(custom ? Icons.edit_rounded : Icons.edit_outlined, size: 20),
+                prefixIcon: Icon(custom ? HallyIcons.pencilSimple : HallyIcons.pencilSimple, size: 20),
                 counterText: '',
                 isDense: true,
               ),
@@ -493,7 +494,7 @@ class _ExamEditorState extends ConsumerState<_ExamEditor> {
                   key: const Key('exam.date'),
                   style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
                   onPressed: _pickDate,
-                  icon: const Icon(Icons.calendar_today_rounded, size: 18),
+                  icon: const Icon(HallyIcons.calendarBlank, size: 18),
                   label: Text(DateFormat.MMMMEEEEd(_locale(context)).format(_date), overflow: TextOverflow.ellipsis),
                 ),
               ),
@@ -504,7 +505,7 @@ class _ExamEditorState extends ConsumerState<_ExamEditor> {
                   key: const Key('exam.slot'),
                   controller: _slot,
                   maxLength: 20,
-                  decoration: InputDecoration(hintText: l10n.examsSlotHint, counterText: '', isDense: true, prefixIcon: const Icon(Icons.schedule_rounded, size: 18)),
+                  decoration: InputDecoration(hintText: l10n.examsSlotHint, counterText: '', isDense: true, prefixIcon: const Icon(HallyIcons.clock, size: 18)),
                 ),
               ),
             ]),
@@ -578,7 +579,7 @@ class _ExamEditorState extends ConsumerState<_ExamEditor> {
                   Navigator.of(context).pop();
                   showCaptureSheet(context, ref);
                 },
-                icon: const Icon(Icons.photo_camera_outlined, size: 18),
+                icon: const Icon(HallyIcons.camera, size: 18),
                 label: Text(l10n.examsScan),
               ),
             ],
@@ -841,7 +842,7 @@ class ExamStudyRows extends ConsumerWidget {
         Card(
           key: Key('studyRow.${e.id}'),
           child: ListTile(
-            leading: const HallyIconBadge(icon: Icons.menu_book_rounded, color: HallyModule.study),
+            leading: const HallyIconBadge(icon: HallyIcons.bookOpen, color: HallyModule.study),
             title: Row(children: [
               Expanded(child: Text(l10n.examsStudyRow(e.subject), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
               if (_childOf(children, e.childId) case final c?) ChildBadge(child: c, size: 20),

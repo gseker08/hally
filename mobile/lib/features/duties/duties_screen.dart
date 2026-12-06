@@ -9,6 +9,7 @@ import '../../l10n/gen/app_localizations.dart';
 import 'duties_repository.dart';
 import '../../core/api/api_error_text.dart';
 import '../../core/design/time_picker.dart';
+import 'package:hally/core/design/icons.dart';
 
 String dutyKindLabel(AppLocalizations l10n, String kind) => kind == 'DropOff' ? l10n.dutiesDropOff : l10n.dutiesPickUp;
 
@@ -78,7 +79,7 @@ class _DutiesScreenState extends ConsumerState<DutiesScreen> {
                               padding: const EdgeInsets.only(top: HallySpace.sm),
                               child: Row(
                                 children: [
-                                  Icon(kind == 'DropOff' ? Icons.school_rounded : Icons.home_rounded, color: HallyColors.sky),
+                                  Icon(kind == 'DropOff' ? HallyIcons.graduationCap : HallyIcons.house, color: HallyColors.sky),
                                   const SizedBox(width: HallySpace.sm),
                                   Expanded(
                                     child: Column(
@@ -119,7 +120,7 @@ class _DutiesScreenState extends ConsumerState<DutiesScreen> {
                   IconButton(
                     key: const Key('duties.prev'),
                     onPressed: _offset > -1 ? () => setState(() => _offset--) : null,
-                    icon: const Icon(Icons.chevron_left_rounded),
+                    icon: const Icon(HallyIcons.caretLeft),
                   ),
                   Expanded(
                     child: Text(
@@ -131,7 +132,7 @@ class _DutiesScreenState extends ConsumerState<DutiesScreen> {
                   IconButton(
                     key: const Key('duties.next'),
                     onPressed: _offset < 4 ? () => setState(() => _offset++) : null,
-                    icon: const Icon(Icons.chevron_right_rounded),
+                    icon: const Icon(HallyIcons.caretRight),
                   ),
                 ],
               ),
@@ -178,11 +179,11 @@ class _DutiesScreenState extends ConsumerState<DutiesScreen> {
                                       Text(dutyKindLabel(l10n, kind), style: theme.textTheme.labelSmall),
                                       if (d.slot(kind).isChange) ...[
                                         const SizedBox(width: 4),
-                                        const Icon(Icons.swap_horiz_rounded, size: 14, color: HallyColors.apricot),
+                                        const Icon(HallyIcons.arrowsLeftRight, size: 14, color: HallyColors.apricot),
                                       ],
                                       if (d.slot(kind).doneAt != null) ...[
                                         const SizedBox(width: 4),
-                                        const Icon(Icons.check_circle_rounded, size: 14, color: HallyColors.mintDeep),
+                                        const Icon(HallyIcons.checkCircle, size: 14, color: HallyColors.mintDeep),
                                       ],
                                     ]),
                                     Text(
@@ -295,7 +296,7 @@ class _DutySheetState extends State<_DutySheet> {
             ListTile(
               key: const Key('duties.time'),
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.schedule_rounded),
+              leading: const Icon(HallyIcons.clock),
               title: Text(l10n.feedingTime),
               trailing: Text(_time?.format(context) ?? '–', style: theme.textTheme.titleMedium),
               onTap: () async {

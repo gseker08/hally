@@ -18,6 +18,7 @@ import 'task_sheet.dart';
 import '../../core/api/api_error_text.dart';
 import '../approvals/approval_widgets.dart';
 import '../approvals/approvals.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// All family tasks: open (by due date) and done, with quick add.
 class TasksScreen extends ConsumerStatefulWidget {
@@ -56,7 +57,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
         child: FloatingActionButton.extended(
           key: const Key('tasks.add'),
           onPressed: () => _addTask(familyId),
-          icon: const Icon(Icons.add),
+          icon: const Icon(HallyIcons.plus),
           label: Text(l10n.taskAdd),
         ),
       ),
@@ -79,7 +80,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
               loading: () => const HallyLoading(),
               error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(tasksProvider(args))),
               data: (items) => items.isEmpty && newOnes.isEmpty
-                  ? HallyEmptyState(icon: Icons.task_alt_rounded, title: l10n.tasksEmpty, body: l10n.tasksEmptyBody)
+                  ? HallyEmptyState(icon: HallyIcons.checkCircle, title: l10n.tasksEmpty, body: l10n.tasksEmptyBody)
                   : RefreshIndicator(
                       onRefresh: () => ref.refresh(tasksProvider(args).future),
                       child: ListView(
@@ -92,7 +93,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                                 key: Key('task.pending.${c.id}'),
                                 child: ListTile(
                                   contentPadding: const EdgeInsets.only(left: HallySpace.md, right: HallySpace.sm),
-                                  leading: const Icon(Icons.hourglass_top_rounded, color: HallyColors.apricot),
+                                  leading: const Icon(HallyIcons.hourglassHigh, color: HallyColors.apricot),
                                   title: Row(children: [
                                     Expanded(child: Text(c.title)),
                                     ChildBadges(familyId: familyId, childIds: [for (final id in c.payload['childIds'] as List? ?? const []) id as String], size: 20),
@@ -128,14 +129,14 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                                         children: [
                                           IconButton(
                                             key: Key('task.${t.id}.share'),
-                                            icon: const Icon(Icons.volunteer_activism_outlined),
+                                            icon: const Icon(HallyIcons.handHeart),
                                             tooltip: l10n.helperShareTitle,
                                             onPressed: () => showHelperShareSheet(context, ref,
                                                 subject: t.title, create: () => ref.read(sharingRepositoryProvider).shareTask(familyId, t.id)),
                                           ),
                                           IconButton(
                                             key: Key('task.${t.id}.remind'),
-                                            icon: const Icon(Icons.notification_add_outlined),
+                                            icon: const Icon(HallyIcons.bellSimpleRinging),
                                             tooltip: l10n.reminderTitle,
                                             onPressed: () => showReminderSheet(context, ref,
                                                 familyId: familyId, target: 'Task', targetId: t.id, title: t.title, at: t.dueAt, allDay: t.allDay),
@@ -277,7 +278,7 @@ class _TaskDialogState extends State<_TaskDialog> {
           TextField(key: const Key('task.title'), controller: _title, autofocus: true, maxLength: 200),
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.event),
+            leading: const Icon(HallyIcons.calendarBlank),
             title: Text(_due == null ? l10n.taskNoDate : DateFormat.yMMMEd(locale).format(_due!)),
             onTap: () async {
               final picked = await showDatePicker(

@@ -22,6 +22,7 @@ import '../exams/exams.dart';
 import '../rides/rides_widgets.dart' show EventRideRow;
 import 'event_editor.dart';
 import 'planning_repository.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// Week strip or month grid, plus the selected day's events. Events come from approved proposals or manual entry.
 class CalendarScreen extends ConsumerStatefulWidget {
@@ -96,7 +97,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           IconButton(
             key: const Key('calendar.shareDay'),
             tooltip: l10n.calendarShareDay,
-            icon: const Icon(Icons.volunteer_activism_outlined),
+            icon: const Icon(HallyIcons.handHeart),
             onPressed: () {
               final day = _selected;
               showHelperShareSheet(context, ref,
@@ -112,7 +113,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               child: FloatingActionButton.extended(
                 key: const Key('calendar.add'),
                 onPressed: () => _addEvent(familyId),
-                icon: const Icon(Icons.add),
+                icon: const Icon(HallyIcons.plus),
                 label: Text(l10n.calendarAdd),
               ),
             ),
@@ -138,7 +139,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 IconButton.filledTonal(
                   key: const Key('calendar.sync'),
                   tooltip: l10n.calSyncTooltip,
-                  icon: const Icon(Icons.event_repeat_rounded),
+                  icon: const Icon(HallyIcons.calendarDots),
                   onPressed: _openCalendarSync,
                 ),
               ],
@@ -194,7 +195,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 final outsideToday = outside.where((e) => _onDay(e, _selected)).toList();
                 final studyRows = ExamStudyRows(familyId: familyId, day: _selected, childId: child);
                 if (today.isEmpty && outsideToday.isEmpty && !ref.watch(hasStudyRowsProvider((familyId, _selected, child)))) {
-                  return HallyEmptyState(icon: Icons.event_available_outlined, title: l10n.calendarEmpty, body: l10n.calendarEmptyBody);
+                  return HallyEmptyState(icon: HallyIcons.calendarCheck, title: l10n.calendarEmpty, body: l10n.calendarEmptyBody);
                 }
                 final rows = <(DateTime, bool, Widget)>[
                   for (final e in outsideToday) (e.start, e.allDay, _OutsideEventCard(event: e)),
@@ -207,8 +208,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                           key: Key('event.${e.id}'),
                           onTap: ref.watch(isCaregiverProvider) ? null : () => _editEvent(familyId, e),
                           leading: e.examId != null
-                              ? const HallyIconBadge(icon: Icons.edit_note_rounded, color: HallyModule.study)
-                              : const HallyIconBadge(icon: Icons.event_rounded, color: HallyModule.calendar),
+                              ? const HallyIconBadge(icon: HallyIcons.notePencil, color: HallyModule.study)
+                              : const HallyIconBadge(icon: HallyIcons.calendarBlank, color: HallyModule.calendar),
                           title: Row(
                             children: [
                               Expanded(child: Text(e.title, style: theme.textTheme.titleSmall)),
@@ -225,7 +226,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                           ]),
                           trailing: IconButton(
                             key: Key('event.${e.id}.remind'),
-                            icon: const Icon(Icons.notification_add_outlined),
+                            icon: const Icon(HallyIcons.bellSimpleRinging),
                             tooltip: l10n.reminderTitle,
                             onPressed: () => showReminderSheet(context, ref,
                                 familyId: familyId, target: 'Event', targetId: e.id, title: e.title, at: e.startsAt, allDay: e.allDay),
@@ -303,7 +304,7 @@ class _OutsideEventCard extends ConsumerWidget {
         title: Text(outsideTitle(l10n, e), style: theme.textTheme.titleSmall?.copyWith(color: muted ? theme.colorScheme.onSurfaceVariant : null)),
         subtitle: Row(children: [
           if (e.mine && e.mode == ShareMode.onlyMe) ...[
-            Icon(Icons.lock_outline_rounded, size: 13, color: theme.colorScheme.onSurfaceVariant),
+            Icon(HallyIcons.lock, size: 13, color: theme.colorScheme.onSurfaceVariant),
             const SizedBox(width: 3)
           ],
           Flexible(
@@ -355,7 +356,7 @@ class _PeriodBar extends StatelessWidget {
         IconButton.filledTonal(
           key: const Key('calendar.previous'),
           tooltip: previousTooltip,
-          icon: const Icon(Icons.chevron_left_rounded),
+          icon: const Icon(HallyIcons.caretLeft),
           onPressed: () => onStep(-1),
         ),
         Expanded(
@@ -367,7 +368,7 @@ class _PeriodBar extends StatelessWidget {
         IconButton.filledTonal(
           key: const Key('calendar.next'),
           tooltip: nextTooltip,
-          icon: const Icon(Icons.chevron_right_rounded),
+          icon: const Icon(HallyIcons.caretRight),
           onPressed: () => onStep(1),
         ),
       ]),
