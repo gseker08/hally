@@ -46,7 +46,7 @@ public class FamilyStreakTests
     public void A_rest_day_never_starts_a_streak()
     {
         FamilyStreak.Compute(Days(0), Wed).Days.Should().Be(1);
-        FamilyStreak.Compute([], Wed).Days.Should().Be(0);
+        FamilyStreak.Compute(Days(), Wed).Days.Should().Be(0);
     }
 }
 
