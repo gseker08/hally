@@ -15,6 +15,7 @@ import '../planning/planning_repository.dart';
 import 'capture_models.dart';
 import 'capture_repository.dart';
 import '../../core/api/api_error_text.dart';
+import 'package:hally/core/design/icons.dart';
 
 final pendingProposalsProvider =
     FutureProvider.autoDispose.family<List<Proposal>, String>((ref, familyId) => ref.watch(captureRepositoryProvider).pending(familyId));
@@ -133,7 +134,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
           final open = all.where((p) => !_done.contains(p.id)).toList();
           if (capture != null && capture.failed) {
             return HallyEmptyState(
-              icon: Icons.cloud_off_outlined,
+              icon: HallyIcons.cloudSlash,
               color: HallyColors.apricot,
               title: l10n.captureFailed,
               body: '',
@@ -150,7 +151,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
 
           if (open.isEmpty) {
             return HallyEmptyState(
-              icon: _done.isEmpty ? Icons.search_off_rounded : Icons.celebration_rounded,
+              icon: _done.isEmpty ? HallyIcons.magnifyingGlass : HallyIcons.confetti,
               color: _done.isEmpty ? HallyColors.apricot : HallyColors.mint,
               title: _done.isEmpty ? l10n.captureNothingFound : l10n.reviewDone,
               body: capture != null && capture.duplicatesSkipped > 0 ? l10n.captureDuplicates(capture.duplicatesSkipped) : '',
@@ -176,7 +177,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                   ),
                   child: Row(
                     children: [
-                      const HallyIconBadge(icon: Icons.verified_user_rounded, color: HallyColors.mint, gradient: HallyGradients.mint, size: 36),
+                      const HallyIconBadge(icon: HallyIcons.shieldCheck, color: HallyColors.mint, gradient: HallyGradients.mint, size: 36),
                       const SizedBox(width: HallySpace.sm + 4),
                       Expanded(child: Text(l10n.reviewSubtitle, style: Theme.of(context).textTheme.titleSmall)),
                       HallyPill(label: '${open.length}', color: HallyColors.mintDeep, solid: true),
@@ -194,7 +195,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                   padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.md, 0),
                   child: Row(
                     children: [
-                      Icon(Icons.copy_all_rounded, size: 16, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                      Icon(HallyIcons.copy, size: 16, color: Theme.of(context).colorScheme.onSurfaceVariant),
                       const SizedBox(width: 6),
                       Expanded(child: Text(l10n.captureDuplicates(capture.duplicatesSkipped), style: Theme.of(context).textTheme.bodySmall)),
                     ],
@@ -214,7 +215,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                   padding: const EdgeInsets.all(HallySpace.md),
                   child: FilledButton.icon(
                     key: const Key('review.approveAll'),
-                    icon: const Icon(Icons.done_all_rounded),
+                    icon: const Icon(HallyIcons.checks),
                     onPressed: _busy.isNotEmpty
                         ? null
                         : () async {
@@ -257,12 +258,12 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                   children: [
                     HallyPill(
                       label: p.isEvent ? l10n.reviewEvent : l10n.reviewTask,
-                      icon: p.isEvent ? Icons.event_rounded : Icons.check_circle_outline_rounded,
+                      icon: p.isEvent ? HallyIcons.calendarBlank : HallyIcons.checkCircle,
                       color: accent,
                     ),
                     const Spacer(),
                     if (p.payload.confidence == 'low')
-                      HallyPill(label: l10n.reviewLowConfidence, icon: Icons.help_outline_rounded, color: HallyColors.apricot),
+                      HallyPill(label: l10n.reviewLowConfidence, icon: HallyIcons.question, color: HallyColors.apricot),
                   ],
                 ),
                 const SizedBox(height: HallySpace.sm),
@@ -279,7 +280,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                           message: l10n.reviewEditTitle,
                           child: Padding(
                             padding: const EdgeInsets.only(left: HallySpace.sm, top: 2),
-                            child: Icon(Icons.edit_rounded, size: 18, color: theme.colorScheme.onSurfaceVariant),
+                            child: Icon(HallyIcons.pencilSimple, size: 18, color: theme.colorScheme.onSurfaceVariant),
                           ),
                         ),
                       ],
@@ -297,7 +298,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                   children: [
                     ActionChip(
                       avatar: Icon(
-                        date == null ? Icons.warning_amber_rounded : Icons.calendar_today_rounded,
+                        date == null ? HallyIcons.warning : HallyIcons.calendarBlank,
                         size: 16,
                         color: date == null ? HallyColors.apricot : accent,
                       ),
@@ -316,12 +317,12 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                       ),
                     if (p.payload.location != null)
                       Chip(
-                        avatar: Icon(Icons.place_rounded, size: 16, color: theme.colorScheme.onSurfaceVariant),
+                        avatar: Icon(HallyIcons.mapPin, size: 16, color: theme.colorScheme.onSurfaceVariant),
                         label: Text(p.payload.location!),
                       ),
                     if (p.payload.needsInfo.contains('child'))
                       Chip(
-                        avatar: const Icon(Icons.child_care_rounded, size: 16, color: HallyColors.apricot),
+                        avatar: const Icon(HallyIcons.baby, size: 16, color: HallyColors.apricot),
                         label: Text(l10n.reviewNeedsChild),
                       ),
                   ],
@@ -360,7 +361,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                   children: [
                     TextButton.icon(
                       onPressed: busy ? null : () => _reject(familyId, p),
-                      icon: const Icon(Icons.close_rounded, size: 18),
+                      icon: const Icon(HallyIcons.x, size: 18),
                       label: Text(l10n.reviewRemove),
                       style: TextButton.styleFrom(foregroundColor: theme.colorScheme.onSurfaceVariant),
                     ),
@@ -373,7 +374,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                           ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                           : Row(
                               mainAxisSize: MainAxisSize.min,
-                              children: [const Icon(Icons.check_rounded, size: 18), const SizedBox(width: 6), Text(l10n.reviewApprove)],
+                              children: [const Icon(HallyIcons.check, size: 18), const SizedBox(width: 6), Text(l10n.reviewApprove)],
                             ),
                     ),
                   ],
@@ -400,7 +401,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       ),
       child: Row(
         children: [
-          Icon(Icons.replay_rounded, size: 18, color: theme.colorScheme.onSurfaceVariant),
+          Icon(HallyIcons.arrowCounterClockwise, size: 18, color: theme.colorScheme.onSurfaceVariant),
           const SizedBox(width: HallySpace.sm + 2),
           Expanded(
             child: Column(

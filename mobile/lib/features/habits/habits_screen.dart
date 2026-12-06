@@ -13,6 +13,7 @@ import '../approvals/approval_widgets.dart';
 import '../approvals/approvals.dart';
 import 'habits_repository.dart';
 import '../../core/api/api_error_text.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// Small daily habits per child with streaks. Tap the circle when it is done; tap a day dot to fix the last week.
 class HabitsScreen extends ConsumerStatefulWidget {
@@ -64,16 +65,16 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
               onPressed: () async {
                 if (await showAddHabitSheet(context, familyId: familyId, children: children) == true) ref.invalidate(habitsProvider(familyId));
               },
-              icon: const Icon(Icons.add_rounded),
+              icon: const Icon(HallyIcons.plus),
               label: Text(l10n.habitsAdd),
             ),
       body: children.isEmpty
-          ? HallyEmptyState(icon: Icons.local_fire_department_rounded, title: l10n.habitsTitle, body: l10n.habitsNoChildren)
+          ? HallyEmptyState(icon: HallyIcons.fire, title: l10n.habitsTitle, body: l10n.habitsNoChildren)
           : board.when(
               loading: () => const HallyLoading(),
               error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(habitsProvider(familyId))),
               data: (b) => b.habits.isEmpty && newOnes.isEmpty
-                  ? HallyEmptyState(icon: Icons.local_fire_department_rounded, title: l10n.habitsTitle, body: l10n.habitsEmpty)
+                  ? HallyEmptyState(icon: HallyIcons.fire, title: l10n.habitsTitle, body: l10n.habitsEmpty)
                   : ListView(
                       padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.md, 120),
                       children: [
@@ -91,7 +92,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                               Card(
                                 key: Key('habits.pending.${p.id}'),
                                 child: ListTile(
-                                  leading: Icon(Icons.radio_button_unchecked_rounded, size: 32, color: theme.colorScheme.outlineVariant),
+                                  leading: Icon(HallyIcons.circle, size: 32, color: theme.colorScheme.outlineVariant),
                                   title: Text(p.title, style: theme.textTheme.titleSmall),
                                   subtitle: const Align(alignment: AlignmentDirectional.centerStart, child: PendingPill()),
                                 ),
@@ -112,7 +113,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                                 background: Container(
                                   alignment: Alignment.centerRight,
                                   padding: const EdgeInsets.symmetric(horizontal: HallySpace.lg),
-                                  child: Icon(Icons.delete_outline_rounded, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                                  child: Icon(HallyIcons.trash, color: Theme.of(context).colorScheme.onSurfaceVariant),
                                 ),
                                 onDismissed: (_) async {
                                   await ref.read(habitsRepositoryProvider).delete(familyId, h.id);
@@ -129,7 +130,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                                           tooltip: l10n.habitsDoneToday,
                                           onPressed: _busy.contains(h.id) ? null : () => _toggle(familyId, h, b.today, h.doneToday),
                                           icon: Icon(
-                                            h.doneToday ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                                            h.doneToday ? HallyIcons.checkCircle : HallyIcons.circle,
                                             color: h.doneToday ? HallyColors.mintDeep : (h.dueToday ? childColor(c.color) : theme.colorScheme.outlineVariant),
                                           ),
                                         ),

@@ -10,6 +10,7 @@ import 'package:hally/features/family/family_repository.dart';
 import 'package:hally/features/family/invite_partner_screen.dart';
 import 'package:hally/features/home/home_shell.dart';
 import 'package:hally/l10n/gen/app_localizations.dart';
+import 'package:hally/core/design/icons.dart';
 
 class _Repo implements FamilyRepository {
   final calls = <String>[];
@@ -255,8 +256,8 @@ void main() {
               bottomNavigationBar: HallyNavBar(
                 currentIndex: 0,
                 items: const [
-                  HallyNavItem(icon: Icons.wb_sunny_outlined, activeIcon: Icons.wb_sunny, label: 'Bugün'),
-                  HallyNavItem(icon: Icons.forum_outlined, activeIcon: Icons.forum, label: 'Mesajlar'),
+                  HallyNavItem(icon: HallyIcons.sun, activeIcon: HallyIcons.sun, label: 'Bugün'),
+                  HallyNavItem(icon: HallyIcons.chatsCircle, activeIcon: HallyIcons.chatsCircle, label: 'Mesajlar'),
                 ],
                 centerLabel: caregiver ? null : 'Ekle',
                 onTap: (_) {},

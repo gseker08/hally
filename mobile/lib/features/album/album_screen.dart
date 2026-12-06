@@ -13,6 +13,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../family/children.dart';
 import '../family/family_repository.dart';
 import 'album.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// Aile albümü (`/album`): the family-chat photos, plus direct-chat photos someone added, grouped by month.
 class AlbumScreen extends ConsumerStatefulWidget {
@@ -82,7 +83,7 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen> {
                   SliverFillRemaining(
                     hasScrollBody: false,
                     child: HallyEmptyState(
-                      icon: Icons.photo_library_outlined,
+                      icon: HallyIcons.images,
                       title: all.isEmpty ? l10n.albumEmpty : l10n.albumEmptyFilter,
                       body: all.isEmpty ? l10n.albumEmptyBody : l10n.albumEmptyFilterBody,
                     ),
@@ -155,7 +156,7 @@ class AlbumTile extends ConsumerWidget {
               if (bytes != null && bytes.isNotEmpty)
                 Hero(tag: 'album.${photo.id}', child: Image.memory(bytes, fit: BoxFit.cover, gaplessPlayback: true, errorBuilder: (_, __, ___) => const SizedBox()))
               else
-                const Center(child: Icon(Icons.image_outlined)),
+                const Center(child: Icon(HallyIcons.image)),
               if (tagged.isNotEmpty)
                 Positioned(
                   right: 4,
@@ -234,7 +235,7 @@ class AlbumPhotoPage extends ConsumerWidget {
           IconButton(
             key: const Key('album.favorite'),
             tooltip: l10n.albumFavorites,
-            icon: Icon(photo.favorite ? Icons.star_rounded : Icons.star_outline_rounded, color: photo.favorite ? HallyColors.butter : Colors.white),
+            icon: Icon(photo.favorite ? HallyIcons.star : HallyIcons.star, color: photo.favorite ? HallyColors.butter : Colors.white),
             onPressed: () => update(favorite: !photo.favorite),
           ),
         ],
@@ -283,13 +284,13 @@ class AlbumPhotoPage extends ConsumerWidget {
                       children: [
                         _Action(
                           key: const Key('album.download'),
-                          icon: Icons.download_rounded,
+                          icon: HallyIcons.downloadSimple,
                           label: l10n.albumDownload,
                           onTap: bytes == null || bytes.isEmpty ? null : () => run(() => _share(bytes, photo)),
                         ),
                         _Action(
                           key: const Key('album.tag'),
-                          icon: Icons.face_rounded,
+                          icon: HallyIcons.smiley,
                           label: l10n.albumTag,
                           onTap: children.isEmpty
                               ? null
@@ -301,7 +302,7 @@ class AlbumPhotoPage extends ConsumerWidget {
                         if (photo.chatKey != null)
                           _Action(
                             key: const Key('album.chat'),
-                            icon: Icons.chat_bubble_outline_rounded,
+                            icon: HallyIcons.chatCircle,
                             label: l10n.albumSeeInChat,
                             onTap: () {
                               final key = photo.chatKey!;
@@ -316,7 +317,7 @@ class AlbumPhotoPage extends ConsumerWidget {
                         if (photo.canRemove)
                           _Action(
                             key: const Key('album.remove'),
-                            icon: Icons.hide_image_outlined,
+                            icon: HallyIcons.imageBroken,
                             label: l10n.albumRemove,
                             onTap: () async {
                               final ok = await showDialog<bool>(

@@ -10,6 +10,7 @@ import '../screen_time/screen_time_repository.dart';
 import '../sleep/sleep_repository.dart';
 import '../study/study_repository.dart';
 import '../../core/api/api_error_text.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// "Quick log" in the add sheet: pick a child, then one tap starts or stops sleep, screen time or homework.
 /// Feeding, medication and stars need a detail, so they open their screen. Only trackers that fit the child's
@@ -64,7 +65,7 @@ class _QuickLogState extends ConsumerState<QuickLog> {
       if (fits.contains(Tracker.sleep))
         _QuickTile(
           key: const Key('quick.sleep'),
-          icon: asleep ? Icons.wb_sunny_rounded : Icons.bedtime_rounded,
+          icon: asleep ? HallyIcons.sun : HallyIcons.moon,
           color: HallyModule.sleep,
           title: asleep ? l10n.quickWokeUp : l10n.quickSleepStart,
           busy: _busy == 'sleep',
@@ -75,15 +76,15 @@ class _QuickLogState extends ConsumerState<QuickLog> {
           }, asleep ? l10n.quickWokeUpDone(name) : l10n.quickSleepDone(name)),
         ),
       if (fits.contains(Tracker.feeding))
-        _QuickTile(key: const Key('quick.feeding'), icon: Icons.baby_changing_station_rounded, color: HallyModule.feeding, title: l10n.feedingTitle,
+        _QuickTile(key: const Key('quick.feeding'), icon: HallyIcons.baby, color: HallyModule.feeding, title: l10n.feedingTitle,
             onTap: () => widget.onDone(route: '/feeding')),
       if (fits.contains(Tracker.medications))
-        _QuickTile(key: const Key('quick.medications'), icon: Icons.medication_rounded, color: HallyModule.medications, title: l10n.quickMedication,
+        _QuickTile(key: const Key('quick.medications'), icon: HallyIcons.pill, color: HallyModule.medications, title: l10n.quickMedication,
             onTap: () => widget.onDone(route: '/medications')),
       if (fits.contains(Tracker.screenTime))
         _QuickTile(
           key: const Key('quick.screen'),
-          icon: screenOn ? Icons.stop_circle_rounded : Icons.phone_android_rounded,
+          icon: screenOn ? HallyIcons.stopCircle : HallyIcons.deviceMobile,
           color: HallyModule.screenTime,
           title: screenOn ? l10n.quickScreenStop : l10n.quickScreenStart,
           busy: _busy == 'screen',
@@ -95,7 +96,7 @@ class _QuickLogState extends ConsumerState<QuickLog> {
       if (fits.contains(Tracker.study))
         _QuickTile(
           key: const Key('quick.study'),
-          icon: studyOn ? Icons.stop_circle_rounded : Icons.menu_book_rounded,
+          icon: studyOn ? HallyIcons.stopCircle : HallyIcons.bookOpen,
           color: HallyModule.study,
           title: studyOn ? l10n.quickStudyStop : l10n.quickStudyStart,
           busy: _busy == 'study',
@@ -106,7 +107,7 @@ class _QuickLogState extends ConsumerState<QuickLog> {
           }, studyOn ? l10n.quickStudyStopped(name) : l10n.quickStudyStarted(name)),
         ),
       if (fits.contains(Tracker.stars))
-        _QuickTile(key: const Key('quick.stars'), icon: Icons.star_rounded, color: HallyModule.rewards, title: l10n.quickStars,
+        _QuickTile(key: const Key('quick.stars'), icon: HallyIcons.star, color: HallyModule.rewards, title: l10n.quickStars,
             onTap: () => widget.onDone(route: '/stars')),
     ];
 
@@ -115,7 +116,7 @@ class _QuickLogState extends ConsumerState<QuickLog> {
       children: [
         Row(
           children: [
-            const Icon(Icons.bolt_rounded, color: HallyColors.apricot, size: 20),
+            const Icon(HallyIcons.lightning, color: HallyColors.apricot, size: 20),
             const SizedBox(width: 6),
             Text(l10n.quickLogTitle, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
           ],

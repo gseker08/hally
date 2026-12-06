@@ -11,6 +11,7 @@ import '../family/family_repository.dart';
 import 'focus.dart';
 import 'setup_wizard.dart';
 import '../../core/api/api_error_text.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// Profile → "Bugün ekranım": turn areas on and off and drag them into order. Any number may be on here;
 /// the four-area limit is only the wizard's nudge to start small.
@@ -86,7 +87,7 @@ class _TodayFocusScreenState extends ConsumerState<TodayFocusScreen> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.drag_indicator_rounded, color: theme.colorScheme.outline),
+                          Icon(HallyIcons.dotsSixVertical, color: theme.colorScheme.outline),
                           const SizedBox(width: HallySpace.sm),
                           FocusAreaIcon(area: a, size: 20),
                         ],

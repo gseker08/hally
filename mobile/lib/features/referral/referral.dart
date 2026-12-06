@@ -13,6 +13,7 @@ import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../billing/billing_repository.dart' show entitlementProvider;
 import '../sharing/story_card.dart' show StoryPalette;
+import 'package:hally/core/design/icons.dart';
 
 /// "Arkadaş aileni davet et": this family's code, how many families joined with it and the gifted Plus.
 class ReferralInfo {
@@ -117,7 +118,7 @@ class ReferralCard extends StatelessWidget {
             width: 48,
             height: 48,
             decoration: BoxDecoration(color: HallyColors.softOf(HallyColors.cherry, b), borderRadius: BorderRadius.circular(16)),
-            child: Icon(Icons.card_giftcard_rounded, color: HallyColors.accent(HallyColors.cherry, b), size: 28),
+            child: Icon(HallyIcons.gift, color: HallyColors.accent(HallyColors.cherry, b), size: 28),
           ),
           const SizedBox(width: HallySpace.sm + 4),
           Expanded(
@@ -126,7 +127,7 @@ class ReferralCard extends StatelessWidget {
               Text(l10n.referralCardBody, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
             ]),
           ),
-          Icon(Icons.chevron_right_rounded, color: theme.colorScheme.onSurfaceVariant),
+          Icon(HallyIcons.caretRight, color: theme.colorScheme.onSurfaceVariant),
         ]),
       ),
     );
@@ -179,7 +180,7 @@ class _ReferralBody extends ConsumerWidget {
               width: 84,
               height: 84,
               decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.75), shape: BoxShape.circle),
-              child: Icon(Icons.card_giftcard_rounded, size: 46, color: pal.fg),
+              child: Icon(HallyIcons.gift, size: 46, color: pal.fg),
             ),
             const SizedBox(height: HallySpace.md),
             Text(l10n.referralHeadline, textAlign: TextAlign.center, style: theme.textTheme.headlineSmall?.copyWith(color: pal.fg, fontWeight: FontWeight.w700)),
@@ -211,7 +212,7 @@ class _ReferralBody extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    const Icon(Icons.copy_rounded, color: HallyColors.cherryStrong),
+                    const Icon(HallyIcons.copy, color: HallyColors.cherryStrong),
                   ]),
                 ),
               ),
@@ -223,7 +224,7 @@ class _ReferralBody extends ConsumerWidget {
                 key: const Key('referral.share'),
                 style: FilledButton.styleFrom(backgroundColor: pal.pillBg, foregroundColor: pal.pillFg, minimumSize: const Size.fromHeight(52)),
                 onPressed: () => SharePlus.instance.share(ShareParams(text: l10n.referralShareText(info.code, AppConfig.siteUrl))),
-                icon: const Icon(Icons.ios_share_rounded),
+                icon: const Icon(HallyIcons.export),
                 label: Text(l10n.referralSend),
               ),
             ),

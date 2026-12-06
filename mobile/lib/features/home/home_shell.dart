@@ -12,6 +12,7 @@ import '../elder/elder.dart';
 import '../family/family_repository.dart';
 import '../location/location_screens.dart';
 import '../share/share_listener.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// Tabs: Today · Calendar · Add (raised centre action, opens the add sheet) · Kids · Family.
 /// The assistant opens from the "Ask Hally" bar on Today; settings open from the avatar on every tab.
@@ -38,16 +39,16 @@ class HomeShell extends ConsumerWidget {
       bottomNavigationBar: HallyNavBar(
         currentIndex: shell.currentIndex,
         items: [
-          HallyNavItem(icon: Icons.wb_sunny_outlined, activeIcon: Icons.wb_sunny_rounded, label: l10n.tabToday),
-          HallyNavItem(icon: Icons.calendar_month_outlined, activeIcon: Icons.calendar_month_rounded, label: l10n.tabCalendar),
+          HallyNavItem(icon: HallyIcons.sun, activeIcon: HallyIcons.sun, label: l10n.tabToday),
+          HallyNavItem(icon: HallyIcons.calendarDots, activeIcon: HallyIcons.calendarDots, label: l10n.tabCalendar),
           if (elder != null)
-            HallyNavItem(icon: Icons.favorite_outline_rounded, activeIcon: Icons.favorite_rounded, label: elderName(l10n, elder))
+            HallyNavItem(icon: HallyIcons.heart, activeIcon: HallyIcons.heart, label: elderName(l10n, elder))
           else
-            HallyNavItem(icon: Icons.child_care_outlined, activeIcon: Icons.child_care_rounded, label: l10n.tabKids),
+            HallyNavItem(icon: HallyIcons.baby, activeIcon: HallyIcons.baby, label: l10n.tabKids),
           if (caregiver)
-            HallyNavItem(icon: Icons.forum_outlined, activeIcon: Icons.forum_rounded, label: l10n.chatsTitle)
+            HallyNavItem(icon: HallyIcons.chatsCircle, activeIcon: HallyIcons.chatsCircle, label: l10n.chatsTitle)
           else
-            HallyNavItem(icon: Icons.home_outlined, activeIcon: Icons.home_rounded, label: l10n.tabFamily),
+            HallyNavItem(icon: HallyIcons.house, activeIcon: HallyIcons.house, label: l10n.tabFamily),
         ],
         centerLabel: caregiver ? null : l10n.tabCapture,
         onTap: go,
@@ -123,7 +124,7 @@ class HallyNavBar extends StatelessWidget {
                             color: HallyColors.accent(HallyColors.cherry, theme.brightness),
                             borderRadius: BorderRadius.circular(15),
                           ),
-                          child: Icon(Icons.add_rounded, color: dark ? HallyColors.canvasDark : Colors.white, size: 26),
+                          child: Icon(HallyIcons.plus, color: dark ? HallyColors.canvasDark : Colors.white, size: 26),
                         ),
                       ),
                     ),

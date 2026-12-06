@@ -15,6 +15,7 @@ import 'sleep_repository.dart';
 import '../../core/locale/units.dart';
 import '../../core/api/api_error_text.dart';
 import '../../core/design/time_picker.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// "1 sa 05 dk" / "1 h 05 min", "45 dk" under an hour.
 String formatSleepMinutes(int minutes, {required String lang}) {
@@ -76,7 +77,7 @@ class _SleepScreenState extends ConsumerState<SleepScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.sleepTitle)),
       body: children.isEmpty
-          ? HallyEmptyState(icon: Icons.bedtime_outlined, title: l10n.sleepTitle, body: l10n.sleepNoChildren)
+          ? HallyEmptyState(icon: HallyIcons.moon, title: l10n.sleepTitle, body: l10n.sleepNoChildren)
           : status.when(
               loading: () => const HallyLoading(),
               error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(sleepStatusProvider(familyId))),
@@ -118,7 +119,7 @@ class _SleepScreenState extends ConsumerState<SleepScreen> {
                                           children: [
                                             Flexible(child: Text(c.firstName, style: theme.textTheme.titleMedium, overflow: TextOverflow.ellipsis)),
                                             const SizedBox(width: HallySpace.xs),
-                                            Icon(asleep != null ? Icons.bedtime_rounded : Icons.wb_sunny_rounded,
+                                            Icon(asleep != null ? HallyIcons.moon : HallyIcons.sun,
                                                 size: 18, color: asleep != null ? HallyModule.sleep : HallyColors.apricot),
                                           ],
                                         ),
@@ -135,7 +136,7 @@ class _SleepScreenState extends ConsumerState<SleepScreen> {
                                       backgroundColor: asleep != null ? HallyColors.apricot : HallyModule.sleep,
                                     ),
                                     onPressed: _busy.contains(c.id) || s == null ? null : () => _toggle(familyId, c.id, asleep != null),
-                                    icon: Icon(asleep != null ? Icons.wb_sunny_rounded : Icons.bedtime_rounded),
+                                    icon: Icon(asleep != null ? HallyIcons.sun : HallyIcons.moon),
                                     label: Text(asleep != null ? l10n.sleepWoke : l10n.sleepFellAsleep),
                                   ),
                                 ],
@@ -174,7 +175,7 @@ class SleepHistoryScreen extends ConsumerWidget {
         onPressed: () async {
           if (await showAddSleepSheet(context, ref, familyId: familyId, childId: child.id) == true) ref.invalidate(sleepHistoryProvider(key));
         },
-        icon: const Icon(Icons.add_rounded),
+        icon: const Icon(HallyIcons.plus),
         label: Text(l10n.sleepAdd),
       ),
       body: history.when(
@@ -238,13 +239,13 @@ class SleepHistoryScreen extends ConsumerWidget {
                 ListTile(
                   key: Key('sleep.entry.${e.id}'),
                   contentPadding: EdgeInsets.zero,
-                  leading: Icon(e.isNight ? Icons.nights_stay_rounded : Icons.bedtime_outlined, color: e.isNight ? childColor(child.color) : HallyColors.apricot),
+                  leading: Icon(e.isNight ? HallyIcons.moonStars : HallyIcons.moon, color: e.isNight ? childColor(child.color) : HallyColors.apricot),
                   title: Text('${DateFormat.MMMd(locale).format(e.startedAt)} · ${_hm(context, e.startedAt)} – ${e.endedAt == null ? '…' : _hm(context, e.endedAt!)}'),
                   subtitle: Text([formatSleepMinutes(e.minutes, lang: lang), e.isNight ? l10n.sleepNight : l10n.sleepNap, if (e.note != null) e.note!].join(' · ')),
                   trailing: IconButton(
                     key: Key('sleep.delete.${e.id}'),
                     tooltip: l10n.sleepDelete,
-                    icon: const Icon(Icons.delete_outline_rounded),
+                    icon: const Icon(HallyIcons.trash),
                     onPressed: () async {
                       await ref.read(sleepRepositoryProvider).delete(familyId, child.id, e.id);
                       ref.invalidate(sleepHistoryProvider(key));
@@ -356,7 +357,7 @@ class _AddSleepSheetState extends ConsumerState<_AddSleepSheet> {
           ListTile(
             key: const Key('sleep.start'),
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.bedtime_rounded),
+            leading: const Icon(HallyIcons.moon),
             title: Text(l10n.sleepFellAsleep),
             trailing: Text(_start.format(context), style: theme.textTheme.titleMedium),
             onTap: () => _pick(true),
@@ -364,7 +365,7 @@ class _AddSleepSheetState extends ConsumerState<_AddSleepSheet> {
           ListTile(
             key: const Key('sleep.end'),
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.wb_sunny_rounded),
+            leading: const Icon(HallyIcons.sun),
             title: Text(l10n.sleepWoke),
             trailing: Text(_end.format(context), style: theme.textTheme.titleMedium),
             onTap: () => _pick(false),

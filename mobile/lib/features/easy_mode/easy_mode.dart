@@ -23,6 +23,7 @@ import '../child_mode/parent_exit.dart' show ParentExitGesture;
 import '../elder/elder_care_repository.dart';
 import '../medications/medications_repository.dart' show DoseSlot;
 import '../notifications/push.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// One planned medicine on the Kolay mod home.
 class EasyMedication {
@@ -349,7 +350,7 @@ class EasyHomeView extends ConsumerWidget {
               for (final m in meds) Padding(padding: const EdgeInsets.only(bottom: HallySpace.sm + 2), child: _MedCard(med: m, now: now)),
               _BigRow(
                 key: const Key('easy.measure'),
-                icon: Icons.monitor_heart_rounded,
+                icon: HallyIcons.heartbeat,
                 color: HallyColors.mist,
                 title: l10n.easyMeasure,
                 subtitle: l10n.easyMeasureBody,
@@ -443,7 +444,7 @@ class _FineButtonState extends ConsumerState<_FineButton> {
             height: 112,
             child: Center(
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(done ? Icons.check_circle_rounded : Icons.sentiment_satisfied_alt_rounded, size: 40, color: fg),
+                Icon(done ? HallyIcons.checkCircle : HallyIcons.smiley, size: 40, color: fg),
                 const SizedBox(width: HallySpace.sm + 2),
                 Text(l10n.easyFine, style: _easyText.copyWith(fontSize: 32, color: fg)),
               ]),
@@ -529,7 +530,7 @@ class _MedCardState extends ConsumerState<_MedCard> {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.md, HallySpace.sm + 4, HallySpace.md),
         child: Row(children: [
-          Icon(open == null && last != null ? Icons.check_circle_rounded : Icons.medication_rounded,
+          Icon(open == null && last != null ? HallyIcons.checkCircle : HallyIcons.pill,
               size: 34, color: open == null && last != null ? HallyColors.accent(HallyColors.sage, b) : HallyColors.accent(HallyColors.cherry, b)),
           const SizedBox(width: HallySpace.sm + 4),
           Expanded(
@@ -580,7 +581,7 @@ class _BigRow extends StatelessWidget {
                 Text(subtitle, style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               ]),
             ),
-            const Icon(Icons.chevron_right_rounded, size: 32),
+            const Icon(HallyIcons.caretRight, size: 32),
           ]),
         ),
       ),
@@ -658,7 +659,7 @@ class _HelpHoldButtonState extends State<HelpHoldButton> with SingleTickerProvid
                 child: _sending
                     ? SizedBox(width: 36, height: 36, child: CircularProgressIndicator(color: fg, strokeWidth: 3))
                     : Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(Icons.sos_rounded, size: 40, color: fg),
+                        Icon(HallyIcons.siren, size: 40, color: fg),
                         const SizedBox(width: HallySpace.sm + 2),
                         Text(_fill.value > 0 ? l10n.easyHelpHolding : l10n.easyHelp, style: _easyText.copyWith(fontSize: 32, color: fg)),
                       ]),
@@ -691,7 +692,7 @@ class EasyHelpSentView extends StatelessWidget {
           padding: const EdgeInsets.all(HallySpace.lg),
           children: [
             const SizedBox(height: HallySpace.lg),
-            Icon(taken == null ? Icons.notifications_active_rounded : Icons.directions_walk_rounded, size: 72, color: HallyColors.accent(HallyColors.cherry, b)),
+            Icon(taken == null ? HallyIcons.bellRinging : HallyIcons.personSimpleWalk, size: 72, color: HallyColors.accent(HallyColors.cherry, b)),
             const SizedBox(height: HallySpace.md),
             Text(taken == null ? l10n.easyHelpSent : l10n.easyHelpComing(taken),
                 textAlign: TextAlign.center, style: _easyText.copyWith(fontSize: 30, color: theme.colorScheme.onSurface)),
@@ -706,7 +707,7 @@ class EasyHelpSentView extends StatelessWidget {
               key: const Key('easy.112'),
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(64), backgroundColor: HallyColors.cherryStrong, textStyle: _easyText.copyWith(fontSize: 19)),
               onPressed: () => launchUrl(Uri.parse('tel:112')),
-              icon: const Icon(Icons.call_rounded, size: 28),
+              icon: const Icon(HallyIcons.phone, size: 28),
               label: Text(l10n.easyHelp112),
             ),
             const SizedBox(height: HallySpace.md),

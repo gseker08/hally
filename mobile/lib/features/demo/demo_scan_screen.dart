@@ -8,6 +8,7 @@ import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'demo_repository.dart';
 import 'demo_samples.dart';
+import 'package:hally/core/design/icons.dart';
 
 enum _Phase { ready, scanning, done, failed }
 
@@ -63,7 +64,7 @@ class _DemoScanScreenState extends ConsumerState<DemoScanScreen> {
           _ => FilledButton.icon(
               key: const Key('demo.scan'),
               onPressed: _scan,
-              icon: const Icon(Icons.document_scanner_outlined),
+              icon: const Icon(HallyIcons.scan),
               label: Text(_phase == _Phase.failed ? l10n.retry : l10n.demoScan),
             ),
         },
@@ -85,7 +86,7 @@ class _DemoScanScreenState extends ConsumerState<DemoScanScreen> {
                   margin: const EdgeInsets.only(bottom: HallySpace.sm + 4),
                   child: ListTile(
                     leading: HallyIconBadge(
-                      icon: item.isEvent ? Icons.event_rounded : Icons.check_circle_outline_rounded,
+                      icon: item.isEvent ? HallyIcons.calendarBlank : HallyIcons.checkCircle,
                       color: item.isEvent ? HallyColors.apricot : HallyColors.cherry,
                     ),
                     title: Text(item.payload.title, style: theme.textTheme.titleSmall),
@@ -129,7 +130,7 @@ class _SampleCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            HallyPill(label: label, color: HallyColors.sky, icon: Icons.school_outlined),
+            HallyPill(label: label, color: HallyColors.sky, icon: HallyIcons.graduationCap),
             const SizedBox(height: HallySpace.sm + 4),
             Text(text, style: theme.textTheme.bodyMedium?.copyWith(height: 1.45)),
           ],

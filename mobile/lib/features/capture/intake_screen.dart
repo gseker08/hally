@@ -17,6 +17,7 @@ import 'capture_memory.dart';
 import 'capture_models.dart';
 import 'capture_repository.dart';
 import 'capture_sheet.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// What the intake screen reads: shared or pasted content, plus where it came from ("Share", "Clipboard").
 class IntakeRequest {
@@ -116,9 +117,9 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
             parts.add(_Bubble(sender: b.sender, time: b.time, text: b.text));
           }
         case SharedImage(:final path):
-          parts.add(_FileRow(icon: Icons.image_rounded, color: HallyColors.mist, title: l10n.intakeImage, subtitle: _name(path), preview: path));
+          parts.add(_FileRow(icon: HallyIcons.image, color: HallyColors.mist, title: l10n.intakeImage, subtitle: _name(path), preview: path));
         case SharedPdf(:final path):
-          parts.add(_FileRow(icon: Icons.picture_as_pdf_rounded, color: HallyColors.peach, title: _name(path), subtitle: l10n.intakePdf));
+          parts.add(_FileRow(icon: HallyIcons.filePdf, color: HallyColors.peach, title: _name(path), subtitle: l10n.intakePdf));
       }
     }
     final selected = _childIds ?? const <String>[];
@@ -137,7 +138,7 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
       body: HallyPage(
         bottom: FilledButton.icon(
           key: const Key('intake.find'),
-          icon: const Icon(Icons.auto_awesome_rounded),
+          icon: const Icon(HallyIcons.sparkle),
           onPressed: () => _submit(familyId, request, children),
           label: Text(l10n.intakeFind),
         ),

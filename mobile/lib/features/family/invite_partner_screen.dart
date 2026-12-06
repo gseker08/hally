@@ -13,6 +13,7 @@ import '../billing/paywall_screen.dart';
 import 'children.dart';
 import 'family_repository.dart';
 import 'kinship.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// How long a caregiver's access lasts, picked with chips.
 enum AccessPeriod { forever, oneMonth, threeMonths, custom }
@@ -178,21 +179,21 @@ class _InvitePartnerScreenState extends ConsumerState<InvitePartnerScreen> {
               FilledButton.icon(
                 key: const Key('invite.childCode'),
                 onPressed: _busy ? null : () => _getChildCode(children),
-                icon: const Icon(Icons.key_rounded),
+                icon: const Icon(HallyIcons.key),
                 label: Text(l10n.inviteChildGetCode),
               )
             else ...[
             FilledButton.icon(
               key: const Key('invite.whatsapp'),
               onPressed: _busy ? null : _shareWhatsApp,
-              icon: const Icon(Icons.chat_outlined),
+              icon: const Icon(HallyIcons.chatText),
               label: Text(l10n.inviteWhatsApp),
             ),
             const SizedBox(height: HallySpace.sm),
             OutlinedButton.icon(
               key: const Key('invite.copy'),
               onPressed: _busy ? null : _copy,
-              icon: const Icon(Icons.link),
+              icon: const Icon(HallyIcons.link),
               label: Text(l10n.inviteCopy),
             ),
             ],
@@ -202,7 +203,7 @@ class _InvitePartnerScreenState extends ConsumerState<InvitePartnerScreen> {
         children: [
           _RoleCard(
             key: const Key('invite.role.parent'),
-            icon: Icons.family_restroom_rounded,
+            icon: HallyIcons.usersThree,
             color: HallyColors.powder,
             title: l10n.roleParent,
             body: l10n.inviteRoleParentBody,
@@ -212,7 +213,7 @@ class _InvitePartnerScreenState extends ConsumerState<InvitePartnerScreen> {
           const SizedBox(height: HallySpace.sm),
           _RoleCard(
             key: const Key('invite.role.relative'),
-            icon: Icons.elderly_woman_rounded,
+            icon: HallyIcons.personSimple,
             color: HallyColors.butter,
             title: l10n.roleRelative,
             body: l10n.inviteRoleRelativeBody,
@@ -226,7 +227,7 @@ class _InvitePartnerScreenState extends ConsumerState<InvitePartnerScreen> {
           const SizedBox(height: HallySpace.sm),
           _RoleCard(
             key: const Key('invite.role.caregiver'),
-            icon: Icons.volunteer_activism_rounded,
+            icon: HallyIcons.handHeart,
             color: HallyColors.mist,
             title: l10n.roleCaregiver,
             body: l10n.inviteRoleCaregiverBody,
@@ -239,7 +240,7 @@ class _InvitePartnerScreenState extends ConsumerState<InvitePartnerScreen> {
           const SizedBox(height: HallySpace.sm),
           _RoleCard(
             key: const Key('invite.role.child'),
-            icon: Icons.child_care_rounded,
+            icon: HallyIcons.baby,
             color: HallyColors.apricot,
             title: l10n.roleChild,
             body: l10n.inviteRoleChildBody,
@@ -266,7 +267,7 @@ class _InvitePartnerScreenState extends ConsumerState<InvitePartnerScreen> {
                   ),
                 ChoiceChip(
                   key: const Key('invite.kid.new'),
-                  avatar: const Icon(Icons.add_rounded, size: 18),
+                  avatar: const Icon(HallyIcons.plus, size: 18),
                   // Keep the plus: a checkmark over it reads oddly.
                   showCheckmark: false,
                   label: Text(l10n.inviteChildNew),
@@ -482,7 +483,7 @@ class _RoleCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (selected) Icon(Icons.check_circle_rounded, color: cherry),
+              if (selected) Icon(HallyIcons.checkCircle, color: cherry),
             ],
           ),
         ),

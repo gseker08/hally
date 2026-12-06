@@ -13,6 +13,7 @@ import '../sleep/sleep_screen.dart' show formatSleepMinutes;
 import 'handoff_repository.dart';
 import '../../core/locale/units.dart';
 import '../../core/api/api_error_text.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// One line per part of the summary, e.g. "2 öğün · Çorba · Biberon 150 ml". Null when nothing was logged.
 ({String? food, String? sleep, String? meds, String? screen}) handoffLines(BuildContext context, HandoffSummary s) {
@@ -127,7 +128,7 @@ class _HandoffScreenState extends ConsumerState<HandoffScreen> {
                 const SizedBox(height: HallySpace.sm),
                 HallyPill(
                   key: const Key('handoff.sent'),
-                  icon: Icons.check_rounded,
+                  icon: HallyIcons.check,
                   label: l10n.handoffSentAt(DateFormat.Hm(Localizations.localeOf(context).toLanguageTag()).format(sent.sentAt)),
                   color: HallyColors.sage,
                 ),
@@ -137,13 +138,13 @@ class _HandoffScreenState extends ConsumerState<HandoffScreen> {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: HallySpace.md, vertical: HallySpace.xs),
                   child: Column(children: [
-                    _SummaryRow(key: const Key('handoff.food'), icon: Icons.restaurant_rounded, color: HallyModule.kids, title: l10n.handoffFood,
+                    _SummaryRow(key: const Key('handoff.food'), icon: HallyIcons.forkKnife, color: HallyModule.kids, title: l10n.handoffFood,
                         value: lines.food, onEdit: () => _edit(familyId, '/feeding')),
-                    _SummaryRow(key: const Key('handoff.sleep'), icon: Icons.bedtime_rounded, color: HallyModule.sleep, title: l10n.handoffSleep,
+                    _SummaryRow(key: const Key('handoff.sleep'), icon: HallyIcons.moon, color: HallyModule.sleep, title: l10n.handoffSleep,
                         value: lines.sleep, onEdit: () => _edit(familyId, '/sleep')),
-                    _SummaryRow(key: const Key('handoff.meds'), icon: Icons.medication_rounded, color: HallyModule.health, title: l10n.handoffMeds,
+                    _SummaryRow(key: const Key('handoff.meds'), icon: HallyIcons.pill, color: HallyModule.health, title: l10n.handoffMeds,
                         value: lines.meds, onEdit: () => _edit(familyId, '/medications')),
-                    _SummaryRow(key: const Key('handoff.screen'), icon: Icons.phone_android_rounded, color: HallyModule.screenTime, title: l10n.handoffScreen,
+                    _SummaryRow(key: const Key('handoff.screen'), icon: HallyIcons.deviceMobile, color: HallyModule.screenTime, title: l10n.handoffScreen,
                         value: lines.screen, onEdit: () => _edit(familyId, '/screen-time'), last: true),
                   ]),
                 ),
@@ -186,7 +187,7 @@ class _HandoffScreenState extends ConsumerState<HandoffScreen> {
                   key: const Key('handoff.photo'),
                   onPressed: _pickPhoto,
                   icon: _photo == null
-                      ? const Icon(Icons.photo_camera_outlined)
+                      ? const Icon(HallyIcons.camera)
                       : ClipRRect(borderRadius: BorderRadius.circular(6), child: Image.memory(_photo!.bytes, width: 28, height: 28, fit: BoxFit.cover)),
                   label: Text(_photo == null && sent?.hasPhoto != true ? l10n.handoffPhoto : l10n.handoffPhotoChange),
                 ),

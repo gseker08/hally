@@ -14,6 +14,7 @@ import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../messages/kid_chats.dart';
 import 'child_mode_repository.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// The tree's level from lifetime cherries. Each level needs five more cherries than the one before
 /// (0, 10, 25, 45, 70, 100, 135, ...), so the first levels come quickly and later ones take a while.
@@ -63,15 +64,15 @@ class KidBadge {
 
   static const all = [
     KidBadge('first_cherry', null, HallyColors.cherry),
-    KidBadge('helper', Icons.cleaning_services_rounded, HallyColors.sage),
-    KidBadge('habit_hero', Icons.repeat_rounded, HallyColors.mist),
-    KidBadge('feelings', Icons.favorite_rounded, HallyColors.cherry),
-    KidBadge('sleep_hero', Icons.bedtime_rounded, HallyColors.lavender),
-    KidBadge('busy_bee', Icons.menu_book_rounded, HallyColors.butter),
-    KidBadge('bag_ready', Icons.backpack_rounded, HallyColors.peach),
-    KidBadge('streak_7', Icons.local_fire_department_rounded, HallyColors.peach),
-    KidBadge('screen_free', Icons.park_rounded, HallyColors.sage),
-    KidBadge('first_reward', Icons.card_giftcard_rounded, HallyColors.lavender),
+    KidBadge('helper', HallyIcons.broom, HallyColors.sage),
+    KidBadge('habit_hero', HallyIcons.repeat, HallyColors.mist),
+    KidBadge('feelings', HallyIcons.heart, HallyColors.cherry),
+    KidBadge('sleep_hero', HallyIcons.moon, HallyColors.lavender),
+    KidBadge('busy_bee', HallyIcons.bookOpen, HallyColors.butter),
+    KidBadge('bag_ready', HallyIcons.backpack, HallyColors.peach),
+    KidBadge('streak_7', HallyIcons.fire, HallyColors.peach),
+    KidBadge('screen_free', HallyIcons.tree, HallyColors.sage),
+    KidBadge('first_reward', HallyIcons.gift, HallyColors.lavender),
   ];
 
   Widget glyph(Brightness b, double size) => icon == null
@@ -196,7 +197,7 @@ class _KidTreeSectionState extends State<KidTreeSection> {
           key: const Key('kid.tree.show'),
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
           onPressed: () => _show(context, lv.level),
-          icon: const Icon(Icons.send_rounded),
+          icon: const Icon(HallyIcons.paperPlaneRight),
           label: Text(l10n.kidShowFamily),
         ),
       ],
@@ -276,7 +277,7 @@ class _BadgesCard extends StatelessWidget {
         padding: const EdgeInsets.all(HallySpace.md),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Icon(Icons.emoji_events_rounded, color: HallyColors.accent(HallyColors.peach, b)),
+            Icon(HallyIcons.trophy, color: HallyColors.accent(HallyColors.peach, b)),
             const SizedBox(width: 8),
             Expanded(child: Text(l10n.kidBadges, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
             Text('$count/${KidBadge.all.length}', key: const Key('kid.badges.count'), style: theme.textTheme.titleSmall),
@@ -337,7 +338,7 @@ class _BadgeChip extends StatelessWidget {
               shape: BoxShape.circle,
               border: Border.all(color: has ? HallyColors.accent(badge.color, b) : Colors.transparent, width: 2),
             ),
-            child: has ? badge.glyph(b, 26) : Icon(Icons.lock_rounded, size: 20, color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6)),
+            child: has ? badge.glyph(b, 26) : Icon(HallyIcons.lock, size: 20, color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6)),
           ),
         ),
       ),

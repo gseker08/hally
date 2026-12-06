@@ -16,6 +16,7 @@ import '../family/family_repository.dart';
 import '../planning/planning_repository.dart';
 import 'medications_repository.dart';
 import '../../core/api/api_error_text.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// "14:05", or "23 Kas 14:05" when it is not today.
 String formatDoseTime(BuildContext context, DateTime t, {DateTime? now}) {
@@ -77,11 +78,11 @@ class _MedicationsScreenState extends ConsumerState<MedicationsScreen> {
           : FloatingActionButton.extended(
               key: const Key('medication.add'),
               onPressed: () => showMedicationSheet(context, ref, familyId: familyId, children: children),
-              icon: const Icon(Icons.add_rounded),
+              icon: const Icon(HallyIcons.plus),
               label: Text(l10n.medicationAdd),
             ),
       body: children.isEmpty
-          ? HallyEmptyState(icon: Icons.medication_outlined, title: l10n.medicationsTitle, body: l10n.medicationsNoChildren)
+          ? HallyEmptyState(icon: HallyIcons.pill, title: l10n.medicationsTitle, body: l10n.medicationsNoChildren)
           : meds.when(
               loading: () => const HallyLoading(),
               error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(medicationsProvider(familyId))),
@@ -95,7 +96,7 @@ class _MedicationsScreenState extends ConsumerState<MedicationsScreen> {
                     children: [
                       ChildFilterBar(familyId: familyId, includeElders: true, nameOf: (p) => personName(l10n, p)),
                       if (list.isEmpty)
-                        HallyEmptyState(icon: Icons.medication_outlined, title: l10n.medicationsEmpty, body: l10n.medicationsEmptyBody)
+                        HallyEmptyState(icon: HallyIcons.pill, title: l10n.medicationsEmpty, body: l10n.medicationsEmptyBody)
                       else
                         for (final m in list)
                           if (byId[m.childId] case final child?)
@@ -163,7 +164,7 @@ class _MedicationCardState extends ConsumerState<MedicationCard> {
     return showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        icon: const Icon(Icons.warning_amber_rounded, color: HallyColors.apricot),
+        icon: const Icon(HallyIcons.warning, color: HallyColors.apricot),
         title: Text(w.isDailyLimit ? l10n.medicationLimitTitle : l10n.medicationTooSoonTitle),
         content: Text([l10n.medicationLastGivenBy(who, at), if (next != null) l10n.medicationNextAfter(next)].join('\n')),
         actions: [
@@ -270,7 +271,7 @@ class _MedicationCardState extends ConsumerState<MedicationCard> {
                       foregroundColor: canGive ? null : theme.colorScheme.onSurface,
                     ),
                     onPressed: _busy || (m.isScheduled && m.slotToGive(now) == null) ? null : _give,
-                    icon: const Icon(Icons.check_rounded),
+                    icon: const Icon(HallyIcons.check),
                     label: Text(l10n.medicationGive),
                   ),
                 ],
@@ -291,7 +292,7 @@ class _MedicationCardState extends ConsumerState<MedicationCard> {
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.inventory_2_outlined, color: HallyColors.apricot, size: 20),
+                        const Icon(HallyIcons.archive, color: HallyColors.apricot, size: 20),
                         const SizedBox(width: HallySpace.sm),
                         Expanded(
                           child: Column(
@@ -318,7 +319,7 @@ class _MedicationCardState extends ConsumerState<MedicationCard> {
                     child: TextButton.icon(
                       key: Key('medication.stock.${m.id}'),
                       onPressed: _updateStock,
-                      icon: const Icon(Icons.inventory_2_outlined, size: 18),
+                      icon: const Icon(HallyIcons.archive, size: 18),
                       label: Text(m.daysLeft != null ? l10n.medicationDaysLeft(m.daysLeft!) : l10n.medicationStockLeft(m.stock!)),
                     ),
                   ),
@@ -387,13 +388,13 @@ class _SlotRow extends StatelessWidget {
     final dose = slot.dose;
     final (icon, color, text) = dose != null
         ? (
-            Icons.check_circle_rounded,
+            HallyIcons.checkCircle,
             HallyColors.mintDeep,
             l10n.medicationSlotGiven(formatDoseTime(context, dose.givenAt), dose.givenByName ?? l10n.medicationSomeone)
           )
         : slot.missed
-            ? (Icons.error_outline_rounded, HallyColors.apricot, l10n.medicationSlotMissed)
-            : (Icons.radio_button_unchecked_rounded, theme.colorScheme.onSurfaceVariant, l10n.medicationSlotPending);
+            ? (HallyIcons.warningCircle, HallyColors.apricot, l10n.medicationSlotMissed)
+            : (HallyIcons.circle, theme.colorScheme.onSurfaceVariant, l10n.medicationSlotPending);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
@@ -467,7 +468,7 @@ class _DoseHistory extends ConsumerWidget {
                     Navigator.pop(context);
                     await showMedicationSheet(context, ref, familyId: familyId, children: children, medication: m);
                   },
-                  icon: const Icon(Icons.edit_outlined),
+                  icon: const Icon(HallyIcons.pencilSimple),
                   label: Text(l10n.medicationEdit),
                 ),
               if (!ref.watch(isCaregiverProvider))
@@ -478,7 +479,7 @@ class _DoseHistory extends ConsumerWidget {
                     ref.invalidate(medicationsProvider(familyId));
                     if (context.mounted) Navigator.pop(context);
                   },
-                  icon: const Icon(Icons.check_circle_outline_rounded),
+                  icon: const Icon(HallyIcons.checkCircle),
                   label: Text(l10n.medicationEnd),
                 ),
             ],
@@ -496,14 +497,14 @@ class _DoseHistory extends ConsumerWidget {
                         ListTile(
                           key: Key('dose.${d.id}'),
                           contentPadding: EdgeInsets.zero,
-                          leading: Icon(d.overrodeWarning ? Icons.warning_amber_rounded : Icons.check_circle_rounded,
+                          leading: Icon(d.overrodeWarning ? HallyIcons.warning : HallyIcons.checkCircle,
                               color: d.overrodeWarning ? HallyColors.apricot : HallyColors.mint),
                           title: Text(formatDoseTime(context, d.givenAt)),
                           subtitle: Text([d.givenByName ?? l10n.medicationSomeone, if (d.note != null) d.note!].join(' · ')),
                           trailing: IconButton(
                             key: Key('dose.delete.${d.id}'),
                             tooltip: l10n.medicationUndoDose,
-                            icon: const Icon(Icons.undo_rounded),
+                            icon: const Icon(HallyIcons.arrowCounterClockwise),
                             onPressed: () async {
                               await ref.read(medicationsRepositoryProvider).deleteDose(familyId, m.id, d.id);
                               ref.invalidate(medicationDosesProvider((familyId, m.id)));
@@ -708,14 +709,14 @@ class _MedicationSheetState extends ConsumerState<_MedicationSheet> {
                         for (final t in _times)
                           InputChip(
                             key: Key('medication.time.$t'),
-                            avatar: const Icon(Icons.schedule_rounded, size: 18),
+                            avatar: const Icon(HallyIcons.clock, size: 18),
                             label: Text(t),
-                            deleteIcon: Icon(Icons.close_rounded, size: 18, key: Key('medication.timeRemove.$t')),
+                            deleteIcon: Icon(HallyIcons.x, size: 18, key: Key('medication.timeRemove.$t')),
                             onDeleted: () => setState(() => _times.remove(t)),
                           ),
                         ActionChip(
                           key: const Key('medication.addTime'),
-                          avatar: const Icon(Icons.add_rounded, size: 18),
+                          avatar: const Icon(HallyIcons.plus, size: 18),
                           label: Text(l10n.medicationAddTime),
                           onPressed: _addTime,
                         ),

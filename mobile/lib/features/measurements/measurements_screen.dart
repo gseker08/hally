@@ -19,6 +19,7 @@ import '../elder/elder.dart';
 import '../family/children.dart';
 import '../family/family_repository.dart';
 import 'measurements_repository.dart';
+import 'package:hally/core/design/icons.dart';
 
 String measureKindLabel(AppLocalizations l10n, MeasurementKind k) => switch (k) {
       MeasurementKind.bloodPressure => l10n.measureKindBloodPressure,
@@ -92,7 +93,7 @@ class _MeasurementsScreenState extends ConsumerState<MeasurementsScreen> {
     if (person == null) {
       return Scaffold(
         appBar: AppBar(title: Text(l10n.measureTitle)),
-        body: HallyEmptyState(icon: Icons.monitor_heart_rounded, title: l10n.measureTitle, body: l10n.elderEmptyBody),
+        body: HallyEmptyState(icon: HallyIcons.heartbeat, title: l10n.measureTitle, body: l10n.elderEmptyBody),
       );
     }
     final key = (familyId, person.id);
@@ -107,7 +108,7 @@ class _MeasurementsScreenState extends ConsumerState<MeasurementsScreen> {
             IconButton(
               key: const Key('measure.pdf'),
               tooltip: l10n.measurePdf,
-              icon: const Icon(Icons.picture_as_pdf_outlined),
+              icon: const Icon(HallyIcons.filePdf),
               onPressed: () => _sharePdf(familyId, person, d),
             ),
         ],
@@ -115,7 +116,7 @@ class _MeasurementsScreenState extends ConsumerState<MeasurementsScreen> {
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('measure.add'),
         onPressed: () => showMeasurementSheet(context, ref, familyId: familyId, person: person, kind: _kind),
-        icon: const Icon(Icons.add_rounded),
+        icon: const Icon(HallyIcons.plus),
         label: Text(l10n.measureAdd),
       ),
       body: data.when(
@@ -212,7 +213,7 @@ class _MeasurementsScreenState extends ConsumerState<MeasurementsScreen> {
                 ),
                 const SizedBox(height: HallySpace.sm),
                 if (items.isEmpty)
-                  HallyEmptyState(icon: Icons.monitor_heart_rounded, title: l10n.measureEmpty, body: l10n.measureEmptyBody)
+                  HallyEmptyState(icon: HallyIcons.heartbeat, title: l10n.measureEmpty, body: l10n.measureEmptyBody)
                 else
                   Card(
                     child: Column(children: [
@@ -230,7 +231,7 @@ class _MeasurementsScreenState extends ConsumerState<MeasurementsScreen> {
                           trailing: m.outOfRange
                               ? Text(l10n.measureOutOfRange,
                                   style: theme.textTheme.labelMedium?.copyWith(color: HallyColors.apricot, fontWeight: FontWeight.w700))
-                              : Icon(Icons.check_rounded, color: theme.colorScheme.onSurfaceVariant),
+                              : Icon(HallyIcons.check, color: theme.colorScheme.onSurfaceVariant),
                           onLongPress: () async {
                             final ok = await showDialog<bool>(
                               context: context,
@@ -489,7 +490,7 @@ class _MeasurementSheetState extends ConsumerState<_MeasurementSheet> {
             ListTile(
               key: const Key('measure.time'),
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.schedule_rounded),
+              leading: const Icon(HallyIcons.clock),
               title: Text(l10n.measureTime),
               trailing: Text(_time?.format(context) ?? l10n.measureNow, style: theme.textTheme.labelLarge),
               onTap: () async {

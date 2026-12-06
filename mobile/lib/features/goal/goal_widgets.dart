@@ -11,6 +11,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../family/children.dart' show childColor;
 import 'family_goal.dart';
 import '../../core/api/api_error_text.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// The big goal panel: reward, cherries so far and the bar. Shared by parents and the child's phone.
 class GoalPanel extends StatelessWidget {
@@ -193,7 +194,7 @@ class _FamilyGoalView extends ConsumerWidget {
         error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(familyGoalProvider(familyId))),
         data: (s) => s.goal == null
             ? HallyEmptyState(
-                icon: Icons.flag_rounded,
+                icon: HallyIcons.flag,
                 title: l10n.goalEmptyTitle,
                 body: l10n.goalEmptyBody,
                 action: FilledButton(key: const Key('goal.start'), onPressed: () => _edit(context, ref, s), child: Text(l10n.goalStart)),
@@ -308,7 +309,7 @@ class _GoalSetupSheetState extends State<GoalSetupSheet> {
             tileColor:
                 _preset == p.$2 ? HallyColors.softOf(HallyColors.cherry, theme.brightness) : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
             title: Text('${p.$1} ${p.$2}'),
-            trailing: _preset == p.$2 ? const Icon(Icons.check_rounded) : null,
+            trailing: _preset == p.$2 ? const Icon(HallyIcons.check) : null,
             onTap: () => setState(() {
               _preset = p.$2;
               _own.clear();
@@ -329,7 +330,7 @@ class _GoalSetupSheetState extends State<GoalSetupSheet> {
             controller: _own,
             maxLength: 60,
             textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(labelText: l10n.goalOwnReward, prefixIcon: const Icon(Icons.add_rounded)),
+            decoration: InputDecoration(labelText: l10n.goalOwnReward, prefixIcon: const Icon(HallyIcons.plus)),
             onChanged: (v) => setState(() => _preset = v.trim().isEmpty ? _preset : ''),
           ),
           Text(l10n.goalHowMany, style: theme.textTheme.labelLarge),

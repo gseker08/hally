@@ -15,6 +15,7 @@ import '../family/kinship.dart';
 import '../handoff/handoff_repository.dart';
 import 'departure_repository.dart';
 import '../../core/api/api_error_text.dart';
+import 'package:hally/core/design/icons.dart';
 
 String _locale(BuildContext context) => Localizations.localeOf(context).toLanguageTag();
 
@@ -100,7 +101,7 @@ class _DepartureSheetState extends State<_DepartureSheet> {
                   ChoiceChip(key: Key('departure.day.$i'), label: Text(label), selected: _day == day, onSelected: (_) => setState(() => _day = day)),
                 ChoiceChip(
                   key: const Key('departure.day.pick'),
-                  avatar: const Icon(Icons.event_rounded, size: 18),
+                  avatar: const Icon(HallyIcons.calendarBlank, size: 18),
                   label: Text(custom ? formatShortDate(_day, _locale(context)) : l10n.departurePick),
                   selected: custom,
                   onSelected: (_) => _pick(),
@@ -125,7 +126,7 @@ class _DepartureSheetState extends State<_DepartureSheet> {
               subtitle: Text(l10n.departureAskNoteBody),
             ),
             const SizedBox(height: HallySpace.sm),
-            _Notice(icon: Icons.chat_bubble_outline_rounded, color: HallyColors.peach, text: l10n.departureChatWarning, brightness: b),
+            _Notice(icon: HallyIcons.chatCircle, color: HallyColors.peach, text: l10n.departureChatWarning, brightness: b),
             const SizedBox(height: HallySpace.md),
             FilledButton(
               key: const Key('departure.next'),
@@ -301,7 +302,7 @@ class _HandoverScreenState extends ConsumerState<HandoverScreen> {
               child: Text(l10n.handoverSave(lastDay)),
             ),
             children: [
-              _Notice(icon: Icons.handshake_outlined, color: HallyColors.mist, text: l10n.handoverIntro(name, lastDay), brightness: b),
+              _Notice(icon: HallyIcons.handshake, color: HallyColors.mist, text: l10n.handoverIntro(name, lastDay), brightness: b),
               if (h.items.isEmpty) ...[
                 const SizedBox(height: HallySpace.lg),
                 Text(l10n.handoverNothing, style: theme.textTheme.bodyMedium),
@@ -333,7 +334,7 @@ class _HandoverScreenState extends ConsumerState<HandoverScreen> {
                 ),
                 if (emptyDuties > 0) ...[
                   const SizedBox(height: HallySpace.sm),
-                  _Notice(icon: Icons.warning_amber_rounded, color: HallyColors.peach, text: l10n.handoverEmptyWarning(emptyDuties), brightness: b),
+                  _Notice(icon: HallyIcons.warning, color: HallyColors.peach, text: l10n.handoverEmptyWarning(emptyDuties), brightness: b),
                 ],
               ],
             ],
@@ -426,7 +427,7 @@ class FarewellCard extends ConsumerWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: HallySpace.sm),
             child: Row(children: [
-              Icon(done ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+              Icon(done ? HallyIcons.checkCircle : HallyIcons.circle,
                   color: done ? HallyColors.readableOn(HallyColors.sage, b) : HallyColors.readableOn(HallyColors.sage, b).withValues(alpha: 0.7)),
               const SizedBox(width: HallySpace.sm + 2),
               Expanded(
@@ -435,7 +436,7 @@ class FarewellCard extends ConsumerWidget {
                   Text(sub, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                 ]),
               ),
-              if (!done) const Icon(Icons.chevron_right_rounded),
+              if (!done) const Icon(HallyIcons.caretRight),
             ]),
           ),
         );
@@ -617,7 +618,7 @@ class _NoteCard extends StatelessWidget {
                   style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
             ),
             if (onDelete != null)
-              IconButton(tooltip: l10n.notesDelete, onPressed: onDelete, icon: const Icon(Icons.delete_outline_rounded, size: 20)),
+              IconButton(tooltip: l10n.notesDelete, onPressed: onDelete, icon: const Icon(HallyIcons.trash, size: 20)),
           ]),
           part(l10n.notesRoutines, note.routines),
           part(l10n.notesWatch, note.watch),
@@ -648,10 +649,10 @@ class ChildNotesTile extends ConsumerWidget {
         margin: EdgeInsets.zero,
         child: ListTile(
           key: const Key('kids.notes'),
-          leading: const HallyIconBadge(icon: Icons.menu_book_rounded, color: HallyColors.lavender, size: 38),
+          leading: const HallyIconBadge(icon: HallyIcons.bookOpen, color: HallyColors.lavender, size: 38),
           title: Text(l10n.notesTitle),
           subtitle: Text(notes.isEmpty ? l10n.notesWrite : l10n.notesCount(notes.length)),
-          trailing: const Icon(Icons.chevron_right_rounded),
+          trailing: const Icon(HallyIcons.caretRight),
           tileColor: notes.isEmpty ? null : HallyColors.softOf(HallyColors.lavender, b).withValues(alpha: 0.4),
           onTap: () => context.push('/child/$childId/notes'),
         ),

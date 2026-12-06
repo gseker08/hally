@@ -11,6 +11,7 @@ import 'family_repository.dart';
 import 'invite_partner_screen.dart';
 import 'kinship.dart';
 import '../../core/api/api_error_text.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// A parent's view of one caregiver or relative ("Babaanne": no end date, kinship instead): what they can and can't do, their end date, children and health permission.
 class CaregiverScreen extends ConsumerStatefulWidget {
@@ -187,9 +188,9 @@ class _CaregiverScreenState extends ConsumerState<CaregiverScreen> {
               ),
             ],
             HallySectionHeader(title: l10n.caregiverCanTitle),
-            list(l10n.caregiverCanList, Icons.check_rounded, HallyColors.readableOn(HallyColors.sage, theme.brightness)),
+            list(l10n.caregiverCanList, HallyIcons.check, HallyColors.readableOn(HallyColors.sage, theme.brightness)),
             HallySectionHeader(title: l10n.caregiverCannotTitle),
-            list(l10n.caregiverCannotList, Icons.close_rounded, theme.colorScheme.onSurfaceVariant),
+            list(l10n.caregiverCannotList, HallyIcons.x, theme.colorScheme.onSurfaceVariant),
             // "Kayıt izinleri": what they may suggest; every suggestion still waits for a parent.
             HallySectionHeader(title: l10n.caregiverRecordsTitle),
             Card(
@@ -242,7 +243,7 @@ class _CaregiverScreenState extends ConsumerState<CaregiverScreen> {
               OutlinedButton.icon(
                 key: const Key('caregiver.remove'),
                 onPressed: () => _remove(m),
-                icon: const Icon(Icons.person_remove_outlined),
+                icon: const Icon(HallyIcons.userMinus),
                 label: Text(l10n.relativeRemove),
               )
             else ...[
@@ -251,7 +252,7 @@ class _CaregiverScreenState extends ConsumerState<CaregiverScreen> {
                 FilledButton.icon(
                   key: const Key('departure.plan'),
                   onPressed: () => showDepartureSheet(context, ref, familyId: widget.familyId, member: m),
-                  icon: const Icon(Icons.event_available_rounded),
+                  icon: const Icon(HallyIcons.calendarCheck),
                   label: Text(l10n.departurePlan),
                 ),
               TextButton(
