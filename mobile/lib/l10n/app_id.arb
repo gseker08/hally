@@ -2349,5 +2349,7 @@
   "caregiverProposeDeleteBody": "Mati secara bawaan",
   "caregiverProposeInfo": "Semua yang ditambah, diubah, atau dihapus datang dulu ke kamu untuk disetujui. Ceri selalu dari kamu.",
   "changeDeleteAsk": "Kirim saran hapus? Dihapus setelah orang tua menyetujui.",
-  "changeLessonLine": "{day}, jam ke-{period}: {subject}"
+  "changeLessonLine": "{day}, jam ke-{period}: {subject}",
+  "cherryChoresTitle": "Tugas ceri",
+  "cherryChoreDoneToast": "{name} dapat +{count} ceri"
 }

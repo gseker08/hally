@@ -50,14 +50,22 @@ public class RemindersController(HallyDbContext db, IAnalytics analytics, Billin
     [ProducesResponseType<ReminderDto>(201)]
     public async Task<IActionResult> Create(Guid familyId, CreateReminderRequest request, CancellationToken ct)
     {
-        var childIds = request.Target switch
+        var access = HttpContext.Access();
+        bool visible;
+        if (request.Target == ReminderTarget.Task)
         {
-            ReminderTarget.Task => await db.Tasks.Where(x => x.Id == request.TargetId && x.FamilyId == familyId && x.State == TaskState.Open)
-                .Select(x => x.ChildIds).FirstOrDefaultAsync(ct),
-            _ => await db.Events.Where(x => x.Id == request.TargetId && x.FamilyId == familyId).Select(x => x.ChildIds).FirstOrDefaultAsync(ct),
-        };
-        // A caregiver reminds only about items of the children they look after (or the whole family).
-        if (childIds is null || !HttpContext.Access().SeesTagged(childIds))
+            var task = await db.Tasks.Where(x => x.Id == request.TargetId && x.FamilyId == familyId && x.State == TaskState.Open)
+                .Select(x => new { x.ChildIds, x.AssigneeUserId }).FirstOrDefaultAsync(ct);
+            visible = task is not null && access.SeesTask(task.ChildIds, task.AssigneeUserId, User.UserId());
+        }
+        else
+        {
+            var childIds = await db.Events.Where(x => x.Id == request.TargetId && x.FamilyId == familyId).Select(x => x.ChildIds).FirstOrDefaultAsync(ct);
+            visible = childIds is not null && access.SeesTagged(childIds);
+        }
+
+        // A caregiver reminds only about tasks they may see and events of their children (or the whole family).
+        if (!visible)
         {
             throw new NotFoundException("reminder.target_not_found", "The task or event was not found in this family.");
         }

@@ -56,8 +56,8 @@ public class WeeklySummaryController(HallyDbContext db, TimeProvider clock) : Co
         var access = HttpContext.Access();
         var done = (await db.Tasks.AsNoTracking()
             .Where(t => t.FamilyId == familyId && t.State == TaskState.Done && t.CompletedAt >= start && t.CompletedAt < end)
-            .Select(t => new { t.CompletedByUserId, t.CompletedByHelper, t.ChildIds }).ToListAsync(ct))
-            .Where(t => access.SeesTagged(t.ChildIds)).ToList();
+            .Select(t => new { t.CompletedByUserId, t.CompletedByHelper, t.ChildIds, t.AssigneeUserId }).ToListAsync(ct))
+            .Where(t => access.SeesTask(t.ChildIds, t.AssigneeUserId, User.UserId())).ToList();
         var events = (await db.EventsInRangeAsync(familyId, start, end, family.TimeZoneId, ct))
             .Where(e => e.StartsAt >= start && access.SeesTagged(e.ChildIds)).Select(e => e.ChildIds).ToList();
         var approved = await db.Proposals.AsNoTracking()

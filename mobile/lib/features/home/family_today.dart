@@ -14,6 +14,7 @@ import '../family/family_repository.dart';
 import '../family/kinship.dart';
 import '../kids/kids_screen.dart' show kidsSelectedProvider;
 import '../planning/planning_repository.dart';
+import '../points/cherry_chores_today.dart';
 
 /// "Ailem bugün" as a row of rings at the top of Today: one avatar per person, the ring filled by how much of
 /// their day is done (their colour) with an orange slice for what is late. Children count what is tagged with
@@ -35,12 +36,17 @@ class FamilyTodayCard extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
 
-    DayShare share(bool Function(TaskItem) mine, {int events = 0}) => DayShare(
-          done: data.doneToday.where(mine).length,
-          late: data.overdue.where(mine).length,
-          open: data.dueToday.where(mine).length,
-          events: events,
-        );
+    // A child's ring also counts today's cherry chores (done / still open).
+    final chores = choresToday(ref, familyId, filtered: false);
+    DayShare share(bool Function(TaskItem) mine, {int events = 0, String? childId}) {
+      final theirs = childId == null ? const <ChoreToday>[] : chores.where((c) => c.child.id == childId);
+      return DayShare(
+        done: data.doneToday.where(mine).length + theirs.where((c) => c.done).length,
+        late: data.overdue.where(mine).length,
+        open: data.dueToday.where(mine).length + theirs.where((c) => !c.done).length,
+        events: events,
+      );
+    }
 
     final people = <Widget>[
       for (final m in adults)
@@ -59,7 +65,7 @@ class FamilyTodayCard extends ConsumerWidget {
           avatar: ChildBadge(child: c, size: 52),
           name: personName(l10n, c),
           color: childColor(c.color),
-          share: share((t) => t.childIds.contains(c.id), events: data.events.where((e) => e.childIds.contains(c.id)).length),
+          share: share((t) => t.childIds.contains(c.id), events: data.events.where((e) => e.childIds.contains(c.id)).length, childId: c.id),
           onTap: () {
             if (c.isElder) {
               ref.read(careProfileProvider.notifier).select(c.id);

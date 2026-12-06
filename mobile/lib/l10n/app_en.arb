@@ -2482,5 +2482,7 @@
   "caregiverProposeDeleteBody": "Off by default",
   "caregiverProposeInfo": "Everything they add, change or delete comes to you for approval first. Cherries always come from you.",
   "changeDeleteAsk": "Send a delete suggestion? It is deleted once a parent approves.",
-  "changeLessonLine": "{day}, period {period}: {subject}"
+  "changeLessonLine": "{day}, period {period}: {subject}",
+  "cherryChoresTitle": "Cherry chores",
+  "cherryChoreDoneToast": "{name} earned +{count} cherries"
 }

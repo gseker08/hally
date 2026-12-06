@@ -5479,5 +5479,17 @@
         "type": "String"
       }
     }
+  },
+  "cherryChoresTitle": "Kiraz görevleri",
+  "cherryChoreDoneToast": "{name} +{count} kiraz kazandı",
+  "@cherryChoreDoneToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

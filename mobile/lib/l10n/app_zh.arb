@@ -2413,5 +2413,7 @@
   "caregiverProposeDeleteBody": "默认关闭",
   "caregiverProposeInfo": "添加、修改和删除的内容都会先交给你批准。樱桃只由你来给。",
   "changeDeleteAsk": "要提交删除建议吗？家长批准后才会删除。",
-  "changeLessonLine": "{day} 第{period}节：{subject}"
+  "changeLessonLine": "{day} 第{period}节：{subject}",
+  "cherryChoresTitle": "樱桃任务",
+  "cherryChoreDoneToast": "{name} 获得 +{count} 颗樱桃"
 }

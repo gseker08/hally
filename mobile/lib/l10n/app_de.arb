@@ -2413,5 +2413,7 @@
   "caregiverProposeDeleteBody": "Standardmäßig aus",
   "caregiverProposeInfo": "Alles, was hinzugefügt, geändert oder gelöscht wird, kommt zuerst zu dir zur Freigabe. Kirschen gibst immer du.",
   "changeDeleteAsk": "Löschvorschlag senden? Gelöscht wird, sobald ein Elternteil zustimmt.",
-  "changeLessonLine": "{day}, {period}. Stunde: {subject}"
+  "changeLessonLine": "{day}, {period}. Stunde: {subject}",
+  "cherryChoresTitle": "Kirsch-Aufgaben",
+  "cherryChoreDoneToast": "{name} hat +{count} Kirschen verdient"
 }

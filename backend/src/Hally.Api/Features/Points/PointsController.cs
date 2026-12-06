@@ -171,6 +171,7 @@ public class PointsController(HallyDbContext db, IHubContext<ChatHub, IChatClien
     public async Task<PointsBoardDto> Done(Guid familyId, Guid childId, Guid choreId, CancellationToken ct)
     {
         await EnsureChild(familyId, childId, ct);
+        EnsureSees(childId);
         var chore = await db.Chores.FirstOrDefaultAsync(c => c.Id == choreId && c.FamilyId == familyId, ct)
                     ?? throw new NotFoundException("chore.not_found", "Chore not found.");
         var day = await Today(familyId, ct);
@@ -208,12 +209,20 @@ public class PointsController(HallyDbContext db, IHubContext<ChatHub, IChatClien
         return await Board(familyId, ct);
     }
 
-    /// <summary>Undoes a ledger line (a chore ticked by mistake, a reward given back).</summary>
+    /// <summary>Undoes a ledger line (a chore ticked by mistake, a reward given back). A caregiver may tick chores, so
+    /// they may also untick today's chore of a child they look after; everything else stays with the parents.</summary>
+    [CaregiverAllowed]
     [HttpDelete("children/{childId:guid}/points/{entryId:guid}")]
     public async Task<PointsBoardDto> Undo(Guid familyId, Guid childId, Guid entryId, CancellationToken ct)
     {
         var entry = await db.PointEntries.FirstOrDefaultAsync(p => p.Id == entryId && p.ChildId == childId && p.FamilyId == familyId, ct)
                     ?? throw new NotFoundException("points.not_found", "Entry not found.");
+        var access = HttpContext.Access();
+        if (!access.IsParent && (entry.Kind != PointKind.Chore || entry.Day != await Today(familyId, ct) || !access.SeesChild(childId)))
+        {
+            throw new ForbiddenException("points.parents_only", "Only parents can undo this.");
+        }
+
         db.PointEntries.Remove(entry);
         await db.SaveChangesAsync(ct);
         await Announce(familyId, ct);
@@ -236,6 +245,15 @@ public class PointsController(HallyDbContext db, IHubContext<ChatHub, IChatClien
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogWarning(ex, "Realtime points event failed");
+        }
+    }
+
+    /// <summary>A caregiver ticks chores only for the children they look after.</summary>
+    private void EnsureSees(Guid childId)
+    {
+        if (!HttpContext.Access().SeesChild(childId))
+        {
+            throw new NotFoundException("child.not_found", "Child not found.");
         }
     }
 

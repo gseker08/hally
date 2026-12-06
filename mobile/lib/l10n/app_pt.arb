@@ -2349,5 +2349,7 @@
   "caregiverProposeDeleteBody": "Desligado por padrão",
   "caregiverProposeInfo": "Tudo o que for adicionado, alterado ou excluído passa primeiro pela sua aprovação. As cerejas sempre vêm de você.",
   "changeDeleteAsk": "Enviar sugestão de exclusão? É excluído quando um responsável aprovar.",
-  "changeLessonLine": "{day}, {period}ª aula: {subject}"
+  "changeLessonLine": "{day}, {period}ª aula: {subject}",
+  "cherryChoresTitle": "Tarefas de cerejas",
+  "cherryChoreDoneToast": "{name} ganhou +{count} cerejas"
 }

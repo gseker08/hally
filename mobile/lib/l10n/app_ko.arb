@@ -2413,5 +2413,7 @@
   "caregiverProposeDeleteBody": "기본값은 꺼짐",
   "caregiverProposeInfo": "추가, 변경, 삭제는 모두 먼저 내 승인을 거쳐요. 체리는 항상 내가 줘요.",
   "changeDeleteAsk": "삭제를 제안할까요? 부모가 승인하면 삭제돼요.",
-  "changeLessonLine": "{day} {period}교시: {subject}"
+  "changeLessonLine": "{day} {period}교시: {subject}",
+  "cherryChoresTitle": "체리 할 일",
+  "cherryChoreDoneToast": "{name}이(가) 체리 +{count}개를 받았어요"
 }
