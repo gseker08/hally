@@ -41,7 +41,10 @@ public class Invitation : Entity
     /// <summary>Set when a relative is invited (babaanne, dede…); null for a hired caregiver.</summary>
     public Kinship? Kinship { get; private set; }
 
-    public CaregiverAccess Access => new(AccessUntil, ChildIds, CanSeeHealth, Kinship);
+    public bool CanPropose { get; private set; } = true;
+    public bool CanProposeDelete { get; private set; }
+
+    public CaregiverAccess Access => new(AccessUntil, ChildIds, CanSeeHealth, Kinship, CanPropose, CanProposeDelete);
 
     public void LimitCaregiver(CaregiverAccess access)
     {
@@ -54,6 +57,8 @@ public class Invitation : Entity
         ChildIds = access.ChildIds.Distinct().ToList();
         CanSeeHealth = access.CanSeeHealth;
         Kinship = access.Kinship;
+        CanPropose = access.CanPropose;
+        CanProposeDelete = access.CanProposeDelete;
     }
     public string TokenHash { get; private set; } = default!;
     public DateTimeOffset ExpiresAt { get; private set; }

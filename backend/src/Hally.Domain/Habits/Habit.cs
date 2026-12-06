@@ -10,7 +10,7 @@ public class Habit : Entity
 
     private Habit() { }
 
-    public Habit(Guid familyId, Guid childId, string title, int days, DateTimeOffset now)
+    public Habit(Guid familyId, Guid childId, string title, int days, DateTimeOffset now, Guid? createdByUserId = null)
     {
         if (string.IsNullOrWhiteSpace(title) || title.Trim().Length > 60)
         {
@@ -27,10 +27,14 @@ public class Habit : Entity
         Title = title.Trim();
         Days = days;
         CreatedAt = now;
+        CreatedByUserId = createdByUserId;
     }
 
     public Guid FamilyId { get; private set; }
     public Guid ChildId { get; private set; }
+
+    /// <summary>Who added it; set for a caregiver's approved suggestion ("Ayşe ekledi"), null before this was kept.</summary>
+    public Guid? CreatedByUserId { get; private set; }
     public string Title { get; private set; } = default!;
     public int Days { get; private set; }
 

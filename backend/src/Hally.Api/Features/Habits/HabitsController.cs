@@ -14,7 +14,9 @@ namespace Hally.Api.Features.Habits;
 
 /// <param name="Days">Weekday mask, Monday bit 0.</param>
 /// <param name="LastSeven">The last seven days, oldest first: true done, false missed or not yet, null not scheduled.</param>
-public record HabitDto(Guid Id, Guid ChildId, string Title, int Days, bool DoneToday, bool DueToday, int Streak, int Best, IReadOnlyList<bool?> LastSeven);
+/// <param name="CreatedByUserId">Who added it ("Ayşe ekledi"); null for older habits.</param>
+public record HabitDto(Guid Id, Guid ChildId, string Title, int Days, bool DoneToday, bool DueToday, int Streak, int Best, IReadOnlyList<bool?> LastSeven,
+    Guid? CreatedByUserId = null);
 
 public record HabitsDto(DateOnly Today, IReadOnlyList<HabitDto> Habits);
 
@@ -64,7 +66,7 @@ public class HabitsController(HallyDbContext db, IHubContext<ChatHub, IChatClien
             var done = byHabit.GetValueOrDefault(h.Id) ?? new HashSet<DateOnly>();
             var lastSeven = Enumerable.Range(-6, 7).Select(i => today.AddDays(i)).Select(d => h.IsScheduled(d) ? done.Contains(d) : (bool?)null).ToList();
             return new HabitDto(h.Id, h.ChildId, h.Title, h.Days, done.Contains(today), h.IsScheduled(today), h.Streak(done, today, since),
-                h.Best(done, today, since), lastSeven);
+                h.Best(done, today, since), lastSeven, h.CreatedByUserId);
         }).ToList());
     }
 
@@ -77,7 +79,7 @@ public class HabitsController(HallyDbContext db, IHubContext<ChatHub, IChatClien
             throw new NotFoundException("child.not_found", "Child not found.");
         }
 
-        db.Habits.Add(new Habit(familyId, request.ChildId, request.Title, request.Days, clock.GetUtcNow()));
+        db.Habits.Add(new Habit(familyId, request.ChildId, request.Title, request.Days, clock.GetUtcNow(), User.UserId()));
         await db.SaveChangesAsync(ct);
         await Announce(familyId, ct);
         return StatusCode(201, await List(familyId, ct));
