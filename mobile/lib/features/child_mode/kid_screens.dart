@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/design/brand.dart';
+import '../../core/design/celebrate.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -283,12 +284,44 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
   }
 }
 
-Future<void> _act(BuildContext context, WidgetRef ref, Future<ChildHome> Function(ChildApi api) action, String Function(ChildHome) message) async {
+/// The child's cherry total on Today: flying cherries land here and make it bounce.
+final kidBalanceKey = GlobalKey<HallyBumpState>();
+
+/// Cherries already in the new total but still on their way to the counter.
+final kidCherriesInFlight = ValueNotifier<int>(0);
+
+/// A finished task: a burst on the row, and when the cherries are earned right away (no parent OK needed)
+/// they fly from the row into the counter, which bounces as each one lands.
+void celebrateCherries(BuildContext row, {required int count, required bool earned}) {
+  if (!row.mounted) return;
+  final from = centerOf(row);
+  if (from == null) return;
+  final width = (row.findRenderObject() as RenderBox?)?.size.width ?? 0;
+  final tail = from + Offset(width / 2 - 40, 0);
+  showDoneBurst(row, center: tail, color: HallyColors.cherry);
+  final to = centerOf(kidBalanceKey.currentContext);
+  if (!earned || to == null) return;
+  // Fewer cherries fly than are earned for big rewards, so each landing adds its share and the last one the rest.
+  final flying = count.clamp(1, 6);
+  var left = count;
+  var landed = 0;
+  kidCherriesInFlight.value = count;
+  flyCherries(row, from: tail, to: to, count: count, onArrive: () {
+    landed++;
+    left = landed == flying ? 0 : left - count ~/ flying;
+    kidCherriesInFlight.value = left;
+    HapticFeedback.selectionClick();
+  });
+}
+
+Future<void> _act(BuildContext context, WidgetRef ref, Future<ChildHome> Function(ChildApi api) action, String Function(ChildHome) message,
+    {void Function(ChildHome home)? onDone}) async {
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   try {
     final home = await action(ref.read(childApiProvider));
     HapticFeedback.mediumImpact();
+    onDone?.call(home);
     messenger.showSnackBar(SnackBar(content: Text(message(home))));
     ref.invalidate(childHomeProvider);
   } on UnpairedException {
@@ -336,12 +369,20 @@ class _KidToday extends ConsumerWidget {
                 color: HallyColors.softOf(HallyColors.cherry, b),
                 child: Column(
                   children: [
-                    Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      const CherryIcon(size: 28),
-                      const SizedBox(width: 4),
-                      Text('${home.balance}',
-                          key: const Key('kid.balance'), style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700, color: HallyColors.accent(HallyColors.cherry, b))),
-                    ]),
+                    // While cherries are still flying the total counts up as each one lands.
+                    ValueListenableBuilder<int>(
+                      valueListenable: kidCherriesInFlight,
+                      builder: (_, flying, __) => HallyBump(
+                        key: kidBalanceKey,
+                        value: home.balance - flying,
+                        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                          const CherryIcon(size: 28),
+                          const SizedBox(width: 4),
+                          Text('${home.balance - flying}',
+                              key: const Key('kid.balance'), style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700, color: HallyColors.accent(HallyColors.cherry, b))),
+                        ]),
+                      ),
+                    ),
                     Text(l10n.kidCherries, style: theme.textTheme.bodySmall),
                     if (home.streakDays > 0) Text('🔥 ${l10n.kidStreak(home.streakDays)}', style: theme.textTheme.labelSmall),
                   ],
@@ -361,7 +402,7 @@ class _KidToday extends ConsumerWidget {
             child: Column(
               children: [
                 for (final item in home.today)
-                  ListTile(
+                  Builder(builder: (row) => ListTile(
                     key: Key('kid.item.${item.id}'),
                     minVerticalPadding: 14,
                     leading: _DoneCircle(item: item),
@@ -376,9 +417,11 @@ class _KidToday extends ConsumerWidget {
                       const SizedBox(width: 2),
                       const CherryIcon(size: 18),
                     ]),
-                    onTap:
-                        item.isDone || item.isPending ? null : () => _act(context, ref, (api) => api.markDone(item), (h) => h.requireApproval ? l10n.kidDoneSent : l10n.kidDoneCherry(item.cherries)),
-                  ),
+                    onTap: item.isDone || item.isPending
+                        ? null
+                        : () => _act(context, ref, (api) => api.markDone(item), (h) => h.requireApproval ? l10n.kidDoneSent : l10n.kidDoneCherry(item.cherries),
+                            onDone: (h) => celebrateCherries(row, count: item.cherries, earned: !h.requireApproval)),
+                  )),
               ],
             ),
           ),
