@@ -2335,5 +2335,21 @@
   "paywallRestoreShort": "Restore",
   "paywallPerYearSuffix": "/ year",
   "paywallPerMonthSuffix": "/ month",
-  "paywallTrialFree": "{days} days free"
+  "paywallTrialFree": "{days} days free",
+  "familyRingDone": "{done}/{total} done",
+  "familyRingLate": "{n} late",
+  "nextUpTitle": "Up next",
+  "nextUpDone": "Done",
+  "nextUpHandOff": "Hand off",
+  "nextUpLate": "Late",
+  "nextUpToday": "Today",
+  "nextUpNow": "now",
+  "nextUpInMinutes": "in {n} min",
+  "nextUpInHours": "in {n} h",
+  "nextUpNoDriver": "No one is driving yet",
+  "nextUpDriver": "{name} is driving",
+  "nextUpAssignee": "{name} is on it",
+  "handOffTitle": "Who should take it?",
+  "handOffNobody": "There is no other adult to hand it to. Invite your partner or caregiver first.",
+  "handOffDoneToast": "{name} has it now"
 }

@@ -2202,5 +2202,21 @@
   "paywallRestoreShort": "Pulihkan",
   "paywallPerYearSuffix": "/ tahun",
   "paywallPerMonthSuffix": "/ bulan",
-  "paywallTrialFree": "{days} hari gratis"
+  "paywallTrialFree": "{days} hari gratis",
+  "familyRingDone": "{done}/{total} selesai",
+  "familyRingLate": "{n} terlambat",
+  "nextUpTitle": "Berikutnya",
+  "nextUpDone": "Selesai",
+  "nextUpHandOff": "Alihkan",
+  "nextUpLate": "Terlambat",
+  "nextUpToday": "Hari ini",
+  "nextUpNow": "sekarang",
+  "nextUpInMinutes": "{n} mnt lagi",
+  "nextUpInHours": "{n} jam lagi",
+  "nextUpNoDriver": "Belum ada yang mengantar",
+  "nextUpDriver": "{name} yang mengantar",
+  "nextUpAssignee": "{name} yang mengurus",
+  "handOffTitle": "Siapa yang mengambil alih?",
+  "handOffNobody": "Belum ada orang dewasa lain. Undang pasangan atau pengasuh dulu.",
+  "handOffDoneToast": "{name} mengambil alih"
 }

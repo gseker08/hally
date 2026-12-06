@@ -5076,5 +5076,73 @@
         "type": "int"
       }
     }
+  },
+  "familyRingDone": "{done}/{total} bitti",
+  "@familyRingDone": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "familyRingLate": "{n} gecikti",
+  "@familyRingLate": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "nextUpTitle": "Sıradaki",
+  "nextUpDone": "Tamam",
+  "nextUpHandOff": "Devret",
+  "nextUpLate": "Gecikti",
+  "nextUpToday": "Bugün",
+  "nextUpNow": "şimdi",
+  "nextUpInMinutes": "{n} dk sonra",
+  "@nextUpInMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "nextUpInHours": "{n} sa sonra",
+  "@nextUpInHours": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "nextUpNoDriver": "Götüren belli değil",
+  "nextUpDriver": "{name} götürüyor",
+  "@nextUpDriver": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nextUpAssignee": "{name} üstlendi",
+  "@nextUpAssignee": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "handOffTitle": "Kime devredelim?",
+  "handOffNobody": "Devredecek başka yetişkin yok. Önce eşini ya da bakıcını davet et.",
+  "handOffDoneToast": "{name} üstlendi",
+  "@handOffDoneToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

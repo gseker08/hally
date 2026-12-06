@@ -2266,5 +2266,21 @@
   "paywallRestoreShort": "복원",
   "paywallPerYearSuffix": "/ 년",
   "paywallPerMonthSuffix": "/ 월",
-  "paywallTrialFree": "{days}일 무료"
+  "paywallTrialFree": "{days}일 무료",
+  "familyRingDone": "{done}/{total} 완료",
+  "familyRingLate": "{n}개 지연",
+  "nextUpTitle": "다음 할 일",
+  "nextUpDone": "완료",
+  "nextUpHandOff": "넘기기",
+  "nextUpLate": "지연됨",
+  "nextUpToday": "오늘",
+  "nextUpNow": "지금",
+  "nextUpInMinutes": "{n}분 후",
+  "nextUpInHours": "{n}시간 후",
+  "nextUpNoDriver": "아직 데려다줄 사람이 없어요",
+  "nextUpDriver": "{name} 님이 데려다줘요",
+  "nextUpAssignee": "{name} 님 담당",
+  "handOffTitle": "누구에게 넘길까요?",
+  "handOffNobody": "넘길 다른 어른이 없어요. 먼저 배우자나 돌보미를 초대하세요.",
+  "handOffDoneToast": "{name} 님에게 넘겼어요"
 }

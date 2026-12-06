@@ -2266,5 +2266,21 @@
   "paywallRestoreShort": "復元",
   "paywallPerYearSuffix": "/ 年",
   "paywallPerMonthSuffix": "/ 月",
-  "paywallTrialFree": "{days}日間無料"
+  "paywallTrialFree": "{days}日間無料",
+  "familyRingDone": "{done}/{total} 完了",
+  "familyRingLate": "{n} 件遅れ",
+  "nextUpTitle": "次はこれ",
+  "nextUpDone": "完了",
+  "nextUpHandOff": "任せる",
+  "nextUpLate": "遅れ",
+  "nextUpToday": "今日",
+  "nextUpNow": "今",
+  "nextUpInMinutes": "{n}分後",
+  "nextUpInHours": "{n}時間後",
+  "nextUpNoDriver": "送迎がまだ決まっていません",
+  "nextUpDriver": "{name}さんが送ります",
+  "nextUpAssignee": "{name}さんが担当",
+  "handOffTitle": "誰に任せますか？",
+  "handOffNobody": "任せられる大人がいません。まずパートナーやシッターを招待してください。",
+  "handOffDoneToast": "{name}さんに任せました"
 }

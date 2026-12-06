@@ -2202,5 +2202,21 @@
   "paywallRestoreShort": "रीस्टोर करें",
   "paywallPerYearSuffix": "/ साल",
   "paywallPerMonthSuffix": "/ महीना",
-  "paywallTrialFree": "{days} दिन मुफ़्त"
+  "paywallTrialFree": "{days} दिन मुफ़्त",
+  "familyRingDone": "{done}/{total} पूरे",
+  "familyRingLate": "{n} देर से",
+  "nextUpTitle": "अगला",
+  "nextUpDone": "हो गया",
+  "nextUpHandOff": "सौंपें",
+  "nextUpLate": "देर हो गई",
+  "nextUpToday": "आज",
+  "nextUpNow": "अभी",
+  "nextUpInMinutes": "{n} मिनट में",
+  "nextUpInHours": "{n} घंटे में",
+  "nextUpNoDriver": "अभी कोई छोड़ने नहीं जा रहा",
+  "nextUpDriver": "{name} छोड़ने जा रहे हैं",
+  "nextUpAssignee": "{name} ने ज़िम्मा लिया",
+  "handOffTitle": "किसे सौंपें?",
+  "handOffNobody": "सौंपने के लिए कोई और वयस्क नहीं है। पहले अपने साथी या देखभालकर्ता को आमंत्रित करें।",
+  "handOffDoneToast": "{name} को सौंप दिया"
 }
