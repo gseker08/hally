@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../core/api/api_client.dart';
 import '../../core/auth/auth_repository.dart';
 import '../../core/design/brand.dart';
+import '../../core/design/celebrate.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -151,21 +152,28 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
                         background: _deleteBackground(),
                         onDismissed: (_) => _act(familyId, (r) => r.deleteChore(familyId, c.id)),
                         child: Card(
-                          child: CheckboxListTile(
+                          child: Builder(builder: (row) => CheckboxListTile(
                             key: Key('points.done.${c.id}'),
                             value: mine.doneToday.containsKey(c.id),
                             onChanged: _busy
                                 ? null
                                 : (v) => _act(familyId, (r) async {
                                       final entry = mine.doneToday[c.id];
-                                      entry == null ? await r.done(familyId, child.id, c.id).then((b) { HallyHaptics.done(); return b; }) : await r.undo(familyId, child.id, entry);
+                                      if (entry != null) {
+                                        await r.undo(familyId, child.id, entry);
+                                        return;
+                                      }
+                                      await r.done(familyId, child.id, c.id);
+                                      HallyHaptics.done();
+                                      final at = row.mounted ? centerOf(row) : null;
+                                      if (at != null && row.mounted) showDoneBurst(row, center: at, color: HallyColors.cherry);
                                     }),
                             title: Text(c.title),
                             subtitle: addedByCaregiver(family, c.createdByUserId) == null
                                 ? null
                                 : Align(alignment: AlignmentDirectional.centerStart, child: AddedByPill(name: addedByCaregiver(family, c.createdByUserId)!)),
                             secondary: _Stars(c.points),
-                          ),
+                          )),
                         ),
                       ),
                     const SizedBox(height: HallySpace.md),

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_error_text.dart';
+import '../../core/design/celebrate.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -161,7 +161,8 @@ class _NextUpCardState extends ConsumerState<NextUpCard> {
 
   Future<void> _done(NextItem item) async {
     if (_busy) return;
-    HapticFeedback.lightImpact();
+    HallyHaptics.done();
+    if (centerOf(context) case final c?) showDoneBurst(context, center: c);
     switch (item) {
       case NextEvent():
         ref.read(nextUpSeenProvider.notifier).update((s) => {...s, item.id});

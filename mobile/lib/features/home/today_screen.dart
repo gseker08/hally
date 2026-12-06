@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/auth/auth_repository.dart';
+import '../../core/design/celebrate.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -461,10 +461,12 @@ class TaskTile extends ConsumerStatefulWidget {
 
 class _TaskTileState extends ConsumerState<TaskTile> {
   bool _checked = false;
+  final _checkKey = GlobalKey();
 
   Future<void> _complete() async {
     if (_checked) return;
-    HapticFeedback.lightImpact();
+    HallyHaptics.done();
+    if (centerOf(_checkKey.currentContext) case final c?) showDoneBurst(context, center: c, color: widget.color);
     setState(() => _checked = true);
     final messenger = ScaffoldMessenger.of(context);
     final l10n = AppLocalizations.of(context);
@@ -545,6 +547,7 @@ class _TaskTileState extends ConsumerState<TaskTile> {
                     tooltip: l10n.taskComplete,
                     onPressed: done ? null : _complete,
                     icon: AnimatedContainer(
+                      key: _checkKey,
                       duration: HallyMotion.medium,
                       curve: Curves.easeOutBack,
                       width: 28,
