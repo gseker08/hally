@@ -1,5 +1,5 @@
-using Hally.Api.Common;
 using Hally.Api.Auth;
+using Hally.Api.Common;
 using Hally.Api.Features.Events;
 using Hally.Api.Features.Proposals;
 using Hally.Api.Features.Tasks;
