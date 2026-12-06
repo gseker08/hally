@@ -86,7 +86,7 @@ class _DepartureSheetState extends State<_DepartureSheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(l10n.departureSheetTitle(widget.member.displayName), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Text(l10n.departureSheetTitle(widget.member.displayName), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
             Text(l10n.departureSheetBody, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
             const SizedBox(height: HallySpace.md),
@@ -452,7 +452,7 @@ class FarewellCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(l10n.farewellTitle(first), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+          Text(l10n.farewellTitle(first), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
           Text(l10n.farewellBody, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
           if (member.askHandoff)

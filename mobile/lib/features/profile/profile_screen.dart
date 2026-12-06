@@ -82,7 +82,7 @@ class ProfileScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(me.displayName, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                    Text(me.displayName, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
                     if (family != null)
                       Text(
                         role == null
@@ -199,7 +199,7 @@ class _PlanCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(plus ? l10n.planPlus : l10n.planFree,
-                      style: TextStyle(color: ink, fontWeight: FontWeight.w800, fontSize: 16, fontFamily: HallyFonts.display)),
+                      style: TextStyle(color: ink, fontWeight: FontWeight.w700, fontSize: 16, fontFamily: HallyFonts.display)),
                   if (subtitle != null) Text(subtitle, style: TextStyle(color: fg, fontSize: 13, fontWeight: FontWeight.w600)),
                 ],
               ),

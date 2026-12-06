@@ -38,7 +38,7 @@ class KidIdeasCard extends StatelessWidget {
           children: [
             const Text('🤸', textAlign: TextAlign.center, style: TextStyle(fontSize: 30)),
             const SizedBox(height: 4),
-            Text(l10n.actTitle, textAlign: TextAlign.center, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Text(l10n.actTitle, textAlign: TextAlign.center, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
             Text(l10n.actLockBody, textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
             const SizedBox(height: HallySpace.sm + 4),
@@ -210,7 +210,7 @@ class _IdeaTile extends StatelessWidget {
               'Done' => HallyPill(icon: Icons.check_rounded, label: l10n.actDoneState, color: HallyColors.sage),
               _ => Row(mainAxisSize: MainAxisSize.min, children: [
                   Text('+${idea.cherries}',
-                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: HallyColors.accent(HallyColors.cherry, b))),
+                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: HallyColors.accent(HallyColors.cherry, b))),
                   const SizedBox(width: 2),
                   const CherryIcon(size: 18),
                 ]),

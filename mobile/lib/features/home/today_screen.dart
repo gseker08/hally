@@ -271,7 +271,7 @@ class TodayHero extends StatelessWidget {
             const SizedBox(height: HallySpace.sm),
             Text(date, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: theme.colorScheme.onSurfaceVariant)),
             const SizedBox(height: 2),
-            Text(greeting, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, height: 1.1)),
+            Text(greeting, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.1)),
             const SizedBox(height: HallySpace.md),
             AnimatedSwitcher(duration: HallyMotion.medium, child: rings ?? const SizedBox(height: 100)),
             const SizedBox(height: HallySpace.sm),

@@ -561,7 +561,7 @@ class _PhotoField extends ConsumerWidget {
             decoration: BoxDecoration(shape: BoxShape.circle, color: HallyColors.softOf(color, theme.brightness), border: Border.all(color: color, width: 3)),
             child: text.isEmpty
                 ? Icon(Icons.add_a_photo_rounded, color: color, size: 32)
-                : Text(text.characters.first.toUpperCase(), style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 36, height: 1)),
+                : Text(text.characters.first.toUpperCase(), style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 36, height: 1)),
           );
         },
       );

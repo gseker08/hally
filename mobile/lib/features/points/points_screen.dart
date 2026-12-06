@@ -122,7 +122,7 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(l10n.pointsBalance(mine.balance), key: const Key('points.balance'),
-                                      style: theme.textTheme.headlineSmall?.copyWith(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.w800)),
+                                      style: theme.textTheme.headlineSmall?.copyWith(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.w700)),
                                   Text(l10n.pointsThisWeek(mine.weekPoints), style: theme.textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
                                 ],
                               ),
@@ -158,7 +158,7 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
                                 ? null
                                 : (v) => _act(familyId, (r) async {
                                       final entry = mine.doneToday[c.id];
-                                      entry == null ? await r.done(familyId, child.id, c.id) : await r.undo(familyId, child.id, entry);
+                                      entry == null ? await r.done(familyId, child.id, c.id).then((b) { HallyHaptics.done(); return b; }) : await r.undo(familyId, child.id, entry);
                                     }),
                             title: Text(c.title),
                             subtitle: addedByCaregiver(family, c.createdByUserId) == null

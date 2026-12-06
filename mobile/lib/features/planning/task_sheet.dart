@@ -73,6 +73,7 @@ Future<void> showTaskSheet(BuildContext context, WidgetRef ref, {required String
           await repo.reopenTask(familyId, task.id);
         } else {
           await repo.completeTask(familyId, task.id);
+          HallyHaptics.done();
           messenger.hideCurrentSnackBar();
           messenger.showSnackBar(undoable('🎉  ${l10n.taskDoneToast}', () => repo.reopenTask(familyId, task.id)));
         }

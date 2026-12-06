@@ -276,7 +276,7 @@ class _FamilyHero extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(family.name, style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
+                          Text(family.name, style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
                           const SizedBox(height: HallySpace.xs),
                           Row(
                             children: [

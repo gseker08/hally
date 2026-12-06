@@ -128,9 +128,9 @@ class _HelpCallCardState extends ConsumerState<HelpCallCard> {
       padding: const EdgeInsets.all(HallySpace.md),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(HallyRadius.lg)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(l10n.helpNow(time), style: theme.textTheme.labelMedium?.copyWith(color: fg.withValues(alpha: 0.85), fontWeight: FontWeight.w800, letterSpacing: 0.6)),
+        Text(l10n.helpNow(time), style: theme.textTheme.labelMedium?.copyWith(color: fg.withValues(alpha: 0.85), fontWeight: FontWeight.w700, letterSpacing: 0.6)),
         const SizedBox(height: 2),
-        Text(l10n.helpTitle(widget.name), style: theme.textTheme.headlineSmall?.copyWith(color: fg, fontWeight: FontWeight.w800)),
+        Text(l10n.helpTitle(widget.name), style: theme.textTheme.headlineSmall?.copyWith(color: fg, fontWeight: FontWeight.w700)),
         Text(details, style: theme.textTheme.bodyMedium?.copyWith(color: fg.withValues(alpha: 0.9))),
         const SizedBox(height: HallySpace.md),
         if (h.hasLocation)
@@ -171,12 +171,12 @@ class _HelpCallCardState extends ConsumerState<HelpCallCard> {
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             Icon(Icons.check_circle_rounded, color: fg, size: 20),
             const SizedBox(width: HallySpace.xs + 2),
-            Flexible(child: Text(takenBy, key: const Key('help.takenBy'), style: theme.textTheme.titleSmall?.copyWith(color: fg, fontWeight: FontWeight.w800))),
+            Flexible(child: Text(takenBy, key: const Key('help.takenBy'), style: theme.textTheme.titleSmall?.copyWith(color: fg, fontWeight: FontWeight.w700))),
           ])
         else
           TextButton(
             key: const Key('help.take'),
-            style: TextButton.styleFrom(foregroundColor: fg, textStyle: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+            style: TextButton.styleFrom(foregroundColor: fg, textStyle: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
             onPressed: _busy ? null : _take,
             child: Text('${l10n.helpTake} ›'),
           ),
@@ -213,7 +213,7 @@ class CheckInLateCard extends ConsumerWidget {
           const SizedBox(width: HallySpace.sm),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(l10n.checkInLateTitle(name), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+              Text(l10n.checkInLateTitle(name), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
               if (status.checkInBy != null) Text(l10n.checkInLateBody(status.checkInBy!), style: theme.textTheme.bodySmall),
             ]),
           ),

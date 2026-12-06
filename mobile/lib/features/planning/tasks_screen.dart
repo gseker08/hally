@@ -176,6 +176,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
         await repo.reopenTask(familyId, t.id);
       } else {
         await repo.completeTask(familyId, t.id);
+        HallyHaptics.done();
         messenger.hideCurrentSnackBar();
         messenger.showSnackBar(SnackBar(
           content: Text(l10n.taskDoneToast),

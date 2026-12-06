@@ -670,7 +670,7 @@ class _AppointmentDetailSheetState extends ConsumerState<AppointmentDetailSheet>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(a.title, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Text(a.title, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
             Text([DateFormat.MMMMEEEEd(locale).add_Hm().format(a.startsAt), if (a.doctor != null) a.doctor!].join(' · '),
                 style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
             const SizedBox(height: HallySpace.md),

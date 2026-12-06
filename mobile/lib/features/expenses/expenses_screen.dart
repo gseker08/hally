@@ -153,7 +153,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(money.format(m.total), key: const Key('expenses.total'),
-                          style: theme.textTheme.headlineSmall?.copyWith(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.w800)),
+                          style: theme.textTheme.headlineSmall?.copyWith(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.w700)),
                       Text(l10n.expensesMonthTotal, style: theme.textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
                       const SizedBox(height: HallySpace.sm),
                       if (m.balances.length < 2)

@@ -120,7 +120,7 @@ class StreakPill extends ConsumerWidget {
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             const Icon(Icons.local_fire_department_rounded, size: 16, color: _flame),
             const SizedBox(width: 3),
-            Text(l10n.streakDays(s.days), style: const TextStyle(color: _goldInk, fontWeight: FontWeight.w800, fontSize: 13)),
+            Text(l10n.streakDays(s.days), style: const TextStyle(color: _goldInk, fontWeight: FontWeight.w700, fontSize: 13)),
           ]),
         ),
       ),
@@ -145,7 +145,7 @@ Future<void> showStreakSheet(BuildContext context, FamilyStreak s) => showModalB
                 Row(children: [
                   const Icon(Icons.local_fire_department_rounded, size: 34, color: _flame),
                   const SizedBox(width: HallySpace.sm),
-                  Text(l10n.streakTitle(s.days), style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+                  Text(l10n.streakTitle(s.days), style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
                 ]),
                 const SizedBox(height: HallySpace.sm),
                 Text(l10n.streakHow, style: theme.textTheme.bodyLarge),
@@ -260,7 +260,7 @@ class _StreakCelebrationState extends State<StreakCelebration> with SingleTicker
                   const SizedBox(height: HallySpace.lg),
                   Text(l10n.streakCelebrateTitle(widget.days),
                       textAlign: TextAlign.center,
-                      style: theme.textTheme.displaySmall?.copyWith(color: pal.fg, fontWeight: FontWeight.w800, height: 1.05)),
+                      style: theme.textTheme.displaySmall?.copyWith(color: pal.fg, fontWeight: FontWeight.w700, height: 1.05)),
                   const SizedBox(height: HallySpace.sm),
                   Text(l10n.streakCelebrateBody,
                       textAlign: TextAlign.center, style: theme.textTheme.bodyLarge?.copyWith(color: pal.body ?? pal.fg.withValues(alpha: 0.9))),

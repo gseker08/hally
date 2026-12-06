@@ -153,8 +153,8 @@ class _KidTreeSectionState extends State<KidTreeSection> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(l10n.kidTreeTitle(lv.level), key: const Key('kid.tree.level'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                      Text(lv.name(l10n), style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800, color: HallyColors.accent(HallyColors.peach, b))),
+                      Text(l10n.kidTreeTitle(lv.level), key: const Key('kid.tree.level'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+                      Text(lv.name(l10n), style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700, color: HallyColors.accent(HallyColors.peach, b))),
                       const SizedBox(height: 6),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(5),
@@ -176,7 +176,7 @@ class _KidTreeSectionState extends State<KidTreeSection> {
                   next == null ? l10n.kidTreeCount(home.balance) : l10n.kidTreeRewardLeft(home.balance, next.title, next.cost - home.balance),
                   key: const Key('kid.tree.caption'),
                   textAlign: TextAlign.center,
-                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
                 ),
               ],
             ),
@@ -271,7 +271,7 @@ class _BadgesCard extends StatelessWidget {
           Row(children: [
             Icon(Icons.emoji_events_rounded, color: HallyColors.accent(HallyColors.peach, b)),
             const SizedBox(width: 8),
-            Expanded(child: Text(l10n.kidBadges, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800))),
+            Expanded(child: Text(l10n.kidBadges, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
             Text('$count/${KidBadge.all.length}', key: const Key('kid.badges.count'), style: theme.textTheme.titleSmall),
           ]),
           const SizedBox(height: HallySpace.sm),
@@ -314,7 +314,7 @@ class _BadgeChip extends StatelessWidget {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Opacity(opacity: has ? 1 : 0.35, child: badge.glyph(b, 56)),
                 const SizedBox(height: HallySpace.sm),
-                Text(badge.title(l10n), textAlign: TextAlign.center, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                Text(badge.title(l10n), textAlign: TextAlign.center, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 4),
                 Text(has ? l10n.kidBadgeHave : badge.how(l10n), textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
               ]),
@@ -530,7 +530,7 @@ class KidLevelUpDialog extends StatelessWidget {
             ),
           ),
           const SizedBox(height: HallySpace.md),
-          Text(l10n.kidLevelUpTitle(level), textAlign: TextAlign.center, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+          Text(l10n.kidLevelUpTitle(level), textAlign: TextAlign.center, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
           Text(l10n.kidLevelUpBody(name), textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
           const SizedBox(height: HallySpace.md),
