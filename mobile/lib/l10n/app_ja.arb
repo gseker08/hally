@@ -2413,5 +2413,9 @@
   "caregiverProposeDeleteBody": "初期設定はオフ",
   "caregiverProposeInfo": "追加・変更・削除はすべて、まずあなたの承認に届きます。さくらんぼはいつもあなたから。",
   "changeDeleteAsk": "削除を提案しますか？保護者が承認すると削除されます。",
-  "changeLessonLine": "{day} {period}時間目：{subject}"
+  "changeLessonLine": "{day} {period}時間目：{subject}",
+  "todayProgress": "今日の{total}件のうち{done}件が完了。",
+  "todayProgressAllDone": "今日の用事はすべて完了。",
+  "todayProgressFree": "今日はのんびりした一日。",
+  "shoppingItemsCount": "{count, plural, other{{count}点}}"
 }

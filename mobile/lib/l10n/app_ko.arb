@@ -2413,5 +2413,9 @@
   "caregiverProposeDeleteBody": "기본값은 꺼짐",
   "caregiverProposeInfo": "추가, 변경, 삭제는 모두 먼저 내 승인을 거쳐요. 체리는 항상 내가 줘요.",
   "changeDeleteAsk": "삭제를 제안할까요? 부모가 승인하면 삭제돼요.",
-  "changeLessonLine": "{day} {period}교시: {subject}"
+  "changeLessonLine": "{day} {period}교시: {subject}",
+  "todayProgress": "오늘 할 일 {total}개 중 {done}개 완료.",
+  "todayProgressAllDone": "오늘 할 일을 모두 마쳤어요.",
+  "todayProgressFree": "오늘은 여유로운 날이에요.",
+  "shoppingItemsCount": "{count, plural, other{{count}개}}"
 }

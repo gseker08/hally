@@ -2349,5 +2349,9 @@
   "caregiverProposeDeleteBody": "Mati secara bawaan",
   "caregiverProposeInfo": "Semua yang ditambah, diubah, atau dihapus datang dulu ke kamu untuk disetujui. Ceri selalu dari kamu.",
   "changeDeleteAsk": "Kirim saran hapus? Dihapus setelah orang tua menyetujui.",
-  "changeLessonLine": "{day}, jam ke-{period}: {subject}"
+  "changeLessonLine": "{day}, jam ke-{period}: {subject}",
+  "todayProgress": "{done} dari {total} tugas hari ini selesai.",
+  "todayProgressAllDone": "Semua tugas hari ini sudah selesai.",
+  "todayProgressFree": "Hari ini santai.",
+  "shoppingItemsCount": "{count, plural, other{{count} barang}}"
 }

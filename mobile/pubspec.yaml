@@ -59,6 +59,10 @@ flutter:
   uses-material-design: true
   generate: true
 
+  assets:
+    # Hand-drawn Hally illustrations (drawn for Hally, source in the design folder).
+    - assets/illustrations/
+
   fonts:
     # Thin line icons (Phosphor Light, MIT); glyphs listed in core/design/icons.dart.
     - family: PhosphorLight

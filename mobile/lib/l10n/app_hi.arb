@@ -2349,5 +2349,9 @@
   "caregiverProposeDeleteBody": "डिफ़ॉल्ट रूप से बंद",
   "caregiverProposeInfo": "जो कुछ भी जोड़ा, बदला या हटाया जाए, पहले आपकी मंज़ूरी के लिए आता है। चेरी हमेशा आप देते हैं।",
   "changeDeleteAsk": "हटाने का सुझाव भेजें? माता-पिता के मंज़ूर करने पर हटेगा।",
-  "changeLessonLine": "{day}, पीरियड {period}: {subject}"
+  "changeLessonLine": "{day}, पीरियड {period}: {subject}",
+  "todayProgress": "आज के {total} कामों में से {done} पूरे हुए।",
+  "todayProgressAllDone": "आज के सारे काम पूरे हो गए।",
+  "todayProgressFree": "आज का दिन आराम का है।",
+  "shoppingItemsCount": "{count, plural, =1{1 चीज़} other{{count} चीज़ें}}"
 }

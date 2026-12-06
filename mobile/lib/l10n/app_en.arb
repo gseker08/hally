@@ -2482,5 +2482,9 @@
   "caregiverProposeDeleteBody": "Off by default",
   "caregiverProposeInfo": "Everything they add, change or delete comes to you for approval first. Cherries always come from you.",
   "changeDeleteAsk": "Send a delete suggestion? It is deleted once a parent approves.",
-  "changeLessonLine": "{day}, period {period}: {subject}"
+  "changeLessonLine": "{day}, period {period}: {subject}",
+  "todayProgress": "{done} of today's {total} jobs done.",
+  "todayProgressAllDone": "Everything for today is done.",
+  "todayProgressFree": "A calm day today.",
+  "shoppingItemsCount": "{count, plural, =1{1 item} other{{count} items}}"
 }

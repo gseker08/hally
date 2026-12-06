@@ -2349,5 +2349,9 @@
   "caregiverProposeDeleteBody": "Desligado por padrão",
   "caregiverProposeInfo": "Tudo o que for adicionado, alterado ou excluído passa primeiro pela sua aprovação. As cerejas sempre vêm de você.",
   "changeDeleteAsk": "Enviar sugestão de exclusão? É excluído quando um responsável aprovar.",
-  "changeLessonLine": "{day}, {period}ª aula: {subject}"
+  "changeLessonLine": "{day}, {period}ª aula: {subject}",
+  "todayProgress": "{done} de {total} tarefas de hoje concluídas.",
+  "todayProgressAllDone": "Tudo de hoje está feito.",
+  "todayProgressFree": "Hoje é um dia tranquilo.",
+  "shoppingItemsCount": "{count, plural, =1{1 item} other{{count} itens}}"
 }

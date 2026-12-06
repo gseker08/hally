@@ -5479,5 +5479,26 @@
         "type": "String"
       }
     }
+  },
+  "todayProgress": "Bugün {total} işten {done} tanesi bitti.",
+  "todayProgressAllDone": "Bugünkü işlerin hepsi bitti.",
+  "todayProgressFree": "Bugün sakin bir gün.",
+  "shoppingItemsCount": "{count} ürün",
+  "@todayProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@shoppingItemsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

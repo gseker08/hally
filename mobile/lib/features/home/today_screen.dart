@@ -29,6 +29,7 @@ import '../handoff/handoff_cards.dart';
 import 'family_today.dart';
 import 'live_now.dart';
 import 'next_up.dart';
+import 'today_bento.dart';
 import '../profile/profile_screen.dart';
 import '../school/school_screens.dart' show TodayBagCards;
 import '../setup/focus.dart';
@@ -55,15 +56,14 @@ class TodayScreen extends ConsumerWidget {
     if (elder != null) return ElderTodayScreen(familyId: familyId, elder: elder);
     final today = ref.watch(todayProvider(familyId));
     final caregiver = ref.watch(isCaregiverProvider);
-    final focus = caregiver ? null : ref.watch(focusProvider(familyId)).valueOrNull;
     final family = ref.watch(familyProvider(familyId)).valueOrNull;
-    final kidAreas = focus?.areas.where((a) => !a.isElder).toList();
 
     return Scaffold(
       body: RefreshIndicator(
         edgeOffset: 60,
         onRefresh: () {
           ref.invalidate(tipsProvider(familyId));
+          ref.invalidate(shoppingOpenCountProvider(familyId));
           return ref.refresh(todayProvider(familyId).future);
         },
         child: CustomScrollView(
@@ -76,9 +76,9 @@ class TodayScreen extends ConsumerWidget {
                 caregiverFor: _caregiverFor(context, ref, familyId),
                 tip: TodayTipCard(familyId: familyId),
                 streak: StreakPill(familyId: familyId),
-                rings: today.valueOrNull == null ? null : FamilyTodayCard(familyId: familyId, data: today.valueOrNull!),
+                bento: !caregiver,
+                rings: caregiver && today.valueOrNull != null ? FamilyTodayCard(familyId: familyId, data: today.valueOrNull!) : null,
                 leading: family != null && showsCareSwitcher(family) ? CareProfilePill(familyId: familyId) : null,
-                shortcuts: kidAreas == null || kidAreas.isEmpty ? null : TodayFocusShortcuts(areas: kidAreas, familyId: familyId),
               ),
             ),
             ...today.when(
@@ -137,6 +137,12 @@ class TodayScreen extends ConsumerWidget {
       if (focus != null && !focus.setupDone) _SetupPromptCard(familyId: familyId),
       StreakCelebrationListener(familyId: familyId),
       NextUpCard(familyId: familyId, data: d),
+      if (!caregiver) ...[
+        Padding(padding: const EdgeInsets.only(bottom: HallySpace.sm + 2), child: TodayBento(familyId: familyId, data: all)),
+        const Padding(padding: EdgeInsets.only(bottom: HallySpace.sm), child: AskHallyBar()),
+        if (focus?.areas.where((a) => !a.isElder).toList() case final areas? when areas.isNotEmpty)
+          Padding(padding: const EdgeInsets.only(bottom: HallySpace.md), child: TodayFocusShortcuts(areas: areas, familyId: familyId)),
+      ],
       WeeklyStoryPrompt(familyId: familyId),
       ElderAlertsCard(familyId: familyId),
       ElderStatusStrip(familyId: familyId),
@@ -205,7 +211,12 @@ class TodayHero extends StatelessWidget {
       this.tip,
       this.rings,
       this.streak,
-      this.leading});
+      this.leading,
+      this.bento = false});
+
+  /// A parent's Today: the illustrated greeting card here; the rings, "Hally'ye sor" and shortcuts sit in the
+  /// bento under "Sıradaki" instead.
+  final bool bento;
 
   /// "🔥 12 gün" next to the wordmark.
   final Widget? streak;
@@ -270,12 +281,16 @@ class TodayHero extends StatelessWidget {
               ],
             ),
             const SizedBox(height: HallySpace.sm),
-            Text(date, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: theme.colorScheme.onSurfaceVariant)),
-            const SizedBox(height: 2),
-            Text(greeting, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.1)),
-            const SizedBox(height: HallySpace.md),
-            AnimatedSwitcher(duration: HallyMotion.medium, child: rings ?? const SizedBox(height: 100)),
-            const SizedBox(height: HallySpace.sm),
+            if (bento) ...[
+              TodayGreetingCard(greeting: greeting, data: data),
+            ] else ...[
+              Text(date, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: theme.colorScheme.onSurfaceVariant)),
+              const SizedBox(height: 2),
+              Text(greeting, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.1)),
+              const SizedBox(height: HallySpace.md),
+              AnimatedSwitcher(duration: HallyMotion.medium, child: rings ?? const SizedBox(height: 100)),
+              const SizedBox(height: HallySpace.sm),
+            ],
             if (tip case final card?) card,
             if (caregiverFor case final names?)
               Container(
@@ -294,7 +309,7 @@ class TodayHero extends StatelessWidget {
                   ],
                 ),
               )
-            else
+            else if (!bento)
               const AskHallyBar(),
             if (shortcuts case final row?) ...[
               const SizedBox(height: HallySpace.md - 2),
