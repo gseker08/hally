@@ -12,6 +12,7 @@ import 'calendar_screen.dart' show repeatLabel;
 import 'planning_repository.dart';
 import '../../core/api/api_error_text.dart';
 import '../../core/design/time_picker.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// Adds an event, or edits / deletes [event] when given. For a repeating event the edit and the delete apply to the
 /// whole series. Refreshes the calendar and Today. Returns the day to show afterwards, or null if nothing changed.
@@ -199,7 +200,7 @@ class _EventDialogState extends State<_EventDialog> {
               padding: const EdgeInsets.only(bottom: HallySpace.xs),
               child: Row(
                 children: [
-                  Icon(Icons.repeat, size: 16, color: theme.colorScheme.onSurfaceVariant),
+                  Icon(HallyIcons.repeat, size: 16, color: theme.colorScheme.onSurfaceVariant),
                   const SizedBox(width: HallySpace.xs),
                   Expanded(child: Text(l10n.eventSeriesNote, style: theme.textTheme.bodySmall)),
                 ],
@@ -207,7 +208,7 @@ class _EventDialogState extends State<_EventDialog> {
             ),
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.event),
+            leading: const Icon(HallyIcons.calendarBlank),
             title: Text(DateFormat.yMMMEd(locale).format(_date)),
             onTap: () async {
               final now = DateTime.now();
@@ -222,14 +223,14 @@ class _EventDialogState extends State<_EventDialog> {
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.schedule),
+            leading: const Icon(HallyIcons.clock),
             title: Text(_time?.format(context) ?? l10n.reviewAllDay),
             trailing: _time == null
                 ? null
                 : IconButton(
                     key: const Key('event.allDay'),
                     tooltip: l10n.reviewAllDay,
-                    icon: const Icon(Icons.close),
+                    icon: const Icon(HallyIcons.x),
                     onPressed: () => setState(() => _time = null),
                   ),
             onTap: () async {
@@ -241,7 +242,7 @@ class _EventDialogState extends State<_EventDialog> {
             key: const Key('event.repeat'),
             isExpanded: true,
             initialValue: _repeat,
-            decoration: InputDecoration(labelText: l10n.eventRepeat, prefixIcon: const Icon(Icons.repeat)),
+            decoration: InputDecoration(labelText: l10n.eventRepeat, prefixIcon: const Icon(HallyIcons.repeat)),
             items: [for (final r in EventRepeat.values) DropdownMenuItem(value: r, child: Text(repeatLabel(l10n, r)))],
             onChanged: (r) => setState(() => _repeat = r ?? EventRepeat.none),
           ),
@@ -252,7 +253,7 @@ class _EventDialogState extends State<_EventDialog> {
                 key: const Key('event.reminder'),
                 isExpanded: true,
                 initialValue: _reminder,
-                decoration: InputDecoration(labelText: l10n.reminderTitle, prefixIcon: const Icon(Icons.alarm_rounded)),
+                decoration: InputDecoration(labelText: l10n.reminderTitle, prefixIcon: const Icon(HallyIcons.alarm)),
                 items: [
                   for (final r in _reminderChoices)
                     DropdownMenuItem(
@@ -273,9 +274,9 @@ class _EventDialogState extends State<_EventDialog> {
             ListTile(
               key: const Key('event.prep'),
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.backpack_rounded),
+              leading: const Icon(HallyIcons.backpack),
               title: Text(l10n.prepAddToEvent),
-              trailing: const Icon(Icons.chevron_right_rounded),
+              trailing: const Icon(HallyIcons.caretRight),
               onTap: () => Navigator.pop(context, const _Prep()),
             ),
         ],

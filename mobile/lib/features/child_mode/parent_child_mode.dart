@@ -17,6 +17,7 @@ import '../elder/elder.dart' show personName;
 import 'child_mode_repository.dart';
 import 'parent_exit.dart';
 import '../../core/api/api_error_text.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// A parent pairs a child's phone: a six-digit code, the phones already paired, the approval switch and extra time.
 class ConnectPhoneScreen extends ConsumerStatefulWidget {
@@ -133,7 +134,7 @@ class _ConnectPhoneScreenState extends ConsumerState<ConnectPhoneScreen> {
                 padding: const EdgeInsets.all(HallySpace.lg),
                 child: Column(
                   children: [
-                    Icon(Icons.check_circle_rounded, size: 44, color: HallyColors.accent(HallyColors.sage, b)),
+                    Icon(HallyIcons.checkCircle, size: 44, color: HallyColors.accent(HallyColors.sage, b)),
                     const SizedBox(height: HallySpace.sm),
                     Text(l10n.childPhonePairedTitle, textAlign: TextAlign.center, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
                     const SizedBox(height: HallySpace.xs),
@@ -199,7 +200,7 @@ class _ConnectPhoneScreenState extends ConsumerState<ConnectPhoneScreen> {
                       child: TextButton.icon(
                         key: const Key('phone.newCode'),
                         onPressed: _loading ? null : _newCode,
-                        icon: const Icon(Icons.refresh_rounded),
+                        icon: const Icon(HallyIcons.arrowClockwise),
                         label: Text(l10n.childPhoneNewCode),
                       ),
                     ),
@@ -209,7 +210,7 @@ class _ConnectPhoneScreenState extends ConsumerState<ConnectPhoneScreen> {
                           child: FilledButton.icon(
                             key: const Key('phone.whatsapp'),
                             onPressed: _shareWhatsApp,
-                            icon: const Icon(Icons.chat_outlined),
+                            icon: const Icon(HallyIcons.chatText),
                             label: Text(l10n.inviteWhatsApp),
                           ),
                         ),
@@ -219,7 +220,7 @@ class _ConnectPhoneScreenState extends ConsumerState<ConnectPhoneScreen> {
                           // The theme makes buttons full width; in a row this one takes only what it needs.
                           style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
                           onPressed: _copy,
-                          icon: const Icon(Icons.copy_rounded, size: 18),
+                          icon: const Icon(HallyIcons.copy, size: 18),
                           label: Text(l10n.childPhoneCopy),
                         ),
                       ]),
@@ -230,7 +231,7 @@ class _ConnectPhoneScreenState extends ConsumerState<ConnectPhoneScreen> {
                         decoration: BoxDecoration(color: HallyColors.softOf(HallyColors.mist, b), borderRadius: BorderRadius.circular(HallyRadius.md)),
                         child: Row(children: [
                           // A static icon, not a spinner: the screen already refreshes every few seconds.
-                          Icon(Icons.hourglass_top_rounded, size: 18, color: HallyColors.readableOn(HallyColors.mist, b)),
+                          Icon(HallyIcons.hourglassHigh, size: 18, color: HallyColors.readableOn(HallyColors.mist, b)),
                           const SizedBox(width: HallySpace.sm),
                           Expanded(
                             child: Text(l10n.childPhoneWaiting,
@@ -257,7 +258,7 @@ class _ConnectPhoneScreenState extends ConsumerState<ConnectPhoneScreen> {
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 3),
                       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Icon(Icons.check_rounded, size: 18, color: HallyColors.accent(HallyColors.sage, b)),
+                        Icon(HallyIcons.check, size: 18, color: HallyColors.accent(HallyColors.sage, b)),
                         const SizedBox(width: HallySpace.sm),
                         Expanded(child: Text(fact)),
                       ]),
@@ -279,13 +280,13 @@ class _ConnectPhoneScreenState extends ConsumerState<ConnectPhoneScreen> {
                   for (final d in devices.value!)
                     ListTile(
                       key: Key('phone.device.${d.id}'),
-                      leading: const HallyIconBadge(icon: Icons.smartphone_rounded, color: HallyColors.mist),
+                      leading: const HallyIconBadge(icon: HallyIcons.deviceMobile, color: HallyColors.mist),
                       title: Text(d.name ?? l10n.childPhoneUnnamed(name)),
                       subtitle: Text(l10n.childPhoneLastSeen(DateFormat('d MMM HH:mm', locale).format(d.lastSeenAt))),
                       trailing: IconButton(
                         key: Key('phone.unpair.${d.id}'),
                         tooltip: l10n.childPhoneUnpair,
-                        icon: const Icon(Icons.link_off_rounded),
+                        icon: const Icon(HallyIcons.linkBreak),
                         onPressed: () => _unpair(d),
                       ),
                     ),
@@ -323,7 +324,7 @@ class _ConnectPhoneScreenState extends ConsumerState<ConnectPhoneScreen> {
                         for (final m in const [15, 30, 60])
                           ActionChip(
                             key: Key('phone.give.$m'),
-                            avatar: const Icon(Icons.add_rounded, size: 18),
+                            avatar: const Icon(HallyIcons.plus, size: 18),
                             label: Text(l10n.kidMinutes(m)),
                             onPressed: () => _give(m),
                           ),
@@ -372,7 +373,7 @@ class _ConnectPhoneScreenState extends ConsumerState<ConnectPhoneScreen> {
               leading: const Text('🤸', style: TextStyle(fontSize: 24)),
               title: Text(l10n.actSettingsTitle),
               subtitle: Text(l10n.actSettingsBody),
-              trailing: const Icon(Icons.chevron_right_rounded),
+              trailing: const Icon(HallyIcons.caretRight),
               onTap: () => context.push('/activities?familyId=${widget.familyId}'),
             ),
           ),
@@ -384,7 +385,7 @@ class _ConnectPhoneScreenState extends ConsumerState<ConnectPhoneScreen> {
               leading: const Text('💰', style: TextStyle(fontSize: 24)),
               title: Text(l10n.allowanceTitle),
               subtitle: Text(l10n.allowancePhoneTileBody),
-              trailing: const Icon(Icons.chevron_right_rounded),
+              trailing: const Icon(HallyIcons.caretRight),
               onTap: () => context.push('/allowance/${widget.childId}?familyId=${widget.familyId}'),
             ),
           ),
@@ -395,7 +396,7 @@ class _ConnectPhoneScreenState extends ConsumerState<ConnectPhoneScreen> {
               leading: const Text('🙋', style: TextStyle(fontSize: 24)),
               title: Text(l10n.askPhoneTile),
               subtitle: Text(l10n.askPhoneTileBody),
-              trailing: const Icon(Icons.chevron_right_rounded),
+              trailing: const Icon(HallyIcons.caretRight),
               onTap: () => context.push('/ask-presets?familyId=${widget.familyId}'),
             ),
           ),
@@ -406,7 +407,7 @@ class _ConnectPhoneScreenState extends ConsumerState<ConnectPhoneScreen> {
               leading: const Text('🌙', style: TextStyle(fontSize: 24)),
               title: Text(l10n.bedSettingsTitle),
               subtitle: Text(l10n.bedSettingsBody),
-              trailing: const Icon(Icons.chevron_right_rounded),
+              trailing: const Icon(HallyIcons.caretRight),
               onTap: () => context.push('/bedtime/${widget.childId}?familyId=${widget.familyId}'),
             ),
           ),
@@ -535,7 +536,7 @@ class _ExitPinCard extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const HallyIconBadge(icon: Icons.lock_rounded, color: HallyColors.cherry),
+              const HallyIconBadge(icon: HallyIcons.lock, color: HallyColors.cherry),
               const SizedBox(width: HallySpace.sm + 4),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

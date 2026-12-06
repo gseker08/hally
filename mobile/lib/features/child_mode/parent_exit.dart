@@ -10,6 +10,7 @@ import '../../core/security/parent_lock.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'child_lock.dart';
 import 'child_mode_repository.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// How long a parent holds the child's name before "Ebeveyn çıkışı" opens. Long enough that a child does not find it by
 /// accident; nothing on the screen says it is there.
@@ -210,7 +211,7 @@ class PinPadState extends State<PinPad> {
         Row(children: [
           key(''),
           digit('0'),
-          key('', k: const Key('pin.back'), onTap: _back, child: const Icon(Icons.backspace_outlined)),
+          key('', k: const Key('pin.back'), onTap: _back, child: const Icon(HallyIcons.backspace)),
         ]),
       ],
     );
@@ -325,7 +326,7 @@ class _SetExitPinSheetState extends ConsumerState<_SetExitPinSheet> {
               TextButton.icon(
                 key: const Key('pin.reset'),
                 onPressed: _busy ? null : _forgot,
-                icon: const Icon(Icons.fingerprint),
+                icon: const Icon(HallyIcons.fingerprint),
                 label: Text(l10n.exitPinReset),
               ),
           ],

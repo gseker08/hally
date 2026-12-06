@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../core/design/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// Side of the square photo that is uploaded. Avatars are at most ~90 dp, so this stays sharp on 3x screens.
 const childPhotoSize = 384;
@@ -44,20 +45,20 @@ Future<ChildPhotoAction?> askChildPhotoAction(BuildContext context, {required bo
           if (header != null) header,
           ListTile(
             key: const Key('child.photo.camera'),
-            leading: const Icon(Icons.photo_camera_rounded),
+            leading: const Icon(HallyIcons.camera),
             title: Text(l10n.chatPhotoCamera),
             onTap: () => Navigator.of(context).pop(ChildPhotoAction.camera),
           ),
           ListTile(
             key: const Key('child.photo.gallery'),
-            leading: const Icon(Icons.photo_library_rounded),
+            leading: const Icon(HallyIcons.images),
             title: Text(l10n.chatPhotoGallery),
             onTap: () => Navigator.of(context).pop(ChildPhotoAction.gallery),
           ),
           if (hasPhoto)
             ListTile(
               key: const Key('child.photo.remove'),
-              leading: const Icon(Icons.hide_image_outlined),
+              leading: const Icon(HallyIcons.imageBroken),
               title: Text(l10n.childPhotoRemove),
               onTap: () => Navigator.of(context).pop(ChildPhotoAction.remove),
             ),

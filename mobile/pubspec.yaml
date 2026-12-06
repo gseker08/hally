@@ -60,6 +60,10 @@ flutter:
   generate: true
 
   fonts:
+    # Thin line icons (Phosphor Light, MIT); glyphs listed in core/design/icons.dart.
+    - family: PhosphorLight
+      fonts:
+        - asset: assets/fonts/PhosphorLight.ttf
     # Wordmark only ("hally" in the logo).
     - family: Bricolage Grotesque
       fonts:

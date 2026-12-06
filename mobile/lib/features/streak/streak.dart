@@ -11,6 +11,7 @@ import '../../core/design/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../sharing/story_card.dart' show StoryPalette;
 import '../planning/planning_repository.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// "Aile serisi" (server: FamilyStreak): days in a row the family finished at least one task.
 class FamilyStreak {
@@ -118,7 +119,7 @@ class StreakPill extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
           decoration: BoxDecoration(color: s.todayDone ? _gold : _gold.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(HallyRadius.pill)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.local_fire_department_rounded, size: 16, color: _flame),
+            const Icon(HallyIcons.fire, size: 16, color: _flame),
             const SizedBox(width: 3),
             Text(l10n.streakDays(s.days), style: const TextStyle(color: _goldInk, fontWeight: FontWeight.w700, fontSize: 13)),
           ]),
@@ -143,7 +144,7 @@ Future<void> showStreakSheet(BuildContext context, FamilyStreak s) => showModalB
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(children: [
-                  const Icon(Icons.local_fire_department_rounded, size: 34, color: _flame),
+                  const Icon(HallyIcons.fire, size: 34, color: _flame),
                   const SizedBox(width: HallySpace.sm),
                   Text(l10n.streakTitle(s.days), style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
                 ]),
@@ -255,7 +256,7 @@ class _StreakCelebrationState extends State<StreakCelebration> with SingleTicker
                       shape: BoxShape.circle,
                       boxShadow: [BoxShadow(color: _gold.withValues(alpha: 0.35), spreadRadius: 14)],
                     ),
-                    child: const Icon(Icons.local_fire_department_rounded, size: 76, color: _flame),
+                    child: const Icon(HallyIcons.fire, size: 76, color: _flame),
                   ),
                   const SizedBox(height: HallySpace.lg),
                   Text(l10n.streakCelebrateTitle(widget.days),
@@ -274,7 +275,7 @@ class _StreakCelebrationState extends State<StreakCelebration> with SingleTicker
                         Navigator.of(context).pop();
                         GoRouter.of(context).push('/weekly-card');
                       },
-                      icon: const Icon(Icons.ios_share_rounded),
+                      icon: const Icon(HallyIcons.export),
                       label: Text(l10n.streakShare),
                     ),
                   ),

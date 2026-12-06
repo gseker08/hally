@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/api/api_error_text.dart';
 import '../../core/design/brand.dart';
+import '../../core/design/icons.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -159,7 +160,7 @@ class _CherryChoreTileState extends ConsumerState<CherryChoreTile> {
                       color: done ? accent : Colors.transparent,
                       border: Border.all(color: accent, width: 2.2),
                     ),
-                    child: done ? Icon(Icons.check_rounded, size: 18, color: theme.colorScheme.surface) : null,
+                    child: done ? Icon(HallyIcons.check, size: 18, color: theme.colorScheme.surface) : null,
                   ),
                 ),
                 const SizedBox(width: 6),

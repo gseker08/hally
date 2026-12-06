@@ -6,6 +6,7 @@ import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'call_controller.dart';
 import 'calls_repository.dart';
+import 'package:hally/core/design/icons.dart';
 
 final kidCallContactsProvider = FutureProvider.autoDispose<List<CallContact>>((ref) => ref.watch(childCallsApiProvider).contacts());
 
@@ -54,7 +55,7 @@ class KidCallPage extends ConsumerWidget {
                                 width: 56,
                                 height: 56,
                                 decoration: BoxDecoration(color: HallyColors.cherryStrong, borderRadius: BorderRadius.circular(18)),
-                                child: const Icon(Icons.videocam_rounded, color: Colors.white, size: 28),
+                                child: const Icon(HallyIcons.videoCamera, color: Colors.white, size: 28),
                               ),
                             ]),
                           ),

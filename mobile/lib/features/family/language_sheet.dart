@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/locale/app_language.dart';
 import '../../l10n/gen/app_localizations.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// Language names are written in their own language so they can be found whatever the current language is.
 String languageLabel(AppLocalizations l10n, AppLanguage language) => switch (language) {
@@ -51,7 +52,7 @@ class _LanguageSheet extends ConsumerWidget {
               key: Key('language.${language.name}'),
               title: Text(languageLabel(l10n, language)),
               subtitle: language == AppLanguage.system ? Text(l10n.languageSystemBody) : null,
-              trailing: language == current ? Icon(Icons.check_rounded, color: Theme.of(context).colorScheme.primary) : null,
+              trailing: language == current ? Icon(HallyIcons.check, color: Theme.of(context).colorScheme.primary) : null,
               selected: language == current,
               onTap: () {
                 ref.read(languageProvider.notifier).set(language);

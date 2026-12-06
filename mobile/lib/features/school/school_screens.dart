@@ -19,6 +19,7 @@ import '../approvals/approvals.dart';
 import 'school.dart';
 import '../../core/api/api_error_text.dart';
 import '../../core/design/time_picker.dart';
+import 'package:hally/core/design/icons.dart';
 
 String _locale(BuildContext context) => Localizations.localeOf(context).toLanguageTag();
 
@@ -85,7 +86,7 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
               key: const Key('timetable.settings'),
               tooltip: l10n.timetableSettings,
               onPressed: () => context.push('/timetable/settings'),
-              icon: const Icon(Icons.tune_rounded),
+              icon: const Icon(HallyIcons.slidersHorizontal),
             ),
         ],
       ),
@@ -94,7 +95,7 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
         error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(schoolProvider(familyId))),
         data: (s) {
           if (child == null) {
-            return HallyEmptyState(icon: Icons.backpack_rounded, title: l10n.timetableNoChildren, body: l10n.timetableNoChildrenBody);
+            return HallyEmptyState(icon: HallyIcons.backpack, title: l10n.timetableNoChildren, body: l10n.timetableNoChildrenBody);
           }
           final mine = s.lessonsOf(child.id);
           final sibling = children.where((c) => c.id != child.id && s.lessonsOf(c.id).isNotEmpty).firstOrNull;
@@ -142,7 +143,7 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
                               onPressed: () => _guard(context, () async {
                                 await ref.read(schoolProvider(familyId).notifier).run((r) => r.copy(familyId, fromChildId: sibling.id, toChildId: child.id));
                               }),
-                              icon: const Icon(Icons.copy_rounded, size: 18),
+                              icon: const Icon(HallyIcons.copy, size: 18),
                               label: Text(l10n.timetableCopyFrom(sibling.firstName)),
                             ),
                           ],
@@ -182,7 +183,7 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
                                 final bells = [...s.settings.bellTimes, nextBell(s.settings.bellTimes)];
                                 await ref.read(schoolProvider(familyId).notifier).run((r) => r.saveSettings(familyId, s.settings.copyWith(bellTimes: bells)));
                               }),
-                      icon: const Icon(Icons.add_rounded, size: 18),
+                      icon: const Icon(HallyIcons.plus, size: 18),
                       label: Text(l10n.timetableAddPeriod),
                     ),
                   ),
@@ -314,7 +315,7 @@ class _Cell extends StatelessWidget {
             height: 50,
             child: Center(
               child: l == null
-                  ? Icon(onTap == null ? Icons.remove_rounded : Icons.add_rounded, size: 16, color: theme.hintColor)
+                  ? Icon(onTap == null ? HallyIcons.minus : HallyIcons.plus, size: 16, color: theme.hintColor)
                   : Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 2),
                       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -491,7 +492,7 @@ class _LessonSheetState extends ConsumerState<_LessonSheet> {
                     key: const Key('lesson.delete'),
                     tooltip: l10n.timetableLessonClear,
                     onPressed: _busy ? null : () => _save(clear: true),
-                    icon: const Icon(Icons.delete_outline)),
+                    icon: const Icon(HallyIcons.trash)),
             ]),
             const SizedBox(height: HallySpace.sm),
             Text(l10n.timetableSubject, style: label),
@@ -514,7 +515,7 @@ class _LessonSheetState extends ConsumerState<_LessonSheet> {
               textCapitalization: TextCapitalization.sentences,
               onChanged: (_) => setState(() {}),
               decoration:
-                  InputDecoration(hintText: l10n.timetableSubjectHint, prefixIcon: const Icon(Icons.edit_outlined, size: 20), counterText: '', isDense: true),
+                  InputDecoration(hintText: l10n.timetableSubjectHint, prefixIcon: const Icon(HallyIcons.pencilSimple, size: 20), counterText: '', isDense: true),
             ),
             const SizedBox(height: HallySpace.md),
             Text(l10n.timetableItemsQuestion, style: label),
@@ -528,14 +529,14 @@ class _LessonSheetState extends ConsumerState<_LessonSheet> {
                   onSelected: (on) => setState(() => on ? _items.add(i) : _items.remove(i)),
                 ),
               ActionChip(
-                  key: const Key('lesson.addItem'), avatar: const Icon(Icons.add, size: 18), label: Text(l10n.timetableItemAddButton), onPressed: _addItem),
+                  key: const Key('lesson.addItem'), avatar: const Icon(HallyIcons.plus, size: 18), label: Text(l10n.timetableItemAddButton), onPressed: _addItem),
             ]),
             const SizedBox(height: HallySpace.md),
             Container(
               padding: const EdgeInsets.all(HallySpace.md),
               decoration: BoxDecoration(color: HallyColors.softOf(HallyColors.butter, theme.brightness), borderRadius: BorderRadius.circular(HallyRadius.md)),
               child: Row(children: [
-                const Icon(Icons.repeat_rounded, size: 20),
+                const Icon(HallyIcons.repeat, size: 20),
                 const SizedBox(width: HallySpace.sm),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -606,7 +607,7 @@ class BagCard extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: HallySpace.sm),
                 child: Row(children: [
-                  Icon(Icons.check_circle_rounded, color: HallyColors.accent(HallyColors.sage, b), size: 20),
+                  Icon(HallyIcons.checkCircle, color: HallyColors.accent(HallyColors.sage, b), size: 20),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(bag.readyByChild ? l10n.bagReadyByChild(bag.childName) : l10n.bagReady,
@@ -745,7 +746,7 @@ class SchoolSettingsScreen extends ConsumerWidget {
                       if (set.bellTimes.length < 10)
                         ActionChip(
                           key: const Key('school.bell.add'),
-                          avatar: const Icon(Icons.add, size: 18),
+                          avatar: const Icon(HallyIcons.plus, size: 18),
                           label: Text(l10n.schoolBellAdd),
                           onPressed: () => save(set.copyWith(bellTimes: [...set.bellTimes, nextBell(set.bellTimes)])),
                         ),
@@ -804,7 +805,7 @@ class SchoolSettingsScreen extends ConsumerWidget {
                       if (set.dailyItems.length < 6)
                         ActionChip(
                           key: const Key('school.daily.add'),
-                          avatar: const Icon(Icons.add, size: 18),
+                          avatar: const Icon(HallyIcons.plus, size: 18),
                           label: Text(l10n.timetableItemAddButton),
                           onPressed: () async {
                             final item = await _askText(context, l10n.schoolDailyItems, l10n.schoolDailyItemHint);
@@ -826,7 +827,7 @@ class SchoolSettingsScreen extends ConsumerWidget {
                           '${DateFormat.MMMd(_locale(context)).format(br.from)} – ${DateFormat.MMMd(_locale(context)).format(br.to)} · ${l10n.schoolBreakQuiet}'),
                       trailing: IconButton(
                         tooltip: l10n.schoolBreakDelete,
-                        icon: const Icon(Icons.close_rounded),
+                        icon: const Icon(HallyIcons.x),
                         onPressed: () => _guard(context, () async {
                           await notifier.run((r) => r.deleteBreak(familyId, br.id));
                         }),

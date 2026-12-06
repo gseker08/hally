@@ -37,6 +37,7 @@ import 'child_mode_repository.dart';
 import 'kid_tree.dart';
 import 'parent_exit.dart';
 import '../../core/api/api_error_text.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// "Bu telefon bir çocuğun": the child types the six-digit code from a parent's phone.
 class KidPairScreen extends ConsumerStatefulWidget {
@@ -267,15 +268,15 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
                   setState(() => _tab = i);
                 },
                 destinations: [
-                  NavigationDestination(key: const Key('kid.tab.today'), icon: const Icon(Icons.wb_sunny_outlined), selectedIcon: const Icon(Icons.wb_sunny_rounded), label: l10n.kidTabToday),
+                  NavigationDestination(key: const Key('kid.tab.today'), icon: const Icon(HallyIcons.sun), selectedIcon: const Icon(HallyIcons.sun), label: l10n.kidTabToday),
                   NavigationDestination(
                       key: const Key('kid.tab.family'),
-                      icon: Badge(isLabelVisible: unread > 0, label: Text('$unread'), child: const Icon(Icons.chat_bubble_outline_rounded)),
-                      selectedIcon: const Icon(Icons.chat_bubble_rounded),
+                      icon: Badge(isLabelVisible: unread > 0, label: Text('$unread'), child: const Icon(HallyIcons.chatCircle)),
+                      selectedIcon: const Icon(HallyIcons.chatCircle),
                       label: l10n.kidTabFamily),
                   NavigationDestination(key: const Key('kid.tab.jar'), icon: const CherryIcon(size: 24), label: l10n.kidTabTree),
                   NavigationDestination(
-                      key: const Key('kid.tab.rewards'), icon: const Icon(Icons.card_giftcard_outlined), selectedIcon: const Icon(Icons.card_giftcard_rounded), label: l10n.kidTabRewards),
+                      key: const Key('kid.tab.rewards'), icon: const Icon(HallyIcons.gift), selectedIcon: const Icon(HallyIcons.gift), label: l10n.kidTabRewards),
                 ],
               ),
             );
@@ -599,7 +600,7 @@ class _DoneCircle extends StatelessWidget {
       width: 36,
       height: 36,
       decoration: BoxDecoration(shape: BoxShape.circle, color: filled ? color : null, border: Border.all(color: color, width: 2.5)),
-      child: filled ? const Icon(Icons.check_rounded, color: Colors.white, size: 22) : null,
+      child: filled ? const Icon(HallyIcons.check, color: Colors.white, size: 22) : null,
     );
   }
 }
@@ -843,7 +844,7 @@ class _KidRewards extends ConsumerWidget {
                     key: Key('kid.reward.${r.id}'),
                     minVerticalPadding: 12,
                     leading: HallyIconBadge(
-                      icon: r.screenMinutes != null ? Icons.smartphone_rounded : Icons.card_giftcard_rounded,
+                      icon: r.screenMinutes != null ? HallyIcons.deviceMobile : HallyIcons.gift,
                       color: r.screenMinutes != null ? HallyColors.mist : HallyColors.lavender,
                     ),
                     title: Text(r.title, style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -983,7 +984,7 @@ class _KidLockViewState extends ConsumerState<KidLockView> {
                     OutlinedButton.icon(
                       key: const Key('kid.lock.call'),
                       onPressed: () => showKidCallSheet(context),
-                      icon: const Icon(Icons.videocam_rounded),
+                      icon: const Icon(HallyIcons.videoCamera),
                       label: Text(l10n.kidLockCall),
                     ),
                     const SizedBox(height: HallySpace.sm),
@@ -991,14 +992,14 @@ class _KidLockViewState extends ConsumerState<KidLockView> {
                       Expanded(
                         child: TextButton.icon(
                           onPressed: () => launchUrl(Uri.parse('tel:112')),
-                          icon: const Icon(Icons.call_rounded),
+                          icon: const Icon(HallyIcons.phone),
                           label: Text(l10n.kidLockEmergency),
                         ),
                       ),
                       Expanded(
                         child: TextButton.icon(
                           onPressed: () => ref.invalidate(childHomeProvider),
-                          icon: const Icon(Icons.refresh_rounded),
+                          icon: const Icon(HallyIcons.arrowClockwise),
                           label: Text(l10n.kidLockCheck),
                         ),
                       ),
@@ -1030,7 +1031,7 @@ class _LockSetupCard extends ConsumerWidget {
     Widget step(Key key, String title, bool done, Future<void> Function() open, {String? subtitle}) => ListTile(
           key: key,
           contentPadding: EdgeInsets.zero,
-          leading: Icon(done ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, color: done ? HallyColors.accent(HallyColors.sage, theme.brightness) : null),
+          leading: Icon(done ? HallyIcons.checkCircle : HallyIcons.circle, color: done ? HallyColors.accent(HallyColors.sage, theme.brightness) : null),
           title: Text(title),
           subtitle: subtitle == null ? null : Text(subtitle),
           trailing: done ? null : TextButton(onPressed: open, child: Text(l10n.kidLockSetupOpen)),

@@ -14,6 +14,7 @@ import '../planning/planning_repository.dart';
 import '../planning/task_sheet.dart';
 import '../rides/rides.dart';
 import '../rides/rides_widgets.dart' show showRidesSheet;
+import 'package:hally/core/design/icons.dart';
 
 /// What "Sıradaki" shows: the day's next timed event or task, else the oldest late task, else an all-day task.
 sealed class NextItem {
@@ -148,8 +149,8 @@ class _NextUpCardState extends ConsumerState<NextUpCard> {
                   }
                   return false;
                 },
-                background: _SwipeBg(left: true, icon: Icons.check_rounded, label: l10n.nextUpDone, color: HallyColors.sage),
-                secondaryBackground: _SwipeBg(left: false, icon: Icons.swap_horiz_rounded, label: l10n.nextUpHandOff, color: HallyColors.apricot),
+                background: _SwipeBg(left: true, icon: HallyIcons.check, label: l10n.nextUpDone, color: HallyColors.sage),
+                secondaryBackground: _SwipeBg(left: false, icon: HallyIcons.arrowsLeftRight, label: l10n.nextUpHandOff, color: HallyColors.apricot),
                 child: card,
               ),
             ],
@@ -246,7 +247,7 @@ Future<void> showHandOffSheet(BuildContext context, WidgetRef ref, {required Str
                     contentPadding: EdgeInsets.zero,
                     leading: MemberAvatar(name: m.displayName, photoUrl: m.photoUrl, size: 40),
                     title: Text(m.displayName),
-                    trailing: const Icon(Icons.chevron_right_rounded),
+                    trailing: const Icon(HallyIcons.caretRight),
                     onTap: () => Navigator.pop(ctx, m),
                   ),
             ],
@@ -390,7 +391,7 @@ class _DeckCard extends ConsumerWidget {
                         onPressed: onHandOff,
                         style: TextButton.styleFrom(
                             foregroundColor: HallyColors.accent(HallyColors.apricot, b), padding: const EdgeInsets.symmetric(horizontal: 4)),
-                        icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+                        icon: const Icon(HallyIcons.arrowsLeftRight, size: 18),
                         label: Text(l10n.nextUpHandOff),
                       ),
                     const Spacer(),
@@ -400,7 +401,7 @@ class _DeckCard extends ConsumerWidget {
                       style: TextButton.styleFrom(
                           foregroundColor: HallyColors.accent(HallyColors.sage, b), padding: const EdgeInsets.symmetric(horizontal: 4)),
                       iconAlignment: IconAlignment.end,
-                      icon: const Icon(Icons.check_rounded, size: 18),
+                      icon: const Icon(HallyIcons.check, size: 18),
                       label: Text(l10n.nextUpDone),
                     ),
                   ],

@@ -20,6 +20,7 @@ import '../exams/exams.dart';
 import '../school/school.dart';
 import '../profile/profile_screen.dart';
 import '../../core/locale/units.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// The child picked on the Kids tab. Null means "the first child".
 final kidsSelectedProvider = StateProvider<String?>((ref) => null);
@@ -77,7 +78,7 @@ class KidsScreen extends ConsumerWidget {
             return Padding(
               padding: const EdgeInsets.all(HallySpace.lg),
               child: HallyEmptyState(
-                icon: Icons.child_care_rounded,
+                icon: HallyIcons.baby,
                 color: HallyModule.kids,
                 title: l10n.kidsEmptyTitle,
                 body: l10n.childAddBody,
@@ -85,7 +86,7 @@ class KidsScreen extends ConsumerWidget {
                     ? null
                     : FilledButton.icon(
                         key: const Key('kids.addFirst'),
-                        icon: const Icon(Icons.add_rounded),
+                        icon: const Icon(HallyIcons.plus),
                         label: Text(l10n.childAdd),
                         onPressed: () => showChildSheet(context, ref, familyId: f.id, siblings: f.children),
                       ),
@@ -177,7 +178,7 @@ class _ChildSwitcher extends ConsumerWidget {
                     borderRadius: BorderRadius.circular(18),
                     border: Border.all(color: theme.colorScheme.outlineVariant, width: 1.5),
                   ),
-                  child: Icon(Icons.add_rounded, color: theme.colorScheme.onSurfaceVariant),
+                  child: Icon(HallyIcons.plus, color: theme.colorScheme.onSurfaceVariant),
                 ),
               ),
             ),
@@ -220,31 +221,31 @@ class _ChildDayState extends ConsumerState<_ChildDay> {
     final bag = ref.watch(schoolProvider(widget.familyId)).valueOrNull?.bagOf(c.id);
 
     _TileData tile(Tracker t) => switch (t) {
-          Tracker.study => _TileData(t, Icons.menu_book_rounded, HallyModule.study, l10n.studyTitle, '/study?child=${c.id}',
+          Tracker.study => _TileData(t, HallyIcons.bookOpen, HallyModule.study, l10n.studyTitle, '/study?child=${c.id}',
               value: today == null ? null : dur(today.studyMinutes),
               progress: data?.studyGoalMinutes == null || today == null ? null : today.studyMinutes / data!.studyGoalMinutes!),
-          Tracker.exams => _TileData(t, Icons.edit_note_rounded, HallyModule.study, l10n.examsTitle, '/exams?child=${c.id}',
+          Tracker.exams => _TileData(t, HallyIcons.notePencil, HallyModule.study, l10n.examsTitle, '/exams?child=${c.id}',
               value: nextExam == null ? null : examCountdown(l10n, nextExam.daysLeft), note: nextExam?.subject),
-          Tracker.timetable => _TileData(t, Icons.backpack_rounded, HallyModule.study, l10n.timetableTitle, '/timetable?child=${c.id}',
+          Tracker.timetable => _TileData(t, HallyIcons.backpack, HallyModule.study, l10n.timetableTitle, '/timetable?child=${c.id}',
               value: bag == null || bag.items.isEmpty ? null : '${bag.packedCount}/${bag.items.length}', note: bag == null ? null : l10n.timetableTileBag),
-          Tracker.habits => _TileData(t, Icons.local_fire_department_rounded, HallyModule.habits, l10n.habitsTitle, '/habits',
+          Tracker.habits => _TileData(t, HallyIcons.fire, HallyModule.habits, l10n.habitsTitle, '/habits',
               value: data == null || data.habits.isEmpty ? null : l10n.kidsStreakDays(data.habits.map((h) => h.streak).reduce(math.max)),
               note: today == null || today.habitsScheduled == 0 ? null : l10n.kidsDoneOf(today.habitsDone, today.habitsScheduled),
               ring: today == null || today.habitsScheduled == 0 ? null : '${today.habitsDone}/${today.habitsScheduled}',
               ringProgress: today == null || today.habitsScheduled == 0 ? null : today.habitsDone / today.habitsScheduled),
           Tracker.stars =>
-            _TileData(t, Icons.star_rounded, HallyModule.rewards, l10n.pointsTitle, '/stars', value: data == null ? null : '${data.starBalance}'),
-          Tracker.screenTime => _TileData(t, Icons.phone_android_rounded, HallyModule.screenTime, l10n.screenTimeTitle, '/screen-time?child=${c.id}',
+            _TileData(t, HallyIcons.star, HallyModule.rewards, l10n.pointsTitle, '/stars', value: data == null ? null : '${data.starBalance}'),
+          Tracker.screenTime => _TileData(t, HallyIcons.deviceMobile, HallyModule.screenTime, l10n.screenTimeTitle, '/screen-time?child=${c.id}',
               value: today == null ? null : dur(today.screenMinutes),
               progress: data?.screenGoalMinutes == null || today == null ? null : today.screenMinutes / data!.screenGoalMinutes!,
               overIsBad: true),
-          Tracker.sleep => _TileData(t, Icons.bedtime_rounded, HallyModule.sleep, l10n.sleepTitle, '/sleep?child=${c.id}',
+          Tracker.sleep => _TileData(t, HallyIcons.moon, HallyModule.sleep, l10n.sleepTitle, '/sleep?child=${c.id}',
               value: today == null || today.sleepMinutes == 0 ? null : dur(today.sleepMinutes)),
-          Tracker.feeding => _TileData(t, Icons.baby_changing_station_rounded, HallyModule.feeding, l10n.feedingTitle, '/feeding',
+          Tracker.feeding => _TileData(t, HallyIcons.baby, HallyModule.feeding, l10n.feedingTitle, '/feeding',
               value: today == null || today.feeds == 0 ? null : l10n.kidsFeeds(today.feeds)),
-          Tracker.medications => _TileData(t, Icons.medication_rounded, HallyModule.medications, l10n.medicationsTitle, '/medications',
+          Tracker.medications => _TileData(t, HallyIcons.pill, HallyModule.medications, l10n.medicationsTitle, '/medications',
               value: today == null || today.doses == 0 ? null : l10n.kidsDoses(today.doses)),
-          Tracker.health => _TileData(t, Icons.health_and_safety_rounded, HallyModule.health, l10n.healthTitle, '/health',
+          Tracker.health => _TileData(t, HallyIcons.firstAidKit, HallyModule.health, l10n.healthTitle, '/health',
               note: data == null
                   ? null
                   : data.health.vaccinesOverdue > 0
@@ -308,7 +309,7 @@ class _ChildDayState extends ConsumerState<_ChildDay> {
           TextButton.icon(
             key: const Key('kids.more'),
             onPressed: () => setState(() => _showMore = !_showMore),
-            icon: Icon(_showMore ? Icons.expand_less_rounded : Icons.expand_more_rounded),
+            icon: Icon(_showMore ? HallyIcons.caretUp : HallyIcons.caretDown),
             label: Text(l10n.kidsMoreTrackers(more.length)),
           ),
           if (_showMore) _Grid(tiles: more),
@@ -368,18 +369,18 @@ class _Summary extends StatelessWidget {
               children: [
                 Expanded(child: Text(l10n.kidsTodayOf(child.firstName), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
                 if (onEdit != null)
-                  IconButton(key: const Key('kids.edit'), tooltip: l10n.insightsEditChild, onPressed: onEdit, icon: const Icon(Icons.edit_outlined, size: 20)),
+                  IconButton(key: const Key('kids.edit'), tooltip: l10n.insightsEditChild, onPressed: onEdit, icon: const Icon(HallyIcons.pencilSimple, size: 20)),
                 if (onAllowance != null)
                   IconButton(
                       key: const Key('kids.allowance'),
                       tooltip: l10n.allowanceTitle,
                       onPressed: onAllowance,
-                      icon: const Icon(Icons.savings_outlined, size: 20)),
+                      icon: const Icon(HallyIcons.piggyBank, size: 20)),
                 if (onPhone != null)
                   IconButton(
-                      key: const Key('kids.phone'), tooltip: l10n.childPhoneConnect, onPressed: onPhone, icon: const Icon(Icons.smartphone_rounded, size: 20)),
+                      key: const Key('kids.phone'), tooltip: l10n.childPhoneConnect, onPressed: onPhone, icon: const Icon(HallyIcons.deviceMobile, size: 20)),
                 IconButton(
-                    key: const Key('kids.insights'), tooltip: l10n.insightsTitle, onPressed: onInsights, icon: const Icon(Icons.insights_rounded, size: 22)),
+                    key: const Key('kids.insights'), tooltip: l10n.insightsTitle, onPressed: onInsights, icon: const Icon(HallyIcons.chartLineUp, size: 22)),
               ],
             ),
             const SizedBox(height: HallySpace.xs),
@@ -485,7 +486,7 @@ class _Tile extends StatelessWidget {
                   child: Icon(data.icon, size: 20, color: fg),
                 ),
                 const Spacer(),
-                Icon(Icons.chevron_right_rounded, size: 18, color: fg),
+                Icon(HallyIcons.caretRight, size: 18, color: fg),
               ],
             ),
             const SizedBox(height: HallySpace.sm + 2),

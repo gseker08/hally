@@ -15,6 +15,7 @@ import '../family/children.dart';
 import '../family/family_repository.dart';
 import '../health/health_repository.dart';
 import 'elder.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// Monday first, as the server's rota is ordered.
 const visitDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -287,7 +288,7 @@ class _VisitsScreenState extends ConsumerState<VisitsScreen> {
     final family = familyId == null ? null : ref.watch(familyProvider(familyId)).valueOrNull;
     if (family == null || me == null) return const Scaffold(body: HallyLoading());
     final person = _person(ref, family, widget.personId);
-    if (person == null) return Scaffold(appBar: AppBar(), body: HallyEmptyState(icon: Icons.favorite_rounded, title: l10n.elderEmptyTitle, body: l10n.elderEmptyBody));
+    if (person == null) return Scaffold(appBar: AppBar(), body: HallyEmptyState(icon: HallyIcons.heart, title: l10n.elderEmptyTitle, body: l10n.elderEmptyBody));
     final name = elderName(l10n, person);
     final parent = !ref.watch(isCaregiverProvider);
     final key = (family.id, person.id);
@@ -307,12 +308,12 @@ class _VisitsScreenState extends ConsumerState<VisitsScreen> {
                   Row(children: [
                     Expanded(
                         child: _Stat(
-                            icon: Icons.home_rounded,
+                            icon: HallyIcons.house,
                             label: l10n.visitLastVisit,
                             value: _ago(l10n, v.lastVisitAt),
                             warn: overdue && v.plan.any((p) => p.kind == 'Visit'))),
                     const SizedBox(width: HallySpace.sm),
-                    Expanded(child: _Stat(icon: Icons.call_rounded, label: l10n.visitLastCall, value: _ago(l10n, v.lastCallAt))),
+                    Expanded(child: _Stat(icon: HallyIcons.phone, label: l10n.visitLastCall, value: _ago(l10n, v.lastCallAt))),
                   ]),
                   const SizedBox(height: HallySpace.md),
                   Row(children: [
@@ -320,7 +321,7 @@ class _VisitsScreenState extends ConsumerState<VisitsScreen> {
                       child: FilledButton.icon(
                         key: const Key('visit.called'),
                         onPressed: _busy ? null : () => _act(family.id, person.id, (r) => r.done(family.id, person.id, 'Call'), done: l10n.visitSaved),
-                        icon: const Icon(Icons.call_rounded),
+                        icon: const Icon(HallyIcons.phone),
                         label: Text(l10n.visitCalled),
                       ),
                     ),
@@ -329,7 +330,7 @@ class _VisitsScreenState extends ConsumerState<VisitsScreen> {
                       child: FilledButton.tonalIcon(
                         key: const Key('visit.visited'),
                         onPressed: _busy ? null : () => _act(family.id, person.id, (r) => r.done(family.id, person.id, 'Visit'), done: l10n.visitSaved),
-                        icon: const Icon(Icons.home_rounded),
+                        icon: const Icon(HallyIcons.house),
                         label: Text(l10n.visitVisited),
                       ),
                     ),
@@ -358,13 +359,13 @@ class _VisitsScreenState extends ConsumerState<VisitsScreen> {
                           ListTile(
                             key: Key('visit.plan.${p.id}'),
                             leading: HallyIconBadge(
-                                icon: p.kind == 'Call' ? Icons.call_rounded : Icons.home_rounded,
+                                icon: p.kind == 'Call' ? HallyIcons.phone : HallyIcons.house,
                                 color: p.day == today ? theme.colorScheme.primary : HallyColors.sage,
                                 size: 36),
                             title: Text('${visitDayName(locale, p.day)} · ${p.userId == me.id ? l10n.visitYou : p.userName}'),
                             subtitle: Text([p.kind == 'Call' ? l10n.visitKindCall : l10n.visitKindVisit, if (p.note != null) p.note!].join(' · ')),
                             trailing: p.doneAt != null
-                                ? Icon(Icons.check_circle_rounded, color: HallyColors.mintDeep, semanticLabel: l10n.visitDone)
+                                ? Icon(HallyIcons.checkCircle, color: HallyColors.mintDeep, semanticLabel: l10n.visitDone)
                                 : p.day == today
                                     ? Text(l10n.visitTodayTurn, style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.w700))
                                     : null,
@@ -385,10 +386,10 @@ class _VisitsScreenState extends ConsumerState<VisitsScreen> {
                       background: Container(
                           alignment: Alignment.centerRight,
                           padding: const EdgeInsets.symmetric(horizontal: HallySpace.lg),
-                          child: const Icon(Icons.delete_outline_rounded)),
+                          child: const Icon(HallyIcons.trash)),
                       child: ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: Icon(l.kind == 'Call' ? Icons.call_rounded : Icons.home_rounded, color: HallyColors.sage),
+                        leading: Icon(l.kind == 'Call' ? HallyIcons.phone : HallyIcons.house, color: HallyColors.sage),
                         title: Text(l.kind == 'Call' ? l10n.visitLogCall(l.userName) : l10n.visitLogVisit(l.userName)),
                         subtitle: Text(DateFormat.MMMEd(locale).add_Hm().format(l.at)),
                       ),
@@ -517,7 +518,7 @@ class _VisitPlanSheetState extends ConsumerState<VisitPlanSheet> {
                       ),
                       IconButton(
                         tooltip: l10n.visitRowDelete,
-                        icon: const Icon(Icons.close_rounded),
+                        icon: const Icon(HallyIcons.x),
                         onPressed: () => setState(() => _rows.removeAt(i)),
                       ),
                     ]),
@@ -527,8 +528,8 @@ class _VisitPlanSheetState extends ConsumerState<VisitPlanSheet> {
                         key: Key('visit.kind.$i'),
                         showSelectedIcon: false,
                         segments: [
-                          ButtonSegment(value: 'Call', icon: const Icon(Icons.call_rounded, size: 18), label: Text(l10n.visitKindCall)),
-                          ButtonSegment(value: 'Visit', icon: const Icon(Icons.home_rounded, size: 18), label: Text(l10n.visitKindVisit)),
+                          ButtonSegment(value: 'Call', icon: const Icon(HallyIcons.phone, size: 18), label: Text(l10n.visitKindCall)),
+                          ButtonSegment(value: 'Visit', icon: const Icon(HallyIcons.house, size: 18), label: Text(l10n.visitKindVisit)),
                         ],
                         selected: {_rows[i].kind},
                         onSelectionChanged: (s) => _set(i, kind: s.first),
@@ -546,7 +547,7 @@ class _VisitPlanSheetState extends ConsumerState<VisitPlanSheet> {
                         day: _rows.isEmpty ? visitDays[DateTime.now().weekday - 1] : visitDays[(visitDays.indexOf(_rows.last.day) + 1) % 7],
                         userId: me.id,
                         kind: 'Call'))),
-                icon: const Icon(Icons.add_rounded),
+                icon: const Icon(HallyIcons.plus),
                 label: Text(l10n.visitRowAdd),
               ),
             if (_error != null) Text(_error!, style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.error)),
@@ -592,7 +593,7 @@ class _EmergencyCardScreenState extends ConsumerState<EmergencyCardScreen> {
     final family = familyId == null ? null : ref.watch(familyProvider(familyId)).valueOrNull;
     if (family == null) return const Scaffold(body: HallyLoading());
     final person = _person(ref, family, widget.personId);
-    if (person == null) return Scaffold(appBar: AppBar(), body: HallyEmptyState(icon: Icons.favorite_rounded, title: l10n.elderEmptyTitle, body: l10n.elderEmptyBody));
+    if (person == null) return Scaffold(appBar: AppBar(), body: HallyEmptyState(icon: HallyIcons.heart, title: l10n.elderEmptyTitle, body: l10n.elderEmptyBody));
     final parent = !ref.watch(isCaregiverProvider);
     final key = (family.id, person.id);
 
@@ -654,7 +655,7 @@ class _EmergencyCardScreenState extends ConsumerState<EmergencyCardScreen> {
                               ref.read(childFilterProvider.notifier).state = person.id;
                               context.push('/health');
                             },
-                            icon: const Icon(Icons.edit_rounded, size: 18),
+                            icon: const Icon(HallyIcons.pencilSimple, size: 18),
                             label: Text(l10n.emergencyEditHealth),
                           ),
                         ),
@@ -680,7 +681,7 @@ class _EmergencyCardScreenState extends ConsumerState<EmergencyCardScreen> {
                 for (final p in c.contacts)
                   Card(
                     child: ListTile(
-                      leading: const HallyIconBadge(icon: Icons.call_rounded, color: HallyColors.error, size: 36),
+                      leading: const HallyIconBadge(icon: HallyIcons.phone, color: HallyColors.error, size: 36),
                       title: Text(p.relation == null ? p.name : '${p.name} (${p.relation})'),
                       subtitle: Text(p.phone, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                       onTap: () => launchUrl(Uri(scheme: 'tel', path: p.phone.replaceAll(RegExp(r'[^0-9+]'), ''))),
@@ -691,14 +692,14 @@ class _EmergencyCardScreenState extends ConsumerState<EmergencyCardScreen> {
                   FilledButton.icon(
                     key: const Key('emergency.whatsapp'),
                     onPressed: _sharing ? null : () => _share(family.id, person.id, whatsApp: true),
-                    icon: const Icon(Icons.send_rounded),
+                    icon: const Icon(HallyIcons.paperPlaneRight),
                     label: Text(l10n.emergencyShareWhatsApp),
                   ),
                   const SizedBox(height: HallySpace.sm),
                   OutlinedButton.icon(
                     key: const Key('emergency.share'),
                     onPressed: _sharing ? null : () => _share(family.id, person.id, whatsApp: false),
-                    icon: const Icon(Icons.ios_share_rounded),
+                    icon: const Icon(HallyIcons.export),
                     label: Text(l10n.emergencyShareOther),
                   ),
                   const SizedBox(height: HallySpace.xs),
@@ -820,7 +821,7 @@ class _EmergencyContactsSheetState extends ConsumerState<EmergencyContactsSheet>
                   ),
                   IconButton(
                     tooltip: l10n.visitRowDelete,
-                    icon: const Icon(Icons.close_rounded),
+                    icon: const Icon(HallyIcons.x),
                     onPressed: () => setState(() => _rows.removeAt(i)),
                   ),
                 ]),
@@ -829,7 +830,7 @@ class _EmergencyContactsSheetState extends ConsumerState<EmergencyContactsSheet>
               OutlinedButton.icon(
                 key: const Key('contact.add'),
                 onPressed: () => setState(() => _rows.add((TextEditingController(), TextEditingController(), TextEditingController()))),
-                icon: const Icon(Icons.add_rounded),
+                icon: const Icon(HallyIcons.plus),
                 label: Text(l10n.emergencyContactsAdd),
               ),
             if (_error != null) Text(_error!, style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.error)),

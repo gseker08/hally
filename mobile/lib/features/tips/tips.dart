@@ -11,6 +11,7 @@ import '../billing/billing_repository.dart' show planLimitsProvider;
 import '../exams/exams.dart' show examsRepositoryProvider;
 import '../../core/api/api_error_text.dart';
 import '../../core/design/time_picker.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// One "Hally fark etti" line (server: TipsService). Worked out from the family's data on every read; no AI.
 class Tip {
@@ -248,7 +249,7 @@ class _TodayTipCardState extends ConsumerState<TodayTipCard> {
                   visualDensity: VisualDensity.compact,
                   tooltip: l10n.tipDismiss,
                   onPressed: () => _dismiss(tip, forever: true),
-                  icon: const Icon(Icons.close_rounded, size: 18),
+                  icon: const Icon(HallyIcons.x, size: 18),
                 ),
               ],
             ),
@@ -493,7 +494,7 @@ class TipsSettingsScreen extends ConsumerWidget {
                           key: const Key('tips.reportLocked'),
                           title: Text(l10n.tipSettingsReport),
                           subtitle: Text(l10n.tipSettingsReportBody),
-                          trailing: const Icon(Icons.lock_rounded),
+                          trailing: const Icon(HallyIcons.lock),
                           onTap: () => context.push('/paywall?trigger=weekly_report'),
                         )
                       else

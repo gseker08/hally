@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../../l10n/gen/app_localizations.dart';
 import 'tokens.dart';
+import 'package:hally/core/design/icons.dart';
 
 export 'brand.dart';
 
@@ -304,7 +305,7 @@ class HallyEmptyState extends StatelessWidget {
                       ),
                       child: Icon(icon, color: HallyColors.readableOn(accent, brightness), size: 30),
                     ),
-                    Positioned(top: 10, right: 18, child: Icon(Icons.auto_awesome, size: 18, color: HallyColors.accent(HallyColors.cherry, brightness))),
+                    Positioned(top: 10, right: 18, child: Icon(HallyIcons.sparkle, size: 18, color: HallyColors.accent(HallyColors.cherry, brightness))),
                   ],
                 ),
               ),
@@ -332,11 +333,11 @@ class HallyErrorState extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return HallyEmptyState(
-      icon: Icons.cloud_off_outlined,
+      icon: HallyIcons.cloudSlash,
       color: HallyColors.apricot,
       title: l10n.errorGeneric,
       body: '',
-      action: OutlinedButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: Text(l10n.retry)),
+      action: OutlinedButton.icon(onPressed: onRetry, icon: const Icon(HallyIcons.arrowClockwise), label: Text(l10n.retry)),
     );
   }
 }

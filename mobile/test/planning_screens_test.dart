@@ -15,6 +15,7 @@ import 'package:hally/features/planning/planning_repository.dart';
 import 'package:hally/features/planning/tasks_screen.dart';
 import 'package:hally/features/share/share_intake.dart';
 import 'package:hally/l10n/gen/app_localizations.dart';
+import 'package:hally/core/design/icons.dart';
 
 const _me = Me(id: 'u1', displayName: 'Ayşe', locale: 'tr', families: [FamilyRef(id: 'f1', name: 'Yılmaz')]);
 
@@ -341,7 +342,7 @@ void main() {
       await tester.enterText(find.byKey(const Key('event.title')), title);
       // All-day events have no reminder choice.
       expect(find.byKey(const Key('event.reminder')), findsNothing);
-      await tester.tap(find.byIcon(Icons.schedule));
+      await tester.tap(find.byIcon(HallyIcons.clock));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('timePicker.quick.0900')));
       await tester.pumpAndSettle();

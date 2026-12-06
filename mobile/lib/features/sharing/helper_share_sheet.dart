@@ -11,6 +11,7 @@ import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'sharing_repository.dart';
 import '../../core/api/api_error_text.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// Creates a helper link (via [create]) and offers WhatsApp or copy. The link is only created once the user picks a channel.
 Future<void> showHelperShareSheet(BuildContext context, WidgetRef ref, {required String subject, required Future<HelperLink> Function() create}) =>
@@ -72,7 +73,7 @@ class _HelperShareSheetState extends State<_HelperShareSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Align(alignment: Alignment.centerLeft, child: HallyIconBadge(icon: Icons.volunteer_activism_rounded, color: HallyColors.mint)),
+            const Align(alignment: Alignment.centerLeft, child: HallyIconBadge(icon: HallyIcons.handHeart, color: HallyColors.mint)),
             const SizedBox(height: HallySpace.sm),
             Text(l10n.helperShareTitle, style: theme.textTheme.titleLarge),
             const SizedBox(height: HallySpace.xs),
@@ -86,7 +87,7 @@ class _HelperShareSheetState extends State<_HelperShareSheet> {
                       final l = await _ensure();
                       if (l != null) await launchUrl(Uri.parse(l.whatsAppUrl), mode: LaunchMode.externalApplication);
                     },
-              icon: const Icon(Icons.chat_outlined),
+              icon: const Icon(HallyIcons.chatText),
               label: Text(l10n.inviteWhatsApp),
             ),
             const SizedBox(height: HallySpace.sm),
@@ -101,7 +102,7 @@ class _HelperShareSheetState extends State<_HelperShareSheet> {
                       await Clipboard.setData(ClipboardData(text: l.shareText));
                       messenger.showSnackBar(SnackBar(content: Text(l10n.inviteCopied)));
                     },
-              icon: const Icon(Icons.link),
+              icon: const Icon(HallyIcons.link),
               label: Text(l10n.inviteCopy),
             ),
             if (link != null) ...[

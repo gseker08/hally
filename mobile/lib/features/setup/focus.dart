@@ -6,6 +6,7 @@ import '../../core/design/brand.dart';
 import '../../core/design/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../family/family_repository.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// A shortcut on Today ("Senin kısayolların"): an existing screen, opened with push.
 class FocusShortcut {
@@ -23,61 +24,61 @@ class FocusShortcut {
 /// The setup wizard's areas ("Hally en çok neyde yardım etsin?"). Each groups existing features, so choosing one
 /// only changes what Today puts first; nothing is turned off. Ids match the server's FocusArea constants.
 enum FocusArea {
-  school('school', Icons.school_rounded, HallyModule.study, [
-    FocusShortcut('study', Icons.menu_book_rounded, '/study'),
-    FocusShortcut('exams', Icons.edit_note_rounded, '/exams'),
-    FocusShortcut('timetable', Icons.backpack_rounded, '/timetable'),
-    FocusShortcut('schoolRun', Icons.directions_car_rounded, '/school-run'),
+  school('school', HallyIcons.graduationCap, HallyModule.study, [
+    FocusShortcut('study', HallyIcons.bookOpen, '/study'),
+    FocusShortcut('exams', HallyIcons.notePencil, '/exams'),
+    FocusShortcut('timetable', HallyIcons.backpack, '/timetable'),
+    FocusShortcut('schoolRun', HallyIcons.car, '/school-run'),
   ]),
-  tasks('tasks', Icons.task_alt_rounded, HallyModule.tasks, [
-    FocusShortcut('tasks', Icons.checklist_rounded, '/tasks'),
+  tasks('tasks', HallyIcons.checkCircle, HallyModule.tasks, [
+    FocusShortcut('tasks', HallyIcons.listChecks, '/tasks'),
   ]),
-  screen('screen', Icons.phone_iphone_rounded, HallyModule.screenTime, [
-    FocusShortcut('screenTime', Icons.phone_iphone_rounded, '/screen-time'),
+  screen('screen', HallyIcons.deviceMobile, HallyModule.screenTime, [
+    FocusShortcut('screenTime', HallyIcons.deviceMobile, '/screen-time'),
   ]),
-  baby('baby', Icons.child_friendly_rounded, HallyModule.feeding, [
-    FocusShortcut('sleep', Icons.bedtime_rounded, '/sleep'),
-    FocusShortcut('feeding', Icons.baby_changing_station_rounded, '/feeding'),
+  baby('baby', HallyIcons.babyCarriage, HallyModule.feeding, [
+    FocusShortcut('sleep', HallyIcons.moon, '/sleep'),
+    FocusShortcut('feeding', HallyIcons.baby, '/feeding'),
   ]),
-  health('health', Icons.medication_rounded, HallyModule.health, [
-    FocusShortcut('medications', Icons.medication_rounded, '/medications'),
-    FocusShortcut('healthCard', Icons.health_and_safety_rounded, '/health'),
+  health('health', HallyIcons.pill, HallyModule.health, [
+    FocusShortcut('medications', HallyIcons.pill, '/medications'),
+    FocusShortcut('healthCard', HallyIcons.firstAidKit, '/health'),
   ]),
-  cherries('cherries', Icons.stars_rounded, HallyModule.rewards, [
-    FocusShortcut('cherries', Icons.stars_rounded, '/stars'),
-    FocusShortcut('familyGoal', Icons.flag_rounded, '/family-goal?familyId={familyId}'),
+  cherries('cherries', HallyIcons.sparkle, HallyModule.rewards, [
+    FocusShortcut('cherries', HallyIcons.sparkle, '/stars'),
+    FocusShortcut('familyGoal', HallyIcons.flag, '/family-goal?familyId={familyId}'),
   ]),
-  routines('routines', Icons.nightlight_round, HallyModule.habits, [
-    FocusShortcut('habits', Icons.repeat_rounded, '/habits'),
-    FocusShortcut('activities', Icons.toys_rounded, '/activities?familyId={familyId}'),
+  routines('routines', HallyIcons.moon, HallyModule.habits, [
+    FocusShortcut('habits', HallyIcons.repeat, '/habits'),
+    FocusShortcut('activities', HallyIcons.puzzlePiece, '/activities?familyId={familyId}'),
   ]),
-  shopping('shopping', Icons.shopping_cart_rounded, HallyModule.shopping, [
-    FocusShortcut('shopping', Icons.shopping_basket_rounded, '/shopping'),
-    FocusShortcut('expenses', Icons.account_balance_wallet_rounded, '/expenses'),
+  shopping('shopping', HallyIcons.shoppingCart, HallyModule.shopping, [
+    FocusShortcut('shopping', HallyIcons.basket, '/shopping'),
+    FocusShortcut('expenses', HallyIcons.wallet, '/expenses'),
   ]),
-  teamwork('teamwork', Icons.handshake_rounded, HallyModule.duties, [
-    FocusShortcut('balance', Icons.balance_rounded, '/balance'),
-    FocusShortcut('handoffs', Icons.assignment_turned_in_rounded, '/handoffs'),
-    FocusShortcut('specialDays', Icons.cake_rounded, '/special-days'),
-    FocusShortcut('prep', Icons.backpack_rounded, '/prep'),
+  teamwork('teamwork', HallyIcons.handshake, HallyModule.duties, [
+    FocusShortcut('balance', HallyIcons.scales, '/balance'),
+    FocusShortcut('handoffs', HallyIcons.clipboardText, '/handoffs'),
+    FocusShortcut('specialDays', HallyIcons.cake, '/special-days'),
+    FocusShortcut('prep', HallyIcons.backpack, '/prep'),
   ]),
 
   /// Yakınım: daily "İyiyim" check-in and the Help call.
-  elderDaily('elderDaily', Icons.waving_hand_rounded, HallyModule.messages, [
-    FocusShortcut('elderProfile', Icons.favorite_rounded, '/elder'),
-    FocusShortcut('map', Icons.place_rounded, '/map'),
+  elderDaily('elderDaily', HallyIcons.handWaving, HallyModule.messages, [
+    FocusShortcut('elderProfile', HallyIcons.heart, '/elder'),
+    FocusShortcut('map', HallyIcons.mapPin, '/map'),
   ]),
 
   /// Yakınım: medicines and measurements.
-  elderHealth('elderHealth', Icons.monitor_heart_rounded, HallyModule.health, [
-    FocusShortcut('medications', Icons.medication_rounded, '/medications'),
-    FocusShortcut('measurements', Icons.monitor_heart_rounded, '/measurements'),
-    FocusShortcut('healthCard', Icons.health_and_safety_rounded, '/health'),
+  elderHealth('elderHealth', HallyIcons.heartbeat, HallyModule.health, [
+    FocusShortcut('medications', HallyIcons.pill, '/medications'),
+    FocusShortcut('measurements', HallyIcons.heartbeat, '/measurements'),
+    FocusShortcut('healthCard', HallyIcons.firstAidKit, '/health'),
   ]),
 
   /// Yakınım: who calls and visits when.
-  elderVisits('elderVisits', Icons.phone_in_talk_rounded, HallyModule.calendar, [
-    FocusShortcut('elderProfile', Icons.favorite_rounded, '/elder'),
+  elderVisits('elderVisits', HallyIcons.phoneCall, HallyModule.calendar, [
+    FocusShortcut('elderProfile', HallyIcons.heart, '/elder'),
   ]);
 
   /// Areas about an elderly relative ("Yakınım").

@@ -17,6 +17,7 @@ import 'sharing_repository.dart';
 import 'story_card.dart';
 import '../referral/referral.dart' show ReferralCard;
 import '../streak/streak.dart' show streakProvider;
+import 'package:hally/core/design/icons.dart';
 
 typedef _CardArgs = (String familyId, int offset, bool includeChildNames);
 
@@ -74,7 +75,7 @@ class _WeeklyCardScreenState extends ConsumerState<WeeklyCardScreen> {
         bottom: FilledButton.icon(
           key: const Key('weekly.share'),
           onPressed: summary.valueOrNull == null || _sharing ? null : () => _share(summary.value!),
-          icon: const Icon(Icons.ios_share_rounded),
+          icon: const Icon(HallyIcons.export),
           label: Text(l10n.weeklyCardShare),
         ),
         children: [
@@ -220,7 +221,7 @@ class WeeklyStoryPrompt extends ConsumerWidget {
               IconButton(
                 key: const Key('today.weeklyStory.close'),
                 tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                icon: Icon(Icons.close_rounded, color: pal.fg),
+                icon: Icon(HallyIcons.x, color: pal.fg),
                 onPressed: () => ref.read(_promptClosedProvider.notifier).update((w) => {...w, week}),
               ),
             ],
@@ -247,14 +248,14 @@ class ShareLinksScreen extends ConsumerWidget {
         loading: () => const HallyLoading(),
         error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(activeLinksProvider(familyId))),
         data: (items) => items.isEmpty
-            ? HallyEmptyState(icon: Icons.link_off_rounded, title: l10n.helperLinksEmpty, body: l10n.helperLinksEmptyBody)
+            ? HallyEmptyState(icon: HallyIcons.linkBreak, title: l10n.helperLinksEmpty, body: l10n.helperLinksEmptyBody)
             : ListView(
                 padding: const EdgeInsets.all(HallySpace.md),
                 children: [
                   for (final l in items)
                     Card(
                       child: ListTile(
-                        leading: HallyIconBadge(icon: l.kind == 'Day' ? Icons.today_rounded : Icons.task_alt_rounded, color: HallyColors.mint),
+                        leading: HallyIconBadge(icon: l.kind == 'Day' ? HallyIcons.calendarBlank : HallyIcons.checkCircle, color: HallyColors.mint),
                         title: Text(l.kind == 'Day' ? l10n.helperLinkDay(l.date ?? '') : l10n.helperLinkTask),
                         subtitle: Text(l10n.helperLinkOpened(l.openCount)),
                         trailing: TextButton(

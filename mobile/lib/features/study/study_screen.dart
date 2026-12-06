@@ -16,10 +16,11 @@ import '../screen_time/screen_time_repository.dart' show formatScreenDuration;
 import 'study_repository.dart';
 import '../../core/locale/units.dart';
 import '../../core/api/api_error_text.dart';
+import 'package:hally/core/design/icons.dart';
 
 
 String studyKindLabel(AppLocalizations l10n, String kind) => kind == 'Reading' ? l10n.studyReading : l10n.studyHomework;
-IconData studyKindIcon(String kind) => kind == 'Reading' ? Icons.menu_book_rounded : Icons.edit_note_rounded;
+IconData studyKindIcon(String kind) => kind == 'Reading' ? HallyIcons.bookOpen : HallyIcons.notePencil;
 
 const _goalChoices = [15, 20, 30, 45, 60, 90];
 
@@ -72,12 +73,12 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
           key: const Key('study.exams'),
           style: TextButton.styleFrom(minimumSize: const Size(0, 40)),
           onPressed: () => context.push('/exams'),
-          icon: const Icon(Icons.edit_note_rounded),
+          icon: const Icon(HallyIcons.notePencil),
           label: Text(l10n.examsTitle),
         ),
       ]),
       body: children.isEmpty
-          ? HallyEmptyState(icon: Icons.menu_book_rounded, title: l10n.studyTitle, body: l10n.studyNoChildren)
+          ? HallyEmptyState(icon: HallyIcons.bookOpen, title: l10n.studyTitle, body: l10n.studyNoChildren)
           : status.when(
               loading: () => const HallyLoading(),
               error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(studyStatusProvider(familyId))),
@@ -151,7 +152,7 @@ class _StudyCard extends StatelessWidget {
                           Text(child.firstName, style: theme.textTheme.titleMedium),
                           if (met) ...[
                             const SizedBox(width: HallySpace.xs),
-                            const Icon(Icons.check_circle_rounded, size: 18, color: HallyColors.mintDeep),
+                            const Icon(HallyIcons.checkCircle, size: 18, color: HallyColors.mintDeep),
                           ],
                         ]),
                         Text(line, key: Key('study.line.${child.id}'), style: theme.textTheme.bodySmall),
@@ -192,7 +193,7 @@ class _StudyCard extends StatelessWidget {
                       key: Key('study.stop.${child.id}'),
                       style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
                       onPressed: busy ? null : onStop,
-                      icon: const Icon(Icons.stop_rounded),
+                      icon: const Icon(HallyIcons.stop),
                       label: Text(l10n.studyStop),
                     ),
                   ],
@@ -246,7 +247,7 @@ class StudyHistoryScreen extends ConsumerWidget {
         onPressed: () async {
           if (await showAddStudySheet(context, familyId: familyId, childId: child.id) == true) await _refresh(ref);
         },
-        icon: const Icon(Icons.add_rounded),
+        icon: const Icon(HallyIcons.plus),
         label: Text(l10n.studyAdd),
       ),
       body: history.when(
@@ -268,7 +269,7 @@ class StudyHistoryScreen extends ConsumerWidget {
                   onPressed: () async {
                     if (await _pickGoal(context, ref, h.dailyGoalMinutes)) await _refresh(ref);
                   },
-                  icon: const Icon(Icons.flag_rounded),
+                  icon: const Icon(HallyIcons.flag),
                   label: Text(h.dailyGoalMinutes == null ? l10n.studySetGoal : l10n.studyGoalLabel(formatScreenDuration(goalSeconds!, lang: lang))),
                 ),
               ),
@@ -317,7 +318,7 @@ class StudyHistoryScreen extends ConsumerWidget {
                   Expanded(
                     child: Column(children: [
                       Text(DateFormat.E(locale).format(d.date), textAlign: TextAlign.center, style: theme.textTheme.labelSmall),
-                      Icon(d.goalMet ? Icons.check_circle_rounded : Icons.circle_outlined, size: 14,
+                      Icon(d.goalMet ? HallyIcons.checkCircle : HallyIcons.circle, size: 14,
                           color: d.goalMet ? HallyColors.mintDeep : theme.colorScheme.outlineVariant),
                     ]),
                   ),
@@ -343,7 +344,7 @@ class StudyHistoryScreen extends ConsumerWidget {
                   trailing: IconButton(
                     key: Key('study.delete.${e.id}'),
                     tooltip: l10n.sleepDelete,
-                    icon: const Icon(Icons.delete_outline_rounded),
+                    icon: const Icon(HallyIcons.trash),
                     onPressed: () async {
                       await ref.read(studyRepositoryProvider).delete(familyId, child.id, e.id);
                       await _refresh(ref);
@@ -496,7 +497,7 @@ class _AddStudySheetState extends ConsumerState<_AddStudySheet> {
               IconButton.filledTonal(
                 key: const Key('study.minutes.minus'),
                 onPressed: _minutes > 5 ? () => setState(() => _minutes -= 5) : null,
-                icon: const Icon(Icons.remove_rounded),
+                icon: const Icon(HallyIcons.minus),
               ),
               SizedBox(
                 width: 120,
@@ -505,7 +506,7 @@ class _AddStudySheetState extends ConsumerState<_AddStudySheet> {
               IconButton.filledTonal(
                 key: const Key('study.minutes.plus'),
                 onPressed: _minutes < 240 ? () => setState(() => _minutes += 5) : null,
-                icon: const Icon(Icons.add_rounded),
+                icon: const Icon(HallyIcons.plus),
               ),
             ],
           ),

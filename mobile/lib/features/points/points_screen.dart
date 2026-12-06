@@ -16,6 +16,7 @@ import '../approvals/approval_widgets.dart';
 import '../approvals/approvals.dart';
 import 'points_repository.dart';
 import '../../core/api/api_error_text.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// Chore stars for one child at a time: balance, today's chores to tick, rewards to spend stars on.
 class PointsScreen extends ConsumerStatefulWidget {
@@ -69,7 +70,7 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
             IconButton(
               key: const Key('points.history'),
               tooltip: l10n.pointsHistory,
-              icon: const Icon(Icons.history_rounded),
+              icon: const Icon(HallyIcons.clockCounterClockwise),
               onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PointsHistoryScreen(familyId: familyId, child: child))),
             ),
         ],
@@ -83,11 +84,11 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
                   ref.invalidate(pointsBoardProvider(familyId));
                 }
               },
-              icon: const Icon(Icons.add_rounded),
+              icon: const Icon(HallyIcons.plus),
               label: Text(l10n.pointsAdd),
             ),
       body: child == null
-          ? HallyEmptyState(icon: Icons.star_rounded, title: l10n.pointsTitle, body: l10n.pointsNoChildren)
+          ? HallyEmptyState(icon: HallyIcons.star, title: l10n.pointsTitle, body: l10n.pointsNoChildren)
           : board.when(
               loading: () => const HallyLoading(),
               error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(pointsBoardProvider(familyId))),
@@ -142,7 +143,7 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
                       Card(
                         key: Key('points.pending.${p.id}'),
                         child: ListTile(
-                          leading: const Icon(Icons.hourglass_top_rounded, color: HallyColors.apricot),
+                          leading: const Icon(HallyIcons.hourglassHigh, color: HallyColors.apricot),
                           title: Text(p.title),
                           subtitle: const Align(alignment: AlignmentDirectional.centerStart, child: PendingPill()),
                           trailing: _Stars((p.payload['points'] as num?)?.toInt() ?? 1),
@@ -212,7 +213,7 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
   Widget _deleteBackground() => Container(
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.symmetric(horizontal: HallySpace.lg),
-        child: Icon(Icons.delete_outline_rounded, color: Theme.of(context).colorScheme.onSurfaceVariant),
+        child: Icon(HallyIcons.trash, color: Theme.of(context).colorScheme.onSurfaceVariant),
       );
 }
 
@@ -250,7 +251,7 @@ class PointsHistoryScreen extends ConsumerWidget {
         loading: () => const HallyLoading(),
         error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(pointsHistoryProvider(key))),
         data: (entries) => entries.isEmpty
-            ? HallyEmptyState(icon: Icons.star_outline_rounded, title: l10n.pointsHistory, body: l10n.pointsNoHistory)
+            ? HallyEmptyState(icon: HallyIcons.star, title: l10n.pointsHistory, body: l10n.pointsNoHistory)
             : ListView(
                 padding: const EdgeInsets.all(HallySpace.md),
                 children: [
@@ -258,7 +259,7 @@ class PointsHistoryScreen extends ConsumerWidget {
                     ListTile(
                       key: Key('points.entry.${e.id}'),
                       contentPadding: EdgeInsets.zero,
-                      leading: Icon(e.kind == 'Reward' ? Icons.card_giftcard_rounded : Icons.check_circle_rounded,
+                      leading: Icon(e.kind == 'Reward' ? HallyIcons.gift : HallyIcons.checkCircle,
                           color: e.kind == 'Reward' ? HallyColors.rose : HallyColors.mintDeep),
                       title: Text(e.kind == 'Mood' ? l10n.moodCherryTitle : e.title),
                       subtitle: Text([DateFormat.MMMd(locale).add_Hm().format(e.at), if (e.byName != null) e.byName!].join(' · ')),
@@ -270,7 +271,7 @@ class PointsHistoryScreen extends ConsumerWidget {
                           IconButton(
                             key: Key('points.undo.${e.id}'),
                             tooltip: l10n.pointsUndo,
-                            icon: const Icon(Icons.undo_rounded),
+                            icon: const Icon(HallyIcons.arrowCounterClockwise),
                             onPressed: () async {
                               await ref.read(pointsRepositoryProvider).undo(familyId, child.id, e.id);
                               ref.invalidate(pointsHistoryProvider(key));
@@ -385,8 +386,8 @@ class _AddItemSheetState extends ConsumerState<_AddItemSheet> {
           if (!suggest) SegmentedButton<bool>(
             showSelectedIcon: false,
             segments: [
-              ButtonSegment(value: false, label: Text(l10n.pointsChore), icon: const Icon(Icons.check_circle_outline_rounded)),
-              ButtonSegment(value: true, label: Text(l10n.pointsReward), icon: const Icon(Icons.card_giftcard_rounded)),
+              ButtonSegment(value: false, label: Text(l10n.pointsChore), icon: const Icon(HallyIcons.checkCircle)),
+              ButtonSegment(value: true, label: Text(l10n.pointsReward), icon: const Icon(HallyIcons.gift)),
             ],
             selected: {_reward},
             onSelectionChanged: (v) => setState(() {
@@ -409,7 +410,7 @@ class _AddItemSheetState extends ConsumerState<_AddItemSheet> {
               IconButton.filledTonal(
                 key: const Key('points.minus'),
                 onPressed: _stars > 1 ? () => setState(() => _stars = (_stars - step).clamp(1, max)) : null,
-                icon: const Icon(Icons.remove_rounded),
+                icon: const Icon(HallyIcons.minus),
               ),
               SizedBox(
                 width: 110,
@@ -421,7 +422,7 @@ class _AddItemSheetState extends ConsumerState<_AddItemSheet> {
               IconButton.filledTonal(
                 key: const Key('points.plus'),
                 onPressed: _stars < max ? () => setState(() => _stars = (_stars + step).clamp(1, max)) : null,
-                icon: const Icon(Icons.add_rounded),
+                icon: const Icon(HallyIcons.plus),
               ),
             ],
           ),
@@ -429,7 +430,7 @@ class _AddItemSheetState extends ConsumerState<_AddItemSheet> {
             SwitchListTile(
               key: const Key('points.screen'),
               contentPadding: EdgeInsets.zero,
-              secondary: const Icon(Icons.smartphone_rounded),
+              secondary: const Icon(HallyIcons.deviceMobile),
               title: Text(l10n.pointsScreenReward),
               subtitle: Text(l10n.pointsScreenRewardBody),
               value: _screenMinutes != null,

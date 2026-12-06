@@ -11,6 +11,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../child_mode/child_mode_repository.dart';
 import 'allowance.dart';
 import '../../core/api/api_error_text.dart';
+import 'package:hally/core/design/icons.dart';
 
 String _locale(BuildContext context) => Localizations.localeOf(context).toLanguageTag();
 
@@ -71,7 +72,7 @@ class KidSavingsSection extends ConsumerWidget {
               leading: const Text('🎯', style: TextStyle(fontSize: 28)),
               title: Text(l10n.savingsSetGoal, style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text(l10n.savingsSetGoalBody),
-              trailing: const Icon(Icons.chevron_right_rounded),
+              trailing: const Icon(HallyIcons.caretRight),
               onTap: () => _editGoal(context, ref, null),
             ),
           )
@@ -323,7 +324,7 @@ class _ConvertSheetState extends State<_ConvertSheet> {
             IconButton.filledTonal(
               key: const Key('convert.less'),
               onPressed: _cherries > s.rateCherries ? () => setState(() => _cherries -= s.rateCherries) : null,
-              icon: const Icon(Icons.remove_rounded),
+              icon: const Icon(HallyIcons.minus),
             ),
             const SizedBox(width: HallySpace.md),
             Column(children: [
@@ -334,7 +335,7 @@ class _ConvertSheetState extends State<_ConvertSheet> {
             IconButton.filledTonal(
               key: const Key('convert.more'),
               onPressed: _cherries + s.rateCherries <= max ? () => setState(() => _cherries += s.rateCherries) : null,
-              icon: const Icon(Icons.add_rounded),
+              icon: const Icon(HallyIcons.plus),
             ),
           ]),
           const SizedBox(height: HallySpace.sm),

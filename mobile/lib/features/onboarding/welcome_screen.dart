@@ -7,6 +7,7 @@ import '../../core/config/app_config.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
+import 'package:hally/core/design/icons.dart';
 
 class WelcomeScreen extends ConsumerWidget {
   const WelcomeScreen({super.key});
@@ -94,7 +95,7 @@ class WelcomeScreen extends ConsumerWidget {
                               children: [
                                 Text(l10n.welcomeStart),
                                 const SizedBox(width: HallySpace.sm),
-                                const Icon(Icons.arrow_forward_rounded)
+                                const Icon(HallyIcons.arrowRight)
                               ],
                             ),
                           ),
@@ -133,9 +134,9 @@ class _FloatingCards extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = [
-      (Icons.event_rounded, HallyModule.calendar, -0.035, 0.0),
-      (Icons.checkroom_rounded, HallyModule.kids, 0.03, 36.0),
-      (Icons.check_circle_rounded, HallyModule.tasks, -0.02, 8.0),
+      (HallyIcons.calendarBlank, HallyModule.calendar, -0.035, 0.0),
+      (HallyIcons.tShirt, HallyModule.kids, 0.03, 36.0),
+      (HallyIcons.checkCircle, HallyModule.tasks, -0.02, 8.0),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -165,7 +166,7 @@ class _FloatingCards extends StatelessWidget {
                       ),
                       if (i == 0) ...[
                         const SizedBox(width: HallySpace.sm),
-                        Icon(Icons.auto_awesome, size: 16, color: HallyColors.accent(HallyColors.cherry, Theme.of(context).brightness)),
+                        Icon(HallyIcons.sparkle, size: 16, color: HallyColors.accent(HallyColors.cherry, Theme.of(context).brightness)),
                       ],
                     ],
                   ),
