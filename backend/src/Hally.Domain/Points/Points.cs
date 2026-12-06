@@ -7,14 +7,18 @@ public class Chore : Entity
 {
     private Chore() { }
 
-    public Chore(Guid familyId, string title, int points, Guid? childId, DateTimeOffset now)
+    public Chore(Guid familyId, string title, int points, Guid? childId, DateTimeOffset now, Guid? createdByUserId = null)
     {
         FamilyId = familyId;
         Update(title, points, childId);
         CreatedAt = now;
+        CreatedByUserId = createdByUserId;
     }
 
     public Guid FamilyId { get; private set; }
+
+    /// <summary>Who added it; set for a caregiver's approved suggestion ("Ayşe ekledi"), null before this was kept.</summary>
+    public Guid? CreatedByUserId { get; private set; }
     public string Title { get; private set; } = default!;
     public int Points { get; private set; }
     public Guid? ChildId { get; private set; }

@@ -18,6 +18,8 @@ import 'assignee_badge.dart';
 import 'planning_repository.dart';
 import 'task_sheet.dart';
 import '../../core/api/api_error_text.dart';
+import '../approvals/approval_widgets.dart';
+import '../approvals/approvals.dart';
 
 /// All family tasks: open (by due date) and done, with quick add.
 class TasksScreen extends ConsumerStatefulWidget {
@@ -40,10 +42,20 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
     final tasks = ref.watch(tasksProvider(args)).whenData((all) => filterForProfile(ref, familyId, all, (t) => t.childIds));
     // Today's cherry chores (from Kirazlar) sit on top: open ones under "Açık", ticked ones under "Tamamlanan".
     final chores = choresToday(ref, familyId).where((c) => c.done == (_state == 'Done')).toList();
+    final mode = ref.watch(editModeProvider);
+    final family = ref.watch(familyProvider(familyId)).valueOrNull;
+    final filter = ref.watch(childFilterProvider);
+    // A caregiver's new tasks that wait for a parent ("Onay bekliyor").
+    final newOnes = _state != 'Open'
+        ? const <PendingChange>[]
+        : [
+            for (final c in pendingOf(ref.watch(pendingChangesProvider(familyId)).valueOrNull, {ChangeKind.taskCreate}))
+              if (filter == null || c.childId == filter) c,
+          ];
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.tabTasks)),
-      floatingActionButton: ref.watch(isCaregiverProvider) ? null : Padding(
+      floatingActionButton: mode == EditMode.none ? null : Padding(
         padding: const EdgeInsets.only(bottom: 88),
         child: FloatingActionButton.extended(
           key: const Key('tasks.add'),
@@ -70,7 +82,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
             child: tasks.when(
               loading: () => const HallyLoading(),
               error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(tasksProvider(args))),
-              data: (items) => items.isEmpty && chores.isEmpty
+              data: (items) => items.isEmpty && newOnes.isEmpty && chores.isEmpty
                   ? HallyEmptyState(icon: Icons.task_alt_rounded, title: l10n.tasksEmpty, body: l10n.tasksEmptyBody)
                   : RefreshIndicator(
                       onRefresh: () {
@@ -80,6 +92,23 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                       child: ListView(
                         padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.md, 120),
                         children: [
+                          if (newOnes.isNotEmpty) ...[
+                            HallySectionHeader(title: l10n.changePending, color: HallyColors.apricot, count: newOnes.length),
+                            for (final c in newOnes)
+                              Card(
+                                key: Key('task.pending.${c.id}'),
+                                child: ListTile(
+                                  contentPadding: const EdgeInsets.only(left: HallySpace.md, right: HallySpace.sm),
+                                  leading: const Icon(Icons.hourglass_top_rounded, color: HallyColors.apricot),
+                                  title: Row(children: [
+                                    Expanded(child: Text(c.title)),
+                                    ChildBadges(familyId: familyId, childIds: [for (final id in c.payload['childIds'] as List? ?? const []) id as String], size: 20),
+                                  ]),
+                                  subtitle: Align(alignment: AlignmentDirectional.centerStart, child: PendingPill(label: '${l10n.changePending} · ${c.requestedByName}')),
+                                ),
+                              ),
+                            const SizedBox(height: HallySpace.sm),
+                          ],
                           if (chores.isNotEmpty) ...[
                             CherryChoresSection(familyId: familyId, showOpen: _state == 'Open', showDone: _state == 'Done'),
                             if (items.isNotEmpty) HallySectionHeader(title: l10n.tabTasks, color: HallyModule.tasks, count: items.length),
@@ -124,20 +153,16 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                                     ChildBadges(familyId: familyId, childIds: t.childIds, size: 20),
                                   ],
                                 ),
-                                subtitle: Wrap(
-                                  spacing: HallySpace.sm,
-                                  runSpacing: 4,
-                                  crossAxisAlignment: WrapCrossAlignment.center,
-                                  children: [
-                                    Text(t.dueAt == null
-                                    ? l10n.taskNoDate
-                                    : t.allDay
-                                        ? DateFormat.MMMEd(locale).format(t.dueAt!)
-                                        : DateFormat.MMMEd(locale).add_Hm().format(t.dueAt!)),
-                                    // Whose task it is (mother, father, caregiver).
-                                    AssigneeBadge(familyId: familyId, userId: t.assigneeUserId),
-                                  ],
-                                ),
+                                subtitle: Wrap(spacing: HallySpace.sm, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                                  Text(t.dueAt == null
+                                      ? l10n.taskNoDate
+                                      : t.allDay
+                                          ? DateFormat.MMMEd(locale).format(t.dueAt!)
+                                          : DateFormat.MMMEd(locale).add_Hm().format(t.dueAt!)),
+                                  // Whose task it is (mother, father, caregiver).
+                                  AssigneeBadge(familyId: familyId, userId: t.assigneeUserId),
+                                  if (addedByCaregiver(family, t.createdByUserId) case final name?) AddedByPill(name: name),
+                                ]),
                               ),
                             ),
                         ],
@@ -189,13 +214,26 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final children = ref.read(familyProvider(familyId)).valueOrNull?.children ?? const <ChildProfile>[];
-    final filtered = ref.read(childFilterProvider);
+    final filtered = ref.read(childFilterProvider) ?? (children.length == 1 ? children.first.id : null);
+    final suggest = ref.read(editModeProvider) == EditMode.suggest;
     final result = await showDialog<(String, DateTime?, List<String>)>(
       context: context,
-      builder: (_) => _TaskDialog(children: children, initialChildIds: {if (filtered != null) filtered}),
+      builder: (_) => _TaskDialog(children: children, initialChildIds: {if (filtered != null) filtered}, suggest: suggest),
     );
-    if (result == null) return;
+    if (result == null || !mounted) return;
     final (title, due, childIds) = result;
+    if (suggest) {
+      // A caregiver's task waits for a parent; it becomes a real task once approved.
+      await sendSuggestion(context, ref, familyId, ChangeKind.taskCreate, body: {
+        'task': {
+          'title': title,
+          'dueAt': due == null ? null : DateTime(due.year, due.month, due.day).toUtc().toIso8601String(),
+          'allDay': due != null,
+          'childIds': childIds,
+        },
+      });
+      return;
+    }
     try {
       await ref.read(planningRepositoryProvider).createTask(familyId, title: title, dueDate: due, childIds: childIds);
       ref.invalidate(tasksProvider((familyId, 'Open')));
@@ -208,10 +246,13 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
 
 /// Owns its controller so it is disposed only after the dialog's exit animation.
 class _TaskDialog extends StatefulWidget {
-  const _TaskDialog({required this.children, required this.initialChildIds});
+  const _TaskDialog({required this.children, required this.initialChildIds, this.suggest = false});
 
   final List<ChildProfile> children;
   final Set<String> initialChildIds;
+
+  /// A caregiver's task: "Onaya gönder" instead of "Ekle".
+  final bool suggest;
 
   @override
   State<_TaskDialog> createState() => _TaskDialogState();
@@ -266,7 +307,7 @@ class _TaskDialogState extends State<_TaskDialog> {
             if (title.isEmpty) return;
             Navigator.pop(context, (title, _due, _childIds.toList()));
           },
-          child: Text(l10n.eventSave),
+          child: Text(widget.suggest ? l10n.changeSend : l10n.eventSave),
         ),
       ],
     );

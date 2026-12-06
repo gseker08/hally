@@ -14,6 +14,8 @@ import '../family/children.dart';
 import '../family/family_repository.dart';
 import '../planning/planning_repository.dart';
 import '../study/study_repository.dart';
+import '../approvals/approval_widgets.dart';
+import '../approvals/approvals.dart';
 import 'exams.dart';
 import '../../core/api/api_error_text.dart';
 
@@ -76,15 +78,30 @@ class _ExamsScreenState extends ConsumerState<ExamsScreen> {
     final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final caregiver = ref.watch(isCaregiverProvider);
+    final mode = ref.watch(editModeProvider);
     final children = watchChildren(ref, familyId);
     final filter = ref.watch(childFilterProvider);
     final exams = ref.watch(examsProvider(familyId));
+    final family = ref.watch(familyProvider(familyId)).valueOrNull;
+    final pending = ref.watch(pendingChangesProvider(familyId)).valueOrNull;
+    final byTarget = pendingByTarget(pending);
+    final newOnes = [
+      for (final c in pendingOf(pending, {ChangeKind.examCreate}))
+        if (filter == null || c.childId == filter) c,
+    ];
+
+    // "Ayşe ekledi" and "Onay bekliyor" under a row.
+    List<Widget> tags(Exam e) => [
+          if (byTarget[e.id] case final c?)
+            PendingPill(label: c.kind == ChangeKind.examResult && !caregiver ? l10n.changeResultBy(c.requestedByName) : null),
+          if (addedByCaregiver(family, e.createdByUserId) case final name?) AddedByPill(name: name),
+        ];
 
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.examsTitle),
         actions: [
-          if (!caregiver)
+          if (mode != EditMode.none)
             Padding(
               padding: const EdgeInsets.only(right: HallySpace.sm),
               child: FilledButton.icon(
@@ -103,7 +120,7 @@ class _ExamsScreenState extends ConsumerState<ExamsScreen> {
         data: (all) {
           final list = filterByChild(all, (e) => [e.childId], filter);
           final upcoming = list.where((e) => e.upcoming).toList();
-          final awaiting = caregiver ? <Exam>[] : list.where((e) => e.awaitingResult).toList().reversed.toList();
+          final awaiting = caregiver && mode == EditMode.none ? <Exam>[] : list.where((e) => e.awaitingResult).toList().reversed.toList();
           final results = caregiver ? <Exam>[] : list.where((e) => e.hasResult && !e.upcoming).toList().reversed.toList();
           return RefreshIndicator(
             onRefresh: () => ref.refresh(examsProvider(familyId).future),
@@ -111,15 +128,17 @@ class _ExamsScreenState extends ConsumerState<ExamsScreen> {
               padding: const EdgeInsets.fromLTRB(HallySpace.md, 0, HallySpace.md, 120),
               children: [
                 ChildFilterBar(familyId: familyId, padding: EdgeInsets.zero),
-                HallySectionHeader(title: l10n.examsUpcoming, count: upcoming.length),
-                if (upcoming.isEmpty)
+                HallySectionHeader(title: l10n.examsUpcoming, count: upcoming.length + newOnes.length),
+                for (final c in newOnes) _PendingExamCard(change: c, child: _childOf(children, c.childId ?? '')),
+                if (upcoming.isEmpty && newOnes.isEmpty)
                   HallyEmptyState(icon: Icons.edit_note_rounded, title: l10n.examsEmpty, body: l10n.examsEmptyBody)
                 else
                   for (final e in upcoming)
                     _ExamCard(
                       exam: e,
                       child: _childOf(children, e.childId),
-                      onTap: caregiver ? null : () => showExamEditor(context, ref, familyId: familyId, exam: e),
+                      tags: tags(e),
+                      onTap: mode == EditMode.none ? null : () => showExamEditor(context, ref, familyId: familyId, exam: e),
                     ),
                 if (awaiting.isNotEmpty) ...[
                   HallySectionHeader(title: l10n.examsAwaiting, count: awaiting.length),
@@ -127,8 +146,9 @@ class _ExamsScreenState extends ConsumerState<ExamsScreen> {
                     _ExamCard(
                       exam: e,
                       child: _childOf(children, e.childId),
+                      tags: tags(e),
                       onTap: () => context.push('/exams/${e.id}/result'),
-                      action: OutlinedButton(
+                      action: byTarget[e.id] != null && caregiver ? null : OutlinedButton(
                         key: Key('exam.${e.id}.result'),
                         style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40)),
                         onPressed: () => context.push('/exams/${e.id}/result'),
@@ -139,7 +159,7 @@ class _ExamsScreenState extends ConsumerState<ExamsScreen> {
                 if (results.isNotEmpty) ...[
                   HallySectionHeader(title: l10n.examsResults),
                   for (final e in results.take(10))
-                    _ExamCard(exam: e, child: _childOf(children, e.childId), onTap: () => context.push('/exams/${e.id}/result')),
+                    _ExamCard(exam: e, child: _childOf(children, e.childId), tags: tags(e), onTap: () => context.push('/exams/${e.id}/result')),
                 ],
               ],
             ),
@@ -152,12 +172,15 @@ class _ExamsScreenState extends ConsumerState<ExamsScreen> {
 
 /// A date box (27 / Cuma) in the child's colour, the subject and topics, and a countdown or an action.
 class _ExamCard extends StatelessWidget {
-  const _ExamCard({required this.exam, required this.child, this.onTap, this.action});
+  const _ExamCard({required this.exam, required this.child, this.onTap, this.action, this.tags = const []});
 
   final Exam exam;
   final ChildProfile? child;
   final VoidCallback? onTap;
   final Widget? action;
+
+  /// "Onay bekliyor", "Ayşe ekledi".
+  final List<Widget> tags;
 
   @override
   Widget build(BuildContext context) {
@@ -191,9 +214,12 @@ class _ExamCard extends StatelessWidget {
                     Text(exam.subject, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                     const SizedBox(height: 2),
                     Text(subtitle, style: theme.textTheme.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
-                    if (child != null && exam.upcoming) ...[
+                    if ((child != null && exam.upcoming) || tags.isNotEmpty) ...[
                       const SizedBox(height: 6),
-                      HallyPill(label: child!.firstName, color: color),
+                      Wrap(spacing: 6, runSpacing: 4, children: [
+                        if (child != null && exam.upcoming) HallyPill(label: child!.firstName, color: color),
+                        ...tags,
+                      ]),
                     ],
                   ],
                 ),
@@ -208,6 +234,44 @@ class _ExamCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// A caregiver's new exam that waits for a parent: shown in place, with "Onay bekliyor".
+class _PendingExamCard extends StatelessWidget {
+  const _PendingExamCard({required this.change, required this.child});
+
+  final PendingChange change;
+  final ChildProfile? child;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final draft = ExamDraft.fromJson(change.payload);
+    final color = child == null ? HallyColors.mist : childColor(child!.color);
+    return Card(
+      key: Key('exam.pending.${change.id}'),
+      child: Padding(
+        padding: const EdgeInsets.all(HallySpace.md - 2),
+        child: Row(children: [
+          Opacity(opacity: 0.6, child: ExamDateBox(date: draft.date, color: color)),
+          const SizedBox(width: HallySpace.md - 4),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(draft.subject, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 2),
+              Text(draft.topics ?? l10n.examsNoTopics, style: theme.textTheme.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
+              const SizedBox(height: 6),
+              Wrap(spacing: 6, runSpacing: 4, children: [
+                if (child != null) HallyPill(label: child!.firstName, color: color),
+                const PendingPill(),
+              ]),
+            ]),
+          ),
+        ]),
       ),
     );
   }
@@ -293,6 +357,13 @@ class _ExamEditorState extends ConsumerState<_ExamEditor> {
       slot: _slot.text.trim().isEmpty ? null : _slot.text.trim(),
       studyDaysBefore: _studyDays,
     );
+    if (ref.read(editModeProvider) == EditMode.suggest) {
+      final sent = await sendSuggestion(context, ref, widget.familyId, widget.exam == null ? ChangeKind.examCreate : ChangeKind.examUpdate,
+          targetId: widget.exam?.id, body: {'exam': draft.toJson()});
+      if (!mounted) return;
+      sent ? Navigator.of(context).pop() : setState(() => _busy = false);
+      return;
+    }
     try {
       final repo = ref.read(examsRepositoryProvider);
       final saved = widget.exam == null ? await repo.create(widget.familyId, draft) : await repo.update(widget.familyId, widget.exam!.id, draft);
@@ -310,6 +381,14 @@ class _ExamEditorState extends ConsumerState<_ExamEditor> {
   Future<void> _delete() async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
+    if (ref.read(editModeProvider) == EditMode.suggest) {
+      if (!await confirmDeleteSuggestion(context) || !mounted) return;
+      setState(() => _busy = true);
+      final sent = await sendSuggestion(context, ref, widget.familyId, ChangeKind.examDelete, targetId: widget.exam!.id);
+      if (!mounted) return;
+      sent ? Navigator.of(context).pop() : setState(() => _busy = false);
+      return;
+    }
     setState(() => _busy = true);
     try {
       await ref.read(examsRepositoryProvider).delete(widget.familyId, widget.exam!.id);
@@ -344,6 +423,7 @@ class _ExamEditorState extends ConsumerState<_ExamEditor> {
     final typed = _subject.text.trim();
     final custom = typed.isNotEmpty && !subjects.contains(typed);
     final label = theme.textTheme.labelLarge;
+    final suggest = ref.watch(editModeProvider) == EditMode.suggest;
 
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -357,7 +437,7 @@ class _ExamEditorState extends ConsumerState<_ExamEditor> {
                 Expanded(
                     child: Text(widget.exam == null ? l10n.examsNew : l10n.examsEdit,
                         style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800))),
-                if (widget.exam != null)
+                if (widget.exam != null && ref.watch(canDeleteRecordsProvider))
                   IconButton(key: const Key('exam.delete'), tooltip: l10n.examsDelete, onPressed: _busy ? null : _delete, icon: const Icon(Icons.delete_outline)),
               ],
             ),
@@ -488,9 +568,9 @@ class _ExamEditorState extends ConsumerState<_ExamEditor> {
             FilledButton(
               key: const Key('exam.save'),
               onPressed: _busy || _childId == null || typed.isEmpty ? null : _save,
-              child: Text(widget.exam == null ? l10n.examsSave : l10n.examsSaveEdit),
+              child: Text(suggest ? l10n.changeSend : widget.exam == null ? l10n.examsSave : l10n.examsSaveEdit),
             ),
-            if (widget.exam == null) ...[
+            if (widget.exam == null && !suggest) ...[
               const SizedBox(height: HallySpace.xs),
               TextButton.icon(
                 key: const Key('exam.scan'),
@@ -551,6 +631,14 @@ class _ExamResultScreenState extends ConsumerState<ExamResultScreen> {
       return;
     }
     setState(() => _busy = true);
+    if (ref.read(editModeProvider) == EditMode.suggest) {
+      final sent = await sendSuggestion(context, ref, familyId, ChangeKind.examResult,
+          targetId: exam.id, body: {'result': {'outcome': _outcome, 'score': int.tryParse(_score.text.trim()), 'cherries': 0}});
+      if (!mounted) return;
+      setState(() => _busy = false);
+      if (sent) Navigator.of(context).maybePop();
+      return;
+    }
     try {
       await ref.read(examsRepositoryProvider).result(familyId, exam.id,
           outcome: _outcome!, score: int.tryParse(_score.text.trim()), cherries: exam.cherries > 0 || !_give ? 0 : _cherries);
@@ -584,6 +672,8 @@ class _ExamResultScreenState extends ConsumerState<ExamResultScreen> {
           _seed(e);
           final child = _childOf(children, e.childId);
           final given = e.cherries > 0;
+          // A caregiver's result goes to a parent, who gives the cherries.
+          final suggest = ref.watch(editModeProvider) == EditMode.suggest;
           return ListView(
             padding: const EdgeInsets.all(HallySpace.md),
             children: [
@@ -629,7 +719,7 @@ class _ExamResultScreenState extends ConsumerState<ExamResultScreen> {
                   ]),
                 ),
               ),
-              Card(
+              if (!suggest) Card(
                 color: HallyColors.softOf(HallyColors.cherry, b),
                 child: Padding(
                   padding: const EdgeInsets.all(HallySpace.md),
@@ -665,7 +755,7 @@ class _ExamResultScreenState extends ConsumerState<ExamResultScreen> {
               FilledButton(
                 key: const Key('exam.saveResult'),
                 onPressed: _busy || e.upcoming && e.daysLeft > 0 ? null : () => _save(familyId, e),
-                child: Text(l10n.examsSaveEdit),
+                child: Text(suggest ? l10n.changeSend : l10n.examsSaveEdit),
               ),
               const SizedBox(height: HallySpace.sm),
               Text(l10n.examsPrivate, textAlign: TextAlign.center, style: theme.textTheme.bodySmall),

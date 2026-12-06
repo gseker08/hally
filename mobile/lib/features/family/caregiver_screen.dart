@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/design/brand.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -25,7 +26,8 @@ class CaregiverScreen extends ConsumerStatefulWidget {
 class _CaregiverScreenState extends ConsumerState<CaregiverScreen> {
   bool _busy = false;
 
-  Future<void> _save(FamilyMember m, {DateTime? until, bool clearUntil = false, List<String>? childIds, bool? health, String? kinship}) async {
+  Future<void> _save(FamilyMember m,
+      {DateTime? until, bool clearUntil = false, List<String>? childIds, bool? health, String? kinship, bool? propose, bool? proposeDelete}) async {
     final l10n = AppLocalizations.of(context);
     setState(() => _busy = true);
     try {
@@ -37,6 +39,8 @@ class _CaregiverScreenState extends ConsumerState<CaregiverScreen> {
               childIds: childIds ?? m.childIds,
               canSeeHealth: health ?? m.canSeeHealth,
               kinship: kinship,
+              canPropose: propose,
+              canProposeDelete: proposeDelete,
             ),
           );
       ref.invalidate(familyProvider(widget.familyId));
@@ -186,6 +190,44 @@ class _CaregiverScreenState extends ConsumerState<CaregiverScreen> {
             list(l10n.caregiverCanList, Icons.check_rounded, HallyColors.readableOn(HallyColors.sage, theme.brightness)),
             HallySectionHeader(title: l10n.caregiverCannotTitle),
             list(l10n.caregiverCannotList, Icons.close_rounded, theme.colorScheme.onSurfaceVariant),
+            // "Kayıt izinleri": what they may suggest; every suggestion still waits for a parent.
+            HallySectionHeader(title: l10n.caregiverRecordsTitle),
+            Card(
+              margin: EdgeInsets.zero,
+              child: Column(children: [
+                SwitchListTile(
+                  key: const Key('caregiver.propose'),
+                  value: m.canPropose,
+                  onChanged: (v) => _save(m, propose: v),
+                  title: Text(l10n.caregiverProposeTitle),
+                  subtitle: Text(l10n.caregiverProposeBody),
+                ),
+                const Divider(height: 1),
+                SwitchListTile(
+                  key: const Key('caregiver.proposeDelete'),
+                  value: m.canPropose && m.canProposeDelete,
+                  onChanged: m.canPropose ? (v) => _save(m, proposeDelete: v) : null,
+                  title: Text(l10n.caregiverProposeDeleteTitle),
+                  subtitle: Text(l10n.caregiverProposeDeleteBody),
+                ),
+              ]),
+            ),
+            const SizedBox(height: HallySpace.sm),
+            Container(
+              padding: const EdgeInsets.all(HallySpace.sm + 4),
+              decoration: BoxDecoration(
+                color: HallyColors.softOf(HallyColors.apricot, theme.brightness),
+                borderRadius: BorderRadius.circular(HallyRadius.md),
+              ),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const CherryIcon(size: 18),
+                const SizedBox(width: HallySpace.sm),
+                Expanded(
+                  child: Text(l10n.caregiverProposeInfo,
+                      style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.readableOn(HallyColors.apricot, theme.brightness))),
+                ),
+              ]),
+            ),
             const SizedBox(height: HallySpace.sm),
             SwitchListTile(
               key: const Key('caregiver.health'),

@@ -26,6 +26,7 @@ class Exam {
     this.score,
     this.cherries = 0,
     this.studyDay = false,
+    this.createdByUserId,
   });
 
   factory Exam.fromJson(Map<String, dynamic> j) => Exam(
@@ -44,6 +45,7 @@ class Exam {
         score: j['score'] as int?,
         cherries: j['cherries'] as int? ?? 0,
         studyDay: j['studyDay'] as bool? ?? false,
+        createdByUserId: j['createdByUserId'] as String?,
       );
 
   final String id;
@@ -72,6 +74,9 @@ class Exam {
   /// Today is one of the study evenings before it.
   final bool studyDay;
 
+  /// Who added it ("Ayşe ekledi" when that is a caregiver).
+  final String? createdByUserId;
+
   bool get upcoming => daysLeft >= 0;
   bool get hasResult => outcome != null;
 
@@ -92,6 +97,16 @@ class Exam {
 /// What the app sends to add or change an exam.
 class ExamDraft {
   const ExamDraft({required this.childId, required this.subject, required this.date, this.topics, this.slot, this.studyDaysBefore = 3});
+
+  /// A caregiver's suggested exam as sent ("Onay bekliyor").
+  factory ExamDraft.fromJson(Map<String, dynamic> j) => ExamDraft(
+        childId: j['childId'] as String,
+        subject: j['subject'] as String? ?? '',
+        date: DateTime.parse(j['date'] as String),
+        topics: j['topics'] as String?,
+        slot: j['slot'] as String?,
+        studyDaysBefore: j['studyDaysBefore'] as int?,
+      );
 
   final String childId;
   final String subject;
@@ -200,7 +215,10 @@ final examsRepositoryProvider = Provider<ExamsRepository>((ref) => ApiExamsRepos
 final examsProvider = FutureProvider.autoDispose.family<List<Exam>, String>((ref, familyId) async {
   final realtime = ref.watch(chatRealtimeProvider);
   final live = realtime.studyEvents.where((e) => e['familyId'] == familyId).listen((_) => ref.invalidateSelf());
+  // A caregiver's suggestion was decided: an approved one changed the list.
+  final changes = realtime.changesEvents.where((e) => e['familyId'] == familyId).listen((_) => ref.invalidateSelf());
   ref.onDispose(live.cancel);
+  ref.onDispose(changes.cancel);
   return ref.watch(examsRepositoryProvider).list(familyId);
 });
 

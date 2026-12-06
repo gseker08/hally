@@ -36,12 +36,18 @@ public record CareForRequest(bool Children, bool Elders);
 /// <param name="Departing">A parent planned this caregiver's departure; <c>AccessUntil</c> is the end of the last day.</param>
 /// <param name="AskHandoff">Departing: the caregiver is asked for a last "Günü bitir" report on the last day.</param>
 /// <param name="AskNote">Departing: the caregiver is asked for a "Bilmeniz gerekenler" note on the last day.</param>
+/// <param name="CanPropose">Caregivers: may suggest adding or changing timetable, exam, habit, task and chore records (each waits
+/// for a parent). Always true for parents, whose changes need no approval.</param>
+/// <param name="CanProposeDelete">Caregivers: may also suggest deleting them. Always true for parents.</param>
 public record MemberDto(Guid UserId, string DisplayName, string Role, DateTimeOffset? AccessUntil = null, IReadOnlyList<Guid>? ChildIds = null,
     bool CanSeeHealth = true, string? Kinship = null, bool Departing = false, bool AskHandoff = false, bool AskNote = false,
-    string? PhotoUrl = null);
+    string? PhotoUrl = null, bool CanPropose = true, bool CanProposeDelete = true);
 /// <summary>What a caregiver can reach. <c>AccessUntil</c> null means until removed; empty <c>ChildIds</c> means every child.</summary>
 /// <param name="Kinship">Null keeps the current kinship; "None" turns a relative into a hired caregiver.</param>
-public record CaregiverAccessRequest(DateTimeOffset? AccessUntil, IReadOnlyList<Guid>? ChildIds, bool CanSeeHealth, string? Kinship = null);
+/// <param name="CanPropose">"Ekleme ve düzenleme önerebilsin"; null keeps the current value.</param>
+/// <param name="CanProposeDelete">"Silme önerebilsin"; null keeps the current value.</param>
+public record CaregiverAccessRequest(DateTimeOffset? AccessUntil, IReadOnlyList<Guid>? ChildIds, bool CanSeeHealth, string? Kinship = null,
+    bool? CanPropose = null, bool? CanProposeDelete = null);
 /// <param name="PhotoUrl">Relative URL of the profile photo (it changes when the photo does), or null for none.</param>
 /// <param name="Kind">"Child" or "Elder" ("Yakınım").</param>
 /// <param name="Relation">Elders: how they are related, e.g. "Mother". Null for children.</param>
@@ -300,7 +306,8 @@ public class FamiliesController(HallyDbContext db, IAnalytics analytics, IDocume
         var family = await db.Families.Include(f => f.Members).Include(f => f.Children).FirstAsync(f => f.Id == familyId, ct);
         var member = family.MemberOf(userId) ?? throw new NotFoundException("member.not_found", "Member not found.");
         var kinship = request.Kinship is null ? member.Kinship : KinshipNames.Parse(request.Kinship);
-        var access = new CaregiverAccess(request.AccessUntil, request.ChildIds ?? [], request.CanSeeHealth, kinship);
+        var access = new CaregiverAccess(request.AccessUntil, request.ChildIds ?? [], request.CanSeeHealth, kinship,
+            request.CanPropose ?? member.CanPropose, request.CanProposeDelete ?? member.CanProposeDelete);
         access.Validate(family, clock.GetUtcNow());
         member.SetCaregiverAccess(access);
         await db.SaveChangesAsync(ct);
@@ -330,7 +337,7 @@ public class FamiliesController(HallyDbContext db, IAnalytics analytics, IDocume
                      ?? throw new NotFoundException("family.not_found", "Family not found.");
         var members = await db.FamilyMembers.AsNoTracking()
             .Where(m => m.FamilyId == familyId)
-            .Join(db.Users, m => m.UserId, u => u.Id, (m, u) => new { m.UserId, u.DisplayName, m.Role, m.CreatedAt, m.AccessUntil, m.ChildIds, m.CanSeeHealth, m.Kinship, m.Departing, m.AskHandoff, m.AskNote, m.PhotoUpdatedAt })
+            .Join(db.Users, m => m.UserId, u => u.Id, (m, u) => new { m.UserId, u.DisplayName, m.Role, m.CreatedAt, m.AccessUntil, m.ChildIds, m.CanSeeHealth, m.Kinship, m.Departing, m.AskHandoff, m.AskNote, m.PhotoUpdatedAt, m.CanPropose, m.CanProposeDelete })
             .OrderBy(m => m.CreatedAt)
             .ToListAsync(ct);
 
@@ -339,7 +346,7 @@ public class FamiliesController(HallyDbContext db, IAnalytics analytics, IDocume
         return new FamilyDto(family.Id, family.Name, family.TimeZoneId,
             members.Select(m => m.Role == FamilyRole.Caregiver
                 ? new MemberDto(m.UserId, m.DisplayName, m.Role.ToString(), m.AccessUntil, m.ChildIds, m.CanSeeHealth, m.Kinship?.ToString(),
-                    m.Departing, m.AskHandoff, m.AskNote, PhotoUrls.Member(familyId, m.UserId, m.PhotoUpdatedAt))
+                    m.Departing, m.AskHandoff, m.AskNote, PhotoUrls.Member(familyId, m.UserId, m.PhotoUpdatedAt), m.CanPropose, m.CanProposeDelete)
                 : new MemberDto(m.UserId, m.DisplayName, m.Role.ToString(), null, [], true,
                     PhotoUrl: PhotoUrls.Member(familyId, m.UserId, m.PhotoUpdatedAt))).ToList(),
             family.Children.Where(c => access?.SeesChild(c.Id) ?? true).OrderBy(c => c.CreatedAt).Select(ChildDto.From).ToList(),

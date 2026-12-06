@@ -41,7 +41,8 @@ public record ExamDto(
     string? Outcome,
     int? Score,
     int Cherries,
-    bool StudyDay);
+    bool StudyDay,
+    Guid? CreatedByUserId = null);
 
 /// <param name="StudyDaysBefore">1, 2, 3 or 7; null turns the evening study notes off.</param>
 public record ExamRequest(Guid ChildId, string Subject, string? Topics, DateOnly Date, string? Slot, int? StudyDaysBefore = 3);
@@ -348,7 +349,7 @@ public class ExamService(HallyDbContext db, NotificationPublisher publisher, IHu
         var seconds = await StudySecondsAsync(exams.Select(e => e.Id).ToList(), ct);
         return exams.Select(e => new ExamDto(e.Id, e.ChildId, names.GetValueOrDefault(e.ChildId, ""), e.Subject, e.Topics, e.Date, e.Slot, e.StudyDaysBefore, e.EventId,
             e.Date.DayNumber - today.DayNumber, seconds.GetValueOrDefault(e.Id),
-            parent ? e.Outcome?.ToString() : null, parent ? e.Score : null, parent ? e.Cherries : 0, e.IsStudyDay(today))).ToList();
+            parent ? e.Outcome?.ToString() : null, parent ? e.Score : null, parent ? e.Cherries : 0, e.IsStudyDay(today), e.CreatedByUserId)).ToList();
     }
 
     private async Task AnnounceAsync(Guid familyId, CancellationToken ct, bool points = false)

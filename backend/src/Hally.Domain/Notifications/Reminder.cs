@@ -231,6 +231,12 @@ public enum NotificationKind
 
     /// <summary>"Kaya ailesi davetinle katıldı: ikinize 1 ay Plus": to the inviting family's parents.</summary>
     ReferralJoined,
+
+    /// <summary>"Ayşe bir öneri gönderdi": a caregiver's suggestion waits for a parent (target = the child).</summary>
+    ChangeProposed,
+
+    /// <summary>"Güler onayladı" / "onaylamadı": a parent decided on the caregiver's suggestion.</summary>
+    ChangeDecided,
 }
 
 /// <summary>An in-app inbox entry; the same content is pushed to the user's devices.

@@ -13,7 +13,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Hally.Api.Features.Points;
 
-public record ChoreDto(Guid Id, string Title, int Points, Guid? ChildId);
+/// <param name="CreatedByUserId">Who added it ("Ayşe ekledi"); null for older chores.</param>
+public record ChoreDto(Guid Id, string Title, int Points, Guid? ChildId, Guid? CreatedByUserId = null);
 
 /// <param name="ScreenMinutes">Set for an "extra screen time" reward.</param>
 public record RewardDto(Guid Id, string Title, int Cost, int? ScreenMinutes = null);
@@ -69,7 +70,7 @@ public class PointsController(HallyDbContext db, IHubContext<ChatHub, IChatClien
         var today = FamilyTimeZone.LocalDate(clock.GetUtcNow(), tz);
         var weekStart = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
         var chores = await db.Chores.AsNoTracking().Where(c => c.FamilyId == familyId).OrderBy(c => c.CreatedAt)
-            .Select(c => new ChoreDto(c.Id, c.Title, c.Points, c.ChildId)).ToListAsync(ct);
+            .Select(c => new ChoreDto(c.Id, c.Title, c.Points, c.ChildId, c.CreatedByUserId)).ToListAsync(ct);
         var rewards = await db.Rewards.AsNoTracking().Where(r => r.FamilyId == familyId).OrderBy(r => r.Cost)
             .Select(r => new RewardDto(r.Id, r.Title, r.Cost, r.ScreenMinutes)).ToListAsync(ct);
         var childIds = await db.Children.AsNoTracking().Where(c => c.FamilyId == familyId && c.Kind == CareKind.Child).OrderBy(c => c.CreatedAt).Select(c => c.Id).ToListAsync(ct);
@@ -107,11 +108,11 @@ public class PointsController(HallyDbContext db, IHubContext<ChatHub, IChatClien
             await EnsureChild(familyId, c, ct);
         }
 
-        var chore = new Chore(familyId, request.Title, request.Points, request.ChildId, clock.GetUtcNow());
+        var chore = new Chore(familyId, request.Title, request.Points, request.ChildId, clock.GetUtcNow(), User.UserId());
         db.Chores.Add(chore);
         await db.SaveChangesAsync(ct);
         await Announce(familyId, ct);
-        return StatusCode(201, new ChoreDto(chore.Id, chore.Title, chore.Points, chore.ChildId));
+        return StatusCode(201, new ChoreDto(chore.Id, chore.Title, chore.Points, chore.ChildId, chore.CreatedByUserId));
     }
 
     [HttpPut("chores/{choreId:guid}")]
@@ -127,7 +128,7 @@ public class PointsController(HallyDbContext db, IHubContext<ChatHub, IChatClien
         chore.Update(request.Title, request.Points, request.ChildId);
         await db.SaveChangesAsync(ct);
         await Announce(familyId, ct);
-        return new ChoreDto(chore.Id, chore.Title, chore.Points, chore.ChildId);
+        return new ChoreDto(chore.Id, chore.Title, chore.Points, chore.ChildId, chore.CreatedByUserId);
     }
 
     /// <summary>Stars already earned stay; the history keeps the title.</summary>

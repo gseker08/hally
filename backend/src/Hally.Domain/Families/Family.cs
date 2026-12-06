@@ -354,6 +354,13 @@ public class FamilyMember : Entity
     /// personal data under KVKK, so this is off unless a parent turns it on.</summary>
     public bool CanSeeHealth { get; private set; }
 
+    /// <summary>Caregivers only: may suggest new or changed timetable, exam, habit, task and chore records. Every
+    /// suggestion still waits for a parent ("Onay bekliyor"). On unless a parent turns it off.</summary>
+    public bool CanPropose { get; private set; } = true;
+
+    /// <summary>Caregivers only: may also suggest deleting such records. Off unless a parent turns it on.</summary>
+    public bool CanProposeDelete { get; private set; }
+
     /// <summary>Caregivers only: set for a relative ("Aile üyesi": babaanne, dede…), null for a hired caregiver.
     /// Relatives have the same rights as caregivers; apps show the kinship instead of "Bakıcı" and skip the departure flow.</summary>
     public Kinship? Kinship { get; private set; }
@@ -443,6 +450,8 @@ public class FamilyMember : Entity
         ChildIds = access.ChildIds.Distinct().ToList();
         CanSeeHealth = access.CanSeeHealth;
         Kinship = access.Kinship;
+        CanPropose = access.CanPropose;
+        CanProposeDelete = access.CanProposeDelete;
     }
 
     internal void Promote() => Role = FamilyRole.Owner;
@@ -558,7 +567,10 @@ public class FamilyMember : Entity
 
 /// <summary>What a caregiver can reach: until when, which children (empty = all), and whether the health card.</summary>
 /// <param name="Kinship">Set for a relative, null for a hired caregiver.</param>
-public record CaregiverAccess(DateTimeOffset? Until, IReadOnlyList<Guid> ChildIds, bool CanSeeHealth, Kinship? Kinship = null)
+/// <param name="CanPropose">May suggest adding or changing records (each waits for a parent).</param>
+/// <param name="CanProposeDelete">May suggest deleting records.</param>
+public record CaregiverAccess(DateTimeOffset? Until, IReadOnlyList<Guid> ChildIds, bool CanSeeHealth, Kinship? Kinship = null,
+    bool CanPropose = true, bool CanProposeDelete = false)
 {
     public static readonly CaregiverAccess Default = new(null, [], false);
 

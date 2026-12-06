@@ -45,8 +45,10 @@ public record FamilyAccessInfo(FamilyRole Role, IReadOnlySet<Guid>? ChildScope, 
     /// with a child they look after; a parent's own tasks and whole-family tasks stay with the parents (user's rule,
     /// 2026-12-06: "bakıcı sadece kendine ve çocuklara atanan görevleri görür").
     /// </summary>
-    public bool SeesTask(IReadOnlyCollection<Guid> childIds, Guid? assigneeUserId, Guid userId) =>
-        IsParent || assigneeUserId == userId || (assigneeUserId is null && childIds.Count > 0 && childIds.Any(SeesChild));
+    /// A task the caregiver suggested themselves (approved by a parent) stays visible to them too.
+    public bool SeesTask(IReadOnlyCollection<Guid> childIds, Guid? assigneeUserId, Guid userId, Guid? createdByUserId = null) =>
+        IsParent || assigneeUserId == userId || createdByUserId == userId
+        || (assigneeUserId is null && childIds.Count > 0 && childIds.Any(SeesChild));
 }
 
 public static class FamilyAccess

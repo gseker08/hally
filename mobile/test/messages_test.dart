@@ -119,6 +119,9 @@ class _FakeRealtime implements ChatRealtime {
   @override
   Stream<Map<String, dynamic>> get locationEvents => const Stream.empty();
 
+  @override
+  Stream<Map<String, dynamic>> get changesEvents => const Stream.empty();
+
   final deletions = StreamController<Map<String, dynamic>>.broadcast();
 
   @override

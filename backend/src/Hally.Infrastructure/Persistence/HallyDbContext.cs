@@ -101,6 +101,7 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
     public DbSet<Hally.Domain.ChildMode.ChildApp> ChildApps => Set<Hally.Domain.ChildMode.ChildApp>();
     public DbSet<Hally.Domain.ChildMode.ChildSite> ChildSites => Set<Hally.Domain.ChildMode.ChildSite>();
     public DbSet<Habit> Habits => Set<Habit>();
+    public DbSet<Hally.Domain.Approvals.PendingChange> PendingChanges => Set<Hally.Domain.Approvals.PendingChange>();
     public DbSet<HabitCheck> HabitChecks => Set<HabitCheck>();
     public DbSet<DutyRule> DutyRules => Set<DutyRule>();
     public DbSet<DutyOverride> DutyOverrides => Set<DutyOverride>();
@@ -657,6 +658,7 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
         b.Entity<Habit>(e =>
         {
             e.Property(x => x.Title).HasMaxLength(60);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.SetNull);
             e.HasIndex(x => x.FamilyId);
             e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);
@@ -674,6 +676,7 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
         b.Entity<Chore>(e =>
         {
             e.Property(x => x.Title).HasMaxLength(60);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.SetNull);
             e.HasIndex(x => x.FamilyId);
             e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);
@@ -750,6 +753,19 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.HasIndex(x => new { x.ChildId, x.ItemId, x.Day }).IsUnique().HasFilter("status <> 'Rejected'").HasDatabaseName("ix_child_claims_item_day");
             e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.DecidedByUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<Hally.Domain.Approvals.PendingChange>(e =>
+        {
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(20);
+            // Both parents tapping "Onayla" at once: only the first may run the change.
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(10).IsConcurrencyToken();
+            e.Property(x => x.Title).HasMaxLength(Hally.Domain.Approvals.PendingChange.MaxTitle);
+            e.Property(x => x.Payload).HasColumnType("jsonb");
+            e.HasIndex(x => new { x.FamilyId, x.Status });
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.RequestedByUserId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<User>().WithMany().HasForeignKey(x => x.DecidedByUserId).OnDelete(DeleteBehavior.SetNull);
         });
 

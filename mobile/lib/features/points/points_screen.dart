@@ -11,6 +11,8 @@ import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../family/children.dart';
 import '../family/family_repository.dart';
+import '../approvals/approval_widgets.dart';
+import '../approvals/approvals.dart';
 import 'points_repository.dart';
 import '../../core/api/api_error_text.dart';
 
@@ -54,6 +56,9 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
     final children = watchChildren(ref, familyId);
     final board = ref.watch(pointsBoardProvider(familyId));
     final child = children.where((c) => c.id == _childId).firstOrNull ?? children.firstOrNull;
+    final mode = ref.watch(editModeProvider);
+    final family = ref.watch(familyProvider(familyId)).valueOrNull;
+    final pendingChores = pendingOf(ref.watch(pendingChangesProvider(familyId)).valueOrNull, {ChangeKind.choreCreate});
 
     return Scaffold(
       appBar: AppBar(
@@ -68,12 +73,14 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
             ),
         ],
       ),
-      floatingActionButton: children.isEmpty || ref.watch(isCaregiverProvider)
+      floatingActionButton: children.isEmpty || mode == EditMode.none
           ? null
           : FloatingActionButton.extended(
               key: const Key('points.add'),
               onPressed: () async {
-                if (await showAddPointsItemSheet(context, familyId: familyId, children: children) == true) ref.invalidate(pointsBoardProvider(familyId));
+                if (await showAddPointsItemSheet(context, familyId: familyId, children: children, childId: child?.id) == true) {
+                  ref.invalidate(pointsBoardProvider(familyId));
+                }
               },
               icon: const Icon(Icons.add_rounded),
               label: Text(l10n.pointsAdd),
@@ -86,6 +93,7 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
               data: (b) {
                 final mine = b.of(child.id);
                 final chores = b.chores.where((c) => c.isFor(child.id)).toList();
+                final waiting = [for (final p in pendingChores) if (p.childId == null || p.childId == child.id) p];
                 return ListView(
                   padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.md, 120),
                   children: [
@@ -128,7 +136,17 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
                     ),
                     const SizedBox(height: HallySpace.md),
                     Text(l10n.pointsChoresToday, style: theme.textTheme.titleMedium),
-                    if (chores.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: HallySpace.sm), child: Text(l10n.pointsNoChores)),
+                    if (chores.isEmpty && waiting.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: HallySpace.sm), child: Text(l10n.pointsNoChores)),
+                    for (final p in waiting)
+                      Card(
+                        key: Key('points.pending.${p.id}'),
+                        child: ListTile(
+                          leading: const Icon(Icons.hourglass_top_rounded, color: HallyColors.apricot),
+                          title: Text(p.title),
+                          subtitle: const Align(alignment: AlignmentDirectional.centerStart, child: PendingPill()),
+                          trailing: _Stars((p.payload['points'] as num?)?.toInt() ?? 1),
+                        ),
+                      ),
                     for (final c in chores)
                       Dismissible(
                         key: Key('points.chore.${c.id}'),
@@ -146,6 +164,9 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
                                       entry == null ? await r.done(familyId, child.id, c.id) : await r.undo(familyId, child.id, entry);
                                     }),
                             title: Text(c.title),
+                            subtitle: addedByCaregiver(family, c.createdByUserId) == null
+                                ? null
+                                : Align(alignment: AlignmentDirectional.centerStart, child: AddedByPill(name: addedByCaregiver(family, c.createdByUserId)!)),
                             secondary: _Stars(c.points),
                           ),
                         ),
@@ -259,19 +280,23 @@ class PointsHistoryScreen extends ConsumerWidget {
 }
 
 /// Add a chore (stars, for one child or all) or a reward (cost).
-Future<bool?> showAddPointsItemSheet(BuildContext context, {required String familyId, required List<ChildProfile> children}) => showModalBottomSheet<bool>(
+Future<bool?> showAddPointsItemSheet(BuildContext context, {required String familyId, required List<ChildProfile> children, String? childId}) =>
+    showModalBottomSheet<bool>(
       context: context,
       useRootNavigator: true,
       showDragHandle: true,
       isScrollControlled: true,
-      builder: (sheetContext) => withSheetClose(sheetContext, _AddItemSheet(familyId: familyId, children: children)),
+      builder: (sheetContext) => withSheetClose(sheetContext, _AddItemSheet(familyId: familyId, children: children, childId: childId)),
     );
 
 class _AddItemSheet extends ConsumerStatefulWidget {
-  const _AddItemSheet({required this.familyId, required this.children});
+  const _AddItemSheet({required this.familyId, required this.children, this.childId});
 
   final String familyId;
   final List<ChildProfile> children;
+
+  /// The child on screen; a caregiver's chore suggestion is for them unless another is picked.
+  final String? childId;
 
   @override
   ConsumerState<_AddItemSheet> createState() => _AddItemSheetState();
@@ -287,6 +312,13 @@ class _AddItemSheetState extends ConsumerState<_AddItemSheet> {
   final _title = TextEditingController();
   bool _busy = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    // A caregiver's chore is for one child: the one on screen to start with.
+    if (ref.read(editModeProvider) == EditMode.suggest) _childId = widget.childId ?? widget.children.firstOrNull?.id;
+  }
 
   @override
   void dispose() {
@@ -305,6 +337,14 @@ class _AddItemSheetState extends ConsumerState<_AddItemSheet> {
       _busy = true;
       _error = null;
     });
+    if (ref.read(editModeProvider) == EditMode.suggest) {
+      // A caregiver suggests chores (never rewards); a parent sets the cherries when approving.
+      final sent = await sendSuggestion(context, ref, widget.familyId, ChangeKind.choreCreate,
+          body: {'chore': {'title': title, 'points': _stars, 'childId': _childId ?? widget.childId}});
+      if (!mounted) return;
+      sent ? Navigator.pop(context, false) : setState(() => _busy = false);
+      return;
+    }
     try {
       final repo = ref.read(pointsRepositoryProvider);
       _reward
@@ -326,6 +366,7 @@ class _AddItemSheetState extends ConsumerState<_AddItemSheet> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final max = _reward ? 1000 : 50;
+    final suggest = ref.watch(editModeProvider) == EditMode.suggest;
     final step = _reward ? 5 : 1;
     return Padding(
       padding: EdgeInsets.fromLTRB(HallySpace.lg, 0, HallySpace.lg, HallySpace.lg + MediaQuery.viewInsetsOf(context).bottom),
@@ -333,7 +374,7 @@ class _AddItemSheetState extends ConsumerState<_AddItemSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SegmentedButton<bool>(
+          if (!suggest) SegmentedButton<bool>(
             showSelectedIcon: false,
             segments: [
               ButtonSegment(value: false, label: Text(l10n.pointsChore), icon: const Icon(Icons.check_circle_outline_rounded)),
@@ -407,7 +448,7 @@ class _AddItemSheetState extends ConsumerState<_AddItemSheet> {
             Wrap(
               spacing: HallySpace.sm,
               children: [
-                ChoiceChip(label: Text(l10n.pointsEveryone), selected: _childId == null, onSelected: (_) => setState(() => _childId = null)),
+                if (!suggest) ChoiceChip(label: Text(l10n.pointsEveryone), selected: _childId == null, onSelected: (_) => setState(() => _childId = null)),
                 for (final c in widget.children)
                   ChoiceChip(label: Text(c.firstName), selected: _childId == c.id, onSelected: (_) => setState(() => _childId = c.id)),
               ],
@@ -415,7 +456,7 @@ class _AddItemSheetState extends ConsumerState<_AddItemSheet> {
           ],
           if (_error != null) Text(_error!, style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.error)),
           const SizedBox(height: HallySpace.md),
-          FilledButton(key: const Key('points.save'), onPressed: _busy ? null : _save, child: Text(l10n.eventSave)),
+          FilledButton(key: const Key('points.save'), onPressed: _busy ? null : _save, child: Text(suggest ? l10n.changeSend : l10n.eventSave)),
         ],
       ),
     );

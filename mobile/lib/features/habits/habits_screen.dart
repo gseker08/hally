@@ -9,6 +9,8 @@ import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../family/children.dart';
 import '../family/family_repository.dart';
+import '../approvals/approval_widgets.dart';
+import '../approvals/approvals.dart';
 import 'habits_repository.dart';
 import '../../core/api/api_error_text.dart';
 
@@ -45,10 +47,16 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
     final children = watchChildren(ref, familyId);
     final board = ref.watch(habitsProvider(familyId));
     final locale = Localizations.localeOf(context).toLanguageTag();
+    final mode = ref.watch(editModeProvider);
+    final canDelete = ref.watch(canDeleteRecordsProvider);
+    final family = ref.watch(familyProvider(familyId)).valueOrNull;
+    final pending = ref.watch(pendingChangesProvider(familyId)).valueOrNull;
+    final byTarget = pendingByTarget(pending);
+    final newOnes = pendingOf(pending, {ChangeKind.habitCreate});
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.habitsTitle)),
-      floatingActionButton: children.isEmpty || ref.watch(isCaregiverProvider)
+      floatingActionButton: children.isEmpty || mode == EditMode.none
           ? null
           : FloatingActionButton.extended(
               key: const Key('habits.add'),
@@ -63,13 +71,13 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
           : board.when(
               loading: () => const HallyLoading(),
               error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(habitsProvider(familyId))),
-              data: (b) => b.habits.isEmpty
+              data: (b) => b.habits.isEmpty && newOnes.isEmpty
                   ? HallyEmptyState(icon: Icons.local_fire_department_rounded, title: l10n.habitsTitle, body: l10n.habitsEmpty)
                   : ListView(
                       padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.md, 120),
                       children: [
                         for (final c in children)
-                          if (b.habits.any((h) => h.childId == c.id)) ...[
+                          if (b.habits.any((h) => h.childId == c.id) || newOnes.any((p) => p.childId == c.id)) ...[
                             Padding(
                               padding: const EdgeInsets.symmetric(vertical: HallySpace.sm),
                               child: Row(children: [
@@ -78,10 +86,28 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                                 Text(c.firstName, style: theme.textTheme.titleMedium),
                               ]),
                             ),
+                            for (final p in newOnes.where((p) => p.childId == c.id))
+                              Card(
+                                key: Key('habits.pending.${p.id}'),
+                                child: ListTile(
+                                  leading: Icon(Icons.radio_button_unchecked_rounded, size: 32, color: theme.colorScheme.outlineVariant),
+                                  title: Text(p.title, style: theme.textTheme.titleSmall),
+                                  subtitle: const Align(alignment: AlignmentDirectional.centerStart, child: PendingPill()),
+                                ),
+                              ),
                             for (final h in b.habits.where((h) => h.childId == c.id))
                               Dismissible(
                                 key: Key('habits.item.${h.id}'),
-                                direction: ref.watch(isCaregiverProvider) ? DismissDirection.none : DismissDirection.endToStart,
+                                direction: !canDelete || byTarget.containsKey(h.id) ? DismissDirection.none : DismissDirection.endToStart,
+                                // A caregiver's delete is a suggestion: the habit stays until a parent approves.
+                                confirmDismiss: mode == EditMode.suggest
+                                    ? (_) async {
+                                        if (await confirmDeleteSuggestion(context) && context.mounted) {
+                                          await sendSuggestion(context, ref, familyId, ChangeKind.habitDelete, targetId: h.id);
+                                        }
+                                        return false;
+                                      }
+                                    : null,
                                 background: Container(
                                   alignment: Alignment.centerRight,
                                   padding: const EdgeInsets.symmetric(horizontal: HallySpace.lg),
@@ -117,6 +143,13 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                                                 key: Key('habits.streak.${h.id}'),
                                                 style: theme.textTheme.bodySmall?.copyWith(color: h.streak > 0 ? HallyColors.apricot : null),
                                               ),
+                                              if (byTarget.containsKey(h.id) || addedByCaregiver(family, h.createdByUserId) != null) ...[
+                                                const SizedBox(height: 4),
+                                                Wrap(spacing: 6, runSpacing: 4, children: [
+                                                  if (byTarget.containsKey(h.id)) const PendingPill(),
+                                                  if (addedByCaregiver(family, h.createdByUserId) case final name?) AddedByPill(name: name),
+                                                ]),
+                                              ],
                                               const SizedBox(height: HallySpace.xs),
                                               Row(
                                                 children: [
@@ -231,6 +264,13 @@ class _AddHabitSheetState extends ConsumerState<_AddHabitSheet> {
       _busy = true;
       _error = null;
     });
+    if (ref.read(editModeProvider) == EditMode.suggest) {
+      final sent = await sendSuggestion(context, ref, widget.familyId, ChangeKind.habitCreate,
+          body: {'habit': {'childId': _childId, 'title': title, 'days': _days}});
+      if (!mounted) return;
+      sent ? Navigator.pop(context, false) : setState(() => _busy = false);
+      return;
+    }
     try {
       await ref.read(habitsRepositoryProvider).add(widget.familyId, childId: _childId, title: title, days: _days);
       if (mounted) Navigator.pop(context, true);
@@ -292,7 +332,7 @@ class _AddHabitSheetState extends ConsumerState<_AddHabitSheet> {
           ),
           if (_error != null) Text(_error!, style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.error)),
           const SizedBox(height: HallySpace.md),
-          FilledButton(key: const Key('habits.save'), onPressed: _busy ? null : _save, child: Text(l10n.eventSave)),
+          FilledButton(key: const Key('habits.save'), onPressed: _busy ? null : _save, child: Text(ref.watch(editModeProvider) == EditMode.suggest ? l10n.changeSend : l10n.eventSave)),
         ],
       ),
     );
