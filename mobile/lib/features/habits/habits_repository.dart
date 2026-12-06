@@ -16,6 +16,7 @@ class Habit {
     this.streak = 0,
     this.best = 0,
     this.lastSeven = const [],
+    this.createdByUserId,
   });
 
   factory Habit.fromJson(Map<String, dynamic> j) => Habit(
@@ -28,6 +29,7 @@ class Habit {
         streak: j['streak'] as int? ?? 0,
         best: j['best'] as int? ?? 0,
         lastSeven: [for (final d in j['lastSeven'] as List? ?? const []) d as bool?],
+        createdByUserId: j['createdByUserId'] as String?,
       );
 
   final String id;
@@ -43,6 +45,9 @@ class Habit {
 
   /// Oldest first, ending today: true done, false not done, null not scheduled.
   final List<bool?> lastSeven;
+
+  /// Who added it ("Ayşe ekledi" when that is a caregiver).
+  final String? createdByUserId;
 }
 
 class HabitsBoard {
@@ -105,7 +110,10 @@ final habitsRepositoryProvider = Provider<HabitsRepository>((ref) => ApiHabitsRe
 
 /// Every habit of the family; follows the other parent's taps live.
 final habitsProvider = FutureProvider.autoDispose.family<HabitsBoard, String>((ref, familyId) async {
-  final live = ref.watch(chatRealtimeProvider).habitsEvents.where((e) => e['familyId'] == familyId).listen((_) => ref.invalidateSelf());
+  final realtime = ref.watch(chatRealtimeProvider);
+  final live = realtime.habitsEvents.where((e) => e['familyId'] == familyId).listen((_) => ref.invalidateSelf());
+  final changes = realtime.changesEvents.where((e) => e['familyId'] == familyId).listen((_) => ref.invalidateSelf());
   ref.onDispose(live.cancel);
+  ref.onDispose(changes.cancel);
   return ref.watch(habitsRepositoryProvider).list(familyId);
 });

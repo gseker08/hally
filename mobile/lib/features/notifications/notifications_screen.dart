@@ -69,6 +69,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                           'SpecialDay' => Icons.cake_rounded,
                           'RideMissing' || 'RideClaimed' => Icons.directions_car_rounded,
                           'ReferralJoined' => Icons.card_giftcard_rounded,
+                          'ChangeProposed' || 'ChangeDecided' => Icons.fact_check_rounded,
                           _ => Icons.alarm_rounded,
                         },
                         color: n.kind == 'EveningPrep' ? HallyColors.cherry : HallyColors.apricot,
@@ -88,7 +89,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                               ? () => context.push('/help?id=${n.targetId}')
                               : (n.kind == 'VisitTurn' || n.kind == 'VisitOverdue')
                               ? () => context.push(n.targetId == null ? '/visits' : '/visits?person=${n.targetId}')
-                              : n.kind == 'CheckInMissed'
+                              : n.kind == 'CheckInMissed' || n.kind == 'ChangeProposed' || n.kind == 'ChangeDecided'
                               ? () => context.go('/today')
                               : n.kind == 'SpecialDay'
                               ? () => context.push('/special-days')

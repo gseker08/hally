@@ -4,10 +4,14 @@ import '../../core/api/api_client.dart';
 import '../messages/chat_realtime.dart';
 
 class Chore {
-  const Chore({required this.id, required this.title, required this.points, this.childId});
+  const Chore({required this.id, required this.title, required this.points, this.childId, this.createdByUserId});
 
-  factory Chore.fromJson(Map<String, dynamic> j) =>
-      Chore(id: j['id'] as String, title: j['title'] as String, points: j['points'] as int, childId: j['childId'] as String?);
+  factory Chore.fromJson(Map<String, dynamic> j) => Chore(
+      id: j['id'] as String,
+      title: j['title'] as String,
+      points: j['points'] as int,
+      childId: j['childId'] as String?,
+      createdByUserId: j['createdByUserId'] as String?);
 
   final String id;
   final String title;
@@ -15,6 +19,9 @@ class Chore {
 
   /// Null: any child.
   final String? childId;
+
+  /// Who added it ("Ayşe ekledi" when that is a caregiver).
+  final String? createdByUserId;
 
   bool isFor(String child) => childId == null || childId == child;
 }

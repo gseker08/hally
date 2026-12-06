@@ -12,6 +12,7 @@ import '../care/departure_screens.dart';
 import '../family/family_repository.dart';
 import '../capture/capture_repository.dart';
 import '../child_mode/parent_child_mode.dart';
+import '../approvals/approval_widgets.dart';
 import '../elder/elder.dart';
 import '../elder/elder_alerts.dart' show ElderAlertsCard;
 import '../elder/elder_screens.dart';
@@ -142,6 +143,7 @@ class TodayScreen extends ConsumerWidget {
       ChildFilterBar(familyId: familyId, padding: EdgeInsets.zero),
       if (!ref.watch(isCaregiverProvider)) ParentAsksCard(familyId: familyId),
       if (!ref.watch(isCaregiverProvider)) ChildClaimsCard(familyId: familyId),
+      if (caregiver) MyPendingChangesCard(familyId: familyId) else ParentApprovalsCard(familyId: familyId),
       TodayBagCards(familyId: familyId),
       SpecialDayTodayCard(familyId: familyId),
       TomorrowRidesCard(familyId: familyId),

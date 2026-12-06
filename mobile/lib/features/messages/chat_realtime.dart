@@ -69,6 +69,9 @@ abstract interface class ChatRealtime {
   /// Raw `LocationChanged` payloads (`{familyId}`): someone moved, sharing changed or a place changed.
   Stream<Map<String, dynamic>> get locationEvents;
 
+  /// Raw `ChangesChanged` payloads (`{familyId}`): a caregiver's suggestion was added or decided ("Onay bekliyor").
+  Stream<Map<String, dynamic>> get changesEvents;
+
   /// Raw `MessageDeleted` payloads (`{familyId, chatKey, messageId}`): the sender deleted a message.
   Stream<Map<String, dynamic>> get messageDeletedEvents;
   bool get isConnected;
@@ -142,6 +145,10 @@ class SignalRChatRealtime implements ChatRealtime {
       final payload = args?.firstOrNull;
       if (payload is Map) _location.add(Map<String, dynamic>.from(payload));
     });
+    _connection.on('ChangesChanged', (args) {
+      final payload = args?.firstOrNull;
+      if (payload is Map) _changes.add(Map<String, dynamic>.from(payload));
+    });
     _connection.on('MessageDeleted', (args) {
       final payload = args?.firstOrNull;
       if (payload is Map) _deleted.add(Map<String, dynamic>.from(payload));
@@ -169,6 +176,7 @@ class SignalRChatRealtime implements ChatRealtime {
   final _health = StreamController<Map<String, dynamic>>.broadcast();
   final _calls = StreamController<Map<String, dynamic>>.broadcast();
   final _location = StreamController<Map<String, dynamic>>.broadcast();
+  final _changes = StreamController<Map<String, dynamic>>.broadcast();
   final _deleted = StreamController<Map<String, dynamic>>.broadcast();
   Timer? _retry;
   bool _disposed = false;
@@ -214,6 +222,9 @@ class SignalRChatRealtime implements ChatRealtime {
 
   @override
   Stream<Map<String, dynamic>> get locationEvents => _location.stream;
+
+  @override
+  Stream<Map<String, dynamic>> get changesEvents => _changes.stream;
 
   @override
   Stream<Map<String, dynamic>> get messageDeletedEvents => _deleted.stream;
@@ -282,6 +293,7 @@ class SignalRChatRealtime implements ChatRealtime {
     await _health.close();
     await _calls.close();
     await _location.close();
+    await _changes.close();
     await _deleted.close();
   }
 }
@@ -329,6 +341,9 @@ class NoChatRealtime implements ChatRealtime {
 
   @override
   Stream<Map<String, dynamic>> get locationEvents => const Stream.empty();
+
+  @override
+  Stream<Map<String, dynamic>> get changesEvents => const Stream.empty();
 
   @override
   Stream<Map<String, dynamic>> get messageDeletedEvents => const Stream.empty();
