@@ -25,7 +25,8 @@ public record SiteBody(Guid Id, string Domain, bool Allowed);
 public record WebBody(bool Safe, bool AllowListOnly, List<SiteBody> Sites);
 public record ChildAppBody(string Package, string Label, string Rule, bool Pending, int TodaySeconds);
 public record ChildHomeBody(ChildProfileBody Child, string FamilyName, int Balance, int WeekCherries, int StreakDays, int NextBonusIn,
-    bool RequireApproval, List<ChildItemBody> Today, List<ChildRewardBody> Rewards, ChildScreenStatusBody Screen, string? TodayMood = null);
+    bool RequireApproval, List<ChildItemBody> Today, List<ChildRewardBody> Rewards, ChildScreenStatusBody Screen, string? TodayMood = null,
+    int Earned = 0, List<string>? Badges = null);
 public record ClaimBody(Guid Id, Guid ChildId, string ChildName, string Kind, string Title, int Cherries, DateOnly Day);
 public record ChildDeviceBody(Guid Id, string? Name);
 
@@ -183,6 +184,8 @@ public class ChildModeTests(HallyApiFactory api)
         await parent.PutAsJsonAsync($"{f}/child-mode", new { requireApproval = false });
         home = (await (await kid.PostAsync($"/api/v1/child/habits/{habit.Id}/done", null)).Content.ReadFromJsonAsync<ChildHomeBody>())!;
         home.Balance.Should().Be(6);
+        home.Earned.Should().Be(6);
+        home.Badges.Should().Equal("first_cherry");
         home.Today.Select(i => i.State).Should().Equal("Done", "Done");
         var habits = (await parent.GetFromJsonAsync<HabitsBody>($"{f}/habits"))!;
         habits.Habits.Single().DoneToday.Should().BeTrue();

@@ -9,6 +9,7 @@ import 'package:hally/core/security/parent_lock.dart';
 import 'package:hally/features/child_mode/child_lock.dart';
 import 'package:hally/features/child_mode/child_mode_repository.dart';
 import 'package:hally/features/child_mode/kid_screens.dart';
+import 'package:hally/features/child_mode/kid_tree.dart';
 import 'package:hally/features/child_mode/parent_child_mode.dart';
 import 'package:hally/features/family/family_repository.dart';
 import 'package:hally/l10n/gen/app_localizations.dart';
@@ -36,6 +37,8 @@ ChildHome _home({List<ChildItem>? today, int balance = 34, ChildScreen screen = 
         ChildReward(id: 'r2', title: 'Park günü', cost: 50),
       ],
       screen: screen,
+      earned: 50,
+      badges: const ['first_cherry', 'streak_7'],
     );
 
 class _KidApi implements ChildApi {
@@ -213,9 +216,32 @@ void main() {
 
     await tester.tap(find.byKey(const Key('kid.tab.jar')));
     await tester.pumpAndSettle();
-    expect(find.text('Kiraz kavanozum'), findsOneWidget);
+    // 50 cherries ever earned: level 4 (45), 20 more to level 5 (70). Spending doesn't lower it.
+    expect(find.text('Ağacım · Seviye 4'), findsOneWidget);
+    expect(find.text('Kiraz Kaşifi'), findsOneWidget);
+    expect(find.text('Sonraki seviyeye 20 kiraz'), findsOneWidget);
+    expect(find.text('34 kiraz · Park günü için 16 kaldı'), findsOneWidget);
+    expect(find.byKey(const Key('kid.tree.golden.2')), findsOneWidget);
+    expect(find.text('2/10'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('kid.badge.helper')));
+    await tester.pumpAndSettle();
+    expect(find.text('20 görev tamamla.'), findsOneWidget);
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.textContaining('Altın kiraza 1 gün kaldı!'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.textContaining('Altın kiraza 1 gün kaldı!'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('21 kiraz topladın'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('21 kiraz topladın'), findsOneWidget);
+  });
+
+  test('levels need five more cherries each time and spending never lowers them', () {
+    expect([for (var l = 1; l <= 7; l++) KidLevel.threshold(l)], [0, 10, 25, 45, 70, 100, 135]);
+    expect(KidLevel.of(0).level, 1);
+    expect(KidLevel.of(9).level, 1);
+    expect(KidLevel.of(10).level, 2);
+    final l4 = KidLevel.of(50);
+    expect((l4.level, l4.left), (4, 20));
+    expect(l4.progress, closeTo(5 / 25, 1e-9));
   });
 
   testWidgets('when time is up the lock page offers cherries and asking a parent', (tester) async {

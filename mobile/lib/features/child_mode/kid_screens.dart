@@ -33,6 +33,7 @@ import '../mood/mood_widgets.dart' show KidMoodCard;
 import '../notifications/push.dart' show PushEvent, hallyMessengerKey, pushMessagingProvider;
 import '../school/school_screens.dart' show KidSchoolCards;
 import 'child_mode_repository.dart';
+import 'kid_tree.dart';
 import 'parent_exit.dart';
 import '../../core/api/api_error_text.dart';
 
@@ -271,7 +272,7 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
                       icon: Badge(isLabelVisible: unread > 0, label: Text('$unread'), child: const Icon(Icons.chat_bubble_outline_rounded)),
                       selectedIcon: const Icon(Icons.chat_bubble_rounded),
                       label: l10n.kidTabFamily),
-                  NavigationDestination(key: const Key('kid.tab.jar'), icon: const CherryIcon(size: 24), label: l10n.kidTabJar),
+                  NavigationDestination(key: const Key('kid.tab.jar'), icon: const CherryIcon(size: 24), label: l10n.kidTabTree),
                   NavigationDestination(
                       key: const Key('kid.tab.rewards'), icon: const Icon(Icons.card_giftcard_outlined), selectedIcon: const Icon(Icons.card_giftcard_rounded), label: l10n.kidTabRewards),
                 ],
@@ -594,19 +595,7 @@ class _KidJar extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(HallySpace.md),
       children: [
-        Text(l10n.kidJarTitle, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-        const SizedBox(height: HallySpace.md),
-        Center(child: CherryJar(count: home.balance)),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Text('${home.balance}', key: const Key('kid.jar.count'), style: theme.textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800, color: HallyColors.accent(HallyColors.cherry, b))),
-            const SizedBox(width: 6),
-            Text(l10n.kidCherryUnit),
-          ],
-        ),
+        KidTreeSection(home: home),
         const SizedBox(height: HallySpace.md),
         const KidSavingsSection(),
         const _KidGoal(),
