@@ -2282,5 +2282,21 @@
   "nextUpAssignee": "{name}さんが担当",
   "handOffTitle": "誰に任せますか？",
   "handOffNobody": "任せられる大人がいません。まずパートナーやシッターを招待してください。",
-  "handOffDoneToast": "{name}さんに任せました"
+  "handOffDoneToast": "{name}さんに任せました",
+  "storyFamilyWeek": "{family}家の1週間",
+  "storyTitle": "{n}件を家族で片づけました。",
+  "storyQuietTitle": "穏やかな1週間でした。",
+  "storyBalance": "分担バランス",
+  "storyEvents": "予定",
+  "storyHally": "Hallyが処理",
+  "storyHelper": "お手伝いさんが完了",
+  "storyChildItems": "{name}のこと",
+  "storySignature": "hallyで片づけました",
+  "storyDownload": "Hallyを入手",
+  "storyShareText": "Hallyで見る我が家の1週間：{url}",
+  "storyFormatStory": "ストーリー (9:16)",
+  "storyFormatPost": "投稿 (4:5)",
+  "weeklyPromptTitle": "今週のカードができました",
+  "weeklyPromptBody": "今週は{n}件を一緒に片づけました。シェアしますか？",
+  "weeklyPromptAction": "カードを見る"
 }

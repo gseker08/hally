@@ -2218,5 +2218,21 @@
   "nextUpAssignee": "{name} ने ज़िम्मा लिया",
   "handOffTitle": "किसे सौंपें?",
   "handOffNobody": "सौंपने के लिए कोई और वयस्क नहीं है। पहले अपने साथी या देखभालकर्ता को आमंत्रित करें।",
-  "handOffDoneToast": "{name} को सौंप दिया"
+  "handOffDoneToast": "{name} को सौंप दिया",
+  "storyFamilyWeek": "{family} परिवार का हफ़्ता",
+  "storyTitle": "हमने मिलकर {n} काम निपटाए।",
+  "storyQuietTitle": "एक शांत हफ़्ता।",
+  "storyBalance": "काम का बँटवारा",
+  "storyEvents": "कार्यक्रम",
+  "storyHally": "Hally ने निपटाए",
+  "storyHelper": "सहायक ने किए",
+  "storyChildItems": "{name} के लिए",
+  "storySignature": "hally से निपटाया",
+  "storyDownload": "Hally पाएँ",
+  "storyShareText": "Hally के साथ हमारे परिवार का हफ़्ता: {url}",
+  "storyFormatStory": "स्टोरी (9:16)",
+  "storyFormatPost": "पोस्ट (4:5)",
+  "weeklyPromptTitle": "आपके हफ़्ते का कार्ड तैयार है",
+  "weeklyPromptBody": "इस हफ़्ते आपने मिलकर {n} काम निपटाए। साझा करें?",
+  "weeklyPromptAction": "कार्ड देखें"
 }

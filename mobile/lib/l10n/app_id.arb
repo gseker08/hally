@@ -2218,5 +2218,21 @@
   "nextUpAssignee": "{name} yang mengurus",
   "handOffTitle": "Siapa yang mengambil alih?",
   "handOffNobody": "Belum ada orang dewasa lain. Undang pasangan atau pengasuh dulu.",
-  "handOffDoneToast": "{name} mengambil alih"
+  "handOffDoneToast": "{name} mengambil alih",
+  "storyFamilyWeek": "Minggu keluarga {family}",
+  "storyTitle": "Kami menyelesaikan {n} hal bersama.",
+  "storyQuietTitle": "Minggu yang tenang.",
+  "storyBalance": "pembagian tugas",
+  "storyEvents": "acara",
+  "storyHally": "diurus Hally",
+  "storyHelper": "dikerjakan pembantu",
+  "storyChildItems": "untuk {name}",
+  "storySignature": "beres dengan hally",
+  "storyDownload": "Unduh Hally",
+  "storyShareText": "Minggu keluarga kami bersama Hally: {url}",
+  "storyFormatStory": "Story (9:16)",
+  "storyFormatPost": "Postingan (4:5)",
+  "weeklyPromptTitle": "Kartu minggu kalian sudah siap",
+  "weeklyPromptBody": "Minggu ini kalian menyelesaikan {n} hal bersama. Mau dibagikan?",
+  "weeklyPromptAction": "Lihat kartu"
 }

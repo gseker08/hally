@@ -2351,5 +2351,21 @@
   "nextUpAssignee": "{name} is on it",
   "handOffTitle": "Who should take it?",
   "handOffNobody": "There is no other adult to hand it to. Invite your partner or caregiver first.",
-  "handOffDoneToast": "{name} has it now"
+  "handOffDoneToast": "{name} has it now",
+  "storyFamilyWeek": "The {family} family's week",
+  "storyTitle": "We got {n} things done together.",
+  "storyQuietTitle": "A calm week.",
+  "storyBalance": "load balance",
+  "storyEvents": "events",
+  "storyHally": "handled by Hally",
+  "storyHelper": "done by a helper",
+  "storyChildItems": "for {name}",
+  "storySignature": "handled with hally",
+  "storyDownload": "Get Hally",
+  "storyShareText": "Our family's week, with Hally: {url}",
+  "storyFormatStory": "Story (9:16)",
+  "storyFormatPost": "Post (4:5)",
+  "weeklyPromptTitle": "Your week's card is ready",
+  "weeklyPromptBody": "You got {n} things done together this week. Want to share it?",
+  "weeklyPromptAction": "See the card"
 }

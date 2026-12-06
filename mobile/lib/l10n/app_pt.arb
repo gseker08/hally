@@ -2218,5 +2218,21 @@
   "nextUpAssignee": "{name} cuida disso",
   "handOffTitle": "Quem vai assumir?",
   "handOffNobody": "Não há outro adulto para assumir. Convide seu parceiro ou cuidador primeiro.",
-  "handOffDoneToast": "{name} assumiu"
+  "handOffDoneToast": "{name} assumiu",
+  "storyFamilyWeek": "A semana da família {family}",
+  "storyTitle": "Resolvemos {n} coisas juntos.",
+  "storyQuietTitle": "Uma semana tranquila.",
+  "storyBalance": "divisão de tarefas",
+  "storyEvents": "eventos",
+  "storyHally": "resolvidas pelo Hally",
+  "storyHelper": "feitas por um ajudante",
+  "storyChildItems": "para {name}",
+  "storySignature": "resolvido com hally",
+  "storyDownload": "Baixe o Hally",
+  "storyShareText": "A semana da nossa família com o Hally: {url}",
+  "storyFormatStory": "Story (9:16)",
+  "storyFormatPost": "Post (4:5)",
+  "weeklyPromptTitle": "O cartão da sua semana está pronto",
+  "weeklyPromptBody": "Vocês resolveram {n} coisas juntos esta semana. Quer compartilhar?",
+  "weeklyPromptAction": "Ver o cartão"
 }

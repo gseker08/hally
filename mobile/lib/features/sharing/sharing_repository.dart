@@ -1,9 +1,7 @@
-import 'dart:typed_data';
-
-import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_client.dart';
+import 'story_card.dart';
 
 class HelperLink {
   const HelperLink({required this.url, required this.shareText, required this.whatsAppUrl, required this.expiresAt});
@@ -37,7 +35,9 @@ abstract interface class SharingRepository {
   Future<HelperLink> shareDay(String familyId, DateTime day);
   Future<List<ActiveLink>> active(String familyId);
   Future<void> revoke(String familyId, String linkId);
-  Future<Uint8List> weeklyCard(String familyId, {required int offset, required bool includeChildNames});
+
+  /// The week's numbers for the story card; child names only when [includeChildNames].
+  Future<WeeklySummary> weeklySummary(String familyId, {required int offset, required bool includeChildNames});
 }
 
 class ApiSharingRepository implements SharingRepository {
@@ -82,13 +82,12 @@ class ApiSharingRepository implements SharingRepository {
   Future<void> revoke(String familyId, String linkId) => _guard(() => _api.dio.delete<dynamic>('/api/v1/families/$familyId/share-links/$linkId'));
 
   @override
-  Future<Uint8List> weeklyCard(String familyId, {required int offset, required bool includeChildNames}) => _guard(() async {
-        final res = await _api.dio.get<List<int>>(
-          '/api/v1/families/$familyId/weekly-summary/card.png',
+  Future<WeeklySummary> weeklySummary(String familyId, {required int offset, required bool includeChildNames}) => _guard(() async {
+        final res = await _api.dio.get<Map<String, dynamic>>(
+          '/api/v1/families/$familyId/weekly-summary',
           queryParameters: {'offset': offset, 'includeChildNames': includeChildNames},
-          options: Options(responseType: ResponseType.bytes),
         );
-        return Uint8List.fromList(res.data!);
+        return WeeklySummary.fromJson(res.data!);
       });
 }
 

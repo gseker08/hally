@@ -2282,5 +2282,21 @@
   "nextUpAssignee": "{name} kümmert sich",
   "handOffTitle": "Wer soll es übernehmen?",
   "handOffNobody": "Es gibt keinen anderen Erwachsenen. Lade zuerst deinen Partner oder eine Betreuungsperson ein.",
-  "handOffDoneToast": "{name} übernimmt"
+  "handOffDoneToast": "{name} übernimmt",
+  "storyFamilyWeek": "Die Woche der Familie {family}",
+  "storyTitle": "Wir haben {n} Dinge gemeinsam erledigt.",
+  "storyQuietTitle": "Eine ruhige Woche.",
+  "storyBalance": "Lastverteilung",
+  "storyEvents": "Termine",
+  "storyHally": "von Hally erledigt",
+  "storyHelper": "von Helfern erledigt",
+  "storyChildItems": "für {name}",
+  "storySignature": "mit hally erledigt",
+  "storyDownload": "Hally holen",
+  "storyShareText": "Unsere Familienwoche mit Hally: {url}",
+  "storyFormatStory": "Story (9:16)",
+  "storyFormatPost": "Beitrag (4:5)",
+  "weeklyPromptTitle": "Eure Wochenkarte ist fertig",
+  "weeklyPromptBody": "Ihr habt diese Woche {n} Dinge gemeinsam erledigt. Teilen?",
+  "weeklyPromptAction": "Karte ansehen"
 }

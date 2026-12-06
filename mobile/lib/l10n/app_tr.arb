@@ -5144,5 +5144,56 @@
         "type": "String"
       }
     }
-  }
+  },
+  "storyFamilyWeek": "{family} ailesinin haftası",
+  "@storyFamilyWeek": {
+    "placeholders": {
+      "family": {
+        "type": "String"
+      }
+    }
+  },
+  "storyTitle": "{n} işi birlikte hallettik.",
+  "@storyTitle": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "storyQuietTitle": "Bu hafta sakin geçti.",
+  "storyBalance": "yük dengesi",
+  "storyEvents": "etkinlik",
+  "storyHally": "Hally'nin hallettiği",
+  "storyHelper": "yardımcının işi",
+  "storyChildItems": "{name} için",
+  "@storyChildItems": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "storySignature": "hally ile halledildi",
+  "storyDownload": "Hally'yi indir",
+  "storyShareText": "Ailemizin haftası Hally ile: {url}",
+  "@storyShareText": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "storyFormatStory": "Hikâye (9:16)",
+  "storyFormatPost": "Gönderi (4:5)",
+  "weeklyPromptTitle": "Haftanızın kartı hazır",
+  "weeklyPromptBody": "Bu hafta {n} işi birlikte hallettiniz. Paylaşmak ister misin?",
+  "@weeklyPromptBody": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "weeklyPromptAction": "Kartı gör"
 }

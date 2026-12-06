@@ -2282,5 +2282,21 @@
   "nextUpAssignee": "由 {name} 负责",
   "handOffTitle": "交给谁？",
   "handOffNobody": "没有其他成年人可以转交。请先邀请伴侣或保姆。",
-  "handOffDoneToast": "已交给 {name}"
+  "handOffDoneToast": "已交给 {name}",
+  "storyFamilyWeek": "{family}一家的一周",
+  "storyTitle": "我们一起完成了 {n} 件事。",
+  "storyQuietTitle": "平静的一周。",
+  "storyBalance": "分工比例",
+  "storyEvents": "活动",
+  "storyHally": "由 Hally 处理",
+  "storyHelper": "帮手完成",
+  "storyChildItems": "{name} 的事",
+  "storySignature": "用 hally 搞定",
+  "storyDownload": "获取 Hally",
+  "storyShareText": "用 Hally 记录我们家的一周：{url}",
+  "storyFormatStory": "快拍 (9:16)",
+  "storyFormatPost": "帖子 (4:5)",
+  "weeklyPromptTitle": "本周卡片已准备好",
+  "weeklyPromptBody": "本周你们一起完成了 {n} 件事。要分享吗？",
+  "weeklyPromptAction": "查看卡片"
 }

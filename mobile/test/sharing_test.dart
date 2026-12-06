@@ -1,5 +1,3 @@
-import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -10,13 +8,12 @@ import 'package:hally/core/auth/auth_repository.dart';
 import 'package:hally/core/design/theme.dart';
 import 'package:hally/features/sharing/helper_share_sheet.dart';
 import 'package:hally/features/sharing/sharing_repository.dart';
+import 'package:hally/features/sharing/story_card.dart';
 import 'package:hally/features/sharing/weekly_card_screen.dart';
 import 'package:hally/l10n/gen/app_localizations.dart';
 
 const _me = Me(id: 'u1', displayName: 'Ayşe', locale: 'tr', families: [FamilyRef(id: 'f1', name: 'Yılmaz')]);
 
-// 1×1 transparent PNG.
-final _png = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=');
 
 class _FakeSharing implements SharingRepository {
   var created = 0;
@@ -43,9 +40,18 @@ class _FakeSharing implements SharingRepository {
   }
 
   @override
-  Future<Uint8List> weeklyCard(String familyId, {required int offset, required bool includeChildNames}) async {
+  Future<WeeklySummary> weeklySummary(String familyId, {required int offset, required bool includeChildNames}) async {
     cardCalls.add((offset, includeChildNames));
-    return Uint8List.fromList(_png);
+    return WeeklySummary(
+      weekStart: DateTime(2026, 11, 30),
+      weekEnd: DateTime(2026, 12, 6),
+      tasksCompleted: offset == 0 ? 27 : 0,
+      eventsCount: 5,
+      aiApproved: 3,
+      helperCompleted: 0,
+      adults: const [('Ayşe', 14), ('Mehmet', 13)],
+      children: includeChildNames ? const [('Ela', 9)] : const [],
+    );
   }
 }
 
@@ -110,16 +116,49 @@ void main() {
     expect(find.text('Aktif link yok'), findsOneWidget);
   });
 
-  testWidgets('weekly card reloads for last week and with child names', (tester) async {
+  testWidgets('weekly story card: the week drawn by the app, last week and child names reload it', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
     final repo = _FakeSharing();
     await tester.pumpWidget(_app(const WeeklyCardScreen(), repo));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('weekly.image')), findsOneWidget);
+    expect(find.text('27 işi birlikte hallettik.'), findsOneWidget);
+    expect(find.text('Yılmaz ailesinin haftası'), findsOneWidget);
+    expect(find.text('%52 / %48'), findsOneWidget);
+    expect(find.text('hally ile halledildi'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('weekly.format.post')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('weekly.image')), findsOneWidget);
 
     await tester.tap(find.text('Geçen hafta'));
     await tester.pumpAndSettle();
+    expect(find.text('Bu hafta sakin geçti.'), findsOneWidget);
     await tester.tap(find.byKey(const Key('weekly.children')));
     await tester.pumpAndSettle();
+    expect(find.text('Ela için'), findsOneWidget);
     expect(repo.cardCalls, [(0, false), (-1, false), (-1, true)]);
+  });
+
+  testWidgets('weekly prompt: Sunday evening after a busy week, closable', (tester) async {
+    final repo = _FakeSharing();
+    await tester.pumpWidget(_app(
+        Scaffold(body: ListView(children: [WeeklyStoryPrompt(familyId: 'f1', now: DateTime(2026, 12, 6, 19))])), repo));
+    await tester.pumpAndSettle();
+    expect(find.text('Haftanızın kartı hazır'), findsOneWidget);
+    expect(find.text('Bu hafta 27 işi birlikte hallettiniz. Paylaşmak ister misin?'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('today.weeklyStory.close')));
+    await tester.pumpAndSettle();
+    expect(find.text('Haftanızın kartı hazır'), findsNothing);
+  });
+
+  testWidgets('weekly prompt: not on a weekday', (tester) async {
+    await tester.pumpWidget(_app(
+        Scaffold(body: ListView(children: [WeeklyStoryPrompt(familyId: 'f1', now: DateTime(2026, 12, 3, 19))])), _FakeSharing()));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('today.weeklyStory')), findsNothing);
   });
 }

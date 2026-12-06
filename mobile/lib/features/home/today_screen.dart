@@ -31,6 +31,7 @@ import 'next_up.dart';
 import '../profile/profile_screen.dart';
 import '../school/school_screens.dart' show TodayBagCards;
 import '../setup/focus.dart';
+import '../sharing/weekly_card_screen.dart' show WeeklyStoryPrompt;
 import '../setup/setup_wizard.dart';
 import '../prep/prep_screens.dart' show PrepTodayCard;
 import '../vault/vault_screens.dart' show SharedVaultCard;
@@ -131,6 +132,7 @@ class TodayScreen extends ConsumerWidget {
     return [
       if (focus != null && !focus.setupDone) _SetupPromptCard(familyId: familyId),
       NextUpCard(familyId: familyId, data: d),
+      WeeklyStoryPrompt(familyId: familyId),
       ElderAlertsCard(familyId: familyId),
       ElderStatusStrip(familyId: familyId),
       LiveNowStrip(familyId: familyId),

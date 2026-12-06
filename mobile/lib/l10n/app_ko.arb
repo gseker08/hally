@@ -2282,5 +2282,21 @@
   "nextUpAssignee": "{name} 님 담당",
   "handOffTitle": "누구에게 넘길까요?",
   "handOffNobody": "넘길 다른 어른이 없어요. 먼저 배우자나 돌보미를 초대하세요.",
-  "handOffDoneToast": "{name} 님에게 넘겼어요"
+  "handOffDoneToast": "{name} 님에게 넘겼어요",
+  "storyFamilyWeek": "{family} 가족의 한 주",
+  "storyTitle": "함께 {n}가지를 해냈어요.",
+  "storyQuietTitle": "차분한 한 주였어요.",
+  "storyBalance": "분담 균형",
+  "storyEvents": "일정",
+  "storyHally": "Hally가 처리",
+  "storyHelper": "도우미가 완료",
+  "storyChildItems": "{name} 관련",
+  "storySignature": "hally로 해냈어요",
+  "storyDownload": "Hally 받기",
+  "storyShareText": "Hally로 본 우리 가족의 한 주: {url}",
+  "storyFormatStory": "스토리 (9:16)",
+  "storyFormatPost": "게시물 (4:5)",
+  "weeklyPromptTitle": "이번 주 카드가 준비됐어요",
+  "weeklyPromptBody": "이번 주 함께 {n}가지를 해냈어요. 공유할까요?",
+  "weeklyPromptAction": "카드 보기"
 }
