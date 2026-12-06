@@ -203,102 +203,102 @@ public class ApprovalService(
         switch (kind)
         {
             case ChangeKind.LessonSet:
-            {
-                var lesson = r.Lesson ?? throw Missing("lesson");
-                await EnsureChildAsync(familyId, lesson.ChildId, access, ct);
-                var clears = string.IsNullOrWhiteSpace(lesson.Subject);
-                var current = await db.Lessons.AsNoTracking()
-                    .Where(l => l.ChildId == lesson.ChildId && l.Weekday == lesson.Weekday && l.Period == lesson.Period).Select(l => l.Subject).FirstOrDefaultAsync(ct);
-                if (clears && current is null)
                 {
-                    throw new DomainException("change.nothing", "There is no lesson there to clear.");
-                }
+                    var lesson = r.Lesson ?? throw Missing("lesson");
+                    await EnsureChildAsync(familyId, lesson.ChildId, access, ct);
+                    var clears = string.IsNullOrWhiteSpace(lesson.Subject);
+                    var current = await db.Lessons.AsNoTracking()
+                        .Where(l => l.ChildId == lesson.ChildId && l.Weekday == lesson.Weekday && l.Period == lesson.Period).Select(l => l.Subject).FirstOrDefaultAsync(ct);
+                    if (clears && current is null)
+                    {
+                        throw new DomainException("change.nothing", "There is no lesson there to clear.");
+                    }
 
-                return (lesson.ChildId, clears ? current! : lesson.Subject!.Trim(), Serialize(lesson), clears);
-            }
+                    return (lesson.ChildId, clears ? current! : lesson.Subject!.Trim(), Serialize(lesson), clears);
+                }
 
             case ChangeKind.ExamCreate:
-            {
-                var exam = r.Exam ?? throw Missing("exam");
-                await EnsureChildAsync(familyId, exam.ChildId, access, ct);
-                return (exam.ChildId, exam.Subject.Trim(), Serialize(exam), false);
-            }
+                {
+                    var exam = r.Exam ?? throw Missing("exam");
+                    await EnsureChildAsync(familyId, exam.ChildId, access, ct);
+                    return (exam.ChildId, exam.Subject.Trim(), Serialize(exam), false);
+                }
 
             case ChangeKind.ExamUpdate:
-            {
-                var exam = r.Exam ?? throw Missing("exam");
-                var target = await ExamAsync(familyId, r.TargetId, access, ct);
-                await EnsureChildAsync(familyId, exam.ChildId, access, ct);
-                return (target.ChildId, exam.Subject.Trim(), Serialize(exam), false);
-            }
+                {
+                    var exam = r.Exam ?? throw Missing("exam");
+                    var target = await ExamAsync(familyId, r.TargetId, access, ct);
+                    await EnsureChildAsync(familyId, exam.ChildId, access, ct);
+                    return (target.ChildId, exam.Subject.Trim(), Serialize(exam), false);
+                }
 
             case ChangeKind.ExamDelete:
-            {
-                var target = await ExamAsync(familyId, r.TargetId, access, ct);
-                return (target.ChildId, target.Subject, "{}", true);
-            }
+                {
+                    var target = await ExamAsync(familyId, r.TargetId, access, ct);
+                    return (target.ChildId, target.Subject, "{}", true);
+                }
 
             case ChangeKind.ExamResult:
-            {
-                var result = r.Result ?? throw Missing("result");
-                var target = await ExamAsync(familyId, r.TargetId, access, ct);
-                return (target.ChildId, target.Subject, Serialize(result with { Cherries = 0 }), false);
-            }
+                {
+                    var result = r.Result ?? throw Missing("result");
+                    var target = await ExamAsync(familyId, r.TargetId, access, ct);
+                    return (target.ChildId, target.Subject, Serialize(result with { Cherries = 0 }), false);
+                }
 
             case ChangeKind.HabitCreate:
-            {
-                var habit = r.Habit ?? throw Missing("habit");
-                await EnsureChildAsync(familyId, habit.ChildId, access, ct);
-                return (habit.ChildId, habit.Title.Trim(), Serialize(habit), false);
-            }
+                {
+                    var habit = r.Habit ?? throw Missing("habit");
+                    await EnsureChildAsync(familyId, habit.ChildId, access, ct);
+                    return (habit.ChildId, habit.Title.Trim(), Serialize(habit), false);
+                }
 
             case ChangeKind.HabitDelete:
-            {
-                var target = await db.Habits.AsNoTracking().FirstOrDefaultAsync(h => h.Id == r.TargetId && h.FamilyId == familyId, ct);
-                if (target is null || !access.SeesChild(target.ChildId))
                 {
-                    throw new NotFoundException("habit.not_found", "Habit not found.");
-                }
+                    var target = await db.Habits.AsNoTracking().FirstOrDefaultAsync(h => h.Id == r.TargetId && h.FamilyId == familyId, ct);
+                    if (target is null || !access.SeesChild(target.ChildId))
+                    {
+                        throw new NotFoundException("habit.not_found", "Habit not found.");
+                    }
 
-                return (target.ChildId, target.Title, "{}", true);
-            }
+                    return (target.ChildId, target.Title, "{}", true);
+                }
 
             case ChangeKind.TaskCreate:
-            {
-                var task = r.Task ?? throw Missing("task");
-                var children = task.EffectiveChildIds;
-                foreach (var id in children)
                 {
-                    await EnsureChildAsync(familyId, id, access, ct);
-                }
+                    var task = r.Task ?? throw Missing("task");
+                    var children = task.EffectiveChildIds;
+                    foreach (var id in children)
+                    {
+                        await EnsureChildAsync(familyId, id, access, ct);
+                    }
 
-                if (children.Count == 0 && access.ChildScope is not null)
-                {
-                    throw new DomainException("change.child_required", "Pick which child the task is for.");
-                }
+                    if (children.Count == 0 && access.ChildScope is not null)
+                    {
+                        throw new DomainException("change.child_required", "Pick which child the task is for.");
+                    }
 
-                if (task.AssigneeUserId is { } a && !await db.FamilyMembers.AnyAsync(m => m.FamilyId == familyId && m.UserId == a, ct))
-                {
-                    throw new DomainException("task.assignee_not_member", "The assignee is not a member of this family.");
-                }
+                    if (task.AssigneeUserId is { } a && !await db.FamilyMembers.AnyAsync(m => m.FamilyId == familyId && m.UserId == a, ct))
+                    {
+                        throw new DomainException("task.assignee_not_member", "The assignee is not a member of this family.");
+                    }
 
-                return (children.Count > 0 ? children[0] : null, task.Title.Trim(), Serialize(task with { ChildIds = children, ChildId = null }), false);
-            }
+                    return (children.Count > 0 ? children[0] : null, task.Title.Trim(), Serialize(task with { ChildIds = children, ChildId = null }), false);
+                }
 
             case ChangeKind.ChoreCreate:
-            {
-                var chore = r.Chore ?? throw Missing("chore");
-                if (chore.ChildId is { } c)
                 {
-                    await EnsureChildAsync(familyId, c, access, ct);
-                }
-                else if (access.ChildScope is not null)
-                {
-                    throw new DomainException("change.child_required", "Pick which child the chore is for.");
-                }
+                    var chore = r.Chore ?? throw Missing("chore");
+                    if (chore.ChildId is { } c)
+                    {
+                        await EnsureChildAsync(familyId, c, access, ct);
+                    }
+                    else if (access.ChildScope is not null)
+                    {
+                        throw new DomainException("change.child_required", "Pick which child the chore is for.");
+                    }
 
-                return (chore.ChildId, chore.Title.Trim(), Serialize(chore), false);
-            }
+                    return (chore.ChildId, chore.Title.Trim(), Serialize(chore), false);
+                }
 
             default:
                 throw new DomainException("change.kind_invalid", "Unknown change kind.");
@@ -333,55 +333,55 @@ public class ApprovalService(
                 await exams.ResultAsync(familyId, target, Read<ExamResultRequest>(change) with { Cherries = decision?.Cherries ?? 0 }, parentId, ct);
                 break;
             case ChangeKind.HabitCreate:
-            {
-                var habit = Read<HabitRequest>(change);
-                await EnsureChildAsync(familyId, habit.ChildId, ParentAccess, ct);
-                db.Habits.Add(new Habit(familyId, habit.ChildId, habit.Title, habit.Days, clock.GetUtcNow(), change.RequestedByUserId));
-                await db.SaveChangesAsync(ct);
-                await AnnounceHabitsAsync(familyId, ct);
-                break;
-            }
+                {
+                    var habit = Read<HabitRequest>(change);
+                    await EnsureChildAsync(familyId, habit.ChildId, ParentAccess, ct);
+                    db.Habits.Add(new Habit(familyId, habit.ChildId, habit.Title, habit.Days, clock.GetUtcNow(), change.RequestedByUserId));
+                    await db.SaveChangesAsync(ct);
+                    await AnnounceHabitsAsync(familyId, ct);
+                    break;
+                }
 
             case ChangeKind.HabitDelete:
-            {
-                var habit = await db.Habits.FirstOrDefaultAsync(h => h.Id == target && h.FamilyId == familyId, ct)
-                            ?? throw new NotFoundException("habit.not_found", "Habit not found.");
-                db.Habits.Remove(habit);
-                await db.SaveChangesAsync(ct);
-                await AnnounceHabitsAsync(familyId, ct);
-                break;
-            }
+                {
+                    var habit = await db.Habits.FirstOrDefaultAsync(h => h.Id == target && h.FamilyId == familyId, ct)
+                                ?? throw new NotFoundException("habit.not_found", "Habit not found.");
+                    db.Habits.Remove(habit);
+                    await db.SaveChangesAsync(ct);
+                    await AnnounceHabitsAsync(familyId, ct);
+                    break;
+                }
 
             case ChangeKind.TaskCreate:
-            {
-                var t = Read<SaveTaskRequest>(change);
-                var children = t.EffectiveChildIds;
-                if (!await db.AllChildrenInFamilyAsync(familyId, children, ct))
                 {
-                    throw new NotFoundException("child.not_found", "Child not found.");
-                }
+                    var t = Read<SaveTaskRequest>(change);
+                    var children = t.EffectiveChildIds;
+                    if (!await db.AllChildrenInFamilyAsync(familyId, children, ct))
+                    {
+                        throw new NotFoundException("child.not_found", "Child not found.");
+                    }
 
-                var assignee = t.AssigneeUserId is { } a && await db.FamilyMembers.AnyAsync(m => m.FamilyId == familyId && m.UserId == a, ct) ? a : (Guid?)null;
-                var task = new FamilyTask(familyId, change.RequestedByUserId, t.Title, t.Notes, t.DueAt, t.AllDay, assignee, children);
-                db.Tasks.Add(task);
-                db.AuditEntries.Add(new AuditEntry { FamilyId = familyId, ActorUserId = parentId, Action = "task.created", EntityType = "task", EntityId = task.Id, At = clock.GetUtcNow() });
-                await db.SaveChangesAsync(ct);
-                break;
-            }
+                    var assignee = t.AssigneeUserId is { } a && await db.FamilyMembers.AnyAsync(m => m.FamilyId == familyId && m.UserId == a, ct) ? a : (Guid?)null;
+                    var task = new FamilyTask(familyId, change.RequestedByUserId, t.Title, t.Notes, t.DueAt, t.AllDay, assignee, children);
+                    db.Tasks.Add(task);
+                    db.AuditEntries.Add(new AuditEntry { FamilyId = familyId, ActorUserId = parentId, Action = "task.created", EntityType = "task", EntityId = task.Id, At = clock.GetUtcNow() });
+                    await db.SaveChangesAsync(ct);
+                    break;
+                }
 
             case ChangeKind.ChoreCreate:
-            {
-                var c = Read<ChoreRequest>(change);
-                if (c.ChildId is { } childId)
                 {
-                    await EnsureChildAsync(familyId, childId, ParentAccess, ct);
-                }
+                    var c = Read<ChoreRequest>(change);
+                    if (c.ChildId is { } childId)
+                    {
+                        await EnsureChildAsync(familyId, childId, ParentAccess, ct);
+                    }
 
-                db.Chores.Add(new Chore(familyId, c.Title, decision?.Cherries is { } n and > 0 ? n : c.Points, c.ChildId, clock.GetUtcNow(), change.RequestedByUserId));
-                await db.SaveChangesAsync(ct);
-                await AnnouncePointsAsync(familyId, ct);
-                break;
-            }
+                    db.Chores.Add(new Chore(familyId, c.Title, decision?.Cherries is { } n and > 0 ? n : c.Points, c.ChildId, clock.GetUtcNow(), change.RequestedByUserId));
+                    await db.SaveChangesAsync(ct);
+                    await AnnouncePointsAsync(familyId, ct);
+                    break;
+                }
         }
     }
 
