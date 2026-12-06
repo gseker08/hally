@@ -14,6 +14,8 @@ import '../../l10n/gen/app_localizations.dart';
 import '../child_mode/child_mode_repository.dart';
 import '../family/children.dart';
 import '../family/family_repository.dart';
+import '../approvals/approval_widgets.dart';
+import '../approvals/approvals.dart';
 import 'school.dart';
 import '../../core/api/api_error_text.dart';
 import '../../core/design/time_picker.dart';
@@ -67,6 +69,12 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
     final school = ref.watch(schoolProvider(familyId));
     final childId = children.any((c) => c.id == _childId) ? _childId : (ref.read(childFilterProvider) ?? children.firstOrNull?.id);
     final child = children.where((c) => c.id == childId).firstOrNull;
+    final mode = ref.watch(editModeProvider);
+    // A caregiver's cell changes that wait for a parent, for this child.
+    final pendingCells = [
+      for (final c in pendingOf(ref.watch(pendingChangesProvider(familyId)).valueOrNull, {ChangeKind.lessonSet}))
+        if (c.childId == childId) c,
+    ];
 
     return Scaffold(
       appBar: AppBar(
@@ -145,9 +153,24 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
                 TimetableGrid(
                   state: s,
                   childId: child.id,
-                  onTap:
-                      caregiver ? null : (weekday, period) => showLessonSheet(context, familyId: familyId, childId: child.id, weekday: weekday, period: period),
+                  pending: {for (final c in pendingCells) ((c.payload['weekday'] as num).toInt(), (c.payload['period'] as num).toInt())},
+                  onTap: mode == EditMode.none
+                      ? null
+                      : (weekday, period) => showLessonSheet(context, familyId: familyId, childId: child.id, weekday: weekday, period: period),
                 ),
+                for (final c in pendingCells)
+                  Padding(
+                    key: Key('timetable.pending.${c.id}'),
+                    padding: const EdgeInsets.only(top: HallySpace.sm),
+                    child: Wrap(spacing: HallySpace.sm, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                      Text(
+                        l10n.changeLessonLine(weekdayLong(context, (c.payload['weekday'] as num).toInt()), '${c.payload['period']}',
+                            c.isDelete ? '${c.title} ✕' : c.title),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      const PendingPill(),
+                    ]),
+                  ),
                 if (!caregiver)
                   Align(
                     alignment: Alignment.centerLeft,
@@ -186,11 +209,14 @@ String nextBell(List<String> bells) {
 
 /// Monday–Friday columns, one row per period: the subject on its colour, item emojis under it.
 class TimetableGrid extends StatelessWidget {
-  const TimetableGrid({super.key, required this.state, required this.childId, this.onTap});
+  const TimetableGrid({super.key, required this.state, required this.childId, this.onTap, this.pending = const {}});
 
   final SchoolState state;
   final String childId;
   final void Function(int weekday, int period)? onTap;
+
+  /// (weekday, period) cells with a caregiver's change waiting for a parent.
+  final Set<(int, int)> pending;
 
   @override
   Widget build(BuildContext context) {
@@ -238,6 +264,7 @@ class TimetableGrid extends StatelessWidget {
                         child: _Cell(
                             lesson: state.lessonAt(childId, d, p),
                             today: d == todayCol,
+                            pending: pending.contains((d, p)),
                             onTap: onTap == null ? null : () => onTap!(d, p),
                             id: 'timetable.cell.$d.$p')),
                 ]),
@@ -250,10 +277,13 @@ class TimetableGrid extends StatelessWidget {
 }
 
 class _Cell extends StatelessWidget {
-  const _Cell({required this.lesson, required this.today, required this.onTap, required this.id});
+  const _Cell({required this.lesson, required this.today, required this.onTap, required this.id, this.pending = false});
 
   final Lesson? lesson;
   final bool today;
+
+  /// A caregiver's change to this cell waits for a parent.
+  final bool pending;
   final VoidCallback? onTap;
   final String id;
 
@@ -270,7 +300,11 @@ class _Cell extends StatelessWidget {
         color: color == null ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4) : HallyColors.softOf(color, b),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(HallyRadius.sm),
-          side: today ? BorderSide(color: HallyColors.accent(HallyColors.cherry, b).withValues(alpha: 0.35), width: 1.5) : BorderSide.none,
+          side: pending
+              ? BorderSide(color: HallyColors.accent(HallyColors.apricot, b), width: 2)
+              : today
+                  ? BorderSide(color: HallyColors.accent(HallyColors.cherry, b).withValues(alpha: 0.35), width: 1.5)
+                  : BorderSide.none,
         ),
         child: InkWell(
           key: Key(id),
@@ -387,6 +421,19 @@ class _LessonSheetState extends ConsumerState<_LessonSheet> {
     setState(() => _busy = true);
     final notifier = ref.read(schoolProvider(widget.familyId).notifier);
     final items = _items.take(6).toList();
+    if (ref.read(editModeProvider) == EditMode.suggest) {
+      if (clear && !await confirmDeleteSuggestion(context)) {
+        if (mounted) setState(() => _busy = false);
+        return;
+      }
+      if (!mounted) return;
+      final sent = await sendSuggestion(context, ref, widget.familyId, ChangeKind.lessonSet, body: {
+        'lesson': {'childId': widget.childId, 'weekday': widget.weekday, 'period': widget.period, 'subject': subject, 'items': items},
+      });
+      if (!mounted) return;
+      sent ? Navigator.of(context).pop() : setState(() => _busy = false);
+      return;
+    }
     try {
       var s = await notifier
           .run((r) => r.setLesson(widget.familyId, childId: widget.childId, weekday: widget.weekday, period: widget.period, subject: subject, items: items));
@@ -439,7 +486,7 @@ class _LessonSheetState extends ConsumerState<_LessonSheet> {
                 child: Text(l10n.timetableLessonTitle(weekdayLong(context, widget.weekday), widget.period),
                     style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
               ),
-              if (_lesson != null)
+              if (_lesson != null && ref.watch(canDeleteRecordsProvider))
                 IconButton(
                     key: const Key('lesson.delete'),
                     tooltip: l10n.timetableLessonClear,
@@ -499,7 +546,8 @@ class _LessonSheetState extends ConsumerState<_LessonSheet> {
               ]),
             ),
             const SizedBox(height: HallySpace.md),
-            FilledButton(key: const Key('lesson.save'), onPressed: _busy || typed.isEmpty ? null : _save, child: Text(l10n.timetableSave)),
+            FilledButton(key: const Key('lesson.save'), onPressed: _busy || typed.isEmpty ? null : _save,
+                child: Text(ref.watch(editModeProvider) == EditMode.suggest ? l10n.changeSend : l10n.timetableSave)),
           ],
         ),
       ),

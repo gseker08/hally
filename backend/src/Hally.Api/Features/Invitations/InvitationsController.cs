@@ -20,8 +20,10 @@ namespace Hally.Api.Features.Invitations;
 /// <param name="CanSeeHealth">Caregivers: may read the health card. Off by default.</param>
 /// <param name="Kinship">"relative" only: PaternalGrandmother, MaternalGrandmother, Grandfather, MaternalAunt, PaternalAunt,
 /// PaternalUncle, MaternalUncle or Other (the default).</param>
+/// <param name="CanPropose">Caregivers: may suggest adding or changing records (each waits for a parent). On by default.</param>
+/// <param name="CanProposeDelete">Caregivers: may suggest deleting records. Off by default.</param>
 public record CreateInvitationRequest(string? Role = null, DateTimeOffset? AccessUntil = null, IReadOnlyList<Guid>? ChildIds = null, bool CanSeeHealth = false,
-    string? Kinship = null);
+    string? Kinship = null, bool CanPropose = true, bool CanProposeDelete = false);
 /// <param name="Role">"parent" or "caregiver": what the invited person becomes.</param>
 public record InvitationCreatedDto(Guid Id, string Token, string Url, string ShareText, string WhatsAppUrl, DateTimeOffset ExpiresAt, string Role = "parent");
 /// <param name="Kinship">For a relative's invitation, how they are related (see <see cref="CreateInvitationRequest"/>).</param>
@@ -71,7 +73,8 @@ public class InvitationsController(
         if (role == FamilyRole.Caregiver)
         {
             var family = await db.Families.AsNoTracking().Include(f => f.Children).FirstAsync(f => f.Id == familyId, ct);
-            var access = new CaregiverAccess(request?.AccessUntil, request?.ChildIds ?? [], request?.CanSeeHealth ?? false, kinship);
+            var access = new CaregiverAccess(request?.AccessUntil, request?.ChildIds ?? [], request?.CanSeeHealth ?? false, kinship,
+                request?.CanPropose ?? true, request?.CanProposeDelete ?? false);
             access.Validate(family, clock.GetUtcNow());
             invitation.LimitCaregiver(access);
         }

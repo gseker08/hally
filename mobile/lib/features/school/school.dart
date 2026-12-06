@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_client.dart';
+import '../messages/chat_realtime.dart';
 
 DateTime _date(String s) => DateTime.parse(s);
 String _day(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -296,7 +297,12 @@ final schoolProvider = AsyncNotifierProvider.autoDispose.family<SchoolNotifier, 
 
 class SchoolNotifier extends AutoDisposeFamilyAsyncNotifier<SchoolState, String> {
   @override
-  Future<SchoolState> build(String familyId) => ref.watch(schoolRepositoryProvider).get(familyId);
+  Future<SchoolState> build(String familyId) {
+    // A caregiver's timetable suggestion was decided: an approved one changed the grid.
+    final changes = ref.watch(chatRealtimeProvider).changesEvents.where((e) => e['familyId'] == familyId).listen((_) => ref.invalidateSelf());
+    ref.onDispose(changes.cancel);
+    return ref.watch(schoolRepositoryProvider).get(familyId);
+  }
 
   /// Runs a change and shows its result; errors are rethrown for the caller's snack bar.
   Future<SchoolState> run(Future<SchoolState> Function(SchoolRepository repo) change) async {

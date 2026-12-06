@@ -61,6 +61,9 @@ public interface IChatClient
 
     /// <summary>Someone's position, sharing or the family's places changed; open maps reload.</summary>
     Task LocationChanged(Location.LocationEvent e);
+
+    /// <summary>A caregiver's suggestion was added, approved, rejected or taken back; apps reload "Onay bekliyor".</summary>
+    Task ChangesChanged(Approvals.ChangesEvent e);
 }
 
 /// <summary>

@@ -149,7 +149,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.byKey(const Key('departure.plan')), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('Ayrılık planla'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Hemen çıkar'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('Hemen çıkar'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('departure.plan')));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('departure.plan')));
     await tester.pumpAndSettle();

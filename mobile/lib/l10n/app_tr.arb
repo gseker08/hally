@@ -1674,7 +1674,7 @@
   "caregiverCanTitle": "Yapabilir",
   "caregiverCannotTitle": "Yapamaz",
   "caregiverCanList": "Bugün, takvim ve görevleri görmek\nGörev tamamlamak\nİlaç \"Verdim\", uyku, beslenme\nEkran ve ders süresi başlatmak\nOkul alma-bırakma, alışveriş listesi\nAile sohbeti ve ebeveynlerle mesaj",
-  "caregiverCannotList": "Abonelik, aile ayarları, davet\nHarcamalar\nGörev ve etkinlik eklemek ya da silmek\nHally asistanı ve fotoğraftan ekleme",
+  "caregiverCannotList": "Abonelik, aile ayarları, davet\nHarcamalar\nEtkinlik eklemek ya da silmek\nHally asistanı ve fotoğraftan ekleme",
   "caregiverRemove": "Erişimi şimdi kaldır",
   "caregiverRemoveConfirm": "{name} aileden çıkarılsın mı?",
   "@caregiverRemoveConfirm": {
@@ -5418,5 +5418,66 @@
       }
     }
   },
-  "planGiftShort": "Hediye Plus"
+  "planGiftShort": "Hediye Plus",
+  "changePending": "Onay bekliyor",
+  "changeSend": "Onaya gönder",
+  "changeSent": "Onaya gönderildi. Bir ebeveyn onaylayınca kaydedilir.",
+  "changeWithdraw": "Geri al",
+  "changeApprove": "Onayla",
+  "changeReject": "Reddet",
+  "changeApprovedSnack": "Onaylandı",
+  "changeRejectedSnack": "Reddedildi",
+  "changeAlreadyDecided": "Bu öneriye zaten karar verilmiş.",
+  "changeTargetGone": "Bu öneri artık geçerli değil: ilgili kayıt silinmiş.",
+  "changeAddedBy": "{name} ekledi",
+  "@changeAddedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "changeResultBy": "Sonucu {name} girdi",
+  "@changeResultBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "approvalsTitle": "Onay bekleyen öneriler",
+  "myPendingTitle": "Onay bekleyen önerilerin",
+  "changeCherriesTitle": "Kaç kiraz verilsin?",
+  "changeCherriesNone": "Kiraz yok",
+  "changeKindLessonSet": "Ders programı",
+  "changeKindLessonClear": "Dersi kaldırma",
+  "changeKindExamCreate": "Yeni sınav",
+  "changeKindExamUpdate": "Sınav değişikliği",
+  "changeKindExamDelete": "Sınavı silme",
+  "changeKindExamResult": "Sınav sonucu",
+  "changeKindHabitCreate": "Yeni alışkanlık",
+  "changeKindHabitDelete": "Alışkanlığı silme",
+  "changeKindTaskCreate": "Yeni görev",
+  "changeKindChoreCreate": "Yeni kiraz görevi",
+  "caregiverRecordsTitle": "Kayıt izinleri",
+  "caregiverProposeTitle": "Ekleme ve düzenleme önerebilsin",
+  "caregiverProposeBody": "Ders programı, sınavlar, alışkanlıklar, görevler",
+  "caregiverProposeDeleteTitle": "Silme önerebilsin",
+  "caregiverProposeDeleteBody": "Varsayılan kapalı",
+  "caregiverProposeInfo": "Eklediği, değiştirdiği ve sildiği her şey önce senin onayına gelir. Kirazı da sen verirsin.",
+  "changeDeleteAsk": "Silme önerisi gönderilsin mi? Bir ebeveyn onaylayınca silinir.",
+  "changeLessonLine": "{day}, {period}. ders: {subject}",
+  "@changeLessonLine": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "period": {
+        "type": "String"
+      },
+      "subject": {
+        "type": "String"
+      }
+    }
+  }
 }
