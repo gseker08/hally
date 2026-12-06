@@ -23,7 +23,7 @@ public static class FamilyStreak
     public static StreakDto Compute(IReadOnlySet<DateOnly> doneDays, DateOnly today)
     {
         var todayDone = doneDays.Contains(today);
-        var kept = new List<(DateOnly Day, bool Rest)>();
+        var kept = new List<(DateOnly Day, bool IsRest)>();
         if (todayDone)
         {
             kept.Add((today, false));
@@ -49,14 +49,14 @@ public static class FamilyStreak
         }
 
         // A rest day only counts when there is a done day before it; trailing rests at the start of the chain go.
-        while (kept.Count > 0 && kept[^1].Rest)
+        while (kept.Count > 0 && kept[^1].IsRest)
         {
             kept.RemoveAt(kept.Count - 1);
         }
 
         var days = kept.Count;
         var thisWeek = Monday(today);
-        var restUsed = kept.Any(k => k.Rest && Monday(k.Day) == thisWeek);
+        var restUsed = kept.Any(k => k.IsRest && Monday(k.Day) == thisWeek);
         int? milestone = days > 0 && (Milestones.Contains(days) || days % 50 == 0) ? days : null;
         return new StreakDto(days, todayDone, restUsed, milestone);
     }
