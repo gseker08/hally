@@ -35,7 +35,8 @@ public record EntitlementDto(
     bool SellingEnabled,
     string? PurchasedByName = null,
     bool PurchasedByInFamily = false,
-    bool CanPurchase = false);
+    bool CanPurchase = false,
+    DateTimeOffset? GiftUntil = null);
 
 public record PurchaseRequest(SubscriptionSource Store, string ProductId, string Token);
 
@@ -193,7 +194,8 @@ public class BillingController(
             selling,
             holderName,
             holderInFamily,
-            selling && isParent && !covered);
+            selling && isParent && !covered,
+            sub?.GiftUntil > clock.GetUtcNow() ? sub.GiftUntil : null);
     }
 
     private static PlanLimitsDto ToDto(PlanLimits l) => new(l.MaxAdults, l.ScansPerWeek, l.ScansPerMonth, l.ActiveShareLinks, l.RemindersPerItem,

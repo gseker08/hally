@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'core/auth/auth_repository.dart';
 import 'core/design/widgets.dart';
 import 'core/security/parent_lock_screen.dart';
+import 'features/referral/referral.dart';
 import 'features/calendar_sync/calendar_sync.dart';
 import 'features/calendar_sync/calendar_sync_screens.dart';
 import 'features/calls/call_settings_screen.dart';
@@ -235,6 +236,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/call-settings', builder: (_, __) => const CallSettingsScreen()),
       GoRoute(path: '/parent-lock', builder: (_, __) => const ParentLockScreen()),
       GoRoute(path: '/share-links', builder: (_, __) => const ShareLinksScreen()),
+      GoRoute(path: '/invite-family', builder: (_, __) => const ReferralScreen()),
       GoRoute(
         path: '/paywall',
         pageBuilder: (_, s) => MaterialPage(

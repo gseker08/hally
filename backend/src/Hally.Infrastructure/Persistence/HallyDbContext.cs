@@ -48,6 +48,7 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
     public DbSet<Conversation> Conversations => Set<Conversation>();
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
     public DbSet<Subscription> Subscriptions => Set<Subscription>();
+    public DbSet<Referral> Referrals => Set<Referral>();
     public DbSet<MessageThread> MessageThreads => Set<MessageThread>();
     public DbSet<FamilyMessage> FamilyMessages => Set<FamilyMessage>();
     public DbSet<MessageReadState> MessageReadStates => Set<MessageReadState>();
@@ -155,6 +156,8 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.Property(x => x.ChildExitPinHash).HasMaxLength(120);
             e.Property(x => x.PhotoKey).HasMaxLength(120);
             e.Property(x => x.PhotoContentType).HasMaxLength(40);
+            e.Property(x => x.ReferralCode).HasMaxLength(12);
+            e.HasIndex(x => x.ReferralCode).IsUnique().HasFilter("referral_code IS NOT NULL");
             e.Property(x => x.ChildCallQuietHours).HasDefaultValue(true);
             e.HasMany(x => x.Members).WithOne().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(x => x.Children).WithOne().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
@@ -369,6 +372,16 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.HasIndex(x => x.TrialStartedByUserId);
             e.HasIndex(x => x.ExpiresAt);
             e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<Referral>(e =>
+        {
+            e.HasIndex(x => x.ReferredFamilyId).IsUnique();
+            e.HasIndex(x => new { x.ReferrerFamilyId, x.CreatedAt });
+            e.HasIndex(x => x.ByUserId);
+
+            // The invited family keeps its row (and so cannot be invited again) even if the inviter leaves Hally.
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.ReferredFamilyId).OnDelete(DeleteBehavior.Cascade);
         });
 
         b.Entity<MessageThread>(e =>

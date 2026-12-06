@@ -13,6 +13,15 @@ public class BillingOptions
 
     public int TrialDays { get; set; } = 7;
 
+    /// <summary>"Arkadaş aileni davet et": gifted Plus days for both families when an invited family uses the code.</summary>
+    public int ReferralDays { get; set; } = 30;
+
+    /// <summary>The inviting family is gifted at most this many times in 365 days (the invited family always is).</summary>
+    public int ReferralMaxPerYear { get; set; } = 12;
+
+    /// <summary>A family can type an invite code only in its first days (it is meant for new families).</summary>
+    public int ReferralWindowDays { get; set; } = 14;
+
     /// <summary>Free launch: nothing is sold yet. Every family gets the <see cref="Plus"/> limits (they still cap AI
     /// cost), no trial is offered and the app hides the plan card and paywall. Turn off once in-app purchases are
     /// wired up in the app; App Review rejects a paywall that cannot complete a purchase.</summary>

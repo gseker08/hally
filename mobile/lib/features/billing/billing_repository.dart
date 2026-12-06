@@ -114,6 +114,7 @@ class Entitlement {
     this.purchasedByName,
     this.purchasedByInFamily = false,
     this.canPurchase = true,
+    this.giftUntil,
   });
 
   factory Entitlement.fromJson(Map<String, dynamic> j) => Entitlement(
@@ -131,12 +132,13 @@ class Entitlement {
         purchasedByName: j['purchasedByName'] as String?,
         purchasedByInFamily: j['purchasedByInFamily'] as bool? ?? false,
         canPurchase: j['canPurchase'] as bool? ?? j['plan'] != 'Plus',
+        giftUntil: j['giftUntil'] == null ? null : DateTime.parse(j['giftUntil'] as String).toLocal(),
       );
 
   /// False during the free launch: nothing is sold, so the app shows no plan card or paywall.
   final bool sellingEnabled;
   final String plan; // Free | Plus
-  final String state; // Free | Trialing | Active | GracePeriod | Expired | TrialDenied
+  final String state; // Free | Trialing | Active | GracePeriod | Expired | TrialDenied | Gift
   final String? source; // Trial | AppStore | GooglePlay
   final String? productId;
   final DateTime? expiresAt;
@@ -154,6 +156,9 @@ class Entitlement {
 
   /// Only parents buy, and only when no other parent's renewing plan already covers the family.
   final bool canPurchase;
+
+  /// Gifted Plus ("Arkadaş aileni davet et") runs until then; null when none runs.
+  final DateTime? giftUntil;
 
   bool get isPlus => plan == 'Plus';
 

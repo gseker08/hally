@@ -551,6 +551,48 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.ToTable("bedtime_runs", (string)null);
                 });
 
+            modelBuilder.Entity("Hally.Domain.Billing.Referral", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("by_user_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("ReferredFamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("referred_family_id");
+
+                    b.Property<Guid>("ReferrerFamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("referrer_family_id");
+
+                    b.Property<bool>("ReferrerRewarded")
+                        .HasColumnType("boolean")
+                        .HasColumnName("referrer_rewarded");
+
+                    b.HasKey("Id")
+                        .HasName("pk_referrals");
+
+                    b.HasIndex("ByUserId")
+                        .HasDatabaseName("ix_referrals_by_user_id");
+
+                    b.HasIndex("ReferredFamilyId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_referrals_referred_family_id");
+
+                    b.HasIndex("ReferrerFamilyId", "CreatedAt")
+                        .HasDatabaseName("ix_referrals_referrer_family_id_created_at");
+
+                    b.ToTable("referrals", (string)null);
+                });
+
             modelBuilder.Entity("Hally.Domain.Billing.Subscription", b =>
                 {
                     b.Property<Guid>("Id")
@@ -572,6 +614,10 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("FamilyId")
                         .HasColumnType("uuid")
                         .HasColumnName("family_id");
+
+                    b.Property<DateTimeOffset?>("GiftUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("gift_until");
 
                     b.Property<bool>("InStoreTrial")
                         .HasColumnType("boolean")
@@ -2090,6 +2136,11 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("photo_updated_at");
 
+                    b.Property<string>("ReferralCode")
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)")
+                        .HasColumnName("referral_code");
+
                     b.Property<bool>("RequireChildApproval")
                         .HasColumnType("boolean")
                         .HasColumnName("require_child_approval");
@@ -2115,6 +2166,11 @@ namespace Hally.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_families");
+
+                    b.HasIndex("ReferralCode")
+                        .IsUnique()
+                        .HasDatabaseName("ix_families_referral_code")
+                        .HasFilter("referral_code IS NOT NULL");
 
                     b.ToTable("families", (string)null);
                 });
@@ -5805,6 +5861,16 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_bedtime_runs_families_family_id");
+                });
+
+            modelBuilder.Entity("Hally.Domain.Billing.Referral", b =>
+                {
+                    b.HasOne("Hally.Domain.Families.Family", null)
+                        .WithMany()
+                        .HasForeignKey("ReferredFamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_referrals_families_referred_family_id");
                 });
 
             modelBuilder.Entity("Hally.Domain.Billing.Subscription", b =>
