@@ -2266,5 +2266,21 @@
   "paywallRestoreShort": "恢复购买",
   "paywallPerYearSuffix": "/ 年",
   "paywallPerMonthSuffix": "/ 月",
-  "paywallTrialFree": "免费 {days} 天"
+  "paywallTrialFree": "免费 {days} 天",
+  "familyRingDone": "已完成 {done}/{total}",
+  "familyRingLate": "{n} 项逾期",
+  "nextUpTitle": "接下来",
+  "nextUpDone": "完成",
+  "nextUpHandOff": "转交",
+  "nextUpLate": "已逾期",
+  "nextUpToday": "今天",
+  "nextUpNow": "现在",
+  "nextUpInMinutes": "{n} 分钟后",
+  "nextUpInHours": "{n} 小时后",
+  "nextUpNoDriver": "还没人接送",
+  "nextUpDriver": "{name} 负责接送",
+  "nextUpAssignee": "由 {name} 负责",
+  "handOffTitle": "交给谁？",
+  "handOffNobody": "没有其他成年人可以转交。请先邀请伴侣或保姆。",
+  "handOffDoneToast": "已交给 {name}"
 }

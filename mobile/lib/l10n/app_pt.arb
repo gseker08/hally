@@ -2202,5 +2202,21 @@
   "paywallRestoreShort": "Restaurar",
   "paywallPerYearSuffix": "/ ano",
   "paywallPerMonthSuffix": "/ mês",
-  "paywallTrialFree": "{days} dias grátis"
+  "paywallTrialFree": "{days} dias grátis",
+  "familyRingDone": "{done}/{total} feitas",
+  "familyRingLate": "{n} atrasada(s)",
+  "nextUpTitle": "A seguir",
+  "nextUpDone": "Feito",
+  "nextUpHandOff": "Passar",
+  "nextUpLate": "Atrasada",
+  "nextUpToday": "Hoje",
+  "nextUpNow": "agora",
+  "nextUpInMinutes": "em {n} min",
+  "nextUpInHours": "em {n} h",
+  "nextUpNoDriver": "Ninguém vai levar ainda",
+  "nextUpDriver": "{name} vai levar",
+  "nextUpAssignee": "{name} cuida disso",
+  "handOffTitle": "Quem vai assumir?",
+  "handOffNobody": "Não há outro adulto para assumir. Convide seu parceiro ou cuidador primeiro.",
+  "handOffDoneToast": "{name} assumiu"
 }

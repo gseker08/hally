@@ -114,19 +114,23 @@ enum EventRepeat {
 }
 
 class TodayData {
-  const TodayData({required this.overdue, required this.dueToday, required this.events, required this.waiting});
+  const TodayData({required this.overdue, required this.dueToday, required this.events, required this.waiting, this.doneToday = const []});
 
   factory TodayData.fromJson(Map<String, dynamic> j) => TodayData(
         overdue: [for (final t in j['overdue'] as List) TaskItem.fromJson(t as Map<String, dynamic>)],
         dueToday: [for (final t in j['dueToday'] as List) TaskItem.fromJson(t as Map<String, dynamic>)],
         events: [for (final e in j['events'] as List) EventItem.fromJson(e as Map<String, dynamic>)],
         waiting: [for (final p in j['waitingForYou'] as List) Proposal.fromJson(p as Map<String, dynamic>)],
+        doneToday: [for (final t in j['doneToday'] as List? ?? const []) TaskItem.fromJson(t as Map<String, dynamic>)],
       );
 
   final List<TaskItem> overdue;
   final List<TaskItem> dueToday;
   final List<EventItem> events;
   final List<Proposal> waiting;
+
+  /// Tasks finished today (any due date): they fill each person's ring on Today.
+  final List<TaskItem> doneToday;
 
   bool get isEmpty => overdue.isEmpty && dueToday.isEmpty && events.isEmpty && waiting.isEmpty;
 }

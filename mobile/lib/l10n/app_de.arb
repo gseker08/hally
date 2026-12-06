@@ -2266,5 +2266,21 @@
   "paywallRestoreShort": "Wiederherstellen",
   "paywallPerYearSuffix": "/ Jahr",
   "paywallPerMonthSuffix": "/ Monat",
-  "paywallTrialFree": "{days} Tage gratis"
+  "paywallTrialFree": "{days} Tage gratis",
+  "familyRingDone": "{done}/{total} erledigt",
+  "familyRingLate": "{n} überfällig",
+  "nextUpTitle": "Als Nächstes",
+  "nextUpDone": "Erledigt",
+  "nextUpHandOff": "Abgeben",
+  "nextUpLate": "Überfällig",
+  "nextUpToday": "Heute",
+  "nextUpNow": "jetzt",
+  "nextUpInMinutes": "in {n} Min.",
+  "nextUpInHours": "in {n} Std.",
+  "nextUpNoDriver": "Noch niemand fährt",
+  "nextUpDriver": "{name} fährt",
+  "nextUpAssignee": "{name} kümmert sich",
+  "handOffTitle": "Wer soll es übernehmen?",
+  "handOffNobody": "Es gibt keinen anderen Erwachsenen. Lade zuerst deinen Partner oder eine Betreuungsperson ein.",
+  "handOffDoneToast": "{name} übernimmt"
 }
