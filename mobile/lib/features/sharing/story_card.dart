@@ -54,7 +54,7 @@ enum StoryFormat {
   final Size size;
 }
 
-/// The shareable "Ailemizin haftası" card: cherry gradient, the week's big number, who was in it and a few tiles,
+/// The shareable "Ailemizin haftası" card: powder-pink gradient, the week's big number, who was in it and a few tiles,
 /// signed "hally ile halledildi". Drawn by the app (not the server) so every language and script renders.
 class WeeklyStoryCard extends StatelessWidget {
   const WeeklyStoryCard({super.key, required this.summary, required this.familyName, this.format = StoryFormat.story});
@@ -90,7 +90,8 @@ class WeeklyStoryCard extends StatelessWidget {
       for (final c in s.children.take(2)) ('${c.$2}', l10n.storyChildItems(c.$1)),
     ].take(4).toList();
     final people = [for (final a in s.adults) a.$1, for (final c in s.children) c.$1].where((n) => n.isNotEmpty).take(6).toList();
-    const white = Colors.white;
+    // Powder pink with deep cherry text (chosen over deep cherry: lighter, still on brand).
+    const ink = HallyColors.cherryStrong;
 
     // The card is an image: the phone's text size setting must not change its layout.
     return MediaQuery.withNoTextScaling(
@@ -102,7 +103,7 @@ class WeeklyStoryCard extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFFC26A7F), HallyColors.cherry, Color(0xFF7E3448)],
+                colors: [Color(0xFFFBEFF1), Color(0xFFF3DCE2), Color(0xFFEBC6D0)],
                 stops: [0, 0.45, 1],
               ),
             ),
@@ -113,7 +114,7 @@ class WeeklyStoryCard extends StatelessWidget {
                   bottom: story ? 50 : 30,
                   child: Opacity(
                     opacity: 0.18,
-                    child: Transform.rotate(angle: -math.pi / 14, child: const HallyMark(size: 220, colors: HallyMarkColors.onBrand)),
+                    child: Transform.rotate(angle: -math.pi / 14, child: const HallyMark(size: 220, colors: HallyMarkColors.onLight)),
                   ),
                 ),
                 Padding(
@@ -123,21 +124,21 @@ class WeeklyStoryCard extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          const HallyMark(size: 22, colors: HallyMarkColors.onBrand),
+                          const HallyMark(size: 22, colors: HallyMarkColors.onLight),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               l10n.storyFamilyWeek(familyName),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(color: white, fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 0.6),
+                              style: const TextStyle(color: ink, fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 0.6),
                             ),
                           ),
                         ],
                       ),
                       Padding(
                         padding: const EdgeInsets.only(left: 30, top: 2),
-                        child: Text(range, style: TextStyle(color: white.withValues(alpha: 0.8), fontSize: 12.5, fontWeight: FontWeight.w600)),
+                        child: Text(range, style: TextStyle(color: ink.withValues(alpha: 0.8), fontSize: 12.5, fontWeight: FontWeight.w600)),
                       ),
                       SizedBox(height: story ? 34 : 18),
                       // Long languages or big numbers shrink the middle instead of overflowing the card.
@@ -154,7 +155,7 @@ class WeeklyStoryCard extends StatelessWidget {
                                   s.tasksCompleted == 0 ? l10n.storyQuietTitle : l10n.storyTitle(s.tasksCompleted),
                                   style: TextStyle(
                                     fontFamily: HallyFonts.display,
-                                    color: white,
+                                    color: ink,
                                     fontWeight: FontWeight.w800,
                                     fontSize: story ? 46 : 38,
                                     height: 1.02,
@@ -175,18 +176,18 @@ class WeeklyStoryCard extends StatelessWidget {
                                         Container(
                                           width: (format.size.width - 48 - 10) / 2,
                                           padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-                                          decoration: BoxDecoration(color: white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(18)),
+                                          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(18)),
                                           child: Column(
                                             crossAxisAlignment: CrossAxisAlignment.start,
                                             children: [
                                               Text(value,
                                                   maxLines: 1,
                                                   style: const TextStyle(
-                                                      fontFamily: HallyFonts.display, color: white, fontWeight: FontWeight.w800, fontSize: 22)),
+                                                      fontFamily: HallyFonts.display, color: ink, fontWeight: FontWeight.w800, fontSize: 22)),
                                               Text(label,
                                                   maxLines: 2,
                                                   overflow: TextOverflow.ellipsis,
-                                                  style: TextStyle(color: white.withValues(alpha: 0.9), fontSize: 12.5, height: 1.2)),
+                                                  style: TextStyle(color: ink.withValues(alpha: 0.9), fontSize: 12.5, height: 1.2)),
                                             ],
                                           ),
                                         ),
@@ -204,13 +205,13 @@ class WeeklyStoryCard extends StatelessWidget {
                             child: Text(l10n.storySignature,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(color: white, fontSize: 13, fontWeight: FontWeight.w700)),
+                                style: const TextStyle(color: ink, fontSize: 13, fontWeight: FontWeight.w700)),
                           ),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                            decoration: BoxDecoration(color: white, borderRadius: BorderRadius.circular(12)),
+                            decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(12)),
                             child: Text(l10n.storyDownload,
-                                style: const TextStyle(color: HallyColors.cherryStrong, fontSize: 12.5, fontWeight: FontWeight.w800)),
+                                style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w800)),
                           ),
                         ],
                       ),
@@ -251,7 +252,7 @@ class _Initials extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: _colors[i % _colors.length],
                   shape: BoxShape.circle,
-                  border: Border.all(color: HallyColors.cherry, width: 3),
+                  border: Border.all(color: const Color(0xFFF3DCE2), width: 3),
                 ),
                 child: Text(n.characters.first.toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
               ),

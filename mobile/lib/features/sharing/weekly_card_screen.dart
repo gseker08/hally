@@ -178,27 +178,27 @@ class WeeklyStoryPrompt extends ConsumerWidget {
         child: Container(
           padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.md, HallySpace.xs, HallySpace.md),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(colors: [Color(0xFFC26A7F), HallyColors.cherry, Color(0xFF7E3448)]),
+            gradient: const LinearGradient(colors: [Color(0xFFFBEFF1), Color(0xFFF3DCE2), Color(0xFFEBC6D0)]),
             borderRadius: BorderRadius.circular(HallyRadius.lg),
             boxShadow: HallyShadows.soft(b),
           ),
           child: Row(
             children: [
-              const HallyMark(size: 40, colors: HallyMarkColors.onBrand),
+              const HallyMark(size: 40, colors: HallyMarkColors.onLight),
               const SizedBox(width: HallySpace.sm + 4),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(l10n.weeklyPromptTitle, style: theme.textTheme.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
+                    Text(l10n.weeklyPromptTitle, style: theme.textTheme.titleMedium?.copyWith(color: HallyColors.cherryStrong, fontWeight: FontWeight.w800)),
                     const SizedBox(height: 2),
-                    Text(l10n.weeklyPromptBody(s.tasksCompleted), style: theme.textTheme.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.92))),
+                    Text(l10n.weeklyPromptBody(s.tasksCompleted), style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.ink)),
                     const SizedBox(height: HallySpace.sm),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(HallyRadius.pill)),
+                      decoration: BoxDecoration(color: HallyColors.cherryStrong, borderRadius: BorderRadius.circular(HallyRadius.pill)),
                       child: Text(l10n.weeklyPromptAction,
-                          style: theme.textTheme.labelLarge?.copyWith(color: HallyColors.cherryStrong, fontWeight: FontWeight.w800)),
+                          style: theme.textTheme.labelLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
                     ),
                   ],
                 ),
@@ -206,7 +206,7 @@ class WeeklyStoryPrompt extends ConsumerWidget {
               IconButton(
                 key: const Key('today.weeklyStory.close'),
                 tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                icon: const Icon(Icons.close_rounded, color: Colors.white),
+                icon: const Icon(Icons.close_rounded, color: HallyColors.cherryStrong),
                 onPressed: () => ref.read(_promptClosedProvider.notifier).update((w) => {...w, week}),
               ),
             ],
