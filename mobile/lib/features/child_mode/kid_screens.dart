@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/design/brand.dart';
+import '../../core/design/celebrate.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -107,7 +108,7 @@ class _KidPairScreenState extends ConsumerState<KidPairScreen> {
               maxLength: 6,
               textAlign: TextAlign.center,
               inputFormatters: const [PairingCodeFormatter()],
-              style: theme.textTheme.headlineMedium?.copyWith(letterSpacing: 12, fontWeight: FontWeight.w800),
+              style: theme.textTheme.headlineMedium?.copyWith(letterSpacing: 12, fontWeight: FontWeight.w700),
               decoration: InputDecoration(hintText: '••••••', labelText: l10n.kidPairCode, errorText: _error),
               onSubmitted: (_) => _pair(),
             ),
@@ -250,7 +251,7 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
             if (bed != null && bed.finished && !_nightClosed && DateTime.now().difference(bed.finishedAt!).inHours < 2) {
               return KidNightView(home: h, onClose: () => setState(() => _nightClosed = true));
             }
-            final pages = [_KidToday(home: h), const KidFamilyPage(), _KidJar(home: h), _KidRewards(home: h)];
+            final pages = [_ApprovalCelebration(home: h, child: _KidToday(home: h)), const KidFamilyPage(), _KidJar(home: h), _KidRewards(home: h)];
             final unread = ref.watch(kidChatListProvider).valueOrNull?.totalUnread ?? 0;
             return Scaffold(
               body: SafeArea(
@@ -283,12 +284,78 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
   }
 }
 
-Future<void> _act(BuildContext context, WidgetRef ref, Future<ChildHome> Function(ChildApi api) action, String Function(ChildHome) message) async {
+/// The child's cherry total on Today: flying cherries land here and make it bounce.
+final kidBalanceKey = GlobalKey<HallyBumpState>();
+
+/// Today's rows by item id, so an approval that arrives later can start its cherries from the right row.
+final _kidRowKeys = <String, GlobalKey>{};
+
+/// When a parent approves a job the child sent ("Onay bekliyor" → done), its cherries fly into the counter on the
+/// child's screen the next time Today refreshes. Waiting itself stays calm; a rejection just goes away quietly.
+class _ApprovalCelebration extends StatefulWidget {
+  const _ApprovalCelebration({required this.home, required this.child});
+
+  final ChildHome home;
+  final Widget child;
+
+  @override
+  State<_ApprovalCelebration> createState() => _ApprovalCelebrationState();
+}
+
+class _ApprovalCelebrationState extends State<_ApprovalCelebration> {
+  @override
+  void didUpdateWidget(_ApprovalCelebration oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final waiting = {for (final i in oldWidget.home.today) if (i.isPending) i.id};
+    final approved = [for (final i in widget.home.today) if (waiting.contains(i.id) && i.isDone) i];
+    if (approved.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final item in approved) {
+        final row = _kidRowKeys[item.id]?.currentContext;
+        if (row != null) celebrateCherries(row, count: item.cherries, earned: true);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+/// Cherries already in the new total but still on their way to the counter.
+final kidCherriesInFlight = ValueNotifier<int>(0);
+
+/// A finished task: a burst on the row, and when the cherries are earned right away (no parent OK needed)
+/// they fly from the row into the counter, which bounces as each one lands.
+void celebrateCherries(BuildContext row, {required int count, required bool earned}) {
+  if (!row.mounted) return;
+  final from = centerOf(row);
+  if (from == null) return;
+  final width = (row.findRenderObject() as RenderBox?)?.size.width ?? 0;
+  final tail = from + Offset(width / 2 - 40, 0);
+  showDoneBurst(row, center: tail, color: HallyColors.cherry);
+  final to = centerOf(kidBalanceKey.currentContext);
+  if (!earned || to == null) return;
+  // Fewer cherries fly than are earned for big rewards, so each landing adds its share and the last one the rest.
+  final flying = count.clamp(1, 6);
+  var left = count;
+  var landed = 0;
+  kidCherriesInFlight.value = count;
+  flyCherries(row, from: tail, to: to, count: count, onArrive: () {
+    landed++;
+    left = landed == flying ? 0 : left - count ~/ flying;
+    kidCherriesInFlight.value = left;
+    HapticFeedback.selectionClick();
+  });
+}
+
+Future<void> _act(BuildContext context, WidgetRef ref, Future<ChildHome> Function(ChildApi api) action, String Function(ChildHome) message,
+    {void Function(ChildHome home)? onDone}) async {
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   try {
     final home = await action(ref.read(childApiProvider));
     HapticFeedback.mediumImpact();
+    onDone?.call(home);
     messenger.showSnackBar(SnackBar(content: Text(message(home))));
     ref.invalidate(childHomeProvider);
   } on UnpairedException {
@@ -317,7 +384,7 @@ class _KidToday extends ConsumerWidget {
         Text(DateFormat('EEEE', locale).format(DateTime.now()), style: theme.textTheme.bodySmall),
         // Holding the greeting is the hidden parent exit (no button a child could find).
         ParentExitGesture(
-          child: Text(l10n.kidHello(home.firstName), key: const Key('kid.hello'), style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+          child: Text(l10n.kidHello(home.firstName), key: const Key('kid.hello'), style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
         ),
         const SizedBox(height: HallySpace.md),
         if (home.bedtime case final bed? when bed.due) KidBedtimeCard(bedtime: bed),
@@ -336,12 +403,20 @@ class _KidToday extends ConsumerWidget {
                 color: HallyColors.softOf(HallyColors.cherry, b),
                 child: Column(
                   children: [
-                    Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      const CherryIcon(size: 28),
-                      const SizedBox(width: 4),
-                      Text('${home.balance}',
-                          key: const Key('kid.balance'), style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800, color: HallyColors.accent(HallyColors.cherry, b))),
-                    ]),
+                    // While cherries are still flying the total counts up as each one lands.
+                    ValueListenableBuilder<int>(
+                      valueListenable: kidCherriesInFlight,
+                      builder: (_, flying, __) => HallyBump(
+                        key: kidBalanceKey,
+                        value: home.balance - flying,
+                        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                          const CherryIcon(size: 28),
+                          const SizedBox(width: 4),
+                          Text('${home.balance - flying}',
+                              key: const Key('kid.balance'), style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700, color: HallyColors.accent(HallyColors.cherry, b))),
+                        ]),
+                      ),
+                    ),
                     Text(l10n.kidCherries, style: theme.textTheme.bodySmall),
                     if (home.streakDays > 0) Text('🔥 ${l10n.kidStreak(home.streakDays)}', style: theme.textTheme.labelSmall),
                   ],
@@ -361,7 +436,7 @@ class _KidToday extends ConsumerWidget {
             child: Column(
               children: [
                 for (final item in home.today)
-                  ListTile(
+                  KeyedSubtree(key: _kidRowKeys.putIfAbsent(item.id, GlobalKey.new), child: Builder(builder: (row) => ListTile(
                     key: Key('kid.item.${item.id}'),
                     minVerticalPadding: 14,
                     leading: _DoneCircle(item: item),
@@ -376,9 +451,11 @@ class _KidToday extends ConsumerWidget {
                       const SizedBox(width: 2),
                       const CherryIcon(size: 18),
                     ]),
-                    onTap:
-                        item.isDone || item.isPending ? null : () => _act(context, ref, (api) => api.markDone(item), (h) => h.requireApproval ? l10n.kidDoneSent : l10n.kidDoneCherry(item.cherries)),
-                  ),
+                    onTap: item.isDone || item.isPending
+                        ? null
+                        : () => _act(context, ref, (api) => api.markDone(item), (h) => h.requireApproval ? l10n.kidDoneSent : l10n.kidDoneCherry(item.cherries),
+                            onDone: (h) => celebrateCherries(row, count: item.cherries, earned: !h.requireApproval)),
+                  ))),
               ],
             ),
           ),
@@ -390,7 +467,7 @@ class _KidToday extends ConsumerWidget {
               const Text('🎁', style: TextStyle(fontSize: 20)),
               const SizedBox(width: HallySpace.sm),
               Expanded(child: Text(l10n.kidNextReward(next.title), style: const TextStyle(fontWeight: FontWeight.w700))),
-              Text('${home.balance}/${next.cost}', style: TextStyle(fontWeight: FontWeight.w800, color: HallyColors.accent(HallyColors.lavender, b))),
+              Text('${home.balance}/${next.cost}', style: TextStyle(fontWeight: FontWeight.w700, color: HallyColors.accent(HallyColors.lavender, b))),
             ]),
           ),
         ],
@@ -423,7 +500,7 @@ class _KidSpecialDayCard extends StatelessWidget {
         child: Row(children: [
           SpecialDayCountdownBox(daysLeft: day.daysLeft, color: HallyColors.cherry, size: 54, solid: true),
           const SizedBox(width: HallySpace.md),
-          Expanded(child: Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800))),
+          Expanded(child: Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
         ]),
       ),
     );
@@ -468,7 +545,7 @@ class _KidExamCard extends ConsumerWidget {
               const SizedBox(width: HallySpace.sm),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                  Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                   if (exam.topics != null) Text(exam.topics!, style: theme.textTheme.bodyMedium),
                 ]),
               ),
@@ -553,24 +630,34 @@ class _ScreenPanel extends StatelessWidget {
     final b = theme.brightness;
     final left = screen.minutesLeft;
     final limit = screen.limitMinutes;
-    final color = HallyColors.accent(HallyColors.mist, b);
+    // The last five minutes turn orange (attention, never red) and the ring gives one soft pulse.
+    final low = left != null && limit != null && left <= 5;
+    final color = HallyColors.accent(low ? HallyColors.apricot : HallyColors.mist, b);
+    final share = limit == null || limit == 0 ? 0.0 : (left! / limit).clamp(0.0, 1.0);
+    final calm = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     return _Panel(
       color: HallyColors.softOf(HallyColors.mist, b),
       child: Column(
         children: [
-          SizedBox.square(
-            dimension: 64,
-            child: Stack(alignment: Alignment.center, children: [
-              CircularProgressIndicator(
-                value: limit == null || limit == 0 ? 0 : (left! / limit).clamp(0.0, 1.0),
-                strokeWidth: 6,
-                color: color,
-                backgroundColor: color.withValues(alpha: 0.15),
+          // On open the ring drains like sand from full to what is left today.
+          TweenAnimationBuilder<double>(
+            key: ValueKey(low),
+            tween: Tween(begin: calm ? share : 1, end: share),
+            duration: const Duration(milliseconds: 1100),
+            curve: Curves.easeOutCubic,
+            builder: (_, v, child) => Transform.scale(
+              scale: low && !calm ? 1 + 0.08 * math.sin(math.pi * ((1 - v) / (1 - share + 0.0001)).clamp(0.0, 1.0)) : 1,
+              child: SizedBox.square(
+                dimension: 64,
+                child: Stack(alignment: Alignment.center, children: [
+                  CircularProgressIndicator(value: v, strokeWidth: 6, strokeCap: StrokeCap.round, color: color, backgroundColor: color.withValues(alpha: 0.15)),
+                  child!,
+                ]),
               ),
-              Column(mainAxisSize: MainAxisSize.min, children: [
-                Text(left == null ? '∞' : '$left', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                if (left != null) Text(l10n.kidScreenLeft, style: theme.textTheme.labelSmall?.copyWith(fontSize: 9)),
-              ]),
+            ),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(left == null ? '∞' : '$left', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+              if (left != null) Text(l10n.kidScreenLeft, style: theme.textTheme.labelSmall?.copyWith(fontSize: 9)),
             ]),
           ),
           const SizedBox(height: 4),
@@ -602,7 +689,7 @@ class _KidJar extends StatelessWidget {
         _Panel(
           color: HallyColors.softOf(HallyColors.butter, b),
           child: Column(children: [
-            Text('✨ ${l10n.kidGoldenIn(home.nextBonusIn)}', style: const TextStyle(fontWeight: FontWeight.w800)),
+            Text('✨ ${l10n.kidGoldenIn(home.nextBonusIn)}', style: const TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: HallySpace.sm),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -739,9 +826,9 @@ class _KidRewards extends ConsumerWidget {
       padding: const EdgeInsets.all(HallySpace.md),
       children: [
         Row(children: [
-          Expanded(child: Text(l10n.kidRewardsTitle, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800))),
+          Expanded(child: Text(l10n.kidRewardsTitle, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
           const CherryIcon(size: 22),
-          Text(' ${home.balance}', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: HallyColors.accent(HallyColors.cherry, b))),
+          Text(' ${home.balance}', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: HallyColors.accent(HallyColors.cherry, b))),
         ]),
         const SizedBox(height: HallySpace.md),
         if (home.rewards.isEmpty)
@@ -830,11 +917,34 @@ class _KidLockViewState extends ConsumerState<KidLockView> {
                     const Spacer(),
                     Center(
                       child: ParentExitGesture(
-                        child: CircleAvatar(radius: 48, backgroundColor: theme.colorScheme.surface, child: const CherryIcon(size: 56)),
+                        // "Süren doldu": the cherry settles in and dozes off (one floating "z"), a calm stop rather than a slammed door.
+                        child: TweenAnimationBuilder<double>(
+                          tween: Tween(begin: (MediaQuery.maybeDisableAnimationsOf(context) ?? false) ? 1 : 0, end: 1),
+                          duration: const Duration(milliseconds: 1600),
+                          builder: (_, t, __) => SizedBox(
+                            width: 140,
+                            height: 120,
+                            child: Stack(alignment: Alignment.center, children: [
+                              Transform.scale(
+                                scale: Curves.easeOutBack.transform((t / 0.45).clamp(0.0, 1.0)),
+                                child: CircleAvatar(radius: 48, backgroundColor: theme.colorScheme.surface, child: const CherryIcon(size: 56)),
+                              ),
+                              if (t > 0.4)
+                                Positioned(
+                                  right: 18 - 6 * ((t - 0.4) / 0.6),
+                                  top: 14 - 22 * ((t - 0.4) / 0.6),
+                                  child: Opacity(
+                                    opacity: math.sin(math.pi * ((t - 0.4) / 0.6)).clamp(0.0, 1.0),
+                                    child: Text('z', style: theme.textTheme.titleLarge?.copyWith(color: HallyColors.accent(HallyColors.lavender, b), fontWeight: FontWeight.w700)),
+                                  ),
+                                ),
+                            ]),
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(height: HallySpace.md),
-                    Text(l10n.kidLockTitle, textAlign: TextAlign.center, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, color: HallyColors.accent(HallyColors.cherry, b))),
+                    Text(l10n.kidLockTitle, textAlign: TextAlign.center, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700, color: HallyColors.accent(HallyColors.cherry, b))),
                     const SizedBox(height: HallySpace.sm),
                     Text('${l10n.kidLockUsed(_duration(l10n, used))}\n${l10n.kidLockTomorrow}', textAlign: TextAlign.center),
                     const SizedBox(height: HallySpace.lg),
@@ -933,7 +1043,7 @@ class _LockSetupCard extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l10n.kidLockSetupTitle, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+            Text(l10n.kidLockSetupTitle, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
             Text(l10n.kidLockSetupBody, style: theme.textTheme.bodySmall),
             step(const Key('kid.lockSetup.usage'), l10n.kidLockSetupUsage, status.usageAccess, lock.openUsageAccess),

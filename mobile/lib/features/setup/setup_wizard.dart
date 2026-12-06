@@ -353,7 +353,7 @@ class _StepTitle extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, height: 1.15)),
+        Text(title, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.15)),
         const SizedBox(height: 6),
         Text(body, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
         const SizedBox(height: HallySpace.md),
@@ -396,7 +396,7 @@ class _WhoStep extends StatelessWidget {
                     const SizedBox(width: HallySpace.md),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                        Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                         const SizedBox(height: 2),
                         Text(body, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                       ]),
@@ -642,7 +642,7 @@ extension on _FocusStep {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: HallySpace.sm, bottom: HallySpace.sm - 2),
-            child: Text(title, style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800, color: theme.colorScheme.onSurfaceVariant)),
+            child: Text(title, style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700, color: theme.colorScheme.onSurfaceVariant)),
           ),
           _grid(areas),
         ],

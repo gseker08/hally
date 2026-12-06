@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/auth/auth_repository.dart';
+import '../../core/design/celebrate.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -120,11 +121,17 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                                 // Tapping the row opens the task; only the checkbox completes it.
                                 onTap: ref.watch(isCaregiverProvider) ? null : () => showTaskSheet(context, ref, familyId: familyId, task: t),
                                 contentPadding: const EdgeInsets.only(left: HallySpace.xs, right: HallySpace.sm),
-                                leading: Checkbox(
-                                  key: Key('task.${t.id}.check'),
-                                  value: t.state == 'Done',
-                                  activeColor: HallyColors.mint,
-                                  onChanged: (_) => _toggle(familyId, t),
+                                leading: Builder(
+                                  builder: (box) => Checkbox(
+                                    key: Key('task.${t.id}.check'),
+                                    value: t.state == 'Done',
+                                    activeColor: HallyColors.mint,
+                                    onChanged: (_) {
+                                      final at = t.state == 'Done' ? null : centerOf(box);
+                                      if (at != null) showDoneBurst(box, center: at);
+                                      _toggle(familyId, t);
+                                    },
+                                  ),
                                 ),
                                 trailing: t.state == 'Done'
                                     ? null
@@ -190,6 +197,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
         await repo.reopenTask(familyId, t.id);
       } else {
         await repo.completeTask(familyId, t.id);
+        HallyHaptics.done();
         messenger.hideCurrentSnackBar();
         messenger.showSnackBar(SnackBar(
           content: Text(l10n.taskDoneToast),

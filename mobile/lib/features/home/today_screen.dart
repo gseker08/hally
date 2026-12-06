@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/auth/auth_repository.dart';
+import '../../core/design/celebrate.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -278,7 +278,7 @@ class TodayHero extends StatelessWidget {
             const SizedBox(height: HallySpace.sm),
             Text(date, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: theme.colorScheme.onSurfaceVariant)),
             const SizedBox(height: 2),
-            Text(greeting, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, height: 1.1)),
+            Text(greeting, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.1)),
             const SizedBox(height: HallySpace.md),
             AnimatedSwitcher(duration: HallyMotion.medium, child: rings ?? const SizedBox(height: 100)),
             const SizedBox(height: HallySpace.sm),
@@ -468,10 +468,12 @@ class TaskTile extends ConsumerStatefulWidget {
 
 class _TaskTileState extends ConsumerState<TaskTile> {
   bool _checked = false;
+  final _checkKey = GlobalKey();
 
   Future<void> _complete() async {
     if (_checked) return;
-    HapticFeedback.lightImpact();
+    HallyHaptics.done();
+    if (centerOf(_checkKey.currentContext) case final c?) showDoneBurst(context, center: c, color: widget.color);
     setState(() => _checked = true);
     final messenger = ScaffoldMessenger.of(context);
     final l10n = AppLocalizations.of(context);
@@ -552,6 +554,7 @@ class _TaskTileState extends ConsumerState<TaskTile> {
                     tooltip: l10n.taskComplete,
                     onPressed: done ? null : _complete,
                     icon: AnimatedContainer(
+                      key: _checkKey,
                       duration: HallyMotion.medium,
                       curve: Curves.easeOutBack,
                       width: 28,

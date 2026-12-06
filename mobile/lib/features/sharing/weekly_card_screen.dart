@@ -204,7 +204,7 @@ class WeeklyStoryPrompt extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(l10n.weeklyPromptTitle, style: theme.textTheme.titleMedium?.copyWith(color: pal.fg, fontWeight: FontWeight.w800)),
+                    Text(l10n.weeklyPromptTitle, style: theme.textTheme.titleMedium?.copyWith(color: pal.fg, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 2),
                     Text(l10n.weeklyPromptBody(s.tasksCompleted), style: theme.textTheme.bodySmall?.copyWith(color: pal.body ?? pal.fg.withValues(alpha: 0.92))),
                     const SizedBox(height: HallySpace.sm),
@@ -212,7 +212,7 @@ class WeeklyStoryPrompt extends ConsumerWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(color: pal.pillBg, borderRadius: BorderRadius.circular(HallyRadius.pill)),
                       child: Text(l10n.weeklyPromptAction,
-                          style: theme.textTheme.labelLarge?.copyWith(color: pal.pillFg, fontWeight: FontWeight.w800)),
+                          style: theme.textTheme.labelLarge?.copyWith(color: pal.pillFg, fontWeight: FontWeight.w700)),
                     ),
                   ],
                 ),

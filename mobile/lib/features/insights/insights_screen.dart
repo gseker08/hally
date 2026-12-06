@@ -307,7 +307,7 @@ class _SectionTitle extends StatelessWidget {
         if (value != null && value!.isNotEmpty)
           Flexible(
             flex: 2,
-            child: Text(value!, textAlign: TextAlign.end, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+            child: Text(value!, textAlign: TextAlign.end, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
           ),
       ],
     );

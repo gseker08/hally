@@ -165,7 +165,7 @@ Future<void> changeFamilyPhoto(BuildContext context, WidgetRef ref, FamilyDetail
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(l10n.familyPhotoTitle, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                Text(l10n.familyPhotoTitle, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
                 Text(l10n.familyPhotoNote, style: theme.textTheme.bodySmall),
               ],
             ),

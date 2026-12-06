@@ -53,7 +53,7 @@ class _KidMoodCardState extends ConsumerState<KidMoodCard> {
         padding: const EdgeInsets.all(HallySpace.md),
         child: Column(
           children: [
-            Text(l10n.moodQuestion, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, color: accent)),
+            Text(l10n.moodQuestion, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700, color: accent)),
             const SizedBox(height: 4),
             Text(l10n.moodQuestionHint, textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
             const SizedBox(height: HallySpace.md),

@@ -157,7 +157,7 @@ class _LiveCard extends StatelessWidget {
             Text(
               item.value,
               maxLines: 1,
-              style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, height: 1.1, color: over ? HallyColors.error : null),
+              style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, height: 1.1, color: over ? HallyColors.error : null),
             ),
             if (item.progress != null)
               Padding(

@@ -74,8 +74,9 @@ class KidBadge {
     KidBadge('first_reward', Icons.card_giftcard_rounded, HallyColors.lavender),
   ];
 
-  Widget glyph(Brightness b, double size) =>
-      icon == null ? HallyMark(size: size * 1.15, colors: b == Brightness.dark ? HallyMarkColors.onDark : HallyMarkColors.onLight) : Icon(icon, size: size, color: HallyColors.accent(color, b));
+  Widget glyph(Brightness b, double size) => icon == null
+      ? HallyMark(size: size * 1.15, colors: b == Brightness.dark ? HallyMarkColors.onDark : HallyMarkColors.onLight)
+      : Icon(icon, size: size, color: HallyColors.accent(color, b));
 
   String title(AppLocalizations l10n) => switch (id) {
         'first_cherry' => l10n.kidBadgeFirstCherry,
@@ -153,18 +154,24 @@ class _KidTreeSectionState extends State<KidTreeSection> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(l10n.kidTreeTitle(lv.level), key: const Key('kid.tree.level'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                      Text(lv.name(l10n), style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800, color: HallyColors.accent(HallyColors.peach, b))),
+                      Text(l10n.kidTreeTitle(lv.level),
+                          key: const Key('kid.tree.level'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+                      Text(lv.name(l10n),
+                          style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700, color: HallyColors.accent(HallyColors.peach, b))),
                       const SizedBox(height: 6),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(5),
-                        child: LinearProgressIndicator(
-                          value: lv.progress,
-                          minHeight: 10,
-                          backgroundColor: theme.colorScheme.surface,
-                          color: HallyColors.accent(HallyColors.cherry, b),
-                          semanticsLabel: l10n.kidLevelNext(lv.left),
-                        ),
+                        child: TweenAnimationBuilder<double>(
+                            tween: Tween(begin: 0, end: lv.progress),
+                            duration: const Duration(milliseconds: 900),
+                            curve: Curves.easeOutCubic,
+                            builder: (_, v, __) => LinearProgressIndicator(
+                                  value: v,
+                                  minHeight: 10,
+                                  backgroundColor: theme.colorScheme.surface,
+                                  color: HallyColors.accent(HallyColors.cherry, b),
+                                  semanticsLabel: l10n.kidLevelNext(lv.left),
+                                )),
                       ),
                       const SizedBox(height: 4),
                       Text(l10n.kidLevelNext(lv.left), style: theme.textTheme.bodySmall),
@@ -176,7 +183,7 @@ class _KidTreeSectionState extends State<KidTreeSection> {
                   next == null ? l10n.kidTreeCount(home.balance) : l10n.kidTreeRewardLeft(home.balance, next.title, next.cost - home.balance),
                   key: const Key('kid.tree.caption'),
                   textAlign: TextAlign.center,
-                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
                 ),
               ],
             ),
@@ -271,7 +278,7 @@ class _BadgesCard extends StatelessWidget {
           Row(children: [
             Icon(Icons.emoji_events_rounded, color: HallyColors.accent(HallyColors.peach, b)),
             const SizedBox(width: 8),
-            Expanded(child: Text(l10n.kidBadges, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800))),
+            Expanded(child: Text(l10n.kidBadges, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
             Text('$count/${KidBadge.all.length}', key: const Key('kid.badges.count'), style: theme.textTheme.titleSmall),
           ]),
           const SizedBox(height: HallySpace.sm),
@@ -279,8 +286,7 @@ class _BadgesCard extends StatelessWidget {
             spacing: 10,
             runSpacing: 10,
             children: [
-              for (final badge in KidBadge.all)
-                _BadgeChip(badge: badge, has: earned.contains(badge.id)),
+              for (final badge in KidBadge.all) _BadgeChip(badge: badge, has: earned.contains(badge.id)),
             ],
           ),
         ]),
@@ -314,7 +320,7 @@ class _BadgeChip extends StatelessWidget {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Opacity(opacity: has ? 1 : 0.35, child: badge.glyph(b, 56)),
                 const SizedBox(height: HallySpace.sm),
-                Text(badge.title(l10n), textAlign: TextAlign.center, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                Text(badge.title(l10n), textAlign: TextAlign.center, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 4),
                 Text(has ? l10n.kidBadgeHave : badge.how(l10n), textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
               ]),
@@ -331,9 +337,7 @@ class _BadgeChip extends StatelessWidget {
               shape: BoxShape.circle,
               border: Border.all(color: has ? HallyColors.accent(badge.color, b) : Colors.transparent, width: 2),
             ),
-            child: has
-                ? badge.glyph(b, 26)
-                : Icon(Icons.lock_rounded, size: 20, color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6)),
+            child: has ? badge.glyph(b, 26) : Icon(Icons.lock_rounded, size: 20, color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6)),
           ),
         ),
       ),
@@ -343,7 +347,11 @@ class _BadgeChip extends StatelessWidget {
 
 /// A cherry tree that grows with the level; its cherries are the jar's balance (up to the slots it has) and every
 /// level past the first hangs a golden cherry (up to three).
-class CherryTree extends StatelessWidget {
+///
+/// It comes alive when shown: the crown grows in, the cherries pop onto the branches one by one (golden ones last)
+/// and the tree sways gently a couple of times before it rests. New cherries earned while it is on screen pop in the
+/// same way. Nothing moves when the phone asks for reduced motion.
+class CherryTree extends StatefulWidget {
   const CherryTree({super.key, required this.cherries, required this.level, this.height = 270});
 
   final int cherries;
@@ -352,19 +360,72 @@ class CherryTree extends StatelessWidget {
 
   // Where cherries hang, as fractions of the crown's box.
   static const _slots = [
-    Offset(0.32, 0.30), Offset(0.47, 0.17), Offset(0.62, 0.24), Offset(0.72, 0.45), Offset(0.22, 0.52), Offset(0.52, 0.50),
-    Offset(0.82, 0.58), Offset(0.38, 0.65), Offset(0.62, 0.68), Offset(0.13, 0.36), Offset(0.85, 0.30), Offset(0.28, 0.78),
-    Offset(0.73, 0.80), Offset(0.50, 0.33), Offset(0.42, 0.45), Offset(0.58, 0.86),
+    Offset(0.32, 0.30),
+    Offset(0.47, 0.17),
+    Offset(0.62, 0.24),
+    Offset(0.72, 0.45),
+    Offset(0.22, 0.52),
+    Offset(0.52, 0.50),
+    Offset(0.82, 0.58),
+    Offset(0.38, 0.65),
+    Offset(0.62, 0.68),
+    Offset(0.13, 0.36),
+    Offset(0.85, 0.30),
+    Offset(0.28, 0.78),
+    Offset(0.73, 0.80),
+    Offset(0.50, 0.33),
+    Offset(0.42, 0.45),
+    Offset(0.58, 0.86),
   ];
   static const _golden = [Offset(0.74, 0.12), Offset(0.18, 0.18), Offset(0.92, 0.46)];
 
   @override
+  State<CherryTree> createState() => _CherryTreeState();
+}
+
+class _CherryTreeState extends State<CherryTree> with SingleTickerProviderStateMixin {
+  // 0–0.25 crown grows, 0.15–0.6 cherries pop in turn, 0.55–1 two soft sways that fade out.
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600));
+
+  /// Cherries already hanging before the current animation (they stay put while the new ones pop).
+  int _from = 0;
+  bool _grow = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      _c.value = 1;
+    } else if (!_c.isAnimating && _c.value == 0) {
+      _c.forward();
+    }
+  }
+
+  @override
+  void didUpdateWidget(CherryTree oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.cherries > oldWidget.cherries && !(MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
+      _from = math.min(oldWidget.cherries, CherryTree._slots.length);
+      _grow = false;
+      _c.forward(from: 0.15);
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final b = Theme.of(context).brightness;
+    final level = widget.level;
+    final height = widget.height;
     // From a small tree at level 1 to full size at level 5.
     final grow = 0.62 + 0.38 * (math.min(level, 5) - 1) / 4;
-    final shown = math.min(cherries, _slots.length);
-    final golden = math.min(level - 1, _golden.length);
+    final shown = math.min(widget.cherries, CherryTree._slots.length);
+    final golden = math.min(level - 1, CherryTree._golden.length);
     return SizedBox(
       height: height,
       child: LayoutBuilder(builder: (context, c) {
@@ -374,18 +435,38 @@ class CherryTree extends StatelessWidget {
         // The crown sits on a trunk that stands on the ground line (92% down).
         final crownTopLeft = Offset((w - crown.width) / 2, height * 0.92 - height * 0.22 - crown.height);
         final cherry = 26.0 * (0.8 + 0.2 * grow);
-        Widget at(Offset f, HallyMarkColors colors, Key key) => Positioned(
-              key: key,
-              left: crownTopLeft.dx + f.dx * crown.width - cherry / 2,
-              top: crownTopLeft.dy + f.dy * crown.height - cherry / 2,
-              child: HallyMark(size: cherry, colors: colors),
+        return AnimatedBuilder(
+          animation: _c,
+          builder: (context, _) {
+            final t = _c.value;
+            final crownIn = _grow ? Curves.easeOutBack.transform((t / 0.25).clamp(0.0, 1.0)) : 1.0;
+            // Fading sway around the foot of the trunk.
+            final sway = t < 0.55 ? 0.0 : math.sin((t - 0.55) / 0.45 * math.pi * 4) * 0.018 * (1 - (t - 0.55) / 0.45);
+            final popping = shown + golden - _from;
+            double popAt(int i) {
+              if (i < _from) return 1;
+              final start = 0.15 + 0.4 * (i - _from) / math.max(popping, 1);
+              return Curves.easeOutBack.transform(((t - start) / 0.12).clamp(0.0, 1.0));
+            }
+
+            Widget at(Offset f, HallyMarkColors colors, Key key, double pop) => Positioned(
+                  key: key,
+                  left: crownTopLeft.dx + f.dx * crown.width - cherry / 2,
+                  top: crownTopLeft.dy + f.dy * crown.height - cherry / 2,
+                  child: Transform.scale(scale: pop, alignment: Alignment.topCenter, child: HallyMark(size: cherry, colors: colors)),
+                );
+            return Transform.rotate(
+              angle: sway,
+              origin: Offset(0, height * 0.42),
+              child: Stack(
+                children: [
+                  Positioned.fill(child: CustomPaint(painter: _TreePainter(crownTopLeft & crown, b, crownIn))),
+                  for (var i = 0; i < shown; i++) at(CherryTree._slots[i], HallyMarkColors.onLight, Key('kid.tree.cherry.$i'), popAt(i)),
+                  for (var i = 0; i < golden; i++) at(CherryTree._golden[i], goldenCherry, Key('kid.tree.golden.$i'), popAt(shown + i)),
+                ],
+              ),
             );
-        return Stack(
-          children: [
-            Positioned.fill(child: CustomPaint(painter: _TreePainter(crownTopLeft & crown, b))),
-            for (var i = 0; i < shown; i++) at(_slots[i], HallyMarkColors.onLight, Key('kid.tree.cherry.$i')),
-            for (var i = 0; i < golden; i++) at(_golden[i], goldenCherry, Key('kid.tree.golden.$i')),
-          ],
+          },
         );
       }),
     );
@@ -393,17 +474,21 @@ class CherryTree extends StatelessWidget {
 }
 
 class _TreePainter extends CustomPainter {
-  _TreePainter(this.crown, this.b);
+  _TreePainter(this.crown, this.b, [this.grow = 1]);
 
   final Rect crown;
   final Brightness b;
+
+  /// 0–1 (may overshoot a little): how far the leafy crown has grown in.
+  final double grow;
 
   @override
   void paint(Canvas canvas, Size size) {
     final dark = b == Brightness.dark;
     final ground = size.height * 0.92;
     final cx = size.width / 2;
-    canvas.drawOval(Rect.fromCenter(center: Offset(cx, ground), width: crown.width * 1.05, height: 24), Paint()..color = dark ? const Color(0xFF2E3A33) : HallyColors.sagePastel);
+    canvas.drawOval(Rect.fromCenter(center: Offset(cx, ground), width: crown.width * 1.05, height: 24),
+        Paint()..color = dark ? const Color(0xFF2E3A33) : HallyColors.sagePastel);
     final bark = Paint()..color = dark ? const Color(0xFF6E5646) : const Color(0xFF8A6A55);
     final trunkW = crown.width * 0.07;
     final top = crown.bottom - crown.height * 0.25;
@@ -421,12 +506,22 @@ class _TreePainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeWidth = trunkW * 0.45;
-    canvas.drawPath(Path()..moveTo(cx, top + 30)..quadraticBezierTo(cx - crown.width * 0.15, top + 10, cx - crown.width * 0.3, top - 10), branch);
-    canvas.drawPath(Path()..moveTo(cx, top + 24)..quadraticBezierTo(cx + crown.width * 0.15, top, cx + crown.width * 0.3, top - 20), branch);
+    canvas.drawPath(
+        Path()
+          ..moveTo(cx, top + 30)
+          ..quadraticBezierTo(cx - crown.width * 0.15, top + 10, cx - crown.width * 0.3, top - 10),
+        branch);
+    canvas.drawPath(
+        Path()
+          ..moveTo(cx, top + 24)
+          ..quadraticBezierTo(cx + crown.width * 0.15, top, cx + crown.width * 0.3, top - 20),
+        branch);
 
-    final leaves = dark ? [const Color(0xFF3F5A44), const Color(0xFF4A6750), const Color(0xFF557457)] : [const Color(0xFF9BBE90), const Color(0xFFA9C79F), const Color(0xFFB6D2AC)];
+    final leaves = dark
+        ? [const Color(0xFF3F5A44), const Color(0xFF4A6750), const Color(0xFF557457)]
+        : [const Color(0xFF9BBE90), const Color(0xFFA9C79F), const Color(0xFFB6D2AC)];
     Offset p(double x, double y) => Offset(crown.left + x * crown.width, crown.top + y * crown.height);
-    final r = crown.width;
+    final r = crown.width * (0.55 + 0.45 * grow);
     canvas.drawCircle(p(0.22, 0.55), r * 0.20, Paint()..color = leaves[0]);
     canvas.drawCircle(p(0.78, 0.53), r * 0.21, Paint()..color = leaves[0]);
     canvas.drawCircle(p(0.5, 0.48), r * 0.30, Paint()..color = leaves[1]);
@@ -434,7 +529,7 @@ class _TreePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_TreePainter old) => old.crown != crown || old.b != b;
+  bool shouldRepaint(_TreePainter old) => old.crown != crown || old.b != b || old.grow != grow;
 }
 
 /// Remembers the last level this phone celebrated; a higher one shows the golden cherry once.
@@ -530,7 +625,7 @@ class KidLevelUpDialog extends StatelessWidget {
             ),
           ),
           const SizedBox(height: HallySpace.md),
-          Text(l10n.kidLevelUpTitle(level), textAlign: TextAlign.center, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+          Text(l10n.kidLevelUpTitle(level), textAlign: TextAlign.center, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
           Text(l10n.kidLevelUpBody(name), textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
           const SizedBox(height: HallySpace.md),

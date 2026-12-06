@@ -97,7 +97,10 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
             value: item.isChecked,
             controlAffinity: ListTileControlAffinity.leading,
             activeColor: HallyColors.mint,
-            onChanged: (_) => controller.toggle(item).catchError((_) => _snack(l10n.errorGeneric)),
+            onChanged: (on) {
+              if (on == true) HallyHaptics.done();
+              controller.toggle(item).catchError((_) => _snack(l10n.errorGeneric));
+            },
             title: Text(
               item.text,
               style: item.isChecked

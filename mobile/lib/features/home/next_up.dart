@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_error_text.dart';
+import '../../core/design/celebrate.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -161,7 +161,8 @@ class _NextUpCardState extends ConsumerState<NextUpCard> {
 
   Future<void> _done(NextItem item) async {
     if (_busy) return;
-    HapticFeedback.lightImpact();
+    HallyHaptics.done();
+    if (centerOf(context) case final c?) showDoneBurst(context, center: c);
     switch (item) {
       case NextEvent():
         ref.read(nextUpSeenProvider.notifier).update((s) => {...s, item.id});
@@ -232,7 +233,7 @@ Future<void> showHandOffSheet(BuildContext context, WidgetRef ref, {required Str
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(l10n.handOffTitle, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+              Text(l10n.handOffTitle, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
               const SizedBox(height: 2),
               Text(task.title, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               const SizedBox(height: HallySpace.sm),
@@ -378,7 +379,7 @@ class _DeckCard extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: HallySpace.sm + 2),
-                Text(title, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, height: 1.15)),
+                Text(title, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, height: 1.15)),
                 if (who != null) ...[const SizedBox(height: 6), who],
                 const SizedBox(height: HallySpace.xs),
                 Row(

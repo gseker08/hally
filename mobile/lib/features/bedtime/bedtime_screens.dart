@@ -113,7 +113,7 @@ class _KidBedtimeScreenState extends ConsumerState<KidBedtimeScreen> {
                   child: Text(l10n.bedLater),
                 ),
               ]),
-              Text(l10n.bedTitle, style: theme.textTheme.headlineMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
+              Text(l10n.bedTitle, style: theme.textTheme.headlineMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
               const SizedBox(height: HallySpace.md),
               Row(children: [
                 for (var i = 0; i < steps.length; i++)
@@ -263,7 +263,7 @@ class _KidNightViewState extends ConsumerState<KidNightView> with SingleTickerPr
                 const SizedBox(height: HallySpace.sm),
                 ParentExitGesture(
                   child: Text(l10n.bedGoodNight(widget.home.firstName),
-                      textAlign: TextAlign.center, style: theme.textTheme.headlineMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
+                      textAlign: TextAlign.center, style: theme.textTheme.headlineMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
                 ),
                 const SizedBox(height: HallySpace.lg),
                 Center(
@@ -292,9 +292,9 @@ class _KidNightViewState extends ConsumerState<KidNightView> with SingleTickerPr
                   decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(HallyRadius.lg)),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(l10n.bedStoryLabel,
-                        style: theme.textTheme.labelMedium?.copyWith(color: _Night.muted, fontWeight: FontWeight.w800, letterSpacing: 0.3)),
+                        style: theme.textTheme.labelMedium?.copyWith(color: _Night.muted, fontWeight: FontWeight.w700, letterSpacing: 0.3)),
                     const SizedBox(height: 6),
-                    Text(story.title, style: theme.textTheme.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
+                    Text(story.title, style: theme.textTheme.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 6),
                     Text(story.text,
                         maxLines: 3, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium?.copyWith(color: _Night.text, height: 1.6)),
@@ -386,7 +386,7 @@ class KidBedtimeCard extends ConsumerWidget {
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: HallySpace.md, vertical: 4),
         leading: const Text('🌙', style: TextStyle(fontSize: 28)),
-        title: Text(l10n.bedCard, style: theme.textTheme.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
+        title: Text(l10n.bedCard, style: theme.textTheme.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
         subtitle: Text(l10n.bedCardBody(bedtime.done, bedtime.steps.length), style: const TextStyle(color: _Night.muted)),
         trailing: const Icon(Icons.chevron_right_rounded, color: _Night.muted),
         onTap: () => ref.read(bedtimeLaterProvider.notifier).state = false,
@@ -503,7 +503,7 @@ class _BedtimeSettingsScreenState extends ConsumerState<BedtimeSettingsScreen> {
                       key: const Key('bed.time'),
                       leading: const Icon(Icons.schedule_rounded),
                       title: Text(l10n.bedTime),
-                      trailing: Text(r.time, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                      trailing: Text(r.time, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                       onTap: _pickTime,
                     ),
                   ]),

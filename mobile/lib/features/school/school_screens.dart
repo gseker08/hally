@@ -484,7 +484,7 @@ class _LessonSheetState extends ConsumerState<_LessonSheet> {
             Row(children: [
               Expanded(
                 child: Text(l10n.timetableLessonTitle(weekdayLong(context, widget.weekday), widget.period),
-                    style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                    style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
               ),
               if (_lesson != null && ref.watch(canDeleteRecordsProvider))
                 IconButton(
@@ -582,7 +582,7 @@ class BagCard extends ConsumerWidget {
               const SizedBox(width: HallySpace.sm),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(showName ? l10n.bagTitleFor(bag.childName) : l10n.bagTitle, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                  Text(showName ? l10n.bagTitleFor(bag.childName) : l10n.bagTitle, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                   Text(DateFormat('EEEE', _locale(context)).format(bag.day), style: theme.textTheme.bodySmall),
                 ]),
               ),
@@ -939,7 +939,7 @@ class KidSchoolCards extends ConsumerWidget {
             Row(children: [
               const Text('📚', style: TextStyle(fontSize: 26)),
               const SizedBox(width: HallySpace.sm),
-              Text(l10n.kidLessonsToday, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+              Text(l10n.kidLessonsToday, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
             ]),
             const SizedBox(height: HallySpace.sm),
             SingleChildScrollView(
@@ -975,7 +975,7 @@ class KidSchoolCards extends ConsumerWidget {
                 const SizedBox(width: HallySpace.sm),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(l10n.kidBagTitle, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                    Text(l10n.kidBagTitle, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                     Text(DateFormat('EEEE', _locale(context)).format(bag.day), style: theme.textTheme.bodySmall),
                   ]),
                 ),

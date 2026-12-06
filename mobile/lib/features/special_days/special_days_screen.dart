@@ -76,7 +76,7 @@ class SpecialDayCountdownBox extends StatelessWidget {
           : Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text('$daysLeft', style: TextStyle(fontSize: size * .38, fontWeight: FontWeight.w800, height: 1, color: fg)),
+                Text('$daysLeft', style: TextStyle(fontSize: size * .38, fontWeight: FontWeight.w700, height: 1, color: fg)),
                 const SizedBox(height: 2),
                 Text(l10n.specialDaysDayUnit(daysLeft), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: fg)),
               ],
@@ -208,7 +208,7 @@ class _HeroCard extends StatelessWidget {
             const SizedBox(width: HallySpace.md),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${specialDayLabel(l10n, day)} ${_emoji(day.kind)}', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                Text('${specialDayLabel(l10n, day)} ${_emoji(day.kind)}', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 3),
                 Text(specialDaySubtitle(context, day), style: theme.textTheme.bodySmall),
                 if (day.parentsOnly) ...[const SizedBox(height: 6), _ParentsOnlyPill()],
@@ -420,7 +420,7 @@ class _SpecialDayEditorState extends ConsumerState<_SpecialDayEditor> {
           children: [
             Row(children: [
               Expanded(
-                  child: Text(widget.day == null ? l10n.specialDaysNew : l10n.specialDaysEdit, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800))),
+                  child: Text(widget.day == null ? l10n.specialDaysNew : l10n.specialDaysEdit, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
               if (widget.day != null)
                 IconButton(key: const Key('specialDay.delete'), tooltip: l10n.specialDaysDelete, onPressed: _busy ? null : _delete, icon: const Icon(Icons.delete_outline)),
             ]),

@@ -71,7 +71,7 @@ class _ParentLockScreenState extends ConsumerState<ParentLockScreen> {
             ),
           ],
           const SizedBox(height: HallySpace.lg),
-          Text(l10n.parentLockWhen, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+          Text(l10n.parentLockWhen, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: HallySpace.sm),
           Card(
             margin: EdgeInsets.zero,

@@ -364,7 +364,7 @@ class _ScreenLimitSheetState extends ConsumerState<ScreenLimitSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l10n.tipScreenTitle, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Text(l10n.tipScreenTitle, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
             if (tip.detail case final detail?) ...[
               const SizedBox(height: 4),
               Text(detail, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),

@@ -163,7 +163,7 @@ class _HallyTimePickerSheetState extends State<HallyTimePickerSheet> {
                       selected: _hour,
                       onChanged: (h) => setState(() => _hour = h),
                     ),
-                    Text(':', style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, color: accent)),
+                    Text(':', style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700, color: accent)),
                     wheel(
                       key: const Key('timePicker.minutes'),
                       controller: _minutes,
