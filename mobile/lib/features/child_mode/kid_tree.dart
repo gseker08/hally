@@ -617,12 +617,14 @@ class KidLevelUpDialog extends StatelessWidget {
             duration: const Duration(milliseconds: 700),
             curve: Curves.elasticOut,
             builder: (_, s, child) => Transform.scale(scale: s, child: child),
-            child: Container(
-              width: 120,
-              height: 120,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: _gold.withValues(alpha: 0.18), shape: BoxShape.circle),
-              child: const HallyMark(size: 84, colors: goldenCherry),
+            // The cherry family celebrating, with the new golden cherry on top.
+            child: SizedBox(
+              width: 220,
+              height: 165,
+              child: Stack(children: [
+                ExcludeSemantics(child: Image.asset(HallyScene.party.asset, width: 220, height: 165, fit: BoxFit.contain)),
+                const Positioned(top: 4, right: 18, child: HallyMark(size: 48, colors: goldenCherry)),
+              ]),
             ),
           ),
           const SizedBox(height: HallySpace.md),
