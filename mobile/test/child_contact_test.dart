@@ -11,6 +11,7 @@ import 'package:hally/features/calls/call_controller.dart';
 import 'package:hally/features/calls/calls_repository.dart';
 import 'package:hally/features/family/family_repository.dart';
 import 'package:hally/features/messages/chat_realtime.dart';
+import 'package:hally/features/messages/chat_voice.dart';
 import 'package:hally/features/messages/chats_screen.dart';
 import 'package:hally/features/messages/kid_chats.dart';
 import 'package:hally/features/messages/messages_repository.dart';
@@ -81,7 +82,8 @@ class _KidChats implements KidChatsApi {
   @override
   Future<FamilyChatMessage> send(String userId, String body) async {
     sent.add((userId, body));
-    return FamilyChatMessage(id: 'm${sent.length + 1}', senderUserId: '', senderChildId: 'c1', body: body, createdAt: DateTime.utc(2026, 12, 2, 12, 1));
+    return FamilyChatMessage(
+        id: 'm${sent.length + 1}', senderUserId: '', senderChildId: 'c1', body: body, createdAt: DateTime.utc(2026, 12, 2, 12, 1));
   }
 
   @override
@@ -90,12 +92,54 @@ class _KidChats implements KidChatsApi {
   @override
   Future<Uint8List> photo(String userId, String messageId) async => Uint8List(0);
 
+  final voices = <(String, Duration)>[];
+
+  @override
+  Future<FamilyChatMessage> sendVoice(String userId, List<int> bytes, Duration duration, String waveform) async {
+    voices.add((userId, duration));
+    return FamilyChatMessage(
+        id: 'v${voices.length}',
+        senderUserId: '',
+        senderChildId: 'c1',
+        body: '',
+        createdAt: DateTime.utc(2026, 12, 2, 12, 2),
+        voiceDurationMs: duration.inMilliseconds,
+        voiceWaveform: waveform);
+  }
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Widget _app(Widget child, {_Calls? calls, _KidChats? kid}) => ProviderScope(
+class _Recorder implements VoiceRecorder {
+  @override
+  Future<bool> start() async => true;
+  @override
+  Stream<double> get levels => const Stream.empty();
+  @override
+  Future<Uint8List?> stop() async => Uint8List.fromList([1, 2, 3]);
+  @override
+  Future<void> cancel() async {}
+  @override
+  Future<void> dispose() async {}
+}
+
+class _Watch implements Stopwatch {
+  Duration now = Duration.zero;
+  @override
+  Duration get elapsed => now;
+  @override
+  void start() {}
+  @override
+  void stop() {}
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+Widget _app(Widget child, {_Calls? calls, _KidChats? kid, _Watch? watch}) => ProviderScope(
       overrides: [
+        voiceRecorderProvider.overrideWithValue(_Recorder.new),
+        if (watch != null) voiceStopwatchProvider.overrideWithValue(() => watch),
         meProvider.overrideWith((ref) async => _me),
         familyProvider.overrideWith((ref, id) async => _family),
         activeCallsApiProvider.overrideWithValue(calls ?? _Calls()),
@@ -184,5 +228,27 @@ void main() {
     expect(pushRoute({'kind': 'CallMissed', 'callKind': 'Direct', 'callerIdentity': 'c:0123456789abcdef0123456789abcdef'}),
         '/chats/child:01234567-89ab-cdef-0123-456789abcdef');
     expect(pushRoute({'kind': 'Message', 'chatKey': 'child:c1'}), '/chats/child:c1');
+  });
+
+  testWidgets("a child's phone sends a voice message with the big microphone", (tester) async {
+    _phone(tester);
+    final kid = _KidChats();
+    final watch = _Watch();
+    await tester.pumpWidget(_app(const KidChatScreen(userId: 'u1', name: 'Elif Yılmaz'), kid: kid, watch: watch));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('kid.chat.voice')));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const Key('voice.recorder')), findsOneWidget);
+    watch.now = const Duration(seconds: 6);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.byKey(const Key('voice.send')));
+    await tester.pump();
+    await tester.pump();
+    expect(kid.voices, [('u1', const Duration(seconds: 6))]);
+    expect(find.byKey(const Key('voice.play.v1')), findsOneWidget);
+    expect(find.text('0:06'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
 }

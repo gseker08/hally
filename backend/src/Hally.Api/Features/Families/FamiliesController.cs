@@ -205,10 +205,19 @@ public class FamiliesController(HallyDbContext db, IAnalytics analytics, IDocume
         await db.LocationShares.Where(s => s.FamilyId == familyId && s.Kind == Hally.Domain.Location.LocationSubject.Child && s.SubjectId == childId).ExecuteDeleteAsync(ct);
         await db.PlaceVisits.Where(v => v.FamilyId == familyId && v.Kind == Hally.Domain.Location.LocationSubject.Child && v.SubjectId == childId).ExecuteDeleteAsync(ct);
         var photoKey = child.PhotoKey;
+        // Chats with the child's phone go with the child (cascade): their photos and recordings are removed from storage too.
+        var chatFiles = await db.FamilyMessages
+            .Where(m => (m.PhotoKey != null || m.VoiceKey != null) && db.MessageThreads.Any(t => t.Id == m.ThreadId && t.ChildId == childId))
+            .Select(m => new { m.PhotoKey, m.VoiceKey }).ToListAsync(ct);
         db.Children.Remove(child);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         await DeleteFileAsync(photoKey);
+        foreach (var f in chatFiles)
+        {
+            await DeleteFileAsync(f.PhotoKey);
+            await DeleteFileAsync(f.VoiceKey);
+        }
         return NoContent();
     }
 

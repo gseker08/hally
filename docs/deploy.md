@@ -118,6 +118,7 @@ by the deletion URL). Sold: no. Used for ads: no. Service providers (Hetzner, Op
 | Messages | Other in-app messages | Family chat, assistant messages, child "Bir şey iste" requests | |
 | Photos and videos | Photos | Captures, chat photos, child and family photos, caregiver report photos | Stored encrypted |
 | Photos and videos | Videos | Video calls | Processed ephemerally, never stored |
+| Audio | Voice or sound recordings | Voice messages in chats (up to 2 minutes, also from child-mode phones) | Stored encrypted, deleted with the message, account or family. Not ephemeral |
 | Audio | Other audio files | Voice calls (sound of the call) | Processed ephemerally, never stored. Voice commands are turned into text on the phone, so no audio from them reaches us |
 | Files and docs | Files and docs | PDFs you share to Hally | Stored encrypted, deleted after 30 days |
 | Calendar | Calendar events | Phone calendars shared as "Ailem" | |

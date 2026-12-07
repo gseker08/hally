@@ -90,7 +90,7 @@
 	<key>HallyMapsApiKey</key>
 	<string>$(HALLY_MAPS_API_KEY)</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Hally'ye konuşarak sorabilmen ve aile içi sesli ve görüntülü görüşmeler için mikrofonu kullanırız. Görüşmeler kaydedilmez.</string>
+	<string>Hally'ye konuşarak sorabilmen, sohbette sesli mesaj gönderebilmen ve aile içi sesli ve görüntülü görüşmeler için mikrofonu kullanırız. Görüşmeler kaydedilmez.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Söylediklerini yazıya çevirip Hally'ye göndermek için iPhone'un konuşma tanımasını kullanırız.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

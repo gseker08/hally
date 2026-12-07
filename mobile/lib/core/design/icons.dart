@@ -119,6 +119,7 @@ abstract final class HallyIcons {
   static const phoneX = IconData(0xe3c4, fontFamily: 'PhosphorLight');
   static const piggyBank = IconData(0xea04, fontFamily: 'PhosphorLight');
   static const pill = IconData(0xe700, fontFamily: 'PhosphorLight');
+  static const pause = IconData(0xe39e, fontFamily: 'PhosphorLight');
   static const play = IconData(0xe3d0, fontFamily: 'PhosphorLight');
   static const plus = IconData(0xe3d4, fontFamily: 'PhosphorLight');
   static const plusCircle = IconData(0xe3d6, fontFamily: 'PhosphorLight');

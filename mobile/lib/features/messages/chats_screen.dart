@@ -176,8 +176,8 @@ class _ChatTile extends ConsumerWidget {
     final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
     final family = familyId == null ? null : ref.watch(familyProvider(familyId)).valueOrNull;
     final isCaregiver = ref.watch(isCaregiverProvider);
-    // A photo shows as "📷 Fotoğraf", or "📷 caption" when it has one.
-    final text = last == null || !last.hasPhoto ? last?.body ?? '' : '📷 ${last.body.isEmpty ? l10n.chatPhoto : last.body}';
+    // A photo shows as "📷 Fotoğraf" (or "📷 caption"), a voice message as "🎤 Sesli mesaj 0:12".
+    final text = last == null ? '' : chatPreview(last, photo: l10n.chatPhoto, voice: l10n.chatVoice);
     final preview = chat.isChild && !chat.paired
         ? l10n.chatChildNotPaired
         : last == null

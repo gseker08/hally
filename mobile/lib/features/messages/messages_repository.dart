@@ -24,6 +24,8 @@ class FamilyChatMessage {
     this.eventId,
     this.linkTitle,
     this.hasPhoto = false,
+    this.voiceDurationMs,
+    this.voiceWaveform,
   });
 
   factory FamilyChatMessage.fromJson(Map<String, dynamic> j) => FamilyChatMessage(
@@ -38,6 +40,8 @@ class FamilyChatMessage {
         eventId: j['eventId'] as String?,
         linkTitle: j['linkTitle'] as String?,
         hasPhoto: j['hasPhoto'] as bool? ?? false,
+        voiceDurationMs: j['voiceDurationMs'] as int?,
+        voiceWaveform: j['voiceWaveform'] as String?,
       );
 
   final String id;
@@ -58,6 +62,25 @@ class FamilyChatMessage {
 
   /// The message carries a photo; [body] is then its caption and may be empty.
   final bool hasPhoto;
+
+  /// Set for a voice message (then [body] is empty); the recording is fetched separately.
+  final int? voiceDurationMs;
+
+  /// Loudness bars of a voice message, digits 0-9.
+  final String? voiceWaveform;
+
+  bool get isVoice => voiceDurationMs != null;
+  Duration get voiceDuration => Duration(milliseconds: voiceDurationMs ?? 0);
+}
+
+/// How a message reads in a list or notification: its text, "📷 Fotoğraf" (or the caption), or "🎤 Sesli mesaj 0:12".
+String chatPreview(FamilyChatMessage m, {required String photo, required String voice}) {
+  if (m.isVoice) {
+    final s = (m.voiceDuration.inMilliseconds / 1000).round();
+    return '🎤 $voice ${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
+  }
+  if (!m.hasPhoto) return m.body;
+  return '📷 ${m.body.isEmpty ? photo : m.body}';
 }
 
 class ChatSummary {
@@ -122,7 +145,20 @@ abstract interface class MessagesRepository {
 
   /// Deletes one of my own messages for everyone (a photo also leaves the family album).
   Future<void> deleteMessage(String familyId, String key, String messageId);
+
+  /// Sends a voice message (M4A, up to two minutes) with its loudness bars.
+  Future<FamilyChatMessage> sendVoice(String familyId, String key, List<int> bytes, Duration duration, String waveform);
+
+  /// The recording of a voice message. Recordings never change, so implementations may cache them.
+  Future<Uint8List> voice(String familyId, String key, String messageId);
 }
+
+/// Multipart body of a voice message upload, shared by the adult and child endpoints.
+FormData voiceForm(List<int> bytes, Duration duration, String waveform) => FormData.fromMap({
+      'file': MultipartFile.fromBytes(bytes, filename: 'voice.m4a', contentType: DioMediaType.parse('audio/mp4')),
+      'durationMs': duration.inMilliseconds.toString(),
+      if (waveform.isNotEmpty) 'waveform': waveform,
+    });
 
 class ApiMessagesRepository implements MessagesRepository {
   ApiMessagesRepository(this._api);
@@ -160,8 +196,8 @@ class ApiMessagesRepository implements MessagesRepository {
 
   @override
   Future<FamilyChatMessage> send(String familyId, String key, String body, {String? taskId, String? eventId}) => _guard(() async {
-        final res = await _api.dio.post<Map<String, dynamic>>('${_base(familyId)}/$key/messages',
-            data: {'body': body, 'taskId': taskId, 'eventId': eventId});
+        final res =
+            await _api.dio.post<Map<String, dynamic>>('${_base(familyId)}/$key/messages', data: {'body': body, 'taskId': taskId, 'eventId': eventId});
         return FamilyChatMessage.fromJson(res.data!);
       });
 
@@ -183,6 +219,34 @@ class ApiMessagesRepository implements MessagesRepository {
   Future<void> deleteMessage(String familyId, String key, String messageId) =>
       _guard(() => _api.dio.delete<dynamic>('${_base(familyId)}/$key/messages/$messageId'));
 
+  @override
+  Future<FamilyChatMessage> sendVoice(String familyId, String key, List<int> bytes, Duration duration, String waveform) => _guard(() async {
+        final res = await _api.dio.post<Map<String, dynamic>>('${_base(familyId)}/$key/voice', data: voiceForm(bytes, duration, waveform));
+        return FamilyChatMessage.fromJson(res.data!);
+      });
+
+  final _voices = LinkedHashMap<String, Future<Uint8List>>();
+
+  @override
+  Future<Uint8List> voice(String familyId, String key, String messageId) {
+    final cached = _voices.remove(messageId);
+    if (cached != null) return _voices[messageId] = cached;
+    final future = _guard(() async {
+      final res =
+          await _api.dio.get<List<int>>('${_base(familyId)}/$key/messages/$messageId/voice', options: Options(responseType: ResponseType.bytes));
+      return Uint8List.fromList(res.data!);
+    });
+    _voices[messageId] = future;
+    future.catchError((Object _) {
+      _voices.remove(messageId);
+      return Uint8List(0);
+    });
+    while (_voices.length > 20) {
+      _voices.remove(_voices.keys.first);
+    }
+    return future;
+  }
+
   /// Recently viewed photos, so scrolling back and forth does not download them again.
   final _photos = LinkedHashMap<String, Future<Uint8List>>();
   static const _cacheSize = 40;
@@ -192,8 +256,8 @@ class ApiMessagesRepository implements MessagesRepository {
     final cached = _photos.remove(messageId);
     if (cached != null) return _photos[messageId] = cached;
     final future = _guard(() async {
-      final res = await _api.dio.get<List<int>>('${_base(familyId)}/$key/messages/$messageId/photo',
-          options: Options(responseType: ResponseType.bytes));
+      final res =
+          await _api.dio.get<List<int>>('${_base(familyId)}/$key/messages/$messageId/photo', options: Options(responseType: ResponseType.bytes));
       return Uint8List.fromList(res.data!);
     });
     _photos[messageId] = future;
@@ -211,4 +275,5 @@ class ApiMessagesRepository implements MessagesRepository {
 
 final messagesRepositoryProvider = Provider<MessagesRepository>((ref) => ApiMessagesRepository(ref.watch(apiClientProvider)));
 
-final chatListProvider = FutureProvider.autoDispose.family<ChatList, String>((ref, familyId) => ref.watch(messagesRepositoryProvider).chats(familyId));
+final chatListProvider =
+    FutureProvider.autoDispose.family<ChatList, String>((ref, familyId) => ref.watch(messagesRepositoryProvider).chats(familyId));

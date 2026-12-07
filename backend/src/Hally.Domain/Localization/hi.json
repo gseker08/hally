@@ -257,6 +257,7 @@
   "medication.taken.body": "{person} ने खुद लिया · {time}",
   "message.familyChat": "परिवार की चैट",
   "message.photo": "फ़ोटो",
+  "message.voice": "वॉइस मैसेज",
   "notes.needed": "ज़रूरी",
   "page.allDay": "पूरा दिन",
   "page.done": "हो गया",

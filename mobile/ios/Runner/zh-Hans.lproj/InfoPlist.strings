@@ -1,7 +1,7 @@
 /* iOS 以简体中文显示的权限说明。 */
 "NSCameraUsageDescription" = "Hally 使用相机拍摄学校通知，并在家庭视频通话中显示你。";
 "NSPhotoLibraryUsageDescription" = "Hally 会把你选择的截图或照片添加到你的计划中。";
-"NSMicrophoneUsageDescription" = "Hally 在你用语音提问以及家庭语音和视频通话时使用麦克风。通话从不录音。";
+"NSMicrophoneUsageDescription" = "Hally 在你用语音提问、在聊天中录制语音消息以及家庭语音和视频通话时使用麦克风。通话从不录音。";
 "NSSpeechRecognitionUsageDescription" = "Hally 使用 iPhone 的语音识别，把你说的话转成文字交给 Hally。";
 "NSCalendarsUsageDescription" = "我们使用你的日历，在 Hally 中显示你选择的日历（Google、iCloud、Outlook），并将家庭活动添加到“Hally”日历。";
 "NSCalendarsFullAccessUsageDescription" = "我们使用你的日历，在 Hally 中显示你选择的日历（Google、iCloud、Outlook），并将家庭活动添加到“Hally”日历。";
