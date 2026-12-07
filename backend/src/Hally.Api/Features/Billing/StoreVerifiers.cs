@@ -14,7 +14,31 @@ namespace Hally.Api.Features.Billing;
 /// <summary>What a store says about a purchase. <see cref="StoreReference"/> is the stable key we re-check with later
 /// (Apple originalTransactionId, Google purchase token).</summary>
 /// <param name="InTrial">The current period is the store's free-trial offer (nothing charged yet).</param>
-public record StorePurchase(string ProductId, string StoreReference, DateTimeOffset ExpiresAt, bool WillRenew, bool InTrial = false);
+/// <param name="AccountToken">The account the app bought it for (Apple appAccountToken, Google obfuscatedExternalAccountId),
+/// see <see cref="StoreAccount"/>; null for purchases made before the app sent one.</param>
+public record StorePurchase(string ProductId, string StoreReference, DateTimeOffset ExpiresAt, bool WillRenew, bool InTrial = false,
+    string? AccountToken = null);
+
+/// <summary>
+/// The id the app hands the store with each purchase, so a purchase can only be claimed by the account that made it
+/// (a leaked transaction id or purchase token is not enough). A UUID derived from the user id with a one-way hash, so
+/// the stores never see Hally's own id.
+/// </summary>
+public static class StoreAccount
+{
+    public static string TokenFor(Guid userId)
+    {
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes($"hally-store:{userId:N}"));
+        var bytes = hash[..16];
+        bytes[6] = (byte)((bytes[6] & 0x0F) | 0x50); // version 5 style
+        bytes[8] = (byte)((bytes[8] & 0x3F) | 0x80); // RFC 4122 variant
+        return new Guid(Convert.ToHexString(bytes)).ToString("D").ToLowerInvariant();
+    }
+
+    /// <summary>True when the purchase names no account (older app) or names this user.</summary>
+    public static bool Allows(StorePurchase purchase, Guid userId) =>
+        string.IsNullOrEmpty(purchase.AccountToken) || string.Equals(purchase.AccountToken, TokenFor(userId), StringComparison.OrdinalIgnoreCase);
+}
 
 /// <summary>Server-side purchase validation (App Store Server API / Google Play Developer API).
 /// The client's own claim about a purchase is never trusted.</summary>
@@ -74,7 +98,9 @@ public class SandboxStoreVerifier(IOptions<BillingOptions> options, TimeProvider
             "sandbox-trial" => now.AddDays(options.Value.TrialDays),
             _ => product.Period == "yearly" ? now.AddYears(1) : now.AddMonths(1),
         };
-        return Task.FromResult<StorePurchase?>(new StorePurchase(product.Id, token, expires, parts[0] is "sandbox" or "sandbox-trial", parts[0] == "sandbox-trial"));
+        // "sandbox:product:unique:account" carries the account the app bought it for (see StoreAccount).
+        return Task.FromResult<StorePurchase?>(new StorePurchase(product.Id, token, expires, parts[0] is "sandbox" or "sandbox-trial", parts[0] == "sandbox-trial",
+            parts.Length >= 4 ? parts[3] : null));
     }
 }
 
@@ -152,7 +178,8 @@ public class AppStoreVerifier(HttpClient http, IOptions<BillingOptions> options,
                 var inTrial = tx.TryGetProperty("offerType", out var offerType) && offerType.GetInt32() == 1 &&
                               (!tx.TryGetProperty("offerDiscountType", out var discount) || discount.GetString() == "FREE_TRIAL");
                 var candidate = new StorePurchase(productId, last.GetProperty("originalTransactionId").GetString()!,
-                    DateTimeOffset.FromUnixTimeMilliseconds(exp.GetInt64()), renew, inTrial);
+                    DateTimeOffset.FromUnixTimeMilliseconds(exp.GetInt64()), renew, inTrial,
+                    tx.TryGetProperty("appAccountToken", out var account) ? account.GetString() : null);
                 if (status == 5)
                 {
                     candidate = candidate with { ExpiresAt = DateTimeOffset.UnixEpoch, WillRenew = false };
@@ -276,6 +303,9 @@ public class GooglePlayVerifier(HttpClient http, IOptions<BillingOptions> option
         var root = doc.RootElement;
         needsAcknowledge = root.TryGetProperty("acknowledgementState", out var ack) && ack.GetString() == "ACKNOWLEDGEMENT_STATE_PENDING";
         var state = root.TryGetProperty("subscriptionState", out var s) ? s.GetString() : null;
+        var accountToken = root.TryGetProperty("externalAccountIdentifiers", out var ids) && ids.TryGetProperty("obfuscatedExternalAccountId", out var oid)
+            ? oid.GetString()
+            : null;
 
         StorePurchase? best = null;
         foreach (var item in root.GetProperty("lineItems").EnumerateArray())
@@ -298,7 +328,7 @@ public class GooglePlayVerifier(HttpClient http, IOptions<BillingOptions> option
             {
                 best = new StorePurchase(productId, purchaseToken, expires,
                     renew && state is "SUBSCRIPTION_STATE_ACTIVE" or "SUBSCRIPTION_STATE_IN_GRACE_PERIOD" or "SUBSCRIPTION_STATE_ON_HOLD",
-                    IsFreeTrial(item));
+                    IsFreeTrial(item), accountToken);
             }
         }
 

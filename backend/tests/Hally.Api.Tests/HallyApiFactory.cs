@@ -65,6 +65,7 @@ public sealed class HallyApiFactory : WebApplicationFactory<Program>, IAsyncLife
         builder.UseSetting("Demo:ScansPerHour", "5");
         builder.UseSetting("Jobs:Enabled", "false");
         builder.UseSetting("Billing:SandboxPurchases", "true");
+        builder.UseSetting("Billing:Google:NotificationToken", "test-rtdn");
         builder.UseSetting("Admin:ApiKey", HallyApiFactory.AdminKey);
         builder.UseSetting("Calls:LiveKitUrl", "wss://rtc.hally.test");
         builder.UseSetting("Calls:ApiKey", HallyApiFactory.LiveKitKey);

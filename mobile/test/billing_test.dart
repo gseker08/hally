@@ -94,7 +94,7 @@ class _FakeStore implements StoreGateway {
   Future<Map<String, String>> prices(List<String> productIds) async => {'hally_plus_monthly': '₺139,99', 'hally_plus_yearly': '₺1.399,99'};
 
   @override
-  Future<StorePurchaseResult?> buy(String productId, {bool withTrial = false}) async {
+  Future<StorePurchaseResult?> buy(String productId, {bool withTrial = false, String? accountToken}) async {
     bought.add(withTrial ? '$productId+trial' : productId);
     return StorePurchaseResult(store: 'GooglePlay', productId: productId, token: 'tok-1');
   }
