@@ -131,7 +131,7 @@ class HallyWordmark extends StatelessWidget {
           SizedBox(width: height * 0.16),
           Text(
             'hally',
-            style: TextStyle(fontFamily: HallyFonts.display, fontWeight: FontWeight.w800, fontSize: height, height: 1, letterSpacing: -height * 0.035, color: text),
+            style: TextStyle(fontFamily: HallyFonts.wordmark, fontWeight: FontWeight.w800, fontSize: height, height: 1, letterSpacing: -height * 0.035, color: text),
           ),
         ],
       ),

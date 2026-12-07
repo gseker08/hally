@@ -21,6 +21,7 @@ public static class JobScheduling
         services.AddScoped<Asks.AskService>();
         services.AddScoped<Allowance.AllowanceService>();
         services.AddScoped<Exams.ExamService>();
+        services.AddScoped<Approvals.ApprovalService>();
         services.AddScoped<Calls.CallService>();
         services.AddSingleton<Calls.LiveKitTokens>();
         services.AddScoped<SpecialDays.SpecialDayService>();

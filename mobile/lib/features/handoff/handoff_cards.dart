@@ -13,6 +13,7 @@ import 'handoff_repository.dart';
 import 'handoff_screen.dart';
 import '../../core/locale/units.dart';
 import '../../core/api/api_error_text.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// Caregiver's Today: one "Günü bitir" row per child they look after; a sent report shows a tick and can be updated.
 class CaregiverHandoffCard extends ConsumerWidget {
@@ -37,9 +38,9 @@ class CaregiverHandoffCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(children: [
-            Icon(Icons.nights_stay_rounded, color: HallyColors.readableOn(HallyColors.cherry, b)),
+            Icon(HallyIcons.moonStars, color: HallyColors.readableOn(HallyColors.cherry, b)),
             const SizedBox(width: HallySpace.sm),
-            Text(l10n.handoffTitle, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+            Text(l10n.handoffTitle, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
           ]),
           for (final c in children) ...[
             const SizedBox(height: HallySpace.sm),
@@ -126,7 +127,7 @@ class HandoffReportCard extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(color: HallyColors.softOf(color, b), borderRadius: BorderRadius.circular(14)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(label.toUpperCase(), style: theme.textTheme.labelSmall?.copyWith(color: HallyColors.readableOn(color, b), fontWeight: FontWeight.w800)),
+              Text(label.toUpperCase(), style: theme.textTheme.labelSmall?.copyWith(color: HallyColors.readableOn(color, b), fontWeight: FontWeight.w700)),
               const SizedBox(height: 2),
               Text(value ?? '–', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
             ]),
@@ -191,7 +192,7 @@ class HandoffReportCard extends ConsumerWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   if (r.incidents.isNotEmpty)
                     Text(r.incidents.map((i) => handoffIncidentLabel(l10n, i)).join(' · '),
-                        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800, color: HallyColors.readableOn(HallyColors.peach, b))),
+                        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700, color: HallyColors.readableOn(HallyColors.peach, b))),
                   if (r.note?.isNotEmpty ?? false) Text(r.note!, style: theme.textTheme.bodyMedium),
                 ]),
               ),

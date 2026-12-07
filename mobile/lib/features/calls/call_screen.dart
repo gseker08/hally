@@ -9,6 +9,7 @@ import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'call_controller.dart';
 import 'calls_repository.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// Wraps the whole app (MaterialApp.builder): the call screen covers everything while a call rings or runs.
 class CallOverlay extends ConsumerWidget {
@@ -123,7 +124,7 @@ class _Incoming extends ConsumerWidget {
           Text(call.caller.name,
               key: const Key('call.incoming.name'),
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white, fontFamily: HallyFonts.display, fontWeight: FontWeight.w800, fontSize: 32)),
+              style: const TextStyle(color: Colors.white, fontFamily: HallyFonts.display, fontWeight: FontWeight.w700, fontSize: 32)),
           const SizedBox(height: 6),
           Text(l10n.callIsCalling, style: const TextStyle(color: Colors.white70, fontSize: 15)),
           const Spacer(flex: 2),
@@ -134,7 +135,7 @@ class _Incoming extends ConsumerWidget {
               children: [
                 _RoundButton(
                   key: const Key('call.decline'),
-                  icon: Icons.call_end_rounded,
+                  icon: HallyIcons.phoneDisconnect,
                   label: l10n.callDecline,
                   color: _endGrey,
                   border: true,
@@ -143,7 +144,7 @@ class _Incoming extends ConsumerWidget {
                 ),
                 _RoundButton(
                   key: const Key('call.accept'),
-                  icon: call.video ? Icons.videocam_rounded : Icons.call_rounded,
+                  icon: call.video ? HallyIcons.videoCamera : HallyIcons.phone,
                   label: joinRunning ? l10n.callJoin : l10n.callAccept,
                   color: HallyColors.sage,
                   size: 76,
@@ -192,7 +193,7 @@ class _Waiting extends ConsumerWidget {
             const SizedBox(height: 26),
             Text(name,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white, fontFamily: HallyFonts.display, fontWeight: FontWeight.w800, fontSize: 30)),
+                style: const TextStyle(color: Colors.white, fontFamily: HallyFonts.display, fontWeight: FontWeight.w700, fontSize: 30)),
             const SizedBox(height: 8),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 32),
@@ -202,7 +203,7 @@ class _Waiting extends ConsumerWidget {
             if (!ended)
               _RoundButton(
                 key: const Key('call.end'),
-                icon: Icons.call_end_rounded,
+                icon: HallyIcons.phoneDisconnect,
                 label: l10n.callEnd,
                 color: _endGrey,
                 border: true,
@@ -316,7 +317,7 @@ class _InRoomState extends ConsumerState<_InRoom> {
                       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                       decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(10)),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        const Icon(Icons.lock_rounded, color: Colors.white, size: 13),
+                        const Icon(HallyIcons.lock, color: Colors.white, size: 13),
                         const SizedBox(width: 4),
                         Text(l10n.callEncrypted, style: const TextStyle(color: Colors.white, fontSize: 12)),
                       ]),
@@ -338,26 +339,26 @@ class _InRoomState extends ConsumerState<_InRoom> {
                   children: [
                     _RoundButton(
                         key: const Key('call.mic'),
-                        icon: s.micOn ? Icons.mic_rounded : Icons.mic_off_rounded,
+                        icon: s.micOn ? HallyIcons.microphone : HallyIcons.microphoneSlash,
                         label: l10n.callMute,
                         off: !s.micOn,
                         onTap: controller.toggleMic),
                     _RoundButton(
                         key: const Key('call.camera'),
-                        icon: s.cameraOn ? Icons.videocam_rounded : Icons.videocam_off_rounded,
+                        icon: s.cameraOn ? HallyIcons.videoCamera : HallyIcons.videoCameraSlash,
                         label: l10n.callCamera,
                         off: !s.cameraOn,
                         onTap: controller.toggleCamera),
-                    if (s.cameraOn) _RoundButton(icon: Icons.cameraswitch_rounded, label: l10n.callFlip, onTap: controller.flipCamera),
+                    if (s.cameraOn) _RoundButton(icon: HallyIcons.cameraRotate, label: l10n.callFlip, onTap: controller.flipCamera),
                     if (!group)
                       _RoundButton(
-                          icon: s.speakerOn ? Icons.volume_up_rounded : Icons.hearing_rounded,
+                          icon: s.speakerOn ? HallyIcons.speakerHigh : HallyIcons.ear,
                           label: l10n.callSpeaker,
                           off: !s.speakerOn,
                           onTap: controller.toggleSpeaker),
                     _RoundButton(
                       key: const Key('call.hangup'),
-                      icon: Icons.call_end_rounded,
+                      icon: HallyIcons.phoneDisconnect,
                       label: group ? l10n.callLeave : l10n.callEnd,
                       color: _endGrey,
                       border: true,
@@ -439,7 +440,7 @@ class _Tile extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                     decoration: BoxDecoration(color: Colors.black38, borderRadius: BorderRadius.circular(10)),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      if (participant.isMuted) const Padding(padding: EdgeInsets.only(right: 4), child: Icon(Icons.mic_off_rounded, color: Colors.white, size: 14)),
+                      if (participant.isMuted) const Padding(padding: EdgeInsets.only(right: 4), child: Icon(HallyIcons.microphoneSlash, color: Colors.white, size: 14)),
                       Text(showVideo ? name : l10n.callCameraOff(name), style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w700)),
                     ]),
                   ),
@@ -552,7 +553,7 @@ class CallCard extends ConsumerWidget {
               height: 38,
               decoration: BoxDecoration(color: HallyColors.softOf(tint, theme.brightness), borderRadius: BorderRadius.circular(12)),
               child: Icon(
-                missedByMe ? Icons.phone_missed_rounded : (call.video ? Icons.videocam_rounded : Icons.call_rounded),
+                missedByMe ? HallyIcons.phoneX : (call.video ? HallyIcons.videoCamera : HallyIcons.phone),
                 color: HallyColors.readableOn(tint, theme.brightness),
                 size: 20,
               ),

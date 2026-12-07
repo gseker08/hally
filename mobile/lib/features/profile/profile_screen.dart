@@ -7,11 +7,13 @@ import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../core/locale/app_language.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../referral/referral.dart' show ReferralCard;
 import '../billing/billing_repository.dart';
 import '../family/family_photos.dart';
 import '../family/family_repository.dart';
 import '../family/language_sheet.dart';
 import '../notifications/push.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// The signed-in parent's avatar; opens Profile and settings. Sits top-right on every tab.
 class ProfileButton extends ConsumerWidget {
@@ -55,7 +57,7 @@ class ProfileScreen extends ConsumerWidget {
           leading: HallyIconBadge(icon: icon, color: color, size: 40),
           title: Text(title),
           subtitle: subtitle == null ? null : Text(subtitle),
-          trailing: const Icon(Icons.chevron_right_rounded),
+          trailing: const Icon(HallyIcons.caretRight),
           onTap: onTap,
         );
 
@@ -81,7 +83,7 @@ class ProfileScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(me.displayName, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                    Text(me.displayName, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
                     if (family != null)
                       Text(
                         role == null
@@ -105,31 +107,36 @@ class ProfileScreen extends ConsumerWidget {
             _PlanCard(entitlement: ref.watch(entitlementProvider).valueOrNull),
             const SizedBox(height: HallySpace.md),
           ],
+          // Gifting Plus changes the family's plan, so only parents invite (a caregiver is a guest here).
+          if (family != null && role != 'Caregiver') ...[
+            const ReferralCard(),
+            const SizedBox(height: HallySpace.md),
+          ],
           Card(
             margin: EdgeInsets.zero,
             child: Column(
               children: [
                 if (role != 'Caregiver')
-                  tile(const Key('profile.todayFocus'), Icons.dashboard_customize_rounded, HallyColors.cherry, l10n.focusSettingsTitle,
+                  tile(const Key('profile.todayFocus'), HallyIcons.squaresFour, HallyColors.cherry, l10n.focusSettingsTitle,
                       l10n.focusSettingsSubtitle, () => context.push('/today-focus')),
                 if (role != 'Caregiver')
-                  tile(const Key('profile.calendars'), Icons.event_repeat_rounded, HallyColors.lavender, l10n.calSyncTitle, l10n.calSyncProfileSubtitle,
+                  tile(const Key('profile.calendars'), HallyIcons.calendarDots, HallyColors.lavender, l10n.calSyncTitle, l10n.calSyncProfileSubtitle,
                       () => context.push('/calendar-sync')),
                 if (role != 'Caregiver')
-                  tile(const Key('profile.calls'), Icons.videocam_rounded, HallyColors.cherry, l10n.callSettingsEntry, l10n.callSettingsTitle,
+                  tile(const Key('profile.calls'), HallyIcons.videoCamera, HallyColors.cherry, l10n.callSettingsEntry, l10n.callSettingsTitle,
                       () => context.push('/call-settings')),
                 // Ebeveyn kilidi guards parent-only actions and share links are parents' too: a caregiver has neither.
                 if (role != 'Caregiver')
-                  tile(const Key('profile.security'), Icons.fingerprint, HallyColors.lavender, l10n.securityTitle, l10n.securitySubtitle,
+                  tile(const Key('profile.security'), HallyIcons.fingerprint, HallyColors.lavender, l10n.securityTitle, l10n.securitySubtitle,
                       () => context.push('/parent-lock')),
-                tile(const Key('profile.tips'), Icons.lightbulb_rounded, HallyColors.butter, l10n.tipSettingsTitle, l10n.tipSettingsSubtitle,
+                tile(const Key('profile.tips'), HallyIcons.lightbulb, HallyColors.butter, l10n.tipSettingsTitle, l10n.tipSettingsSubtitle,
                     () => context.push('/tips-settings')),
-                tile(const Key('family.language'), Icons.translate_rounded, HallyColors.apricot, l10n.languageTitle,
+                tile(const Key('family.language'), HallyIcons.translate, HallyColors.apricot, l10n.languageTitle,
                     languageLabel(l10n, ref.watch(languageProvider)), () => showLanguageSheet(context)),
                 if (role != 'Caregiver')
-                  tile(const Key('family.helperLinks'), Icons.volunteer_activism_rounded, HallyColors.mint, l10n.familyHelperLinks, l10n.familyHelperLinksBody,
+                  tile(const Key('family.helperLinks'), HallyIcons.handHeart, HallyColors.mint, l10n.familyHelperLinks, l10n.familyHelperLinksBody,
                       () => context.push('/share-links')),
-                tile(const Key('family.privacy'), Icons.shield_rounded, HallyColors.sky, l10n.privacyTitle, l10n.familyPrivacyBody,
+                tile(const Key('family.privacy'), HallyIcons.shield, HallyColors.sky, l10n.privacyTitle, l10n.familyPrivacyBody,
                     () => context.push('/privacy')),
               ],
             ),
@@ -138,7 +145,7 @@ class ProfileScreen extends ConsumerWidget {
           Center(
             child: TextButton.icon(
               key: const Key('profile.signOut'),
-              icon: const Icon(Icons.logout_rounded),
+              icon: const Icon(HallyIcons.signOut),
               label: Text(l10n.signOut),
               onPressed: () async {
                 await ref.read(pushControllerProvider)?.unregister();
@@ -169,6 +176,8 @@ class _PlanCard extends StatelessWidget {
         : plus
             ? (e.state == 'Trialing'
                 ? l10n.planTrialShort
+                : e.state == 'Gift'
+                ? l10n.planGiftShort
                 : !e.purchasedByMe && e.purchasedByInFamily && e.purchasedByName != null
                     ? l10n.planFamilyShort(e.purchasedByName!)
                     : l10n.planPlusShort)
@@ -184,19 +193,19 @@ class _PlanCard extends StatelessWidget {
         decoration: BoxDecoration(color: HallyColors.softOf(HallyColors.butter, b), borderRadius: BorderRadius.circular(HallyRadius.lg)),
         child: Row(
           children: [
-            Icon(Icons.workspace_premium_rounded, color: fg, size: 28),
+            Icon(HallyIcons.crown, color: fg, size: 28),
             const SizedBox(width: HallySpace.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(plus ? l10n.planPlus : l10n.planFree,
-                      style: TextStyle(color: ink, fontWeight: FontWeight.w800, fontSize: 16, fontFamily: HallyFonts.display)),
+                      style: TextStyle(color: ink, fontWeight: FontWeight.w700, fontSize: 16, fontFamily: HallyFonts.display)),
                   if (subtitle != null) Text(subtitle, style: TextStyle(color: fg, fontSize: 13, fontWeight: FontWeight.w600)),
                 ],
               ),
             ),
-            Icon(Icons.chevron_right_rounded, color: fg),
+            Icon(HallyIcons.caretRight, color: fg),
           ],
         ),
       ),

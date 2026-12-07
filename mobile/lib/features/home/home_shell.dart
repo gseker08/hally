@@ -12,6 +12,7 @@ import '../elder/elder.dart';
 import '../family/family_repository.dart';
 import '../location/location_screens.dart';
 import '../share/share_listener.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// Tabs: Today · Calendar · Add (raised centre action, opens the add sheet) · Kids · Family.
 /// The assistant opens from the "Ask Hally" bar on Today; settings open from the avatar on every tab.
@@ -38,16 +39,16 @@ class HomeShell extends ConsumerWidget {
       bottomNavigationBar: HallyNavBar(
         currentIndex: shell.currentIndex,
         items: [
-          HallyNavItem(icon: Icons.wb_sunny_outlined, activeIcon: Icons.wb_sunny_rounded, label: l10n.tabToday),
-          HallyNavItem(icon: Icons.calendar_month_outlined, activeIcon: Icons.calendar_month_rounded, label: l10n.tabCalendar),
+          HallyNavItem(icon: HallyIcons.sun, activeIcon: HallyIcons.sun, label: l10n.tabToday),
+          HallyNavItem(icon: HallyIcons.calendarDots, activeIcon: HallyIcons.calendarDots, label: l10n.tabCalendar),
           if (elder != null)
-            HallyNavItem(icon: Icons.favorite_outline_rounded, activeIcon: Icons.favorite_rounded, label: elderName(l10n, elder))
+            HallyNavItem(icon: HallyIcons.heart, activeIcon: HallyIcons.heart, label: elderName(l10n, elder))
           else
-            HallyNavItem(icon: Icons.child_care_outlined, activeIcon: Icons.child_care_rounded, label: l10n.tabKids),
+            HallyNavItem(icon: HallyIcons.baby, activeIcon: HallyIcons.baby, label: l10n.tabKids),
           if (caregiver)
-            HallyNavItem(icon: Icons.forum_outlined, activeIcon: Icons.forum_rounded, label: l10n.chatsTitle)
+            HallyNavItem(icon: HallyIcons.chatsCircle, activeIcon: HallyIcons.chatsCircle, label: l10n.chatsTitle)
           else
-            HallyNavItem(icon: Icons.home_outlined, activeIcon: Icons.home_rounded, label: l10n.tabFamily),
+            HallyNavItem(icon: HallyIcons.house, activeIcon: HallyIcons.house, label: l10n.tabFamily),
         ],
         centerLabel: caregiver ? null : l10n.tabCapture,
         onTap: go,
@@ -68,7 +69,8 @@ class HallyNavItem {
   final String label;
 }
 
-/// Floating rounded bar with tabs split evenly around a raised cherry add button.
+/// Slim floating bar: thin outline icons, the current tab in ink with a small cherry dot,
+/// and the Add action as a flat cherry button in line with the tabs (cherry = the main action).
 class HallyNavBar extends StatelessWidget {
   const HallyNavBar({
     super.key,
@@ -81,7 +83,7 @@ class HallyNavBar extends StatelessWidget {
 
   final int currentIndex;
   final List<HallyNavItem> items;
-  /// Null hides the raised Add button (caregivers).
+  /// Null hides the Add button (caregivers).
   final String? centerLabel;
   final ValueChanged<int> onTap;
   final VoidCallback onCenterTap;
@@ -92,59 +94,45 @@ class HallyNavBar extends StatelessWidget {
     final dark = theme.brightness == Brightness.dark;
     return SafeArea(
       minimum: const EdgeInsets.fromLTRB(HallySpace.md, 0, HallySpace.md, HallySpace.sm),
-      child: SizedBox(
-        height: 84,
-        child: Stack(
-          clipBehavior: Clip.none,
-          alignment: Alignment.bottomCenter,
+      child: Container(
+        height: 60,
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surface.withValues(alpha: 0.98),
+          borderRadius: BorderRadius.circular(HallyRadius.lg),
+          border: Border.all(color: theme.colorScheme.outlineVariant),
+          boxShadow: HallyShadows.soft(theme.brightness),
+        ),
+        child: Row(
           children: [
-            Container(
-              height: 68,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surface.withValues(alpha: dark ? 0.97 : 0.98),
-                borderRadius: BorderRadius.circular(HallyRadius.lg + 4),
-                border: Border.all(color: theme.colorScheme.outlineVariant),
-                boxShadow: HallyShadows.float(theme.brightness),
-              ),
-              child: Row(
-                children: [
-                  for (var i = 0; i < items.length ~/ 2; i++)
-                    Expanded(child: _Tab(item: items[i], selected: currentIndex == i, onTap: () => onTap(i))),
-                  if (centerLabel != null) const SizedBox(width: 76),
-                  for (var i = items.length ~/ 2; i < items.length; i++)
-                    Expanded(child: _Tab(item: items[i], selected: currentIndex == i, onTap: () => onTap(i))),
-                ],
-              ),
-            ),
+            for (var i = 0; i < items.length ~/ 2; i++)
+              Expanded(child: _Tab(item: items[i], selected: currentIndex == i, onTap: () => onTap(i))),
             if (centerLabel != null)
-            Positioned(
-              top: 0,
-              child: Semantics(
-                button: true,
-                label: centerLabel,
-                child: GestureDetector(
-                  key: const Key('tab.capture'),
-                  onTap: onCenterTap,
-                  child: Column(
-                    children: [
-                      Container(
-                        width: 62,
-                        height: 62,
-                        decoration: BoxDecoration(
-                          color: HallyColors.accent(HallyColors.cherry, theme.brightness),
-                          borderRadius: BorderRadius.circular(22),
-                          border: Border.all(color: theme.colorScheme.surface, width: 4),
-                          boxShadow: HallyShadows.glow(HallyColors.cherry),
+              Expanded(
+                child: Center(
+                  child: Semantics(
+                    button: true,
+                    label: centerLabel,
+                    child: Tooltip(
+                      message: centerLabel!,
+                      child: GestureDetector(
+                        key: const Key('tab.capture'),
+                        onTap: onCenterTap,
+                        child: Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: HallyColors.accent(HallyColors.cherry, theme.brightness),
+                            borderRadius: BorderRadius.circular(15),
+                          ),
+                          child: Icon(HallyIcons.plus, color: dark ? HallyColors.canvasDark : Colors.white, size: 26),
                         ),
-                        child: Icon(Icons.add_rounded, color: dark ? HallyColors.canvasDark : Colors.white, size: 32),
                       ),
-                      const SizedBox(height: 2),
-                      Text(centerLabel!, style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700)),
-                    ],
+                    ),
                   ),
                 ),
               ),
-            ),
+            for (var i = items.length ~/ 2; i < items.length; i++)
+              Expanded(child: _Tab(item: items[i], selected: currentIndex == i, onTap: () => onTap(i))),
           ],
         ),
       ),
@@ -162,30 +150,31 @@ class _Tab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = selected ? HallyColors.accent(HallyColors.cherry, theme.brightness) : theme.colorScheme.onSurfaceVariant;
+    final color = selected ? theme.colorScheme.onSurface : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.8);
     return Semantics(
       selected: selected,
       button: true,
       child: InkWell(
-        borderRadius: BorderRadius.circular(HallyRadius.lg),
+        borderRadius: BorderRadius.circular(HallyRadius.md),
         onTap: onTap,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
+            Icon(item.icon, color: color, size: 23),
+            const SizedBox(height: 2),
+            Text(
+              item.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelSmall?.copyWith(color: color, fontSize: 11, fontWeight: selected ? FontWeight.w600 : FontWeight.w500),
+            ),
+            const SizedBox(height: 3),
             AnimatedContainer(
               duration: HallyMotion.medium,
               curve: HallyMotion.curve,
-              padding: EdgeInsets.symmetric(horizontal: selected ? 18 : 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: selected ? HallyColors.softOf(HallyColors.cherry, theme.brightness).withValues(alpha: 0.7) : Colors.transparent,
-                borderRadius: BorderRadius.circular(HallyRadius.pill),
-              ),
-              child: Icon(selected ? item.activeIcon : item.icon, color: color, size: 24),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              item.label,
-              style: theme.textTheme.labelSmall?.copyWith(color: color, fontWeight: selected ? FontWeight.w700 : FontWeight.w500),
+              width: selected ? 4 : 0,
+              height: 4,
+              decoration: BoxDecoration(color: HallyColors.accent(HallyColors.cherry, theme.brightness), shape: BoxShape.circle),
             ),
           ],
         ),

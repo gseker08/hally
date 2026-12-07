@@ -9,6 +9,7 @@ import '../../l10n/gen/app_localizations.dart';
 import 'child_photo.dart';
 import 'family_repository.dart';
 import '../../core/api/api_error_text.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// Colour keys the API accepts, in the order new children get them. Red (brand) and orange (delays)
 /// are left out on purpose so a child's colour never reads as an alert.
@@ -427,7 +428,7 @@ class _ChildSheetState extends ConsumerState<_ChildSheet> {
                   key: const Key('child.close'),
                   tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
                   onPressed: _busy ? null : () => Navigator.pop(context, false),
-                  icon: const Icon(Icons.close_rounded),
+                  icon: const Icon(HallyIcons.x),
                 ),
               ],
             ),
@@ -484,7 +485,7 @@ class _ChildSheetState extends ConsumerState<_ChildSheet> {
                         color: childColor(key),
                         border: Border.all(color: key == _color ? theme.colorScheme.onSurface : Colors.transparent, width: 3),
                       ),
-                      child: key == _color ? const Icon(Icons.check_rounded, color: Colors.white, size: 20) : null,
+                      child: key == _color ? const Icon(HallyIcons.check, color: Colors.white, size: 20) : null,
                     ),
                   ),
                 ),
@@ -494,7 +495,7 @@ class _ChildSheetState extends ConsumerState<_ChildSheet> {
             const SizedBox(height: HallySpace.sm),
             Row(
               children: [
-                const Icon(Icons.info_outline_rounded, size: 18, color: HallyColors.error),
+                const Icon(HallyIcons.info, size: 18, color: HallyColors.error),
                 const SizedBox(width: HallySpace.xs),
                 Expanded(child: Text(_error!, style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.error))),
               ],
@@ -504,7 +505,7 @@ class _ChildSheetState extends ConsumerState<_ChildSheet> {
             TextButton.icon(
               key: const Key('child.delete'),
               onPressed: _busy ? null : () => _delete(child),
-              icon: const Icon(Icons.delete_outline_rounded),
+              icon: const Icon(HallyIcons.trash),
               label: Text(l10n.childDelete),
             ),
                 ],
@@ -560,8 +561,8 @@ class _PhotoField extends ConsumerWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(shape: BoxShape.circle, color: HallyColors.softOf(color, theme.brightness), border: Border.all(color: color, width: 3)),
             child: text.isEmpty
-                ? Icon(Icons.add_a_photo_rounded, color: color, size: 32)
-                : Text(text.characters.first.toUpperCase(), style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 36, height: 1)),
+                ? Icon(HallyIcons.camera, color: color, size: 32)
+                : Text(text.characters.first.toUpperCase(), style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 36, height: 1)),
           );
         },
       );
@@ -589,7 +590,7 @@ class _PhotoField extends ConsumerWidget {
                       width: 30,
                       height: 30,
                       decoration: BoxDecoration(shape: BoxShape.circle, color: theme.colorScheme.surface, border: Border.all(color: theme.colorScheme.outlineVariant)),
-                      child: Icon(Icons.photo_camera_rounded, size: 16, color: theme.colorScheme.onSurfaceVariant),
+                      child: Icon(HallyIcons.camera, size: 16, color: theme.colorScheme.onSurfaceVariant),
                     ),
                   ),
                 ],

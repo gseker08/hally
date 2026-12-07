@@ -10,6 +10,7 @@ import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'expenses_repository.dart';
 import '../../core/api/api_error_text.dart';
+import 'package:hally/core/design/icons.dart';
 
 const expenseCategories = ['School', 'Health', 'Clothes', 'Activity', 'Food', 'Other'];
 
@@ -23,12 +24,12 @@ String expenseCategoryLabel(AppLocalizations l10n, String c) => switch (c) {
     };
 
 IconData expenseCategoryIcon(String c) => switch (c) {
-      'School' => Icons.school_rounded,
-      'Health' => Icons.local_hospital_rounded,
-      'Clothes' => Icons.checkroom_rounded,
-      'Activity' => Icons.sports_soccer_rounded,
-      'Food' => Icons.restaurant_rounded,
-      _ => Icons.receipt_long_rounded,
+      'School' => HallyIcons.graduationCap,
+      'Health' => HallyIcons.hospital,
+      'Clothes' => HallyIcons.tShirt,
+      'Activity' => HallyIcons.soccerBall,
+      'Food' => HallyIcons.forkKnife,
+      _ => HallyIcons.receipt,
     };
 
 NumberFormat _money(BuildContext context) => NumberFormat.currency(locale: Localizations.localeOf(context).toLanguageTag(), symbol: '₺', decimalDigits: 2);
@@ -119,7 +120,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
           if (added != null && mounted) setState(() => _month = DateTime(added.year, added.month));
           ref.invalidate(expenseMonthProvider((familyId, _monthKey(_month))));
         },
-        icon: const Icon(Icons.add_rounded),
+        icon: const Icon(HallyIcons.plus),
         label: Text(l10n.expensesAdd),
       ),
       body: data.when(
@@ -135,13 +136,13 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                   IconButton(
                     key: const Key('expenses.prev'),
                     onPressed: () => setState(() => _month = DateTime(_month.year, _month.month - 1)),
-                    icon: const Icon(Icons.chevron_left_rounded),
+                    icon: const Icon(HallyIcons.caretLeft),
                   ),
                   Expanded(child: Text(DateFormat.yMMMM(locale).format(_month), textAlign: TextAlign.center, style: theme.textTheme.titleMedium)),
                   IconButton(
                     key: const Key('expenses.next'),
                     onPressed: isThisMonth ? null : () => setState(() => _month = DateTime(_month.year, _month.month + 1)),
-                    icon: const Icon(Icons.chevron_right_rounded),
+                    icon: const Icon(HallyIcons.caretRight),
                   ),
                 ],
               ),
@@ -153,7 +154,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(money.format(m.total), key: const Key('expenses.total'),
-                          style: theme.textTheme.headlineSmall?.copyWith(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.w800)),
+                          style: theme.textTheme.headlineSmall?.copyWith(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.w700)),
                       Text(l10n.expensesMonthTotal, style: theme.textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
                       const SizedBox(height: HallySpace.sm),
                       if (m.balances.length < 2)
@@ -169,7 +170,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                             key: const Key('expenses.settle'),
                             style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
                             onPressed: () => _settle(familyId, s),
-                            icon: const Icon(Icons.handshake_rounded),
+                            icon: const Icon(HallyIcons.handshake),
                             label: Text(l10n.expensesSettle),
                           ),
                         ],
@@ -220,7 +221,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                     onDismissed: (_) => _act(familyId, (r) => r.deleteSettlement(familyId, p.id)),
                     child: ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.handshake_rounded, color: HallyColors.mintDeep),
+                      leading: const Icon(HallyIcons.handshake, color: HallyColors.mintDeep),
                       title: Text('${p.fromName ?? '?'} → ${p.toName ?? '?'}'),
                       subtitle: Text(DateFormat.MMMd(locale).format(p.date)),
                       trailing: Text(money.format(p.amount), style: theme.textTheme.titleSmall),
@@ -237,7 +238,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
   Widget _deleteBackground() => Container(
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.symmetric(horizontal: HallySpace.lg),
-        child: Icon(Icons.delete_outline_rounded, color: Theme.of(context).colorScheme.onSurfaceVariant),
+        child: Icon(HallyIcons.trash, color: Theme.of(context).colorScheme.onSurfaceVariant),
       );
 }
 
@@ -375,7 +376,7 @@ class _AddExpenseSheetState extends ConsumerState<_AddExpenseSheet> {
             ListTile(
               key: const Key('expenses.date'),
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.event_rounded),
+              leading: const Icon(HallyIcons.calendarBlank),
               title: Text(DateFormat.yMMMd(locale).format(_date)),
               onTap: () async {
                 final now = DateTime.now();

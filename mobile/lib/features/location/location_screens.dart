@@ -20,6 +20,7 @@ import '../family/family_repository.dart';
 import '../family/kinship.dart';
 import 'location.dart';
 import 'map_pins.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// Where the map opens when nobody has a position yet (Istanbul).
 const _fallbackCenter = (lat: 41.0151, lng: 28.9795);
@@ -101,7 +102,7 @@ class MapUnavailableNotice extends StatelessWidget {
         padding: EdgeInsets.fromLTRB(HallySpace.lg, HallySpace.lg, HallySpace.lg, bottomPadding + HallySpace.lg),
         child: Center(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.map_outlined, size: 48, color: theme.colorScheme.onSurfaceVariant),
+            Icon(HallyIcons.mapTrifold, size: 48, color: theme.colorScheme.onSurfaceVariant),
             const SizedBox(height: HallySpace.sm),
             Text(l10n.locMapUnavailable, textAlign: TextAlign.center, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: HallySpace.xs),
@@ -236,7 +237,7 @@ class _DirectionsButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => IconButton(
         tooltip: AppLocalizations.of(context).locDirections,
         color: HallyColors.accent(HallyColors.cherry, Theme.of(context).brightness),
-        icon: const Icon(Icons.directions_rounded),
+        icon: const Icon(HallyIcons.signpost),
         onPressed: () => ref.read(directionsLauncherProvider)(lat, lng),
       );
 }
@@ -380,17 +381,17 @@ class _FamilyMapScreenState extends ConsumerState<FamilyMapScreen> {
                       key: const Key('map.back'),
                       onTap: () => context.pop(),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        const Icon(Icons.chevron_left_rounded),
+                        const Icon(HallyIcons.caretLeft),
                         Text(l10n.locTitle, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                         const SizedBox(width: 6),
                       ]),
                     ),
                     const Spacer(),
-                    _MapChip(key: const Key('map.me'), onTap: () => context.push('/map/me'), child: const Icon(Icons.tune_rounded)),
+                    _MapChip(key: const Key('map.me'), onTap: () => context.push('/map/me'), child: const Icon(HallyIcons.slidersHorizontal)),
                     if (parent) ...[
                       const SizedBox(width: HallySpace.sm),
                       _MapChip(
-                          key: const Key('map.addPlace'), onTap: () => context.push('/map/place'), child: const Icon(Icons.add_location_alt_rounded)),
+                          key: const Key('map.addPlace'), onTap: () => context.push('/map/place'), child: const Icon(HallyIcons.mapPinPlus)),
                     ],
                   ],
                 ),
@@ -467,13 +468,13 @@ class _PinCard extends ConsumerWidget {
                 key: const Key('map.selected.directions'),
                 style: FilledButton.styleFrom(minimumSize: const Size(0, 44), padding: const EdgeInsets.symmetric(horizontal: 14)),
                 onPressed: () => ref.read(directionsLauncherProvider)(lat, lng),
-                icon: const Icon(Icons.directions_rounded, size: 20),
+                icon: const Icon(HallyIcons.signpost, size: 20),
                 label: Text(l10n.locDirections),
               ),
             IconButton(
               key: const Key('map.selected.close'),
               tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-              icon: const Icon(Icons.close_rounded),
+              icon: const Icon(HallyIcons.x),
               onPressed: onClose,
             ),
           ],
@@ -555,7 +556,7 @@ class _MapSheet extends ConsumerWidget {
                     IconButton(
                       key: Key('map.child.${p.id}'),
                       tooltip: l10n.locChildShare,
-                      icon: const Icon(Icons.tune_rounded),
+                      icon: const Icon(HallyIcons.slidersHorizontal),
                       onPressed: () => showModalBottomSheet<void>(
                         context: context,
                         isScrollControlled: true,
@@ -586,7 +587,7 @@ class _MapSheet extends ConsumerWidget {
               subtitle: Text(map.people.where((p) => p.placeId == place.id).map((p) => p.firstName).join(', ')),
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                 _DirectionsButton(key: Key('map.directions.${place.id}'), lat: place.latitude, lng: place.longitude),
-                if (parent) const Icon(Icons.chevron_right_rounded),
+                if (parent) const Icon(HallyIcons.caretRight),
               ]),
               onTap: parent ? () => context.push('/map/place', extra: place) : () => focus.value = (lat: place.latitude, lng: place.longitude),
             ),
@@ -597,7 +598,7 @@ class _MapSheet extends ConsumerWidget {
                 key: const Key('map.addPlaceInline'),
                 style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
                 onPressed: () => context.push('/map/place'),
-                icon: const Icon(Icons.add_location_alt_rounded),
+                icon: const Icon(HallyIcons.mapPinPlus),
                 label: Text(l10n.locAddPlace),
               ),
             ),
@@ -660,7 +661,7 @@ class _PrivacyNote extends StatelessWidget {
       padding: const EdgeInsets.all(HallySpace.md),
       decoration: BoxDecoration(color: HallyColors.softOf(HallyColors.mist, b), borderRadius: BorderRadius.circular(HallyRadius.md)),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(Icons.lock_rounded, size: 18, color: HallyColors.readableOn(HallyColors.mist, b)),
+        Icon(HallyIcons.lock, size: 18, color: HallyColors.readableOn(HallyColors.mist, b)),
         const SizedBox(width: HallySpace.sm),
         Expanded(child: Text(AppLocalizations.of(context).locPrivacy, style: TextStyle(color: HallyColors.readableOn(HallyColors.mist, b)))),
       ]),
@@ -1065,7 +1066,7 @@ class _PlaceEditScreenState extends ConsumerState<PlaceEditScreen> {
                   TextButton.icon(
                     key: const Key('place.delete'),
                     onPressed: () => _delete(familyId),
-                    icon: const Icon(Icons.delete_outline_rounded),
+                    icon: const Icon(HallyIcons.trash),
                     label: Text(l10n.locDeletePlace),
                   ),
                 ],
@@ -1099,7 +1100,7 @@ class KidLocationCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(Icons.place_rounded, color: fg),
+            Icon(HallyIcons.mapPin, color: fg),
             const SizedBox(width: HallySpace.sm),
             Expanded(child: Text(l10n.kidLocationShared, style: TextStyle(color: fg, fontWeight: FontWeight.w600))),
           ]),

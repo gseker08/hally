@@ -50,7 +50,7 @@ abstract final class MapPins {
     final text = TextPainter(
       text: TextSpan(
         text: initialOf(name),
-        style: const TextStyle(fontFamily: HallyFonts.display, fontWeight: FontWeight.w800, fontSize: 21, color: Colors.white),
+        style: const TextStyle(fontFamily: HallyFonts.display, fontWeight: FontWeight.w700, fontSize: 21, color: Colors.white),
       ),
       textDirection: TextDirection.ltr,
     )..layout();

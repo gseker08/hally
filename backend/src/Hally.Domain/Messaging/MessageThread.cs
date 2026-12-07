@@ -87,7 +87,7 @@ public class MessageThread : Entity
     public void Touch(DateTimeOffset at) => LastMessageAt = at;
 }
 
-/// <summary>A message in a family or direct chat: text, a photo with an optional caption, and optionally a link to a task or event.</summary>
+/// <summary>A message in a family or direct chat: text, a photo with an optional caption, a voice message, and optionally a link to a task or event.</summary>
 public class FamilyMessage : Entity
 {
     public const int MaxLength = 2000;
@@ -95,28 +95,38 @@ public class FamilyMessage : Entity
     private FamilyMessage() { }
 
     public FamilyMessage(MessageThread thread, Guid senderUserId, string? body, Guid? taskId, Guid? eventId, DateTimeOffset now,
-        MessagePhoto? photo = null) : this(thread, body, taskId, eventId, now, photo)
+        MessagePhoto? photo = null, MessageVoice? voice = null) : this(thread, body, taskId, eventId, now, photo, voice)
     {
         SenderUserId = senderUserId;
     }
 
-    /// <summary>A message from the child's phone in a child chat (text or photo, no links).</summary>
-    public static FamilyMessage FromChild(MessageThread thread, string? body, DateTimeOffset now, MessagePhoto? photo = null)
+    /// <summary>A message from the child's phone in a child chat (text, photo or voice, no links).</summary>
+    public static FamilyMessage FromChild(MessageThread thread, string? body, DateTimeOffset now, MessagePhoto? photo = null, MessageVoice? voice = null)
     {
         if (thread.ChildId is not { } childId)
         {
             throw new DomainException("message.not_child_chat", "Only a child chat takes messages from a child.");
         }
 
-        return new FamilyMessage(thread, body, null, null, now, photo) { SenderChildId = childId };
+        return new FamilyMessage(thread, body, null, null, now, photo, voice) { SenderChildId = childId };
     }
 
-    private FamilyMessage(MessageThread thread, string? body, Guid? taskId, Guid? eventId, DateTimeOffset now, MessagePhoto? photo)
+    private FamilyMessage(MessageThread thread, string? body, Guid? taskId, Guid? eventId, DateTimeOffset now, MessagePhoto? photo, MessageVoice? voice)
     {
         body = body?.Trim() ?? "";
-        if ((body.Length == 0 && photo is null) || body.Length > MaxLength)
+        if ((body.Length == 0 && photo is null && voice is null) || body.Length > MaxLength)
         {
             throw new DomainException("message.body_invalid", $"A message must be 1-{MaxLength} characters.");
+        }
+
+        if (voice is not null && (photo is not null || body.Length > 0))
+        {
+            throw new DomainException("message.voice_alone", "A voice message carries no text or photo.");
+        }
+
+        if (voice is not null && (voice.DurationMs < MessageVoice.MinDurationMs || voice.DurationMs > MessageVoice.MaxDurationMs))
+        {
+            throw new DomainException("message.voice_invalid", "A voice message must be 1 second to 2 minutes long.");
         }
 
         if (taskId is not null && eventId is not null)
@@ -129,6 +139,10 @@ public class FamilyMessage : Entity
         Body = body;
         PhotoKey = photo?.StorageKey;
         PhotoContentType = photo?.ContentType;
+        VoiceKey = voice?.StorageKey;
+        VoiceContentType = voice?.ContentType;
+        VoiceDurationMs = voice?.DurationMs;
+        VoiceWaveform = voice is null ? null : MessageVoice.CleanWaveform(voice.Waveform);
         TaskId = taskId;
         EventId = eventId;
         CreatedAt = now;
@@ -149,12 +163,75 @@ public class FamilyMessage : Entity
     /// <summary>Where the encrypted photo is stored (document store key), when the message has one.</summary>
     public string? PhotoKey { get; private set; }
     public string? PhotoContentType { get; private set; }
+
+    /// <summary>Where the encrypted voice recording is stored (document store key), for a voice message.</summary>
+    public string? VoiceKey { get; private set; }
+    public string? VoiceContentType { get; private set; }
+    public int? VoiceDurationMs { get; private set; }
+
+    /// <summary>Loudness bars drawn in the bubble: up to <see cref="MessageVoice.WaveformBars"/> digits 0-9.</summary>
+    public string? VoiceWaveform { get; private set; }
+
+    public const int MaxTranscriptLength = 4000;
+
+    /// <summary>The voice message as text, once someone in the chat asked for it ("Metne çevir"). Shared with the whole chat.</summary>
+    public string? VoiceTranscript { get; private set; }
+
+    /// <summary>When the transcript was made; counts toward the family's weekly AI limit.</summary>
+    public DateTimeOffset? TranscribedAt { get; private set; }
+
+    public void SetTranscript(string text, DateTimeOffset now)
+    {
+        if (VoiceKey is null)
+        {
+            throw new DomainException("message.not_voice", "Only a voice message can be turned into text.");
+        }
+
+        text = text.Trim();
+        VoiceTranscript = text.Length > MaxTranscriptLength ? text[..MaxTranscriptLength] : text;
+        TranscribedAt = now;
+    }
+
+    /// <summary>The stored files of this message (photo and/or voice), for clean-up.</summary>
+    public IEnumerable<string> StoredKeys()
+    {
+        if (PhotoKey is not null)
+        {
+            yield return PhotoKey;
+        }
+
+        if (VoiceKey is not null)
+        {
+            yield return VoiceKey;
+        }
+    }
+
     public Guid? TaskId { get; private set; }
     public Guid? EventId { get; private set; }
 }
 
 /// <summary>A stored photo attached to a message.</summary>
 public record MessagePhoto(string StorageKey, string ContentType);
+
+/// <summary>A stored voice recording (AAC in M4A, Ogg/Opus or WebM) with its length and loudness bars for drawing.</summary>
+public record MessageVoice(string StorageKey, string ContentType, int DurationMs, string? Waveform)
+{
+    public const int MinDurationMs = 500;
+    public const int MaxDurationMs = 2 * 60 * 1000 + 1500; // two minutes, with slack for the recorder stopping late
+    public const int WaveformBars = 48;
+
+    /// <summary>Keeps only digits, at most <see cref="WaveformBars"/>; null when nothing usable is left.</summary>
+    public static string? CleanWaveform(string? waveform)
+    {
+        if (waveform is null)
+        {
+            return null;
+        }
+
+        var digits = new string(waveform.Where(char.IsAsciiDigit).Take(WaveformBars).ToArray());
+        return digits.Length == 0 ? null : digits;
+    }
+}
 
 /// <summary>How far a user has read a thread. Messages after <see cref="LastReadAt"/> from others are unread.</summary>
 public class MessageReadState

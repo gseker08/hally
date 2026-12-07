@@ -12,6 +12,7 @@ import '../family/children.dart';
 import '../family/family_repository.dart';
 import 'special_days.dart';
 import '../../core/api/api_error_text.dart';
+import 'package:hally/core/design/icons.dart';
 
 String _locale(BuildContext context) => Localizations.localeOf(context).toLanguageTag();
 
@@ -76,7 +77,7 @@ class SpecialDayCountdownBox extends StatelessWidget {
           : Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text('$daysLeft', style: TextStyle(fontSize: size * .38, fontWeight: FontWeight.w800, height: 1, color: fg)),
+                Text('$daysLeft', style: TextStyle(fontSize: size * .38, fontWeight: FontWeight.w700, height: 1, color: fg)),
                 const SizedBox(height: 2),
                 Text(l10n.specialDaysDayUnit(daysLeft), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: fg)),
               ],
@@ -110,7 +111,7 @@ class SpecialDaysScreen extends ConsumerWidget {
                 key: const Key('specialDays.add'),
                 style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
                 onPressed: () => showSpecialDayEditor(context, familyId: familyId),
-                icon: const Icon(Icons.add, size: 18),
+                icon: const Icon(HallyIcons.plus, size: 18),
                 label: Text(l10n.specialDaysAdd),
               ),
             ),
@@ -134,7 +135,7 @@ class SpecialDaysScreen extends ConsumerWidget {
                 if (first == null)
                   Padding(
                     padding: const EdgeInsets.only(top: HallySpace.lg),
-                    child: HallyEmptyState(icon: Icons.cake_rounded, color: HallyColors.cherry, title: l10n.specialDaysEmpty, body: l10n.specialDaysEmptyBody),
+                    child: HallyEmptyState(icon: HallyIcons.cake, color: HallyColors.cherry, title: l10n.specialDaysEmpty, body: l10n.specialDaysEmptyBody),
                   )
                 else
                   _HeroCard(day: first, color: _colorOf(first, children), onTap: caregiver ? null : () => showSpecialDayEditor(context, familyId: familyId, day: first)),
@@ -208,7 +209,7 @@ class _HeroCard extends StatelessWidget {
             const SizedBox(width: HallySpace.md),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${specialDayLabel(l10n, day)} ${_emoji(day.kind)}', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                Text('${specialDayLabel(l10n, day)} ${_emoji(day.kind)}', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 3),
                 Text(specialDaySubtitle(context, day), style: theme.textTheme.bodySmall),
                 if (day.parentsOnly) ...[const SizedBox(height: 6), _ParentsOnlyPill()],
@@ -224,7 +225,7 @@ class _HeroCard extends StatelessWidget {
 class _ParentsOnlyPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
-      HallyPill(label: AppLocalizations.of(context).specialDaysParentsOnly, color: HallyColors.cherry, icon: Icons.lock_rounded);
+      HallyPill(label: AppLocalizations.of(context).specialDaysParentsOnly, color: HallyColors.cherry, icon: HallyIcons.lock);
 }
 
 class _DayRow extends StatelessWidget {
@@ -292,7 +293,7 @@ class SpecialDayTodayCard extends ConsumerWidget {
                 Text('${specialDayCountdown(l10n, next.daysLeft)} · ${specialDaySubtitle(context, next)}', style: theme.textTheme.bodySmall),
               ]),
             ),
-            const Icon(Icons.chevron_right_rounded),
+            const Icon(HallyIcons.caretRight),
           ]),
         ),
       ),
@@ -420,9 +421,9 @@ class _SpecialDayEditorState extends ConsumerState<_SpecialDayEditor> {
           children: [
             Row(children: [
               Expanded(
-                  child: Text(widget.day == null ? l10n.specialDaysNew : l10n.specialDaysEdit, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800))),
+                  child: Text(widget.day == null ? l10n.specialDaysNew : l10n.specialDaysEdit, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
               if (widget.day != null)
-                IconButton(key: const Key('specialDay.delete'), tooltip: l10n.specialDaysDelete, onPressed: _busy ? null : _delete, icon: const Icon(Icons.delete_outline)),
+                IconButton(key: const Key('specialDay.delete'), tooltip: l10n.specialDaysDelete, onPressed: _busy ? null : _delete, icon: const Icon(HallyIcons.trash)),
             ]),
             const SizedBox(height: HallySpace.sm),
             Text(l10n.specialDaysKindLabel, style: label),
@@ -478,7 +479,7 @@ class _SpecialDayEditorState extends ConsumerState<_SpecialDayEditor> {
               key: const Key('specialDay.date'),
               style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48), alignment: Alignment.centerLeft),
               onPressed: () => _pickDate(children),
-              icon: const Icon(Icons.calendar_today_rounded, size: 18),
+              icon: const Icon(HallyIcons.calendarBlank, size: 18),
               label: Text(date == null
                   ? l10n.specialDaysPickDate
                   : _withYear && !date.isAfter(today)

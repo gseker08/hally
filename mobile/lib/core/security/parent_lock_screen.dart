@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../design/tokens.dart';
 import 'parent_lock.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// Profile → Güvenlik: the Ebeveyn kilidi switch and what it covers.
 class ParentLockScreen extends ConsumerStatefulWidget {
@@ -52,7 +53,7 @@ class _ParentLockScreenState extends ConsumerState<ParentLockScreen> {
             child: SwitchListTile(
               key: const Key('parentLock.toggle'),
               contentPadding: const EdgeInsets.symmetric(horizontal: HallySpace.md, vertical: 4),
-              secondary: const Icon(Icons.fingerprint, color: HallyColors.cherry, size: 30),
+              secondary: const Icon(HallyIcons.fingerprint, color: HallyColors.cherry, size: 30),
               title: Text(l10n.parentLockName, style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text(l10n.parentLockToggleHint),
               value: enabled ?? true,
@@ -71,18 +72,18 @@ class _ParentLockScreenState extends ConsumerState<ParentLockScreen> {
             ),
           ],
           const SizedBox(height: HallySpace.lg),
-          Text(l10n.parentLockWhen, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+          Text(l10n.parentLockWhen, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: HallySpace.sm),
           Card(
             margin: EdgeInsets.zero,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: HallySpace.md, vertical: HallySpace.sm),
               child: Column(children: [
-                area(Icons.star_rounded, HallyColors.cherry, l10n.parentLockAreaCherries),
-                area(Icons.timer_rounded, HallyColors.lavender, l10n.parentLockAreaScreen),
-                area(Icons.smartphone_rounded, HallyColors.sky, l10n.parentLockAreaChildMode),
-                area(Icons.savings_rounded, HallyColors.butter, l10n.parentLockAreaMoney),
-                area(Icons.group_rounded, HallyColors.sage, l10n.parentLockAreaFamily),
+                area(HallyIcons.star, HallyColors.cherry, l10n.parentLockAreaCherries),
+                area(HallyIcons.timer, HallyColors.lavender, l10n.parentLockAreaScreen),
+                area(HallyIcons.deviceMobile, HallyColors.sky, l10n.parentLockAreaChildMode),
+                area(HallyIcons.piggyBank, HallyColors.butter, l10n.parentLockAreaMoney),
+                area(HallyIcons.users, HallyColors.sage, l10n.parentLockAreaFamily),
               ]),
             ),
           ),

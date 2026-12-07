@@ -12,6 +12,7 @@ import '../family/children.dart';
 import '../family/family_repository.dart';
 import 'focus.dart';
 import '../../core/api/api_error_text.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// A child typed in the people step, before it is saved.
 class _KidDraft {
@@ -256,7 +257,7 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
         appBar: AppBar(
           automaticallyImplyLeading: false,
           leading: index > 0
-              ? IconButton(key: const Key('setup.back'), icon: const Icon(Icons.chevron_left_rounded), onPressed: () => _go(steps, -1))
+              ? IconButton(key: const Key('setup.back'), icon: const Icon(HallyIcons.caretLeft), onPressed: () => _go(steps, -1))
               : const Padding(padding: EdgeInsets.only(left: HallySpace.md), child: Center(child: HallyMark(size: 24))),
           actions: [
             if (_step != _Step.preview) TextButton(key: const Key('setup.skip'), onPressed: _busy ? null : _skip, child: Text(l10n.setupSkip)),
@@ -353,7 +354,7 @@ class _StepTitle extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, height: 1.15)),
+        Text(title, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.15)),
         const SizedBox(height: 6),
         Text(body, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
         const SizedBox(height: HallySpace.md),
@@ -396,12 +397,12 @@ class _WhoStep extends StatelessWidget {
                     const SizedBox(width: HallySpace.md),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                        Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                         const SizedBox(height: 2),
                         Text(body, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                       ]),
                     ),
-                    if (selected) Icon(Icons.check_circle_rounded, color: theme.colorScheme.primary),
+                    if (selected) Icon(HallyIcons.checkCircle, color: theme.colorScheme.primary),
                   ],
                 ),
               ),
@@ -412,15 +413,15 @@ class _WhoStep extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: HallySpace.md + 4),
       children: [
         _StepTitle(title: l10n.setupWhoTitle, body: l10n.setupWhoBody),
-        option('kids', Icons.child_care_rounded, HallyModule.kids, l10n.setupWhoKids, l10n.setupWhoKidsBody, kids && !elders, () => onChanged(true, false)),
-        option('elder', Icons.favorite_rounded, HallyColors.mist, l10n.setupWhoElder, l10n.setupWhoElderBody, elders && !kids, () => onChanged(false, true)),
-        option('both', Icons.home_rounded, HallyColors.lavender, l10n.setupWhoBoth, l10n.setupWhoBothBody, kids && elders, () => onChanged(true, true)),
+        option('kids', HallyIcons.baby, HallyModule.kids, l10n.setupWhoKids, l10n.setupWhoKidsBody, kids && !elders, () => onChanged(true, false)),
+        option('elder', HallyIcons.heart, HallyColors.mist, l10n.setupWhoElder, l10n.setupWhoElderBody, elders && !kids, () => onChanged(false, true)),
+        option('both', HallyIcons.house, HallyColors.lavender, l10n.setupWhoBoth, l10n.setupWhoBothBody, kids && elders, () => onChanged(true, true)),
         if (elders)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: HallySpace.sm + 4, vertical: HallySpace.sm + 2),
             decoration: BoxDecoration(color: HallyColors.softOf(HallyModule.assistant, theme.brightness), borderRadius: BorderRadius.circular(HallyRadius.md)),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(Icons.lightbulb_outline_rounded, size: 20, color: HallyColors.readableOn(HallyModule.assistant, theme.brightness)),
+              Icon(HallyIcons.lightbulb, size: 20, color: HallyColors.readableOn(HallyModule.assistant, theme.brightness)),
               const SizedBox(width: HallySpace.sm),
               Expanded(child: Text(l10n.setupWhoSiblings, style: theme.textTheme.bodyMedium)),
             ]),
@@ -541,7 +542,7 @@ class _PeopleStep extends StatelessWidget {
               child: OutlinedButton.icon(
                 key: const Key('setup.addKid'),
                 onPressed: kids.length >= 8 ? null : onAddKid,
-                icon: const Icon(Icons.add_rounded),
+                icon: const Icon(HallyIcons.plus),
                 label: Text(onlyKids ? l10n.setupKidAdd : l10n.setupAddKidShort),
               ),
             ),
@@ -551,7 +552,7 @@ class _PeopleStep extends StatelessWidget {
               child: OutlinedButton.icon(
                 key: const Key('setup.addElder'),
                 onPressed: elders.length >= 4 ? null : onAddElder,
-                icon: const Icon(Icons.add_rounded),
+                icon: const Icon(HallyIcons.plus),
                 label: Text(l10n.elderAddShort),
               ),
             ),
@@ -605,7 +606,7 @@ class _FocusStep extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.auto_awesome_rounded, size: 20, color: HallyColors.readableOn(HallyModule.assistant, brightness)),
+                Icon(HallyIcons.sparkle, size: 20, color: HallyColors.readableOn(HallyModule.assistant, brightness)),
                 const SizedBox(width: HallySpace.sm),
                 Expanded(child: Text(hint!, style: theme.textTheme.bodyMedium)),
               ],
@@ -642,7 +643,7 @@ extension on _FocusStep {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: HallySpace.sm, bottom: HallySpace.sm - 2),
-            child: Text(title, style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800, color: theme.colorScheme.onSurfaceVariant)),
+            child: Text(title, style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700, color: theme.colorScheme.onSurfaceVariant)),
           ),
           _grid(areas),
         ],
@@ -699,7 +700,7 @@ class _AreaTile extends StatelessWidget {
                     width: 20,
                     height: 20,
                     decoration: BoxDecoration(color: primary, shape: BoxShape.circle),
-                    child: Icon(Icons.check_rounded, size: 14, color: theme.colorScheme.onPrimary),
+                    child: Icon(HallyIcons.check, size: 14, color: theme.colorScheme.onPrimary),
                   ),
                 ),
             ],

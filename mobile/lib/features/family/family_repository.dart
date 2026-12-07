@@ -19,6 +19,8 @@ class FamilyMember {
     this.askHandoff = false,
     this.askNote = false,
     this.photoUrl,
+    this.canPropose = true,
+    this.canProposeDelete = true,
   });
 
   factory FamilyMember.fromJson(Map<String, dynamic> m) => FamilyMember(
@@ -33,6 +35,8 @@ class FamilyMember {
         askHandoff: m['askHandoff'] as bool? ?? false,
         askNote: m['askNote'] as bool? ?? false,
         photoUrl: m['photoUrl'] as String?,
+        canPropose: m['canPropose'] as bool? ?? true,
+        canProposeDelete: m['canProposeDelete'] as bool? ?? true,
       );
 
   final String userId;
@@ -72,6 +76,13 @@ class FamilyMember {
   /// Relative API path of the member's own photo in this family; it changes whenever the photo does. Null shows the initial.
   final String? photoUrl;
 
+  /// Caregivers: may suggest adding or changing timetable, exam, habit, task and chore records ("Ekleme ve düzenleme
+  /// önerebilsin"); every suggestion waits for a parent. Always true for parents.
+  final bool canPropose;
+
+  /// Caregivers: may also suggest deleting them ("Silme önerebilsin"). Always true for parents.
+  final bool canProposeDelete;
+
   bool get isCaregiver => role == 'Caregiver';
 
   /// A relative: a caregiver's rights, shown with their kinship, no departure flow.
@@ -80,7 +91,7 @@ class FamilyMember {
 
 /// What a caregiver can reach. Null [until] = no end; empty [childIds] = every child.
 class CaregiverAccess {
-  const CaregiverAccess({this.until, this.childIds = const [], this.canSeeHealth = false, this.kinship});
+  const CaregiverAccess({this.until, this.childIds = const [], this.canSeeHealth = false, this.kinship, this.canPropose, this.canProposeDelete});
 
   final DateTime? until;
   final List<String> childIds;
@@ -89,11 +100,17 @@ class CaregiverAccess {
   /// Set for a relative; null leaves it unchanged on update.
   final String? kinship;
 
+  /// "Ekleme ve düzenleme önerebilsin" / "Silme önerebilsin"; null leaves them unchanged (new invites: on / off).
+  final bool? canPropose;
+  final bool? canProposeDelete;
+
   Map<String, dynamic> toJson() => {
         'accessUntil': until?.toUtc().toIso8601String(),
         'childIds': childIds,
         'canSeeHealth': canSeeHealth,
         if (kinship != null) 'kinship': kinship,
+        if (canPropose != null) 'canPropose': canPropose,
+        if (canProposeDelete != null) 'canProposeDelete': canProposeDelete,
       };
 }
 
@@ -434,6 +451,37 @@ final canSeeHealthProvider = Provider<bool>((ref) {
   final details = ref.watch(familyProvider(family.id)).valueOrNull;
   return details?.members.where((m) => m.userId == me!.id).firstOrNull?.canSeeHealth ?? false;
 });
+
+/// The signed-in person's own member row in their family (null while loading).
+final myMemberProvider = Provider<FamilyMember?>((ref) {
+  final me = ref.watch(meProvider).valueOrNull;
+  final family = me?.primaryFamily;
+  if (family == null) return null;
+  return ref.watch(familyProvider(family.id)).valueOrNull?.members.where((m) => m.userId == me!.id).firstOrNull;
+});
+
+/// How the signed-in person changes timetable, exam, habit, task and chore records: parents directly; a caregiver by
+/// suggesting (each waits for a parent, "Onay bekliyor") when a parent allowed it.
+enum EditMode { direct, suggest, none }
+
+final editModeProvider = Provider<EditMode>((ref) {
+  if (!ref.watch(isCaregiverProvider)) return EditMode.direct;
+  return ref.watch(myMemberProvider)?.canPropose == true ? EditMode.suggest : EditMode.none;
+});
+
+/// Whether the signed-in person may delete such records: parents directly, a caregiver by suggesting when allowed.
+final canDeleteRecordsProvider = Provider<bool>((ref) {
+  if (!ref.watch(isCaregiverProvider)) return true;
+  final m = ref.watch(myMemberProvider);
+  return m != null && m.canPropose && m.canProposeDelete;
+});
+
+/// "Ayşe ekledi": the name to show under a record a caregiver or relative added, or null (a parent added it, or unknown).
+String? addedByCaregiver(FamilyDetails? family, String? userId) {
+  if (family == null || userId == null) return null;
+  final m = family.members.where((x) => x.userId == userId).firstOrNull;
+  return m != null && m.isCaregiver ? m.displayName : null;
+}
 
 /// A child's (or family's, or member's) photo by its URL. Kept for the session: the URL changes when the photo does, so it never goes stale.
 final childPhotoProvider = FutureProvider.family<Uint8List, String>((ref, url) => ref.watch(familyRepositoryProvider).childPhoto(url));

@@ -11,6 +11,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../child_mode/child_mode_repository.dart';
 import 'allowance.dart';
 import '../../core/api/api_error_text.dart';
+import 'package:hally/core/design/icons.dart';
 
 String _locale(BuildContext context) => Localizations.localeOf(context).toLanguageTag();
 
@@ -69,9 +70,9 @@ class KidSavingsSection extends ConsumerWidget {
             margin: const EdgeInsets.only(bottom: HallySpace.md),
             child: ListTile(
               leading: const Text('🎯', style: TextStyle(fontSize: 28)),
-              title: Text(l10n.savingsSetGoal, style: const TextStyle(fontWeight: FontWeight.w800)),
+              title: Text(l10n.savingsSetGoal, style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text(l10n.savingsSetGoalBody),
-              trailing: const Icon(Icons.chevron_right_rounded),
+              trailing: const Icon(HallyIcons.caretRight),
               onTap: () => _editGoal(context, ref, null),
             ),
           )
@@ -95,7 +96,7 @@ class KidSavingsSection extends ConsumerWidget {
                 Text(l10n.savingsTitle, style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                 const SizedBox(height: 4),
                 Text(goal.emoji, style: const TextStyle(fontSize: 48)),
-                Text(goal.title, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                Text(goal.title, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
                 Text(l10n.savingsProgress(savings.balance.clamp(0, goal.cherries), goal.cherries),
                     style: TextStyle(fontWeight: FontWeight.w700, color: accent)),
                 const SizedBox(height: 12),
@@ -130,7 +131,7 @@ class KidSavingsSection extends ConsumerWidget {
               const SizedBox(width: HallySpace.sm),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(l10n.savingsConvert, style: const TextStyle(fontWeight: FontWeight.w800)),
+                  Text(l10n.savingsConvert, style: const TextStyle(fontWeight: FontWeight.w700)),
                   Text(
                     pending != null
                         ? l10n.savingsConvertWaiting(pending.cherries, _money(context, pending.amount, pending.currency))
@@ -164,7 +165,7 @@ class KidSavingsSection extends ConsumerWidget {
                   subtitle: Text(dayLabel(context, line.day)),
                   trailing: Text(
                     line.points > 0 ? '+${line.points}' : '−${-line.points}',
-                    style: TextStyle(fontWeight: FontWeight.w800, color: line.points > 0 ? accent : theme.colorScheme.onSurfaceVariant),
+                    style: TextStyle(fontWeight: FontWeight.w700, color: line.points > 0 ? accent : theme.colorScheme.onSurfaceVariant),
                   ),
                 ),
             ]),
@@ -242,7 +243,7 @@ class _GoalSheetState extends State<_GoalSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(l10n.savingsGoalSheet, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Text(l10n.savingsGoalSheet, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: HallySpace.sm),
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (final e in _goalEmojis)
@@ -317,29 +318,29 @@ class _ConvertSheetState extends State<_ConvertSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(l10n.savingsConvert, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+          Text(l10n.savingsConvert, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: HallySpace.md),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             IconButton.filledTonal(
               key: const Key('convert.less'),
               onPressed: _cherries > s.rateCherries ? () => setState(() => _cherries -= s.rateCherries) : null,
-              icon: const Icon(Icons.remove_rounded),
+              icon: const Icon(HallyIcons.minus),
             ),
             const SizedBox(width: HallySpace.md),
             Column(children: [
-              Text('$_cherries', key: const Key('convert.cherries'), style: theme.textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800)),
+              Text('$_cherries', key: const Key('convert.cherries'), style: theme.textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w700)),
               Text(l10n.kidCherryUnit),
             ]),
             const SizedBox(width: HallySpace.md),
             IconButton.filledTonal(
               key: const Key('convert.more'),
               onPressed: _cherries + s.rateCherries <= max ? () => setState(() => _cherries += s.rateCherries) : null,
-              icon: const Icon(Icons.add_rounded),
+              icon: const Icon(HallyIcons.plus),
             ),
           ]),
           const SizedBox(height: HallySpace.sm),
           Text('= ${_money(context, s.amountFor(_cherries), s.currency)}',
-              key: const Key('convert.amount'), textAlign: TextAlign.center, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+              key: const Key('convert.amount'), textAlign: TextAlign.center, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: HallySpace.sm),
           Text(l10n.savingsConvertHint, textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
           const SizedBox(height: HallySpace.md),
@@ -492,7 +493,7 @@ class AllowanceScreen extends ConsumerWidget {
                   title: Text(l10n.allowanceRate, style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text(l10n.allowanceRateBody),
                   trailing: Text(l10n.allowanceRateValue(s.rateCherries, _money(context, s.rateAmount, s.currency)),
-                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                   onTap: () async {
                     final next = await showDialog<AllowanceSettings>(context: context, builder: (_) => _RateDialog(settings: s));
                     if (next != null) await save(next);

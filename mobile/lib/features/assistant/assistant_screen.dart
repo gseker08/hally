@@ -17,6 +17,7 @@ import 'assistant_repository.dart';
 import 'briefing.dart';
 import 'voice_input.dart';
 import '../../core/design/time_picker.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// Chat with Hally. Answers come from the family's own data; anything to add arrives as a suggestion to approve.
 ///
@@ -255,7 +256,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             key: const Key('assistant.morning'),
             tooltip: l10n.briefingMorningTitle,
             onPressed: () => _morningSettings(familyId),
-            icon: const Icon(Icons.wb_sunny_outlined),
+            icon: const Icon(HallyIcons.sun),
           ),
         ],
       ),
@@ -267,7 +268,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                     padding: const EdgeInsets.all(HallySpace.lg),
                     children: [
                       HallyEmptyState(
-                          icon: Icons.auto_awesome_rounded, color: HallyModule.assistant, title: l10n.assistantEmptyTitle, body: l10n.assistantEmptyBody),
+                          icon: HallyIcons.sparkle, color: HallyModule.assistant, title: l10n.assistantEmptyTitle, body: l10n.assistantEmptyBody),
                       const SizedBox(height: HallySpace.md),
                       Wrap(
                         alignment: WrapAlignment.center,
@@ -276,7 +277,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                         children: [
                           ActionChip(
                             key: const Key('assistant.briefing'),
-                            avatar: const Icon(Icons.volume_up_rounded, size: 18),
+                            avatar: const Icon(HallyIcons.speakerHigh, size: 18),
                             label: Text(l10n.briefingStarter),
                             onPressed: () => _brief(familyId, BriefingDay.today, asked: l10n.briefingStarter),
                           ),
@@ -331,13 +332,13 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                     onPressed: _sending ? null : () => _toggleVoice(familyId),
                     style: _listening ? IconButton.styleFrom(backgroundColor: HallyColors.softOf(HallyColors.cherry, Theme.of(context).brightness)) : null,
                     color: _listening ? HallyColors.cherry : null,
-                    icon: Icon(_listening ? Icons.stop_rounded : Icons.mic_none_rounded),
+                    icon: Icon(_listening ? HallyIcons.stop : HallyIcons.microphone),
                   ),
                   IconButton.filled(
                     key: const Key('assistant.send'),
                     tooltip: l10n.assistantSend,
                     onPressed: _sending || _listening ? null : () => _send(familyId, _input.text),
-                    icon: const Icon(Icons.arrow_upward_rounded),
+                    icon: const Icon(HallyIcons.arrowUp),
                   ),
                 ],
               ),
@@ -387,7 +388,7 @@ class _Bubble extends ConsumerWidget {
                     padding: const EdgeInsets.only(bottom: HallySpace.xs),
                     child: HallyPill(
                       label: [p.payload.title, if (p.payload.date != null) p.payload.date!, if (p.payload.time != null) p.payload.time!].join(' · '),
-                      icon: p.isEvent ? Icons.event_rounded : Icons.check_circle_outline_rounded,
+                      icon: p.isEvent ? HallyIcons.calendarBlank : HallyIcons.checkCircle,
                       color: p.isEvent ? HallyModule.calendar : HallyModule.tasks,
                     ),
                   ),
@@ -399,7 +400,7 @@ class _Bubble extends ConsumerWidget {
                       ref.read(lastCaptureProvider.notifier).state = null;
                       context.push('/capture/review');
                     },
-                    icon: const Icon(Icons.fact_check_outlined),
+                    icon: const Icon(HallyIcons.listChecks),
                     label: Text(l10n.assistantReview),
                   ),
                 ),
@@ -463,7 +464,7 @@ class _BriefingBubble extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(speaking ? Icons.volume_up_rounded : Icons.volume_mute_rounded, size: 18, color: HallyModule.assistant),
+                  Icon(speaking ? HallyIcons.speakerHigh : HallyIcons.speakerSlash, size: 18, color: HallyModule.assistant),
                   const SizedBox(width: HallySpace.xs),
                   Expanded(child: Text(brief.greeting, style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.onSurface))),
                 ],
@@ -482,20 +483,20 @@ class _BriefingBubble extends StatelessWidget {
                         key: Key('assistant.brief.stop.${entry.id}'),
                         style: compact,
                         onPressed: onStop,
-                        icon: const Icon(Icons.stop_rounded, size: 18),
+                        icon: const Icon(HallyIcons.stop, size: 18),
                         label: Text(l10n.briefingStop))
                   else
                     TextButton.icon(
                         key: Key('assistant.brief.again.${entry.id}'),
                         style: compact,
                         onPressed: onAgain,
-                        icon: const Icon(Icons.replay_rounded, size: 18),
+                        icon: const Icon(HallyIcons.arrowCounterClockwise, size: 18),
                         label: Text(l10n.briefingAgain)),
                   TextButton.icon(
                       key: Key('assistant.brief.short.${entry.id}'),
                       style: compact,
                       onPressed: onShorter,
-                      icon: const Icon(Icons.short_text_rounded, size: 18),
+                      icon: const Icon(HallyIcons.textAlignLeft, size: 18),
                       label: Text(l10n.briefingShorter)),
                 ],
               ),
@@ -563,7 +564,7 @@ class _MorningSheetState extends State<_MorningSheet> {
             ListTile(
               key: const Key('briefing.morning.time'),
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.schedule_rounded),
+              leading: const Icon(HallyIcons.clock),
               title: Text(l10n.briefingMorningTime),
               trailing: Text(_format(_at), style: theme.textTheme.titleMedium),
               onTap: () async {

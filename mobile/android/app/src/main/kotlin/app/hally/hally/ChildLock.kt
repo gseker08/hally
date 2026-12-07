@@ -81,6 +81,19 @@ object ChildLock {
 
     fun isEnabled(context: Context) = prefs(context).getBoolean("enabled", false)
 
+    /** Today's screen time as the lock service last counted it (every 15 seconds); null when it doesn't run or hasn't
+     * counted since midnight. */
+    fun usedToday(context: Context): Int? {
+        val prefs = prefs(context)
+        if (!isEnabled(context) || !hasUsageAccess(context)) return null
+        val at = prefs.getLong("usedAt", 0L)
+        val midnight = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        if (at < midnight) return null
+        return prefs.getInt("usedSeconds", 0)
+    }
+
     /** The phone's Settings and the app installer: in child mode they open only with the parents' PIN, so the lock,
      * the site filter and the uninstall protection can't simply be turned off. */
     val GUARDED = setOf(
@@ -144,8 +157,8 @@ object ChildLock {
         }.timeInMillis
         val home = context.packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)
             ?.activityInfo?.packageName
-        // Hally itself, the system bars and the home screen don't count as screen time.
-        // Free apps (homework, a dictionary) don't count either.
+        // Hally itself, the system bars and the home screen don't count as screen time (the parents chose this on
+        // 2026-12-07). Free apps (homework, a dictionary) don't count either.
         val ignored = setOfNotNull(context.packageName, "com.android.systemui", home) + free(context)
         val events = usage.queryEvents(midnight, now)
         val event = UsageEvents.Event()
@@ -287,6 +300,8 @@ class ChildLockService : Service() {
     private fun enforce(used: Int, locked: Boolean, cover: String?, left: Int, limit: Int, perApp: Map<String, Int>) {
         if (!ChildLock.isEnabled(this)) return
         val prefs = ChildLock.prefs(this)
+        // Hally's own child screen reads this to count down live (MainActivity "used").
+        prefs.edit().putInt("usedSeconds", used).putLong("usedAt", System.currentTimeMillis()).apply()
         if (cover != overlayMode) hideOverlay()
         when {
             cover == null -> {}

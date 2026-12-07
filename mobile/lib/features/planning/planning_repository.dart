@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_client.dart';
+import '../messages/chat_realtime.dart';
 import '../capture/capture_models.dart';
 
 class TaskItem {
@@ -13,6 +14,7 @@ class TaskItem {
     this.assigneeUserId,
     required this.state,
     this.childIds = const [],
+    this.createdByUserId,
   });
 
   factory TaskItem.fromJson(Map<String, dynamic> j) => TaskItem(
@@ -24,6 +26,7 @@ class TaskItem {
         assigneeUserId: j['assigneeUserId'] as String?,
         state: j['state'] as String,
         childIds: _childIds(j),
+        createdByUserId: j['createdByUserId'] as String?,
       );
 
   final String id;
@@ -36,6 +39,9 @@ class TaskItem {
 
   /// Children this task is about; empty means the whole family.
   final List<String> childIds;
+
+  /// Who added it ("Ayşe ekledi" when that is a caregiver).
+  final String? createdByUserId;
 }
 
 List<String> _childIds(Map<String, dynamic> j) => [
@@ -114,19 +120,23 @@ enum EventRepeat {
 }
 
 class TodayData {
-  const TodayData({required this.overdue, required this.dueToday, required this.events, required this.waiting});
+  const TodayData({required this.overdue, required this.dueToday, required this.events, required this.waiting, this.doneToday = const []});
 
   factory TodayData.fromJson(Map<String, dynamic> j) => TodayData(
         overdue: [for (final t in j['overdue'] as List) TaskItem.fromJson(t as Map<String, dynamic>)],
         dueToday: [for (final t in j['dueToday'] as List) TaskItem.fromJson(t as Map<String, dynamic>)],
         events: [for (final e in j['events'] as List) EventItem.fromJson(e as Map<String, dynamic>)],
         waiting: [for (final p in j['waitingForYou'] as List) Proposal.fromJson(p as Map<String, dynamic>)],
+        doneToday: [for (final t in j['doneToday'] as List? ?? const []) TaskItem.fromJson(t as Map<String, dynamic>)],
       );
 
   final List<TaskItem> overdue;
   final List<TaskItem> dueToday;
   final List<EventItem> events;
   final List<Proposal> waiting;
+
+  /// Tasks finished today (any due date): they fill each person's ring on Today.
+  final List<TaskItem> doneToday;
 
   bool get isEmpty => overdue.isEmpty && dueToday.isEmpty && events.isEmpty && waiting.isEmpty;
 }
@@ -319,5 +329,9 @@ DateTime mondayOf(DateTime day) => DateTime(day.year, day.month, day.day - (day.
 final calendarEventsProvider = FutureProvider.autoDispose.family<List<EventItem>, CalendarRange>(
     (ref, range) => ref.watch(planningRepositoryProvider).events(range.familyId, range.from, range.to));
 
-final tasksProvider = FutureProvider.autoDispose.family<List<TaskItem>, (String, String)>(
-    (ref, args) => ref.watch(planningRepositoryProvider).tasks(args.$1, state: args.$2));
+final tasksProvider = FutureProvider.autoDispose.family<List<TaskItem>, (String, String)>((ref, args) {
+  // A caregiver's task suggestion was approved: it is a real task now.
+  final changes = ref.watch(chatRealtimeProvider).changesEvents.where((e) => e['familyId'] == args.$1).listen((_) => ref.invalidateSelf());
+  ref.onDispose(changes.cancel);
+  return ref.watch(planningRepositoryProvider).tasks(args.$1, state: args.$2);
+});

@@ -28,6 +28,7 @@ const _family = FamilyDetails(
 );
 
 final _today = TodayData(
+  doneToday: const [TaskItem(id: 't3', title: 'Kitap', allDay: true, state: 'Done', childIds: ['c1'])],
   overdue: const [TaskItem(id: 't1', title: 'Beslenme çantası', allDay: true, state: 'Open', childIds: ['c1'])],
   dueToday: const [TaskItem(id: 't2', title: 'Fatura', allDay: true, state: 'Open', assigneeUserId: 'u2')],
   events: [EventItem(id: 'e1', title: 'Yüzme', startsAt: DateTime(2026, 11, 25, 17), allDay: false, childIds: const ['c1', 'c2'])],
@@ -63,7 +64,7 @@ ProviderContainer _container() => ProviderContainer(overrides: [
     ]);
 
 void main() {
-  testWidgets('family today: everyone with their counts, a child opens their page on the Kids tab', (tester) async {
+  testWidgets('family rings: everyone with their day, a child opens their page on the Kids tab', (tester) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -72,9 +73,12 @@ void main() {
     await tester.pumpWidget(_app(c));
     await tester.pumpAndSettle();
 
-    expect(find.text('Ailem bugün'), findsOneWidget);
-    expect(find.text('1 görev · 1 etkinlik'), findsOneWidget); // Ela
-    expect(find.text('1 etkinlik'), findsOneWidget); // Can
+    expect(find.byKey(const Key('today.family.rings')), findsOneWidget);
+    // Ela: 1 of 2 tagged tasks done, 1 late, 1 event.
+    expect(find.bySemanticsLabel('Ela, 1/2 bitti · 1 gecikti · 1 etkinlik'), findsOneWidget);
+    expect(find.bySemanticsLabel('Can, 1 etkinlik'), findsOneWidget);
+    expect(find.bySemanticsLabel('Ayşe, Bugün boş'), findsOneWidget);
+    expect(find.bySemanticsLabel('Mert, 0/1 bitti'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('today.family.child.c1')));
     await tester.pumpAndSettle();
@@ -82,7 +86,7 @@ void main() {
     expect(c.read(kidsSelectedProvider), 'c1');
   });
 
-  testWidgets('family today: "Aile" and an adult open the Family tab', (tester) async {
+  testWidgets('family rings: an adult opens the Family tab', (tester) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -91,11 +95,7 @@ void main() {
     await tester.pumpWidget(_app(c));
     await tester.pumpAndSettle();
 
-    await tester.dragUntilVisible(find.byKey(const Key('today.family.member.u2')), find.byType(ListView).last, const Offset(-200, 0));
-    expect(find.text('Bugün boş'), findsOneWidget); // Ayşe
-    expect(find.text('1 görev'), findsOneWidget); // Mert
-
-    await tester.tap(find.byKey(const Key('today.family.all')));
+    await tester.tap(find.byKey(const Key('today.family.member.u2')));
     await tester.pumpAndSettle();
     expect(find.text('FAMILY'), findsOneWidget);
   });

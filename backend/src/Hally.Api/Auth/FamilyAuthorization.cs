@@ -39,6 +39,16 @@ public record FamilyAccessInfo(FamilyRole Role, IReadOnlySet<Guid>? ChildScope, 
 
     /// <summary>Items tagged with children (tasks, events). Untagged items belong to the whole family and stay visible.</summary>
     public bool SeesTagged(IReadOnlyCollection<Guid> childIds) => ChildScope is null || childIds.Count == 0 || childIds.Any(ChildScope.Contains);
+
+    /// <summary>
+    /// Tasks: parents see all. A caregiver or relative sees only tasks assigned to them, and unassigned tasks tagged
+    /// with a child they look after; a parent's own tasks and whole-family tasks stay with the parents (user's rule,
+    /// 2026-12-06: "bakıcı sadece kendine ve çocuklara atanan görevleri görür").
+    /// </summary>
+    /// A task the caregiver suggested themselves (approved by a parent) stays visible to them too.
+    public bool SeesTask(IReadOnlyCollection<Guid> childIds, Guid? assigneeUserId, Guid userId, Guid? createdByUserId = null) =>
+        IsParent || assigneeUserId == userId || createdByUserId == userId
+        || (assigneeUserId is null && childIds.Count > 0 && childIds.Any(SeesChild));
 }
 
 public static class FamilyAccess

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/auth/auth_repository.dart';
+import '../../core/design/celebrate.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -12,6 +12,7 @@ import '../care/departure_screens.dart';
 import '../family/family_repository.dart';
 import '../capture/capture_repository.dart';
 import '../child_mode/parent_child_mode.dart';
+import '../approvals/approval_widgets.dart';
 import '../elder/elder.dart';
 import '../elder/elder_alerts.dart' show ElderAlertsCard;
 import '../elder/elder_screens.dart';
@@ -23,20 +24,27 @@ import '../messages/chats_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../planning/event_editor.dart';
 import '../planning/planning_repository.dart';
+import '../planning/assignee_badge.dart';
 import '../planning/task_sheet.dart';
 import '../handoff/handoff_cards.dart';
-import 'family_today.dart';
 import 'live_now.dart';
+import 'next_up.dart';
+import 'today_bento.dart';
 import '../profile/profile_screen.dart';
 import '../school/school_screens.dart' show TodayBagCards;
 import '../setup/focus.dart';
+import '../streak/streak.dart' show StreakCelebrationListener, StreakPill;
+import '../sharing/weekly_card_screen.dart' show WeeklyStoryPrompt;
 import '../setup/setup_wizard.dart';
+import '../points/cherry_chores_today.dart';
+import '../points/points_repository.dart' show pointsBoardProvider;
 import '../prep/prep_screens.dart' show PrepTodayCard;
 import '../vault/vault_screens.dart' show SharedVaultCard;
 import '../rides/rides_widgets.dart' show EventRideRow, TomorrowRidesCard;
 import '../special_days/special_days_screen.dart' show SpecialDayTodayCard;
 import '../tips/tips.dart' show TodayTipCard, tipsProvider;
 import '../../core/api/api_error_text.dart';
+import 'package:hally/core/design/icons.dart';
 
 class TodayScreen extends ConsumerWidget {
   const TodayScreen({super.key});
@@ -49,16 +57,15 @@ class TodayScreen extends ConsumerWidget {
     final elder = ref.watch(activeElderProvider(familyId));
     if (elder != null) return ElderTodayScreen(familyId: familyId, elder: elder);
     final today = ref.watch(todayProvider(familyId));
-    final caregiver = ref.watch(isCaregiverProvider);
-    final focus = caregiver ? null : ref.watch(focusProvider(familyId)).valueOrNull;
     final family = ref.watch(familyProvider(familyId)).valueOrNull;
-    final kidAreas = focus?.areas.where((a) => !a.isElder).toList();
 
     return Scaffold(
       body: RefreshIndicator(
         edgeOffset: 60,
         onRefresh: () {
           ref.invalidate(tipsProvider(familyId));
+          ref.invalidate(shoppingOpenCountProvider(familyId));
+          ref.invalidate(pointsBoardProvider(familyId));
           return ref.refresh(todayProvider(familyId).future);
         },
         child: CustomScrollView(
@@ -70,19 +77,9 @@ class TodayScreen extends ConsumerWidget {
                 data: today.valueOrNull,
                 caregiverFor: _caregiverFor(context, ref, familyId),
                 tip: TodayTipCard(familyId: familyId),
+                streak: StreakPill(familyId: familyId),
+                bento: true,
                 leading: family != null && showsCareSwitcher(family) ? CareProfilePill(familyId: familyId) : null,
-                shortcuts: kidAreas == null || kidAreas.isEmpty ? null : TodayFocusShortcuts(areas: kidAreas, familyId: familyId),
-                onTasks: () => context.push('/tasks'),
-                onEvents: () => context.go('/calendar'),
-                onSuggestions: () {
-                  // Waiting suggestions open the review screen; with none, Hally is where new ones come from.
-                  if ((today.valueOrNull?.waiting ?? const []).isEmpty) {
-                    context.push('/assistant');
-                  } else {
-                    ref.read(lastCaptureProvider.notifier).state = null;
-                    context.push('/capture/review');
-                  }
-                },
               ),
             ),
             ...today.when(
@@ -106,14 +103,14 @@ class TodayScreen extends ConsumerWidget {
     );
   }
 
-  /// For a caregiver or relative: the banner text with the children they look after. Null for parents.
+  /// For a caregiver or relative: "Bugün sende: Ela, Deniz" under the greeting. Null for parents, and while the
+  /// family (the children they look after) is still loading.
   String? _caregiverFor(BuildContext context, WidgetRef ref, String familyId) {
     if (!ref.watch(isCaregiverProvider)) return null;
     // The server only sends a caregiver the children they look after.
     final children = ref.watch(familyProvider(familyId)).valueOrNull?.children ?? const [];
-    final l10n = AppLocalizations.of(context);
-    final names = children.isEmpty ? l10n.caregiverAllChildren : children.map((c) => c.firstName).join(', ');
-    return ref.watch(isRelativeProvider) ? l10n.relativeBanner(names) : l10n.caregiverBanner(names);
+    if (children.isEmpty) return null;
+    return AppLocalizations.of(context).caregiverTodayLine(children.map((c) => c.firstName).join(', '));
   }
 
   List<Widget> _body(BuildContext context, WidgetRef ref, TodayData all, String familyId) {
@@ -124,6 +121,14 @@ class TodayScreen extends ConsumerWidget {
       events: filterForProfile(ref, familyId, all.events, (e) => e.childIds),
       waiting: all.waiting,
     );
+    // "Sıradaki" takes the next item out of the lists below, so it is not shown twice.
+    final next = nextItems(d, DateTime.now(), seen: ref.watch(nextUpSeenProvider)).firstOrNull;
+    final rest = TodayData(
+      overdue: [for (final t in d.overdue) if (next is! NextTask || next.task.id != t.id) t],
+      dueToday: [for (final t in d.dueToday) if (next is! NextTask || next.task.id != t.id) t],
+      events: [for (final e in d.events) if (next is! NextEvent || next.event.id != e.id) e],
+      waiting: d.waiting,
+    );
     var i = 0;
     final caregiver = ref.watch(isCaregiverProvider);
     final focus = caregiver ? null : ref.watch(focusProvider(familyId)).valueOrNull;
@@ -131,13 +136,23 @@ class TodayScreen extends ConsumerWidget {
     final cherries = focus?.shows(FocusArea.cherries) ?? true;
     return [
       if (focus != null && !focus.setupDone) _SetupPromptCard(familyId: familyId),
-      FamilyTodayCard(familyId: familyId, data: all),
+      StreakCelebrationListener(familyId: familyId),
+      NextUpCard(familyId: familyId, data: d),
+      if (!caregiver) ...[
+        Padding(padding: const EdgeInsets.only(bottom: HallySpace.sm + 2), child: TodayBento(familyId: familyId, data: all)),
+        const Padding(padding: EdgeInsets.only(bottom: HallySpace.sm), child: AskHallyBar()),
+        if (focus?.areas.where((a) => !a.isElder).toList() case final areas? when areas.isNotEmpty)
+          Padding(padding: const EdgeInsets.only(bottom: HallySpace.md), child: TodayFocusShortcuts(areas: areas, familyId: familyId)),
+      ] else
+        Padding(padding: const EdgeInsets.only(bottom: HallySpace.md), child: CaregiverBento(familyId: familyId, data: all)),
+      WeeklyStoryPrompt(familyId: familyId),
       ElderAlertsCard(familyId: familyId),
       ElderStatusStrip(familyId: familyId),
       LiveNowStrip(familyId: familyId),
       ChildFilterBar(familyId: familyId, padding: EdgeInsets.zero),
       if (!ref.watch(isCaregiverProvider)) ParentAsksCard(familyId: familyId),
       if (!ref.watch(isCaregiverProvider)) ChildClaimsCard(familyId: familyId),
+      if (caregiver) MyPendingChangesCard(familyId: familyId) else ParentApprovalsCard(familyId: familyId),
       TodayBagCards(familyId: familyId),
       SpecialDayTodayCard(familyId: familyId),
       TomorrowRidesCard(familyId: familyId),
@@ -145,7 +160,8 @@ class TodayScreen extends ConsumerWidget {
       if (!caregiver && cherries) ParentAllowanceCard(familyId: familyId),
       if (ref.watch(isCaregiverProvider)) FarewellCard(familyId: familyId),
       if (caregiver) SharedVaultCard(familyId: familyId),
-      if (ref.watch(isCaregiverProvider)) CaregiverHandoffCard(familyId: familyId) else ParentHandoffCards(familyId: familyId),
+      // A caregiver's "Günü bitir" is a tile of their bento.
+      if (!caregiver) ParentHandoffCards(familyId: familyId),
       if (!caregiver && cherries) FamilyGoalCard(familyId: familyId),
       if (d.waiting.isNotEmpty)
         HallyEntrance(
@@ -158,48 +174,61 @@ class TodayScreen extends ConsumerWidget {
             },
           ),
         ),
-      if (d.isEmpty)
+      if (d.isEmpty && choresToday(ref, familyId).isEmpty)
         HallyEntrance(
           index: i++,
           child: Padding(
             padding: const EdgeInsets.only(top: HallySpace.lg),
             child: HallyEmptyState(
-              icon: Icons.wb_sunny_rounded,
+              icon: HallyIcons.sun,
               color: HallyColors.mint,
               title: l10n.todayEmptyTitle,
               body: l10n.todayEmptyBody,
             ),
           ),
         ),
-      if (d.overdue.isNotEmpty) ...[
-        HallySectionHeader(title: l10n.todayOverdue, color: HallyColors.apricot, count: d.overdue.length),
-        for (final t in d.overdue) HallyEntrance(index: i++, child: TaskTile(task: t, familyId: familyId, color: HallyColors.apricot)),
+      if (rest.overdue.isNotEmpty) ...[
+        HallySectionHeader(title: l10n.todayOverdue, color: HallyColors.apricot, count: rest.overdue.length),
+        for (final t in rest.overdue) HallyEntrance(index: i++, child: TaskTile(task: t, familyId: familyId, color: HallyColors.apricot)),
       ],
-      if (d.dueToday.isNotEmpty) ...[
-        HallySectionHeader(title: l10n.todayDue, color: HallyModule.tasks, count: d.dueToday.length),
-        for (final t in d.dueToday) HallyEntrance(index: i++, child: TaskTile(task: t, familyId: familyId, color: HallyColors.mint)),
+      if (rest.dueToday.isNotEmpty) ...[
+        HallySectionHeader(title: l10n.todayDue, color: HallyModule.tasks, count: rest.dueToday.length),
+        for (final t in rest.dueToday) HallyEntrance(index: i++, child: TaskTile(task: t, familyId: familyId, color: HallyColors.mint)),
       ],
-      if (d.events.isNotEmpty) ...[
-        HallySectionHeader(title: l10n.todayEvents, color: HallyModule.calendar, count: d.events.length),
-        for (final (n, e) in d.events.indexed) HallyEntrance(index: i++, child: TodayEventTile(event: e, familyId: familyId, last: n == d.events.length - 1)),
+      // Cherry chores added on Kirazlar: they are not tasks (they come back every day and pay cherries), so they get
+      // their own list here; ticking one is the same as ticking it on Kirazlar.
+      HallyEntrance(index: i++, child: CherryChoresSection(familyId: familyId)),
+      if (rest.events.isNotEmpty) ...[
+        HallySectionHeader(title: l10n.todayEvents, color: HallyModule.calendar, count: rest.events.length),
+        for (final (n, e) in rest.events.indexed) HallyEntrance(index: i++, child: TodayEventTile(event: e, familyId: familyId, last: n == rest.events.length - 1)),
       ],
     ];
   }
 }
 
-/// Header: wordmark and shortcuts, date, greeting, the Hally assistant card and the day's counts as pastel tiles.
+/// Header: wordmark and shortcuts, date, greeting, everyone's ring and the slim "Hally'ye sor" bar.
 class TodayHero extends StatelessWidget {
   const TodayHero(
       {super.key,
       required this.name,
       required this.data,
       this.caregiverFor,
-      this.onTasks,
-      this.onEvents,
-      this.onSuggestions,
       this.shortcuts,
       this.tip,
-      this.leading});
+      this.rings,
+      this.streak,
+      this.leading,
+      this.bento = false});
+
+  /// A parent's Today: the illustrated greeting card here; the rings, "Hally'ye sor" and shortcuts sit in the
+  /// bento under "Sıradaki" instead.
+  final bool bento;
+
+  /// "🔥 12 gün" next to the wordmark.
+  final Widget? streak;
+
+  /// "Ailem bugün": everyone's ring, under the greeting. Null while the day is loading.
+  final Widget? rings;
 
   /// Replaces the wordmark: the "Çocuklar ▾ / Annem ▾" profile switcher when the family looks after a relative.
   final Widget? leading;
@@ -212,11 +241,6 @@ class TodayHero extends StatelessWidget {
 
   final String name;
   final TodayData? data;
-
-  /// Where each count tile leads: the task list, the calendar, and the suggestions waiting for approval.
-  final VoidCallback? onTasks;
-  final VoidCallback? onEvents;
-  final VoidCallback? onSuggestions;
 
   /// Set for a caregiver: a banner names their children and the assistant card and suggestion count are hidden.
   final String? caregiverFor;
@@ -234,7 +258,6 @@ class TodayHero extends StatelessWidget {
             : l10n.todayGreetingEvening(first);
     final locale = Localizations.localeOf(context);
     final date = DateFormat('d MMMM EEEE', locale.toLanguageTag()).format(now);
-    final d = data;
     final ink = theme.colorScheme.onSurface;
 
     return SafeArea(
@@ -248,13 +271,14 @@ class TodayHero extends StatelessWidget {
               children: [
                 if (leading case final l?) Expanded(child: Align(alignment: Alignment.centerLeft, child: l)) else ...[
                   const HallyWordmark(height: 26),
+                  if (streak case final pill?) ...[const SizedBox(width: HallySpace.sm), pill],
                   const Spacer(),
                 ],
                 IconButton(
                   key: const Key('today.tasks'),
                   tooltip: l10n.todayAllTasks,
                   onPressed: () => context.push('/tasks'),
-                  icon: Icon(Icons.checklist_rounded, color: ink),
+                  icon: Icon(HallyIcons.listChecks, color: ink),
                 ),
                 ChatsButton(color: ink),
                 NotificationBell(color: ink),
@@ -262,15 +286,19 @@ class TodayHero extends StatelessWidget {
                 const ProfileButton(),
               ],
             ),
-            const SizedBox(height: HallySpace.md),
-            Text(date, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
-            const SizedBox(height: 2),
-            Text(greeting, style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800, height: 1.1)),
-            const SizedBox(height: HallySpace.xs),
-            Text(l10n.brandEmotional, style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-            const SizedBox(height: HallySpace.md + 4),
+            const SizedBox(height: HallySpace.sm),
+            if (bento) ...[
+              TodayGreetingCard(greeting: greeting, data: data, line: caregiverFor),
+            ] else ...[
+              Text(date, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: theme.colorScheme.onSurfaceVariant)),
+              const SizedBox(height: 2),
+              Text(greeting, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.1)),
+              const SizedBox(height: HallySpace.md),
+              AnimatedSwitcher(duration: HallyMotion.medium, child: rings ?? const SizedBox(height: 100)),
+              const SizedBox(height: HallySpace.sm),
+            ],
             if (tip case final card?) card,
-            if (caregiverFor case final names?)
+            if (!bento && caregiverFor != null)
               Container(
                 key: const Key('today.caregiverBanner'),
                 width: double.infinity,
@@ -281,63 +309,18 @@ class TodayHero extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.volunteer_activism_rounded, size: 20, color: HallyColors.readableOn(HallyColors.mist, theme.brightness)),
+                    Icon(HallyIcons.handHeart, size: 20, color: HallyColors.readableOn(HallyColors.mist, theme.brightness)),
                     const SizedBox(width: HallySpace.sm),
-                    Expanded(child: Text(names, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600))),
+                    Expanded(child: Text(caregiverFor!, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600))),
                   ],
                 ),
               )
-            else
+            else if (!bento)
               const AskHallyBar(),
             if (shortcuts case final row?) ...[
               const SizedBox(height: HallySpace.md - 2),
               row,
             ],
-            const SizedBox(height: HallySpace.md - 4),
-            AnimatedOpacity(
-              opacity: d == null ? 0 : 1,
-              duration: HallyMotion.medium,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _Stat(
-                      key: const Key('today.tile.tasks'),
-                      onTap: onTasks,
-                      icon: Icons.checklist_rounded,
-                      color: HallyModule.tasks,
-                      count: (d?.overdue.length ?? 0) + (d?.dueToday.length ?? 0),
-                      label: l10n.todayTileTasks,
-                      semantics: l10n.todayStatTasks((d?.overdue.length ?? 0) + (d?.dueToday.length ?? 0)),
-                    ),
-                  ),
-                  const SizedBox(width: HallySpace.sm + 2),
-                  Expanded(
-                    child: _Stat(
-                      key: const Key('today.tile.events'),
-                      onTap: onEvents,
-                      icon: Icons.calendar_month_rounded,
-                      color: HallyModule.calendar,
-                      count: d?.events.length ?? 0,
-                      label: l10n.todayTileEvents,
-                      semantics: l10n.todayStatEvents(d?.events.length ?? 0),
-                    ),
-                  ),
-                  if (caregiverFor == null) const SizedBox(width: HallySpace.sm + 2),
-                  if (caregiverFor == null)
-                    Expanded(
-                      child: _Stat(
-                        key: const Key('today.tile.suggestions'),
-                        onTap: onSuggestions,
-                        icon: Icons.auto_awesome_rounded,
-                        color: HallyColors.powder,
-                        count: d?.waiting.length ?? 0,
-                        label: l10n.todayTileWaiting,
-                        semantics: l10n.todayStatWaiting(d?.waiting.length ?? 0),
-                      ),
-                    ),
-                ],
-              ),
-            ),
           ],
         ),
       ),
@@ -345,8 +328,8 @@ class TodayHero extends StatelessWidget {
   }
 }
 
-/// The Hally assistant card: sage, the brand's campaign line and a field that opens the assistant.
-/// The assistant used to have its own tab; now it is one tap from Today.
+/// The slim "Hally'ye söyle" bar: tap to type, or the mic to speak. It used to be a big sage card with the campaign
+/// line; on the new Today the people and "Sıradaki" come first and Hally is one row.
 class AskHallyBar extends StatelessWidget {
   const AskHallyBar({super.key});
 
@@ -355,140 +338,59 @@ class AskHallyBar extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final b = theme.brightness;
-    final dark = b == Brightness.dark;
-    final onCard = theme.colorScheme.onSurface;
     return Container(
-      padding: const EdgeInsets.fromLTRB(HallySpace.md + 2, HallySpace.md + 2, HallySpace.md, HallySpace.md),
+      height: 56,
+      padding: const EdgeInsets.fromLTRB(HallySpace.md, 6, 6, 6),
       decoration: BoxDecoration(
-        gradient: dark ? HallyGradients.magicDark : HallyGradients.magic,
-        borderRadius: BorderRadius.circular(HallyRadius.lg + 4),
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(HallyRadius.pill),
+        border: Border.all(color: HallyColors.softOf(HallyColors.cherry, b), width: 1.5),
+        boxShadow: HallyShadows.soft(b),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Row(
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          Expanded(
+            child: Semantics(
+              button: true,
+              label: l10n.askHally,
+              excludeSemantics: true,
+              child: HallyPressable(
+                key: const Key('today.askHally'),
+                borderRadius: HallyRadius.pill,
+                onTap: () => context.push('/assistant'),
+                child: Row(
                   children: [
-                    Text(l10n.brandCampaign, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, color: onCard)),
-                    const SizedBox(height: 2),
-                    Text(l10n.brandSlogan, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: onCard)),
-                    const SizedBox(height: HallySpace.xs),
-                    Text(l10n.askHallyCardBody, style: theme.textTheme.bodyMedium?.copyWith(color: HallyColors.readableOn(HallyModule.assistant, b))),
+                    Icon(HallyIcons.sparkle, color: HallyColors.accent(HallyColors.cherry, b), size: 20),
+                    const SizedBox(width: HallySpace.sm + 2),
+                    Expanded(
+                      child: Text(l10n.askHally,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                    ),
                   ],
                 ),
               ),
-              const SizedBox(width: HallySpace.sm),
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(color: theme.colorScheme.surface.withValues(alpha: dark ? 0.5 : 0.7), shape: BoxShape.circle),
-                alignment: Alignment.center,
-                child: HallyMark(size: 50, colors: dark ? HallyMarkColors.onDark : HallyMarkColors.onLight),
-              ),
-            ],
-          ),
-          const SizedBox(height: HallySpace.md - 2),
-          Container(
-            padding: const EdgeInsets.fromLTRB(HallySpace.md, 8, 8, 8),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surface,
-              borderRadius: BorderRadius.circular(HallyRadius.md),
-              boxShadow: HallyShadows.soft(b),
             ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Semantics(
-                    button: true,
-                    label: l10n.askHally,
-                    excludeSemantics: true,
-                    child: HallyPressable(
-                      key: const Key('today.askHally'),
-                      onTap: () => context.push('/assistant'),
-                      child: Row(
-                        children: [
-                          Icon(Icons.auto_awesome_rounded, color: HallyColors.readableOn(HallyModule.assistant, b), size: 20),
-                          const SizedBox(width: HallySpace.sm + 2),
-                          Expanded(child: Text(l10n.askHally, style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant))),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                // Speak instead of type: opens the assistant already listening.
-                Semantics(
-                  button: true,
-                  label: l10n.voiceSpeak,
-                  excludeSemantics: true,
-                  child: HallyPressable(
-                    key: const Key('today.askHallyVoice'),
-                    onTap: () => context.push('/assistant?voice=1'),
-                    child: Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(color: theme.colorScheme.primary, borderRadius: BorderRadius.circular(12)),
-                      child: Icon(Icons.mic_rounded, color: theme.colorScheme.onPrimary, size: 18),
-                    ),
-                  ),
-                ),
-              ],
+          ),
+          // Speak instead of type: opens the assistant already listening.
+          Semantics(
+            button: true,
+            label: l10n.voiceSpeak,
+            excludeSemantics: true,
+            child: HallyPressable(
+              key: const Key('today.askHallyVoice'),
+              borderRadius: HallyRadius.pill,
+              onTap: () => context.push('/assistant?voice=1'),
+              child: Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(color: theme.colorScheme.primary, shape: BoxShape.circle),
+                child: Icon(HallyIcons.microphone, color: theme.colorScheme.onPrimary, size: 22),
+              ),
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// One pastel count tile (tasks, events, suggestions); tapping it opens that list.
-class _Stat extends StatelessWidget {
-  const _Stat({super.key, required this.icon, required this.color, required this.count, required this.label, required this.semantics, this.onTap});
-
-  final VoidCallback? onTap;
-
-  final IconData icon;
-  final Color color;
-  final int count;
-  final String label;
-  final String semantics;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final b = theme.brightness;
-    final fg = HallyColors.readableOn(color, b);
-    return Semantics(
-      label: semantics,
-      button: onTap != null,
-      excludeSemantics: true,
-      child: HallyPressable(
-        onTap: onTap,
-        borderRadius: HallyRadius.md + 2,
-        child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 14, 10, 12),
-        decoration: BoxDecoration(color: HallyColors.softOf(color, b), borderRadius: BorderRadius.circular(HallyRadius.md + 2)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, size: 22, color: fg),
-            const SizedBox(height: HallySpace.sm),
-            Text('$count', style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800, height: 1, color: theme.colorScheme.onSurface)),
-            const SizedBox(height: HallySpace.xs),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall?.copyWith(color: fg, fontWeight: FontWeight.w600)),
-                ),
-                if (onTap != null) Icon(Icons.chevron_right_rounded, size: 16, color: fg),
-              ],
-            ),
-          ],
-        ),
-      ),
       ),
     );
   }
@@ -524,7 +426,7 @@ class _WaitingCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const HallyIconBadge(icon: Icons.auto_awesome_rounded, color: HallyModule.assistant, size: 40),
+                  const HallyIconBadge(icon: HallyIcons.sparkle, color: HallyModule.assistant, size: 40),
                   const SizedBox(width: HallySpace.sm + 4),
                   Expanded(child: Text(l10n.todayWaiting, style: theme.textTheme.titleLarge)),
                   HallyPill(label: '${titles.length}', color: HallyModule.assistant),
@@ -538,7 +440,7 @@ class _WaitingCard extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 6),
                   child: Row(
                     children: [
-                      Icon(Icons.circle, size: 6, color: accent),
+                      Icon(HallyIcons.circle, size: 6, color: accent),
                       const SizedBox(width: HallySpace.sm),
                       Expanded(
                         child: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleSmall),
@@ -555,7 +457,7 @@ class _WaitingCard extends StatelessWidget {
                   children: [
                     Text(l10n.todayReview, style: TextStyle(color: theme.colorScheme.onPrimary, fontWeight: FontWeight.w700)),
                     const SizedBox(width: 6),
-                    Icon(Icons.arrow_forward_rounded, size: 18, color: theme.colorScheme.onPrimary),
+                    Icon(HallyIcons.arrowRight, size: 18, color: theme.colorScheme.onPrimary),
                   ],
                 ),
               ),
@@ -581,10 +483,12 @@ class TaskTile extends ConsumerStatefulWidget {
 
 class _TaskTileState extends ConsumerState<TaskTile> {
   bool _checked = false;
+  final _checkKey = GlobalKey();
 
   Future<void> _complete() async {
     if (_checked) return;
-    HapticFeedback.lightImpact();
+    HallyHaptics.done();
+    if (centerOf(_checkKey.currentContext) case final c?) showDoneBurst(context, center: c, color: widget.color);
     setState(() => _checked = true);
     final messenger = ScaffoldMessenger.of(context);
     final l10n = AppLocalizations.of(context);
@@ -642,7 +546,7 @@ class _TaskTileState extends ConsumerState<TaskTile> {
         decoration: BoxDecoration(gradient: HallyGradients.mintDeep, borderRadius: BorderRadius.circular(HallyRadius.lg)),
         child: Row(
           children: [
-            const Icon(Icons.check_rounded, color: Colors.white),
+            const Icon(HallyIcons.check, color: Colors.white),
             const SizedBox(width: HallySpace.sm),
             Text(l10n.taskSwipeDone, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
           ],
@@ -665,6 +569,7 @@ class _TaskTileState extends ConsumerState<TaskTile> {
                     tooltip: l10n.taskComplete,
                     onPressed: done ? null : _complete,
                     icon: AnimatedContainer(
+                      key: _checkKey,
                       duration: HallyMotion.medium,
                       curve: Curves.easeOutBack,
                       width: 28,
@@ -678,7 +583,7 @@ class _TaskTileState extends ConsumerState<TaskTile> {
                         scale: done ? 1 : 0,
                         duration: HallyMotion.medium,
                         curve: Curves.easeOutBack,
-                        child: Icon(Icons.check_rounded, size: 18, color: theme.colorScheme.surface),
+                        child: Icon(HallyIcons.check, size: 18, color: theme.colorScheme.surface),
                       ),
                     ),
                   ),
@@ -699,7 +604,7 @@ class _TaskTileState extends ConsumerState<TaskTile> {
                           const SizedBox(height: 2),
                           Row(
                             children: [
-                              Icon(Icons.schedule_rounded, size: 14, color: theme.colorScheme.onSurfaceVariant),
+                              Icon(HallyIcons.clock, size: 14, color: theme.colorScheme.onSurfaceVariant),
                               const SizedBox(width: 4),
                               Text(time, style: theme.textTheme.bodySmall),
                             ],
@@ -708,6 +613,10 @@ class _TaskTileState extends ConsumerState<TaskTile> {
                       ],
                     ),
                   ),
+                  if (t.assigneeUserId != null) ...[
+                    AssigneeBadge(familyId: widget.familyId, userId: t.assigneeUserId),
+                    const SizedBox(width: HallySpace.sm),
+                  ],
                   if (t.childIds.isNotEmpty) ...[
                     ChildBadges(familyId: widget.familyId, childIds: t.childIds),
                     const SizedBox(width: HallySpace.sm),
@@ -790,7 +699,7 @@ class TodayEventTile extends ConsumerWidget {
                         ChildBadges(familyId: familyId, childIds: event.childIds),
                         const SizedBox(width: HallySpace.sm),
                       ],
-                      const HallyIconBadge(icon: Icons.event_rounded, color: HallyModule.calendar, size: 34),
+                      const HallyIconBadge(icon: HallyIcons.calendarBlank, color: HallyModule.calendar, size: 34),
                     ],
                   ),
                 ),
@@ -860,7 +769,7 @@ class _SetupPromptCard extends ConsumerWidget {
           ),
           child: Row(
             children: [
-              Icon(Icons.auto_awesome_rounded, size: 26, color: HallyColors.readableOn(HallyColors.cherry, brightness)),
+              Icon(HallyIcons.sparkle, size: 26, color: HallyColors.readableOn(HallyColors.cherry, brightness)),
               const SizedBox(width: HallySpace.sm + 4),
               Expanded(
                 child: Column(
@@ -875,7 +784,7 @@ class _SetupPromptCard extends ConsumerWidget {
               IconButton(
                 key: const Key('today.setupPrompt.close'),
                 tooltip: l10n.setupPromptClose,
-                icon: const Icon(Icons.close_rounded),
+                icon: const Icon(HallyIcons.x),
                 onPressed: () async {
                   try {
                     await ref.read(focusRepositoryProvider).set(familyId, const []);

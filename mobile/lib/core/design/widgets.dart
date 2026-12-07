@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../../l10n/gen/app_localizations.dart';
 import 'tokens.dart';
+import 'package:hally/core/design/icons.dart';
 
 export 'brand.dart';
 
@@ -257,8 +258,58 @@ class HallyAvatar extends StatelessWidget {
 }
 
 /// Empty state that always teaches the next action.
+/// The hand-drawn cherry scenes for empty screens (assets/illustrations/scene_*.webp, drawn for Hally).
+enum HallyScene {
+  rest,
+  chat,
+  basket,
+  book,
+  moon,
+  care,
+  jar,
+  calendar,
+  party;
+
+  String get asset => 'assets/illustrations/scene_$name.webp';
+
+  /// The scene that fits an empty screen's icon; null keeps the icon (errors, locks, broken links).
+  static HallyScene? forIcon(IconData icon) => _byIcon[icon];
+
+  static final _byIcon = <IconData, HallyScene>{
+    HallyIcons.sun: rest,
+    HallyIcons.checkCircle: rest,
+    HallyIcons.bell: rest,
+    HallyIcons.hand: rest,
+    HallyIcons.sparkle: rest,
+    HallyIcons.chartLineUp: rest,
+    HallyIcons.timer: rest,
+    HallyIcons.squaresFour: rest,
+    HallyIcons.images: rest,
+    HallyIcons.baby: rest,
+    HallyIcons.magnifyingGlass: rest,
+    HallyIcons.chatCircle: chat,
+    HallyIcons.basket: basket,
+    HallyIcons.backpack: book,
+    HallyIcons.notePencil: book,
+    HallyIcons.bookOpen: book,
+    HallyIcons.moon: moon,
+    HallyIcons.fire: moon,
+    HallyIcons.heart: care,
+    HallyIcons.pill: care,
+    HallyIcons.heartbeat: care,
+    HallyIcons.firstAidKit: care,
+    HallyIcons.forkKnife: care,
+    HallyIcons.star: jar,
+    HallyIcons.flag: jar,
+    HallyIcons.cake: calendar,
+    HallyIcons.calendarCheck: calendar,
+    HallyIcons.calendarDots: calendar,
+    HallyIcons.confetti: party,
+  };
+}
+
 class HallyEmptyState extends StatelessWidget {
-  const HallyEmptyState({super.key, required this.icon, required this.title, required this.body, this.action, this.color});
+  const HallyEmptyState({super.key, required this.icon, required this.title, required this.body, this.action, this.color, this.scene});
 
   final IconData icon;
   final String title;
@@ -266,11 +317,15 @@ class HallyEmptyState extends StatelessWidget {
   final Widget? action;
   final Color? color;
 
+  /// The drawing to show; by default the one that fits [icon] ([HallyScene.forIcon]), else the icon in circles.
+  final HallyScene? scene;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final accent = color ?? HallyColors.cherry;
     final brightness = theme.brightness;
+    final drawing = scene ?? HallyScene.forIcon(icon);
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(HallySpace.xl),
@@ -282,32 +337,35 @@ class HallyEmptyState extends StatelessWidget {
               duration: HallyMotion.slow,
               curve: Curves.easeOutBack,
               builder: (_, s, child) => Transform.scale(scale: s, child: child),
-              child: SizedBox(
-                width: 132,
-                height: 132,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Container(decoration: BoxDecoration(shape: BoxShape.circle, color: HallyColors.softOf(accent, brightness).withValues(alpha: 0.55))),
-                    Container(
-                      width: 96,
-                      height: 96,
-                      decoration: BoxDecoration(shape: BoxShape.circle, color: HallyColors.softOf(accent, brightness)),
-                    ),
-                    Container(
-                      width: 60,
-                      height: 60,
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surface,
-                        borderRadius: BorderRadius.circular(20),
-                        boxShadow: HallyShadows.soft(brightness),
+              child: drawing != null
+                  ? ExcludeSemantics(
+                      child: Image.asset(drawing.asset, key: Key('emptyState.scene.${drawing.name}'), width: 220, height: 165, fit: BoxFit.contain),
+                    )
+                  : SizedBox(
+                      width: 132,
+                      height: 132,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Container(decoration: BoxDecoration(shape: BoxShape.circle, color: HallyColors.softOf(accent, brightness).withValues(alpha: 0.55))),
+                          Container(
+                            width: 96,
+                            height: 96,
+                            decoration: BoxDecoration(shape: BoxShape.circle, color: HallyColors.softOf(accent, brightness)),
+                          ),
+                          Container(
+                            width: 60,
+                            height: 60,
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.surface,
+                              borderRadius: BorderRadius.circular(20),
+                              boxShadow: HallyShadows.soft(brightness),
+                            ),
+                            child: Icon(icon, color: HallyColors.readableOn(accent, brightness), size: 30),
+                          ),
+                        ],
                       ),
-                      child: Icon(icon, color: HallyColors.readableOn(accent, brightness), size: 30),
                     ),
-                    Positioned(top: 10, right: 18, child: Icon(Icons.auto_awesome, size: 18, color: HallyColors.accent(HallyColors.cherry, brightness))),
-                  ],
-                ),
-              ),
             ),
             const SizedBox(height: HallySpace.lg),
             Text(title, style: theme.textTheme.headlineSmall, textAlign: TextAlign.center),
@@ -332,11 +390,11 @@ class HallyErrorState extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return HallyEmptyState(
-      icon: Icons.cloud_off_outlined,
+      icon: HallyIcons.cloudSlash,
       color: HallyColors.apricot,
       title: l10n.errorGeneric,
       body: '',
-      action: OutlinedButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: Text(l10n.retry)),
+      action: OutlinedButton.icon(onPressed: onRetry, icon: const Icon(HallyIcons.arrowClockwise), label: Text(l10n.retry)),
     );
   }
 }

@@ -10,6 +10,7 @@ import '../../core/security/parent_lock.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'child_lock.dart';
 import 'child_mode_repository.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// How long a parent holds the child's name before "Ebeveyn çıkışı" opens. Long enough that a child does not find it by
 /// accident; nothing on the screen says it is there.
@@ -103,7 +104,7 @@ class _ParentExitSheetState extends ConsumerState<_ParentExitSheet> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(widget.elder ? l10n.easyExitTitle : l10n.kidExitTitle, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Text(widget.elder ? l10n.easyExitTitle : l10n.kidExitTitle, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
             Text(widget.elder ? l10n.easyExitBody : l10n.kidExitBody, textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
             const SizedBox(height: HallySpace.md),
@@ -210,7 +211,7 @@ class PinPadState extends State<PinPad> {
         Row(children: [
           key(''),
           digit('0'),
-          key('', k: const Key('pin.back'), onTap: _back, child: const Icon(Icons.backspace_outlined)),
+          key('', k: const Key('pin.back'), onTap: _back, child: const Icon(HallyIcons.backspace)),
         ]),
       ],
     );
@@ -318,14 +319,14 @@ class _SetExitPinSheetState extends ConsumerState<_SetExitPinSheet> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(title, key: const Key('pin.title'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Text(title, key: const Key('pin.title'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: HallySpace.md),
             PinPad(key: _pad, enabled: !_busy, error: _error, hint: hint, onComplete: _entered),
             if (_step == _PinStep.current)
               TextButton.icon(
                 key: const Key('pin.reset'),
                 onPressed: _busy ? null : _forgot,
-                icon: const Icon(Icons.fingerprint),
+                icon: const Icon(HallyIcons.fingerprint),
                 label: Text(l10n.exitPinReset),
               ),
           ],

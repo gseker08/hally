@@ -29,6 +29,9 @@ public enum SubscriptionState
     /// <summary>The store gave a free trial, but this family (or this parent in another family) already had one.
     /// No Plus until the first paid period starts.</summary>
     TrialDenied,
+
+    /// <summary>Plus as a gift (an invited family joined): nothing paid, nothing renews.</summary>
+    Gift,
 }
 
 /// <summary>The family's Family Plus entitlement. One row per family; it is kept after expiry so that the
@@ -71,9 +74,27 @@ public class Subscription : Entity
     public string? TrialStoreReference { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; } = DateTimeOffset.UtcNow;
 
+    /// <summary>Gifted Plus (referrals) lasts until here, whatever the store says. Gifts add up.</summary>
+    public DateTimeOffset? GiftUntil { get; private set; }
+
     public bool TrialUsed => TrialStartedAt is not null;
 
+    /// <summary>Adds gifted Plus days: from now, or from the end of an earlier gift that still runs.</summary>
+    public void AddGift(TimeSpan length, DateTimeOffset now)
+    {
+        GiftUntil = (GiftUntil is { } until && until > now ? until : now) + length;
+        UpdatedAt = now;
+    }
+
     public SubscriptionState StateAt(DateTimeOffset now, TimeSpan grace)
+    {
+        var state = StoreStateAt(now, grace);
+        return state is SubscriptionState.Free or SubscriptionState.Expired or SubscriptionState.TrialDenied && GiftUntil > now
+            ? SubscriptionState.Gift
+            : state;
+    }
+
+    private SubscriptionState StoreStateAt(DateTimeOffset now, TimeSpan grace)
     {
         if (Source == SubscriptionSource.None || ExpiresAt is null)
         {
@@ -103,7 +124,7 @@ public class Subscription : Entity
 
     public Plan PlanAt(DateTimeOffset now, TimeSpan grace) => StateAt(now, grace) switch
     {
-        SubscriptionState.Trialing or SubscriptionState.Active or SubscriptionState.GracePeriod => Plan.Plus,
+        SubscriptionState.Trialing or SubscriptionState.Active or SubscriptionState.GracePeriod or SubscriptionState.Gift => Plan.Plus,
         _ => Plan.Free,
     };
 
@@ -239,7 +260,7 @@ public class Subscription : Entity
     /// charge a second parent for nothing.</summary>
     public bool IsRenewingStorePlan(DateTimeOffset now, TimeSpan grace) =>
         Source is SubscriptionSource.AppStore or SubscriptionSource.GooglePlay && WillRenew &&
-        StateAt(now, grace) is SubscriptionState.Active or SubscriptionState.GracePeriod or SubscriptionState.Trialing or SubscriptionState.TrialDenied;
+        StoreStateAt(now, grace) is SubscriptionState.Active or SubscriptionState.GracePeriod or SubscriptionState.Trialing or SubscriptionState.TrialDenied;
 }
 
 public enum SubscriptionChange

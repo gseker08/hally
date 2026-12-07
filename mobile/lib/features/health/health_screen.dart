@@ -16,6 +16,7 @@ import '../family/children.dart';
 import 'health_repository.dart';
 import '../../core/api/api_error_text.dart';
 import '../../core/design/time_picker.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// "98,5" or "98.5" to a number; null when empty or invalid.
 double? parseHealthNumber(String text) => double.tryParse(text.trim().replaceAll(',', '.'));
@@ -58,7 +59,7 @@ class _HealthScreenState extends ConsumerState<HealthScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.healthTitle)),
       body: child == null
-          ? HallyEmptyState(icon: Icons.health_and_safety_rounded, title: l10n.healthTitle, body: l10n.healthNoChildren)
+          ? HallyEmptyState(icon: HallyIcons.firstAidKit, title: l10n.healthTitle, body: l10n.healthNoChildren)
           : ref.watch(healthCardProvider((familyId, child.id))).when(
                 loading: () => const HallyLoading(),
                 error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(healthCardProvider((familyId, child.id)))),
@@ -101,24 +102,24 @@ class _HealthScreenState extends ConsumerState<HealthScreen> {
                                     key: const Key('health.editProfile'),
                                     style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
                                     onPressed: () => _sheet(_ProfileSheet(familyId: familyId, childId: child.id, profile: p)),
-                                    icon: const Icon(Icons.edit_rounded, size: 18),
+                                    icon: const Icon(HallyIcons.pencilSimple, size: 18),
                                     label: Text(l10n.healthEdit),
                                   ),
                                 ],
                               ),
                               if (p.isEmpty) Text(l10n.healthBasicsEmpty, style: theme.textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurface)),
-                              if (p.bloodType != null) _Line(icon: Icons.bloodtype_rounded, label: l10n.healthBloodType, value: p.bloodType!),
+                              if (p.bloodType != null) _Line(icon: HallyIcons.drop, label: l10n.healthBloodType, value: p.bloodType!),
                               if (p.allergies != null)
-                                _Line(key: const Key('health.allergies'), icon: Icons.warning_amber_rounded, label: l10n.healthAllergies, value: p.allergies!, strong: true),
-                              if (p.conditions != null) _Line(icon: Icons.monitor_heart_rounded, label: l10n.healthConditions, value: p.conditions!),
+                                _Line(key: const Key('health.allergies'), icon: HallyIcons.warning, label: l10n.healthAllergies, value: p.allergies!, strong: true),
+                              if (p.conditions != null) _Line(icon: HallyIcons.heartbeat, label: l10n.healthConditions, value: p.conditions!),
                               if (p.doctorName != null || p.doctorPhone != null)
                                 _Line(
-                                  icon: Icons.medical_services_rounded,
+                                  icon: HallyIcons.firstAid,
                                   label: l10n.healthDoctor,
                                   value: [p.doctorName, p.doctorPhone].whereType<String>().join(' · '),
                                   onTap: p.doctorPhone == null ? null : () => launchUrl(Uri(scheme: 'tel', path: p.doctorPhone!.replaceAll(' ', ''))),
                                 ),
-                              if (p.notes != null) _Line(icon: Icons.notes_rounded, label: l10n.healthNotes, value: p.notes!),
+                              if (p.notes != null) _Line(icon: HallyIcons.note, label: l10n.healthNotes, value: p.notes!),
                             ],
                           ),
                         ),
@@ -139,14 +140,14 @@ class _HealthScreenState extends ConsumerState<HealthScreen> {
                           child: Card(
                             child: ListTile(
                               key: Key('health.openAppointment.${a.id}'),
-                              leading: Icon(Icons.event_rounded, color: a.past ? Theme.of(context).colorScheme.onSurfaceVariant : HallyModule.health),
+                              leading: Icon(HallyIcons.calendarBlank, color: a.past ? Theme.of(context).colorScheme.onSurfaceVariant : HallyModule.health),
                               title: Text(a.title, style: a.past ? TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant) : null),
                               subtitle: Text([
                                 [DateFormat.MMMEd(locale).add_Hm().format(a.startsAt), if (a.doctor != null) a.doctor!, if (a.location != null) a.location!].join(' · '),
                                 if (a.questions.isNotEmpty) l10n.apptQuestionCount(a.questions.length, a.questions.where((q) => q.done).length),
                                 if (a.afterNote != null) '${l10n.apptAfterNote}: ${a.afterNote!}',
                               ].join('\n')),
-                              trailing: const Icon(Icons.chevron_right_rounded),
+                              trailing: const Icon(HallyIcons.caretRight),
                               onTap: () => _sheet(AppointmentDetailSheet(familyId: familyId, childId: child.id, appointmentId: a.id)),
                             ),
                           ),
@@ -167,7 +168,7 @@ class _HealthScreenState extends ConsumerState<HealthScreen> {
                           onDismissed: (_) => _act(familyId, child.id, (r) => r.deleteVaccine(familyId, child.id, v.id)),
                           child: Card(
                             child: ListTile(
-                              leading: Icon(v.given ? Icons.check_circle_rounded : Icons.vaccines_rounded,
+                              leading: Icon(v.given ? HallyIcons.checkCircle : HallyIcons.syringe,
                                   color: v.given ? HallyColors.mintDeep : (v.overdue ? HallyColors.error : HallyModule.health)),
                               title: Text(v.name),
                               subtitle: Text(v.given
@@ -201,7 +202,7 @@ class _HealthScreenState extends ConsumerState<HealthScreen> {
                           onDismissed: (_) => _act(familyId, child.id, (r) => r.deleteGrowth(familyId, child.id, g.id)),
                           child: ListTile(
                             contentPadding: EdgeInsets.zero,
-                            leading: const Icon(Icons.straighten_rounded, color: HallyModule.health),
+                            leading: const Icon(HallyIcons.ruler, color: HallyModule.health),
                             title: Text([
                               if (g.heightCm != null) '${_n(g.heightCm!, locale)} cm',
                               if (g.weightKg != null) '${_n(g.weightKg!, locale)} kg',
@@ -213,7 +214,7 @@ class _HealthScreenState extends ConsumerState<HealthScreen> {
                       const SizedBox(height: HallySpace.md),
                       OutlinedButton.icon(
                         onPressed: () => context.push('/medications'),
-                        icon: const Icon(Icons.medication_rounded),
+                        icon: const Icon(HallyIcons.pill),
                         label: Text(l10n.healthMedicationsLink),
                       ),
                       const SizedBox(height: HallySpace.sm),
@@ -228,7 +229,7 @@ class _HealthScreenState extends ConsumerState<HealthScreen> {
   Widget _deleteBackground() => Container(
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.symmetric(horizontal: HallySpace.lg),
-        child: Icon(Icons.delete_outline_rounded, color: Theme.of(context).colorScheme.onSurfaceVariant),
+        child: Icon(HallyIcons.trash, color: Theme.of(context).colorScheme.onSurfaceVariant),
       );
 }
 
@@ -246,7 +247,7 @@ class _Header extends StatelessWidget {
         child: Row(
           children: [
             Expanded(child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
-            if (onAdd != null) IconButton(key: addKey, tooltip: AppLocalizations.of(context).healthAdd, onPressed: onAdd, icon: const Icon(Icons.add_circle_outline_rounded)),
+            if (onAdd != null) IconButton(key: addKey, tooltip: AppLocalizations.of(context).healthAdd, onPressed: onAdd, icon: const Icon(HallyIcons.plusCircle)),
           ],
         ),
       );
@@ -279,7 +280,7 @@ class _Line extends StatelessWidget {
                 TextSpan(text: value, style: theme.textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurface, fontWeight: strong ? FontWeight.w700 : null)),
               ])),
             ),
-            if (onTap != null) const Icon(Icons.call_rounded, size: 18, color: HallyModule.health),
+            if (onTap != null) const Icon(HallyIcons.phone, size: 18, color: HallyModule.health),
           ],
         ),
       ),
@@ -457,7 +458,7 @@ class _VaccineSheetState extends _SheetState<_VaccineSheet> {
       ListTile(
         key: const Key('health.vaccineDate'),
         contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.event_rounded),
+        leading: const Icon(HallyIcons.calendarBlank),
         title: Text(DateFormat.yMMMd(locale).format(_date)),
         onTap: () async {
           final picked = await showDatePicker(
@@ -574,7 +575,7 @@ class _AppointmentSheetState extends _SheetState<_AppointmentSheet> {
       ListTile(
         key: const Key('health.appointmentAt'),
         contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.schedule_rounded),
+        leading: const Icon(HallyIcons.clock),
         title: Text(DateFormat.yMMMEd(locale).add_Hm().format(_at)),
         onTap: () async {
           final day = await showDatePicker(context: context, initialDate: _at, firstDate: DateTime(now.year, now.month, now.day), lastDate: now.add(const Duration(days: 400)));
@@ -670,7 +671,7 @@ class _AppointmentDetailSheetState extends ConsumerState<AppointmentDetailSheet>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(a.title, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Text(a.title, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
             Text([DateFormat.MMMMEEEEd(locale).add_Hm().format(a.startsAt), if (a.doctor != null) a.doctor!].join(' · '),
                 style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
             const SizedBox(height: HallySpace.md),
@@ -687,7 +688,7 @@ class _AppointmentDetailSheetState extends ConsumerState<AppointmentDetailSheet>
                 title: Text(q.text, style: q.done ? TextStyle(decoration: TextDecoration.lineThrough, color: theme.colorScheme.onSurfaceVariant) : null),
                 secondary: IconButton(
                   tooltip: l10n.apptQuestionDelete,
-                  icon: const Icon(Icons.close_rounded, size: 20),
+                  icon: const Icon(HallyIcons.x, size: 20),
                   onPressed: _busy ? null : () => _run((r) => r.deleteQuestion(widget.familyId, widget.childId, a.id, q.id)),
                 ),
               ),
@@ -703,7 +704,7 @@ class _AppointmentDetailSheetState extends ConsumerState<AppointmentDetailSheet>
                 ),
               ),
               const SizedBox(width: HallySpace.sm),
-              IconButton.filledTonal(key: const Key('appt.addQuestion'), tooltip: l10n.apptQuestionAdd, onPressed: _busy ? null : _add, icon: const Icon(Icons.add_rounded)),
+              IconButton.filledTonal(key: const Key('appt.addQuestion'), tooltip: l10n.apptQuestionAdd, onPressed: _busy ? null : _add, icon: const Icon(HallyIcons.plus)),
             ]),
             const SizedBox(height: HallySpace.lg),
             Text(l10n.apptAfterNote, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),

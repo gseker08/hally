@@ -18,6 +18,7 @@ import 'capture_models.dart';
 import 'capture_repository.dart';
 import 'intake_screen.dart';
 import 'quick_log.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// Bottom sheet opened by the central "Ekle" button: let Hally capture a photo or message, or log something for a
 /// child in one tap.
@@ -38,11 +39,11 @@ Future<void> showCaptureSheet(BuildContext context, WidgetRef ref) {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(l10n.addTitle, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+              Text(l10n.addTitle, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
               const SizedBox(height: HallySpace.md),
               Row(
                 children: [
-                  Icon(Icons.auto_awesome_rounded, color: HallyColors.readableOn(HallyModule.assistant, theme.brightness), size: 18),
+                  Icon(HallyIcons.sparkle, color: HallyColors.readableOn(HallyModule.assistant, theme.brightness), size: 18),
                   const SizedBox(width: 6),
                   Text(l10n.addCaptureSection, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                 ],
@@ -55,7 +56,7 @@ Future<void> showCaptureSheet(BuildContext context, WidgetRef ref) {
                   Expanded(
                     child: CaptureOption(
                       key: const Key('capture.camera'),
-                      icon: Icons.photo_camera_rounded,
+                      icon: HallyIcons.camera,
                       color: HallyColors.powder,
                       label: l10n.captureCameraShort,
                       onTap: () => _pick(sheetContext, context, ref, ImageSource.camera, 'Camera'),
@@ -65,7 +66,7 @@ Future<void> showCaptureSheet(BuildContext context, WidgetRef ref) {
                   Expanded(
                     child: CaptureOption(
                       key: const Key('capture.gallery'),
-                      icon: Icons.photo_library_rounded,
+                      icon: HallyIcons.images,
                       color: HallyColors.mist,
                       label: l10n.captureGalleryShort,
                       onTap: () => _pick(sheetContext, context, ref, ImageSource.gallery, 'Gallery'),
@@ -75,7 +76,7 @@ Future<void> showCaptureSheet(BuildContext context, WidgetRef ref) {
                   Expanded(
                     child: CaptureOption(
                       key: const Key('capture.text'),
-                      icon: Icons.chat_rounded,
+                      icon: HallyIcons.chatText,
                       color: HallyModule.assistant,
                       label: l10n.captureTextShort2,
                       onTap: () {
@@ -250,7 +251,7 @@ class _CaptureProgressDialogState extends State<CaptureProgressDialog> with Sing
                   ),
                 );
               },
-              child: Icon(Icons.auto_awesome, color: HallyColors.readableOn(HallyModule.assistant, theme.brightness), size: 38),
+              child: Icon(HallyIcons.sparkle, color: HallyColors.readableOn(HallyModule.assistant, theme.brightness), size: 38),
             ),
             const SizedBox(height: HallySpace.lg),
             Text(l10n.captureWorking, style: theme.textTheme.titleLarge),
@@ -321,7 +322,7 @@ class _ClipboardCaptureTileState extends State<ClipboardCaptureTile> {
           ),
           child: Row(
             children: [
-              Icon(Icons.content_paste_rounded, color: HallyColors.readableOn(HallyColors.cherry, theme.brightness)),
+              Icon(HallyIcons.clipboard, color: HallyColors.readableOn(HallyColors.cherry, theme.brightness)),
               const SizedBox(width: HallySpace.sm + 2),
               Expanded(
                 child: Column(
@@ -332,7 +333,7 @@ class _ClipboardCaptureTileState extends State<ClipboardCaptureTile> {
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right_rounded, color: HallyColors.readableOn(HallyColors.cherry, theme.brightness)),
+              Icon(HallyIcons.caretRight, color: HallyColors.readableOn(HallyColors.cherry, theme.brightness)),
             ],
           ),
         ),

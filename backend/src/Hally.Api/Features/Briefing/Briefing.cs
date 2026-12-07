@@ -81,7 +81,7 @@ public class BriefingService(HallyDbContext db, IWeatherService weather, Medicat
         var tasks = await db.Tasks.AsNoTracking()
             .Where(t => t.FamilyId == familyId && t.State == TaskState.Open && t.DueAt != null && t.DueAt < end && (tomorrow ? t.DueAt >= start : true))
             .OrderBy(t => t.DueAt).ToListAsync(ct);
-        tasks = tasks.Where(t => access?.SeesTagged(t.ChildIds) ?? true).ToList();
+        tasks = tasks.Where(t => access?.SeesTask(t.ChildIds, t.AssigneeUserId, userId) ?? true).ToList();
         var overdue = tasks.Where(t => t.DueAt < start && !tomorrow).ToList();
         if (tasks.Count > 0)
         {

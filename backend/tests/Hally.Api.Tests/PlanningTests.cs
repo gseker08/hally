@@ -71,6 +71,23 @@ public class PlanningTests(HallyApiFactory api)
         today.Date.Should().Be(localNow.ToString("yyyy-MM-dd"));
         today.DueToday.Select(t => t.Title).Should().Equal("Bugünkü");
         today.Overdue.Select(t => t.Title).Should().Equal("Dünkü");
+        today.DoneToday.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Today_lists_tasks_finished_today_for_the_rings()
+    {
+        var (client, familyId) = await Family();
+        var due = api.Clock.GetUtcNow().AddDays(-3);
+        var task = (await (await client.PostIdempotentAsync($"/api/v1/families/{familyId}/tasks", new { title = "Eski iş", dueAt = due, allDay = false }))
+            .Content.ReadFromJsonAsync<TaskBody>())!;
+        await client.PostIdempotentAsync($"/api/v1/families/{familyId}/tasks", new { title = "Açık iş", dueAt = api.Clock.GetUtcNow(), allDay = false });
+        (await client.PostIdempotentAsync($"/api/v1/families/{familyId}/tasks/{task.Id}/complete", null)).EnsureSuccessStatusCode();
+
+        var today = (await client.GetFromJsonAsync<TodayBody>($"/api/v1/families/{familyId}/today"))!;
+        today.DoneToday!.Select(t => t.Title).Should().Equal("Eski iş");
+        today.Overdue.Should().BeEmpty();
+        today.DueToday.Select(t => t.Title).Should().Equal("Açık iş");
     }
 
     [Fact]

@@ -29,6 +29,9 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+    <!-- Google Play stalkerware/monitoring policy: child mode shares a child's location and screen time with parents,
+         so Hally declares itself a parental-control monitoring tool (required in every version code, all tracks). -->
+    <meta-data android:name="isMonitoringTool" android:value="child_monitoring" />
     <application
         android:label="Hally"
         android:name="${applicationName}"

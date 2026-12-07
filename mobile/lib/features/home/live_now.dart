@@ -13,6 +13,7 @@ import '../sleep/sleep_repository.dart';
 import '../sleep/sleep_screen.dart';
 import '../study/study_repository.dart';
 import '../../core/locale/units.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// One running timer shown on Today.
 class LiveItem {
@@ -72,7 +73,7 @@ class _LiveNowStripState extends ConsumerState<LiveNowStrip> {
         if (sleep[c.id]?.asleep case final s?)
           LiveItem(
             key: 'sleep.${c.id}',
-            icon: Icons.bedtime_rounded,
+            icon: HallyIcons.moon,
             color: HallyModule.sleep,
             label: l10n.liveAsleep(c.firstName),
             value: dur(now.difference(s.startedAt).inSeconds),
@@ -81,7 +82,7 @@ class _LiveNowStripState extends ConsumerState<LiveNowStrip> {
         if (screen[c.id] case final s? when s.isRunning)
           LiveItem(
             key: 'screen.${c.id}',
-            icon: Icons.phone_android_rounded,
+            icon: HallyIcons.deviceMobile,
             color: HallyModule.screenTime,
             label: l10n.liveScreen(c.firstName),
             value: s.dailyGoalMinutes == null ? dur(s.secondsAt(now)) : '${s.secondsAt(now) ~/ 60} / ${s.dailyGoalMinutes} ${durationUnits(lang).min}',
@@ -91,7 +92,7 @@ class _LiveNowStripState extends ConsumerState<LiveNowStrip> {
         if (study[c.id] case final s? when s.isRunning)
           LiveItem(
             key: 'study.${c.id}',
-            icon: Icons.menu_book_rounded,
+            icon: HallyIcons.bookOpen,
             color: HallyModule.study,
             label: l10n.liveStudy(c.firstName),
             value: dur(s.runningSecondsAt(now)),
@@ -157,7 +158,7 @@ class _LiveCard extends StatelessWidget {
             Text(
               item.value,
               maxLines: 1,
-              style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, height: 1.1, color: over ? HallyColors.error : null),
+              style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, height: 1.1, color: over ? HallyColors.error : null),
             ),
             if (item.progress != null)
               Padding(

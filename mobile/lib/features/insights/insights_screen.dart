@@ -12,6 +12,7 @@ import '../family/family_repository.dart' show familyProvider, isCaregiverProvid
 import '../sleep/sleep_screen.dart' show formatSleepMinutes;
 import 'insights_repository.dart';
 import '../../core/locale/units.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// One child's logs at a glance, for a day or for the 7 days ending on a day: screen time, homework and reading, sleep,
 /// feeding, stars, habits, medicine and the health card. Each part shows only when it has something to say.
@@ -63,12 +64,12 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
           ),
           Row(
             children: [
-              IconButton(key: const Key('insights.prev'), onPressed: () => setState(() => _day = _day.subtract(step)), icon: const Icon(Icons.chevron_left_rounded)),
+              IconButton(key: const Key('insights.prev'), onPressed: () => setState(() => _day = _day.subtract(step)), icon: const Icon(HallyIcons.caretLeft)),
               Expanded(child: Text(label, key: const Key('insights.range'), textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium)),
               IconButton(
                 key: const Key('insights.next'),
                 onPressed: _day == _today ? null : () => setState(() => _day = _day.add(step).isAfter(_today) ? _today : _day.add(step)),
-                icon: const Icon(Icons.chevron_right_rounded),
+                icon: const Icon(HallyIcons.caretRight),
               ),
             ],
           ),
@@ -81,18 +82,18 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
             ListTile(
               key: const Key('insights.moods'),
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.mood_rounded),
+              leading: const Icon(HallyIcons.smiley),
               title: Text(l10n.moodTitle),
-              trailing: const Icon(Icons.chevron_right_rounded),
+              trailing: const Icon(HallyIcons.caretRight),
               onTap: () => context.push('/child/${widget.childId}/moods'),
             ),
           if (ref.watch(familyProvider(familyId)).valueOrNull?.members.any((m) => m.isCaregiver) ?? false)
             ListTile(
               key: const Key('insights.handoffs'),
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.assignment_turned_in_outlined),
+              leading: const Icon(HallyIcons.clipboardText),
               title: Text(l10n.handoffHistory),
-              trailing: const Icon(Icons.chevron_right_rounded),
+              trailing: const Icon(HallyIcons.caretRight),
               onTap: () => context.push(Uri(path: '/handoffs', queryParameters: {'childId': widget.childId}).toString()),
             ),
         ],
@@ -114,7 +115,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
       final over = goal == null ? 0 : d.days.where((x) => x.screenMinutes > goal).length;
       out.add(_Section(
         key: const Key('insights.screen'),
-        icon: Icons.phone_android_rounded,
+        icon: HallyIcons.deviceMobile,
         color: HallyColors.sky,
         title: l10n.screenTimeTitle,
         value: _week ? l10n.insightsTotal(dur(screen)) : dur(screen),
@@ -138,7 +139,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
       final met = goal == null ? 0 : d.days.where((x) => x.studyMinutes >= goal).length;
       out.add(_Section(
         key: const Key('insights.study'),
-        icon: Icons.menu_book_rounded,
+        icon: HallyIcons.bookOpen,
         color: HallyColors.mint,
         title: l10n.studyTitle,
         value: _week ? l10n.insightsTotal(dur(study)) : dur(study),
@@ -158,7 +159,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
     if (sleep > 0) {
       out.add(_Section(
         key: const Key('insights.sleep'),
-        icon: Icons.bedtime_rounded,
+        icon: HallyIcons.moon,
         color: HallyColors.sky,
         title: l10n.sleepTitle,
         value: _week ? l10n.insightsAverage(dur(sleep ~/ n)) : dur(sleep),
@@ -176,7 +177,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
       final solids = d.sum((x) => x.solids);
       out.add(_Section(
         key: const Key('insights.feeding'),
-        icon: Icons.baby_changing_station_rounded,
+        icon: HallyIcons.baby,
         color: HallyColors.apricot,
         title: l10n.feedingTitle,
         value: l10n.insightsFeeds(feeds),
@@ -194,7 +195,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
     if (earned > 0 || spent > 0 || d.starBalance > 0) {
       out.add(_Section(
         key: const Key('insights.stars'),
-        icon: Icons.star_rounded,
+        icon: HallyIcons.star,
         color: HallyColors.apricot,
         title: l10n.pointsTitle,
         value: '+$earned',
@@ -212,7 +213,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _SectionTitle(icon: Icons.local_fire_department_rounded, color: HallyColors.apricot, title: l10n.habitsTitle),
+              _SectionTitle(icon: HallyIcons.fire, color: HallyColors.apricot, title: l10n.habitsTitle),
               for (final h in d.habits)
                 Padding(
                   padding: const EdgeInsets.only(top: HallySpace.xs),
@@ -221,7 +222,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                       Expanded(child: Text(h.title)),
                       Text(h.scheduled == 0 ? '–' : '${h.done}/${h.scheduled}', style: Theme.of(context).textTheme.titleSmall),
                       const SizedBox(width: HallySpace.md),
-                      const Icon(Icons.local_fire_department_rounded, size: 18, color: HallyColors.apricot),
+                      const Icon(HallyIcons.fire, size: 18, color: HallyColors.apricot),
                       Text(' ${h.streak}'),
                     ],
                   ),
@@ -236,7 +237,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
     if (d.medications.isNotEmpty) {
       out.add(_Section(
         key: const Key('insights.medications'),
-        icon: Icons.medication_rounded,
+        icon: HallyIcons.pill,
         color: HallyColors.rose,
         title: l10n.medicationsTitle,
         value: l10n.insightsDoses(d.sum((x) => x.doses)),
@@ -252,7 +253,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
       final num = NumberFormat.decimalPattern(locale);
       out.add(_Section(
         key: const Key('insights.health'),
-        icon: Icons.health_and_safety_rounded,
+        icon: HallyIcons.firstAidKit,
         color: HallyColors.sky,
         title: l10n.healthTitle,
         value: [if (h.heightCm != null) '${num.format(h.heightCm)} cm', if (h.weightKg != null) '${num.format(h.weightKg)} kg'].join(' · '),
@@ -272,7 +273,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
       final money = NumberFormat.currency(locale: Localizations.localeOf(context).toLanguageTag(), symbol: '₺', decimalDigits: 2);
       out.add(_Section(
         key: const Key('insights.expenses'),
-        icon: Icons.account_balance_wallet_rounded,
+        icon: HallyIcons.wallet,
         color: HallyColors.mint,
         title: l10n.expensesTitle,
         value: money.format(d.expensesTotal),
@@ -307,7 +308,7 @@ class _SectionTitle extends StatelessWidget {
         if (value != null && value!.isNotEmpty)
           Flexible(
             flex: 2,
-            child: Text(value!, textAlign: TextAlign.end, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+            child: Text(value!, textAlign: TextAlign.end, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
           ),
       ],
     );

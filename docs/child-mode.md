@@ -47,7 +47,7 @@ The child's phone stores only the device token. The server keeps the device name
 
 `ChildLock.kt` on the child's phone, started from child mode once two permissions are granted (the child home shows a setup card):
 
-- **Usage access** (`PACKAGE_USAGE_STATS`): adds up today's foreground time since local midnight from usage events. Hally itself, the system bars and the home screen don't count. Only the total goes to the server.
+- **Usage access** (`PACKAGE_USAGE_STATS`): adds up today's foreground time since local midnight from usage events. Hally itself, the system bars, the home screen and the parents' free apps don't count. Only the total goes to the server. While child mode is open, Hally reads the service's count every few seconds (`used` on the `hally/child_lock` channel), so the ring on the child's Today counts down live and the lock page appears as soon as the count reaches the limit, without waiting for the server.
 - **Display over other apps** (`SYSTEM_ALERT_WINDOW`): when the limit is used up, a full-screen lock page covers every app except Hally, the phone app and emergency calls. Its buttons open Hally (buy minutes with cherries, ask a parent) or the dialer.
 - A foreground service (`specialUse`, parental control) checks every 15 seconds (every 2 seconds while locked or in the last minute) and reports to `POST /api/v1/child/screen` every 30 seconds with the device token. It locks when its own count reaches the limit or when the server says `locked` (the parents' timer, bedtime).
 - Five minutes before the limit the device itself shows a "5 minutes left" notification (once per day and limit, works offline).

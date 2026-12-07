@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,9 +16,11 @@ import '../family/family_photos.dart';
 import '../family/family_repository.dart';
 import 'chat_photo.dart';
 import 'chat_realtime.dart';
+import 'chat_voice.dart';
 import 'chats_screen.dart';
 import 'messages_repository.dart';
 import '../billing/paywall_screen.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// One chat (family or direct). Loads the latest page, polls for new messages while open and marks them read.
 class ChatScreen extends ConsumerStatefulWidget {
@@ -47,13 +50,24 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   bool _hasOlder = false;
   bool _polling = false;
 
+  /// The recording strip replaces the message box.
+  bool _recording = false;
+  bool _hasText = false;
+  late final VoicePlayback _playback;
+
   String? get _familyId => ref.read(meProvider).valueOrNull?.primaryFamily?.id;
   MessagesRepository get _repo => ref.read(messagesRepositoryProvider);
 
   @override
   void initState() {
     super.initState();
+    _playback = ref.read(voicePlaybackProvider.notifier);
     if (widget.draft case final draft? when draft.isNotEmpty) _input.text = draft;
+    _hasText = _input.text.trim().isNotEmpty;
+    _input.addListener(() {
+      final has = _input.text.trim().isNotEmpty;
+      if (has != _hasText) setState(() => _hasText = has);
+    });
     _load();
     _live = ref.read(chatRealtimeProvider).events.listen(_onLive);
     _deleted = ref.read(chatRealtimeProvider).messageDeletedEvents.listen((e) {
@@ -78,6 +92,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     _timer?.cancel();
     _live?.cancel();
     _deleted?.cancel();
+    // Leaving the chat stops a voice message that is playing.
+    unawaited(_playback.stopAll().catchError((Object _) {}));
     _input.dispose();
     _scroll.dispose();
     super.dispose();
@@ -209,6 +225,24 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
   }
 
+  Future<void> _sendVoice(VoiceClip clip) async {
+    final familyId = _familyId;
+    setState(() => _recording = false);
+    if (familyId == null) return;
+    setState(() => _sending = true);
+    try {
+      final sent = await _repo.sendVoice(familyId, widget.chatKey, clip.bytes, clip.duration, clip.waveformText);
+      if (!mounted) return;
+      setState(() {
+        if (!_messages.any((m) => m.id == sent.id)) _messages.add(sent);
+      });
+    } catch (_) {
+      if (mounted) _showError(AppLocalizations.of(context).chatVoiceSendFailed);
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
   /// Long press on a message: "Albüme ekle" for a direct-chat photo (family-chat photos are in the album already),
   /// "Sil" for my own messages.
   Future<void> _actions(FamilyChatMessage m, bool mine) async {
@@ -227,7 +261,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             if (toAlbum)
               ListTile(
                 key: const Key('chat.action.album'),
-                leading: const Icon(Icons.photo_library_rounded),
+                leading: const Icon(HallyIcons.images),
                 title: Text(l10n.albumAdd),
                 subtitle: Text(l10n.albumAddBody),
                 onTap: () => Navigator.of(context).pop('album'),
@@ -235,7 +269,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             if (mine)
               ListTile(
                 key: const Key('chat.action.delete'),
-                leading: const Icon(Icons.delete_outline_rounded),
+                leading: const Icon(HallyIcons.trash),
                 title: Text(l10n.chatDeleteMessage),
                 subtitle: m.hasPhoto && widget.chatKey == familyChatKey ? Text(l10n.chatDeletePhotoBody) : null,
                 onTap: () => Navigator.of(context).pop('delete'),
@@ -293,13 +327,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         title: isFamily ? _FamilyTitle(title: title) : Text(title),
         actions: [
           if (!isFamily && canCall)
-            IconButton(key: const Key('chat.voiceCall'), tooltip: l10n.callVoice, onPressed: () => call(false), icon: const Icon(Icons.call_rounded)),
+            IconButton(key: const Key('chat.voiceCall'), tooltip: l10n.callVoice, onPressed: () => call(false), icon: const Icon(HallyIcons.phone)),
           if ((!isFamily && canCall) || canFamilyCall)
             IconButton(
                 key: const Key('chat.videoCall'),
                 tooltip: isFamily ? l10n.callFamily : l10n.callVideo,
                 onPressed: () => call(true),
-                icon: const Icon(Icons.videocam_rounded)),
+                icon: const Icon(HallyIcons.videoCamera)),
           const SizedBox(width: HallySpace.xs),
         ],
       ),
@@ -312,7 +346,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     ? HallyErrorState(onRetry: _load)
                     : timeline.isEmpty
                         ? HallyEmptyState(
-                            icon: Icons.chat_bubble_outline_rounded,
+                            icon: HallyIcons.chatCircle,
                             title: isFamily ? l10n.chatFamilyEmpty : l10n.chatDirectEmpty,
                             body: isFamily ? l10n.chatFamilyEmptyBody : l10n.chatDirectEmptyBody,
                           )
@@ -345,7 +379,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                               return GestureDetector(
                                 key: Key('chat.message.${m.id}'),
                                 onLongPress: () => _actions(m, mine),
-                                child: _Bubble(message: m, mine: mine, showName: showName, familyId: _familyId ?? '', chatKey: widget.chatKey),
+                                child: _Bubble(
+                                  message: m,
+                                  mine: mine,
+                                  showName: showName,
+                                  familyId: _familyId ?? '',
+                                  chatKey: widget.chatKey,
+                                  loadVoice: () => _repo.voice(_familyId ?? '', widget.chatKey, m.id),
+                                  // Only the speaker or a parent may send a recording to the AI service (the server checks it too).
+                                  transcribe: mine || !ref.watch(isCaregiverProvider)
+                                      ? () => _repo.transcribe(_familyId ?? '', widget.chatKey, m.id)
+                                      : null,
+                                ),
                               );
                             },
                           ),
@@ -354,35 +399,52 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             top: false,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(HallySpace.xs, HallySpace.xs, HallySpace.sm, HallySpace.sm),
-              child: Row(
-                children: [
-                  IconButton(
-                    key: const Key('chat.photo'),
-                    tooltip: l10n.chatPhotoAdd,
-                    onPressed: _sending ? null : _sendPhoto,
-                    icon: const Icon(Icons.add_photo_alternate_rounded),
-                  ),
-                  Expanded(
-                    child: TextField(
-                      key: const Key('chat.input'),
-                      controller: _input,
-                      minLines: 1,
-                      maxLines: 5,
-                      maxLength: 2000,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: InputDecoration(hintText: l10n.chatHint, counterText: ''),
-                      onSubmitted: (_) => _send(),
+              child: _recording
+                  ? VoiceRecorderBar(
+                      onSend: _sendVoice,
+                      onClose: (reason) {
+                        setState(() => _recording = false);
+                        if (reason != null) _showError(reason);
+                      },
+                    )
+                  : Row(
+                      children: [
+                        IconButton(
+                          key: const Key('chat.photo'),
+                          tooltip: l10n.chatPhotoAdd,
+                          onPressed: _sending ? null : _sendPhoto,
+                          icon: const Icon(HallyIcons.imageSquare),
+                        ),
+                        Expanded(
+                          child: TextField(
+                            key: const Key('chat.input'),
+                            controller: _input,
+                            minLines: 1,
+                            maxLines: 5,
+                            maxLength: 2000,
+                            textCapitalization: TextCapitalization.sentences,
+                            decoration: InputDecoration(hintText: l10n.chatHint, counterText: ''),
+                            onSubmitted: (_) => _send(),
+                          ),
+                        ),
+                        const SizedBox(width: HallySpace.xs),
+                        // An empty box offers the microphone; once something is typed it becomes send.
+                        if (_hasText)
+                          IconButton.filled(
+                            key: const Key('chat.send'),
+                            tooltip: l10n.chatSend,
+                            onPressed: _sending ? null : _send,
+                            icon: const Icon(HallyIcons.paperPlaneRight),
+                          )
+                        else
+                          IconButton.filled(
+                            key: const Key('chat.voice'),
+                            tooltip: l10n.chatVoiceRecord,
+                            onPressed: _sending ? null : () => setState(() => _recording = true),
+                            icon: const Icon(HallyIcons.microphone),
+                          ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(width: HallySpace.xs),
-                  IconButton.filled(
-                    key: const Key('chat.send'),
-                    tooltip: l10n.chatSend,
-                    onPressed: _sending ? null : _send,
-                    icon: const Icon(Icons.send_rounded),
-                  ),
-                ],
-              ),
             ),
           ),
         ],
@@ -394,13 +456,22 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 DateTime _timeOf(Object entry) => entry is CallInfo ? entry.startedAt : (entry as FamilyChatMessage).createdAt;
 
 class _Bubble extends StatelessWidget {
-  const _Bubble({required this.message, required this.mine, required this.showName, required this.familyId, required this.chatKey});
+  const _Bubble(
+      {required this.message,
+      required this.mine,
+      required this.showName,
+      required this.familyId,
+      required this.chatKey,
+      required this.loadVoice,
+      required this.transcribe});
 
   final FamilyChatMessage message;
   final bool mine;
   final bool showName;
   final String familyId;
   final String chatKey;
+  final Future<Uint8List> Function() loadVoice;
+  final Future<String> Function()? transcribe;
 
   @override
   Widget build(BuildContext context) {
@@ -422,7 +493,11 @@ class _Bubble extends StatelessWidget {
                   child: Text(message.senderName ?? l10n.chatFormerMember, style: theme.textTheme.labelMedium),
                 ),
               Container(
-                padding: message.hasPhoto ? const EdgeInsets.fromLTRB(4, 4, 4, 7) : const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                padding: message.hasPhoto
+                    ? const EdgeInsets.fromLTRB(4, 4, 4, 7)
+                    : message.isVoice
+                        ? const EdgeInsets.fromLTRB(8, 8, 14, 8)
+                        : const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
                 decoration: BoxDecoration(
                   color: mine ? HallyColors.cherry : theme.colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.only(
@@ -441,16 +516,27 @@ class _Bubble extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(message.taskId != null ? Icons.check_circle_outline_rounded : Icons.event_rounded, size: 16, color: fg),
+                            Icon(message.taskId != null ? HallyIcons.checkCircle : HallyIcons.calendarBlank, size: 16, color: fg),
                             const SizedBox(width: 4),
                             Flexible(
                               child: Text(message.linkTitle!,
-                                  style: theme.textTheme.labelMedium?.copyWith(color: fg, fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis),
+                                  style: theme.textTheme.labelMedium?.copyWith(color: fg, fontWeight: FontWeight.w700),
+                                  overflow: TextOverflow.ellipsis),
                             ),
                           ],
                         ),
                       ),
                     if (message.hasPhoto) ChatPhoto(familyId: familyId, chatKey: chatKey, messageId: message.id),
+                    if (message.isVoice)
+                      VoiceMessageView(
+                        messageId: message.id,
+                        duration: message.voiceDuration,
+                        waveform: message.voiceWaveform,
+                        load: loadVoice,
+                        onDark: mine,
+                        transcript: message.voiceTranscript,
+                        onTranscribe: transcribe,
+                      ),
                     Padding(
                       padding: message.hasPhoto ? const EdgeInsets.fromLTRB(10, 6, 10, 0) : EdgeInsets.zero,
                       child: Column(

@@ -15,7 +15,7 @@ public record CaptureBody(Guid Id, string Status, string? FailureCode, List<Prop
 public record TaskBody(Guid Id, string Title, DateTimeOffset? DueAt, bool AllDay, Guid? AssigneeUserId, string State, Guid? SourceProposalId);
 public record EventBody(Guid Id, string Title, DateTimeOffset StartsAt, bool AllDay);
 public record SavedEventBody(EventBody Event, List<EventBody> Conflicts);
-public record TodayBody(string Date, List<TaskBody> Overdue, List<TaskBody> DueToday, List<EventBody> Events, List<ProposalBody> WaitingForYou);
+public record TodayBody(string Date, List<TaskBody> Overdue, List<TaskBody> DueToday, List<EventBody> Events, List<ProposalBody> WaitingForYou, List<TaskBody>? DoneToday = null);
 
 [Collection(ApiCollection.Name)]
 public class CaptureProposalTests(HallyApiFactory api)

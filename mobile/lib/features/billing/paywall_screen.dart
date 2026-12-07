@@ -19,6 +19,7 @@ import '../elder/elder.dart';
 import '../family/family_repository.dart';
 import 'billing_repository.dart';
 import '../../core/api/api_error_text.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// Opens the paywall when [error] is a plan limit (HTTP 402). Returns true when it did,
 /// so callers can skip their generic error message.
@@ -153,7 +154,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(key: const Key('paywall.close'), tooltip: l10n.paywallNotNow, icon: const Icon(Icons.close_rounded), onPressed: _close),
+        leading: IconButton(key: const Key('paywall.close'), tooltip: l10n.paywallNotNow, icon: const Icon(HallyIcons.x), onPressed: _close),
         actions: [
           if (entitlement?.canPurchase ?? true)
             TextButton(
@@ -274,7 +275,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                   padding: const EdgeInsets.only(top: HallySpace.sm, left: HallySpace.xs),
                   child: Row(
                     children: [
-                      Icon(Icons.check_rounded, size: 16, color: HallyColors.readableOn(HallyColors.sage, theme.brightness)),
+                      Icon(HallyIcons.check, size: 16, color: HallyColors.readableOn(HallyColors.sage, theme.brightness)),
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(l10n.paywallSaveLine(offer.saveAmount!),
@@ -385,7 +386,7 @@ class _Reason extends StatelessWidget {
       decoration: BoxDecoration(color: HallyColors.softOf(HallyColors.butter, b), borderRadius: BorderRadius.circular(HallyRadius.md)),
       child: Row(
         children: [
-          Icon(Icons.info_outline_rounded, color: fg, size: 20),
+          Icon(HallyIcons.info, color: fg, size: 20),
           const SizedBox(width: HallySpace.sm),
           Expanded(child: Text(text, key: const Key('paywall.headline'), style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 14.5))),
         ],
@@ -416,7 +417,7 @@ class _Hero extends StatelessWidget {
               const SizedBox(width: 6),
               Text('Hally Plus',
                   style: TextStyle(
-                      fontFamily: HallyFonts.display, fontWeight: FontWeight.w800, fontSize: 17, color: HallyColors.readableOn(HallyColors.cherryStrong, b))),
+                      fontFamily: HallyFonts.display, fontWeight: FontWeight.w700, fontSize: 17, color: HallyColors.readableOn(HallyColors.cherryStrong, b))),
             ],
           ),
         ),
@@ -424,7 +425,7 @@ class _Hero extends StatelessWidget {
         Text(title,
             key: const Key('paywall.title'),
             textAlign: TextAlign.center,
-            style: theme.textTheme.headlineMedium?.copyWith(fontFamily: HallyFonts.display, fontWeight: FontWeight.w800, height: 1.15)),
+            style: theme.textTheme.headlineMedium?.copyWith(fontFamily: HallyFonts.display, fontWeight: FontWeight.w700, height: 1.15)),
         const SizedBox(height: HallySpace.sm),
         Text(body, textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.45)),
       ],
@@ -478,7 +479,7 @@ class _Covered extends ConsumerWidget {
                       radius: 23,
                       backgroundColor: HallyColors.softOf(color, b),
                       child: Text(name.isEmpty ? '?' : name.characters.first.toUpperCase(),
-                          style: TextStyle(fontWeight: FontWeight.w800, color: HallyColors.readableOn(color, b))),
+                          style: TextStyle(fontWeight: FontWeight.w700, color: HallyColors.readableOn(color, b))),
                     ),
                     Positioned(
                       right: -3,
@@ -486,7 +487,7 @@ class _Covered extends ConsumerWidget {
                       child: CircleAvatar(
                         radius: 9,
                         backgroundColor: HallyColors.readableOn(HallyColors.sage, b),
-                        child: Icon(Icons.check_rounded, size: 12, color: Theme.of(context).scaffoldBackgroundColor),
+                        child: Icon(HallyIcons.check, size: 12, color: Theme.of(context).scaffoldBackgroundColor),
                       ),
                     ),
                   ],
@@ -539,7 +540,7 @@ class _PlanCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Icon(selected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, color: brand, size: 20),
+                      Icon(selected ? HallyIcons.radioButton : HallyIcons.circle, color: brand, size: 20),
                       const SizedBox(width: 6),
                       Text(title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                     ],
@@ -552,7 +553,7 @@ class _PlanCard extends StatelessWidget {
                           text: price ?? l10n.paywallPriceInStore,
                           style: price == null
                               ? theme.textTheme.bodySmall
-                              : TextStyle(fontFamily: HallyFonts.display, fontWeight: FontWeight.w800, fontSize: 22, color: theme.colorScheme.onSurface)),
+                              : TextStyle(fontFamily: HallyFonts.display, fontWeight: FontWeight.w700, fontSize: 22, color: theme.colorScheme.onSurface)),
                       if (price != null) TextSpan(text: ' $period', style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600)),
                     ]),
                   ),
@@ -569,7 +570,7 @@ class _PlanCard extends StatelessWidget {
                   decoration: BoxDecoration(color: HallyColors.readableOn(HallyColors.sage, b), borderRadius: BorderRadius.circular(10)),
                   child: Text(badge!,
                       key: const Key('paywall.badge'),
-                      style: TextStyle(color: theme.scaffoldBackgroundColor, fontSize: 11.5, fontWeight: FontWeight.w800)),
+                      style: TextStyle(color: theme.scaffoldBackgroundColor, fontSize: 11.5, fontWeight: FontWeight.w700)),
                 ),
               ),
           ],
@@ -629,11 +630,11 @@ class _TrialTimeline extends StatelessWidget {
           children: [
             Text(l10n.paywallTrialHow, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: HallySpace.sm + 2),
-            step(dot(HallyColors.cherry, Text('1', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: HallyColors.readableOn(HallyColors.cherry, b)))),
+            step(dot(HallyColors.cherry, Text('1', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: HallyColors.readableOn(HallyColors.cherry, b)))),
                 l10n.paywallTrialStep1Title, l10n.paywallTrialStep1Body),
-            step(dot(HallyColors.butter, Icon(Icons.notifications_rounded, size: 13, color: HallyColors.readableOn(HallyColors.butter, b))),
+            step(dot(HallyColors.butter, Icon(HallyIcons.bell, size: 13, color: HallyColors.readableOn(HallyColors.butter, b))),
                 l10n.paywallTrialStep2Title(reminderDay), l10n.paywallTrialStep2Body),
-            step(dot(HallyColors.sage, Icon(Icons.check_rounded, size: 13, color: HallyColors.readableOn(HallyColors.sage, b))), l10n.paywallTrialStep3Title(days + 1),
+            step(dot(HallyColors.sage, Icon(HallyIcons.check, size: 13, color: HallyColors.readableOn(HallyColors.sage, b))), l10n.paywallTrialStep3Title(days + 1),
                 l10n.paywallTrialStep3Body(price ?? l10n.paywallPriceInStore),
                 last: true),
           ],
@@ -686,25 +687,25 @@ class _Comparison extends StatelessWidget {
     String docs(PlanLimits l) => l.vaultDocuments <= 0 ? l10n.planUnlimited : l10n.planDocs(l.vaultDocuments);
     final groups = <(String, List<(IconData, Color, String, String, String, String)>)>[
       (l10n.paywallGroupSmart, [
-        (Icons.document_scanner_rounded, HallyColors.sage, l10n.planRowScansTitle, l10n.planRowScansHint, scans(free), scans(plus)),
-        (Icons.mic_rounded, HallyColors.sage, l10n.planRowAssistantTitle, l10n.planRowAssistantHint, perWeek(free.assistantPerWeek), perWeek(plus.assistantPerWeek)),
-        (Icons.notifications_active_rounded, HallyColors.butter, l10n.planRowRemindersTitle, l10n.planRowRemindersHint, n(free.remindersPerItem), n(plus.remindersPerItem)),
-        (Icons.insights_rounded, HallyColors.lavender, l10n.planRowReportTitle, l10n.planRowReportHint, yes(free.weeklyReport), yes(plus.weeklyReport)),
-        (Icons.event_repeat_rounded, HallyColors.lavender, l10n.planRowCalendarTitle, l10n.planRowCalendarHint, yes(free.calendarSync), yes(plus.calendarSync)),
+        (HallyIcons.scan, HallyColors.sage, l10n.planRowScansTitle, l10n.planRowScansHint, scans(free), scans(plus)),
+        (HallyIcons.microphone, HallyColors.sage, l10n.planRowAssistantTitle, l10n.planRowAssistantHint, perWeek(free.assistantPerWeek), perWeek(plus.assistantPerWeek)),
+        (HallyIcons.bellRinging, HallyColors.butter, l10n.planRowRemindersTitle, l10n.planRowRemindersHint, n(free.remindersPerItem), n(plus.remindersPerItem)),
+        (HallyIcons.chartLineUp, HallyColors.lavender, l10n.planRowReportTitle, l10n.planRowReportHint, yes(free.weeklyReport), yes(plus.weeklyReport)),
+        (HallyIcons.calendarDots, HallyColors.lavender, l10n.planRowCalendarTitle, l10n.planRowCalendarHint, yes(free.calendarSync), yes(plus.calendarSync)),
       ]),
       (l10n.paywallGroupTablet, [
-        (Icons.hourglass_bottom_rounded, HallyColors.mist, l10n.planRowLockTitle, l10n.planRowLockHint, lock(free), lock(plus)),
-        (Icons.block_rounded, HallyColors.mist, l10n.planRowBlockTitle, l10n.planRowBlockHint, block(free), block(plus)),
-        (Icons.verified_user_rounded, HallyColors.mist, l10n.planRowNewAppsTitle, l10n.planRowNewAppsHint, yes(free.strictDeviceControl), yes(plus.strictDeviceControl)),
+        (HallyIcons.hourglassLow, HallyColors.mist, l10n.planRowLockTitle, l10n.planRowLockHint, lock(free), lock(plus)),
+        (HallyIcons.prohibit, HallyColors.mist, l10n.planRowBlockTitle, l10n.planRowBlockHint, block(free), block(plus)),
+        (HallyIcons.shieldCheck, HallyColors.mist, l10n.planRowNewAppsTitle, l10n.planRowNewAppsHint, yes(free.strictDeviceControl), yes(plus.strictDeviceControl)),
       ]),
       (l10n.paywallGroupFamily, [
-        (Icons.group_rounded, HallyColors.cherry, l10n.planRowAdultsTitle, l10n.planRowAdultsHint, n(free.maxAdults), n(plus.maxAdults)),
-        (Icons.link_rounded, HallyColors.cherry, l10n.planRowLinksTitle, l10n.planRowLinksHint, links(free), links(plus)),
-        (Icons.photo_library_rounded, HallyColors.peach, l10n.planRowAlbumTitle, l10n.planRowAlbumHint, n(free.albumPhotos), n(plus.albumPhotos)),
-        (Icons.lock_rounded, HallyColors.peach, l10n.planRowVaultTitle, l10n.planRowVaultHint, docs(free), docs(plus)),
+        (HallyIcons.users, HallyColors.cherry, l10n.planRowAdultsTitle, l10n.planRowAdultsHint, n(free.maxAdults), n(plus.maxAdults)),
+        (HallyIcons.link, HallyColors.cherry, l10n.planRowLinksTitle, l10n.planRowLinksHint, links(free), links(plus)),
+        (HallyIcons.images, HallyColors.peach, l10n.planRowAlbumTitle, l10n.planRowAlbumHint, n(free.albumPhotos), n(plus.albumPhotos)),
+        (HallyIcons.lock, HallyColors.peach, l10n.planRowVaultTitle, l10n.planRowVaultHint, docs(free), docs(plus)),
       ]),
     ];
-    final label = theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w800, color: theme.colorScheme.onSurfaceVariant, letterSpacing: .3);
+    final label = theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700, color: theme.colorScheme.onSurfaceVariant, letterSpacing: .3);
     final plusColor = HallyColors.readableOn(HallyColors.cherry, b);
     return Card(
       key: const Key('paywall.compare'),
@@ -749,15 +750,15 @@ class _Comparison extends StatelessWidget {
                       SizedBox(
                           width: 74,
                           child: f == '✓'
-                              ? Icon(Icons.check_rounded, size: 18, color: theme.colorScheme.onSurfaceVariant)
+                              ? Icon(HallyIcons.check, size: 18, color: theme.colorScheme.onSurfaceVariant)
                               : Text(f, textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant))),
                       Container(
                         width: 82,
                         padding: const EdgeInsets.symmetric(vertical: 5),
                         decoration: BoxDecoration(color: HallyColors.softOf(HallyColors.cherry, b), borderRadius: BorderRadius.circular(10)),
                         child: p == '✓'
-                            ? Icon(Icons.check_rounded, size: 18, color: plusColor)
-                            : Text(p, textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w800, color: plusColor)),
+                            ? Icon(HallyIcons.check, size: 18, color: plusColor)
+                            : Text(p, textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700, color: plusColor)),
                       ),
                     ],
                   ),
@@ -789,7 +790,7 @@ class _ElderCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(l10n.paywallElderTitle, style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: 15.5)),
+          Text(l10n.paywallElderTitle, style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 15.5)),
           const SizedBox(height: HallySpace.xs),
           for (final line in [l10n.paywallElder1(maxAdults), l10n.paywallElder2, l10n.paywallElder3, l10n.paywallElder4])
             Padding(
@@ -797,7 +798,7 @@ class _ElderCard extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.check_rounded, size: 16, color: fg),
+                  Icon(HallyIcons.check, size: 16, color: fg),
                   const SizedBox(width: 6),
                   Expanded(child: Text(line, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurface, height: 1.4))),
                 ],
@@ -827,9 +828,9 @@ class _AlwaysFree extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            Icon(Icons.favorite_rounded, size: 18, color: fg),
+            Icon(HallyIcons.heart, size: 18, color: fg),
             const SizedBox(width: 6),
-            Expanded(child: Text(l10n.paywallFreeTitle, style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: 15))),
+            Expanded(child: Text(l10n.paywallFreeTitle, style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 15))),
           ]),
           const SizedBox(height: 4),
           Text(l10n.paywallFreeBody, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurface)),
@@ -944,6 +945,7 @@ class PlanScreen extends ConsumerWidget {
             'Active' => l10n.planStatusEnds(ends),
             'GracePeriod' => l10n.planStatusGrace,
             'TrialDenied' => l10n.planTrialDeniedStatus(ends),
+            'Gift' => l10n.planStatusGift(e.giftUntil == null ? '' : dateFormat.format(e.giftUntil!)),
             _ => l10n.planStatusFree,
           };
           final l = e.limits;
@@ -961,7 +963,7 @@ class PlanScreen extends ConsumerWidget {
                 if (e.payerLeft && e.isPlus)
                   _Notice(
                     key: const Key('plan.payerLeft'),
-                    icon: Icons.warning_amber_rounded,
+                    icon: HallyIcons.warning,
                     color: HallyColors.apricot,
                     title: l10n.planPayerLeftTitle,
                     body: l10n.planPayerLeftBody(name ?? '', ends),
@@ -969,7 +971,7 @@ class PlanScreen extends ConsumerWidget {
                 if (e.trialDenied)
                   _Notice(
                     key: const Key('plan.trialDenied'),
-                    icon: Icons.manage_search_rounded,
+                    icon: HallyIcons.magnifyingGlass,
                     color: HallyColors.butter,
                     title: l10n.planTrialDeniedTitle,
                     body: l10n.planTrialDeniedBody(ends),
@@ -984,7 +986,7 @@ class PlanScreen extends ConsumerWidget {
                         Row(
                           children: [
                             HallyIconBadge(
-                              icon: e.isPlus ? Icons.workspace_premium_rounded : Icons.favorite_rounded,
+                              icon: e.isPlus ? HallyIcons.crown : HallyIcons.heart,
                               color: e.isPlus ? HallyColors.cherry : HallyColors.mint,
                             ),
                             const SizedBox(width: HallySpace.md),

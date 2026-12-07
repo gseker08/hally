@@ -49,6 +49,9 @@ dependencies:
   # Belge kasası: PDF pages (docs/vault.md).
   file_picker: ^13.4.1
   pdf: ^3.13.1
+  record: ^7.2.0
+  audioplayers: ^6.8.1
+  path_provider: ^2.1.6
 
 dev_dependencies:
   flutter_test:
@@ -59,22 +62,30 @@ flutter:
   uses-material-design: true
   generate: true
 
+  assets:
+    # Hand-drawn Hally illustrations (drawn for Hally, source in the design folder).
+    - assets/illustrations/
+
   fonts:
+    # Thin line icons (Phosphor Light, MIT); glyphs listed in core/design/icons.dart.
+    - family: PhosphorLight
+      fonts:
+        - asset: assets/fonts/PhosphorLight.ttf
+    # Wordmark only ("hally" in the logo).
     - family: Bricolage Grotesque
       fonts:
-        - asset: assets/fonts/BricolageGrotesque-600.ttf
-          weight: 600
-        - asset: assets/fonts/BricolageGrotesque-700.ttf
-          weight: 700
         - asset: assets/fonts/BricolageGrotesque-800.ttf
           weight: 800
-    - family: Figtree
+    # Everything else: one family, hierarchy by weight and size (SIL OFL).
+    - family: Plus Jakarta Sans
       fonts:
-        - asset: assets/fonts/Figtree-400.ttf
+        - asset: assets/fonts/PlusJakartaSans-400.ttf
           weight: 400
-        - asset: assets/fonts/Figtree-500.ttf
+        - asset: assets/fonts/PlusJakartaSans-500.ttf
           weight: 500
-        - asset: assets/fonts/Figtree-600.ttf
+        - asset: assets/fonts/PlusJakartaSans-600.ttf
           weight: 600
-        - asset: assets/fonts/Figtree-700.ttf
+        - asset: assets/fonts/PlusJakartaSans-700.ttf
           weight: 700
+        - asset: assets/fonts/PlusJakartaSans-800.ttf
+          weight: 800

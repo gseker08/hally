@@ -295,6 +295,27 @@
   "notificationsTitle": "Bildirimler",
   "notificationsEmpty": "Henüz bildirim yok",
   "notificationsEmptyBody": "Kurduğun hatırlatmalar ve akşam özetleri burada görünür.",
+  "notificationsDeleteRead": "Okunanları sil",
+  "notificationsDeleteReadTitle": "Okunan {count} bildirim silinsin mi?",
+  "@notificationsDeleteReadTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsDeleteReadBody": "Okunmamış bildirimler kalır. Silinenler geri gelmez.",
+  "notificationsDelete": "Sil",
+  "notificationDeleted": "Bildirim silindi",
+  "notificationsUndo": "Geri al",
+  "notificationsDeletedCount": "{count} bildirim silindi",
+  "@notificationsDeletedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "eveningPrepTitle": "Akşam hazırlık özeti",
   "eveningPrepBody": "Her akşam yarının görev ve etkinliklerini kısaca özetler.",
   "eveningPrepHour": "Gönderim saati",
@@ -504,13 +525,13 @@
   "privacyPointChildren": "Çocukların için senin eklediğin bilgiler tutulur: ad, doğum yılı, isteğe bağlı fotoğraf ve kullandığın takipçilerin kayıtları (uyku, beslenme, ilaç, aşı, boy-kilo, ödev gibi). Bunlar sadece ailende görünür, reklam için kullanılmaz ve hesabınla birlikte silinir. Çocuk modunda çocuğun cihazı günlük ekran süresini ve yüklü uygulamaların adlarıyla her birinde bugün geçen süreyi gönderir; böylece uygulamalara izin verebilir ya da kapatabilirsin. Uygulamaların içinde ne yapıldığı gönderilmez.",
   "privacyPointLinks": "Yardımcı linkleri sadece paylaştığın işi gösterir, kısa sürede kendiliğinden kapanır ve istediğinde kapatılabilir.",
   "privacyPointAnalytics": "Kullanım ölçümlerinde isim, e-posta ya da yazdığın metinler yer almaz.",
-  "privacyPointChat": "Aile sohbetini sadece aile üyeleri görür. Sohbet fotoğrafları şifreli saklanır ve hesabını sildiğinde gönderdiğin fotoğraflar da silinir.",
+  "privacyPointChat": "Aile sohbetini sadece aile üyeleri görür. Sohbet fotoğrafları ve sesli mesajlar şifreli saklanır; hesabını sildiğinde gönderdiklerin de silinir.",
   "privacyAiConsent": "Yapay zekâ ile işleme",
   "privacyAiConsentOn": "Açık: fotoğraf, metin ve Hally'ye yazdıkların yapay zekâ servisine gönderilebilir.",
   "privacyAiConsentOff": "Kapalı: fotoğraf okuma ve Hally'ye sor, onay verene kadar çalışmaz.",
   "aiConsentTitle": "Yapay zekâ kullanımı için onayın",
-  "aiConsentWhat": "Hally, gönderdiğin fotoğrafı, metni ya da Hally'ye yazdığın mesajı okuyup görev ve etkinlik önermek için bir yapay zekâ servisine gönderir.",
-  "aiConsentWhatNamed": "Hally, gönderdiğin fotoğrafı, metni ya da Hally'ye yazdığın mesajı okuyup görev ve etkinlik önermek için yapay zekâ servisine ({provider}) gönderir.",
+  "aiConsentWhat": "Hally, gönderdiğin fotoğrafı, metni ya da Hally'ye yazdığın mesajı okuyup görev ve etkinlik önermek için bir yapay zekâ servisine gönderir. \"Metne çevir\" dediğin sesli mesajlar da yazıya çevrilmek için gönderilir.",
+  "aiConsentWhatNamed": "Hally, gönderdiğin fotoğrafı, metni ya da Hally'ye yazdığın mesajı okuyup görev ve etkinlik önermek için yapay zekâ servisine ({provider}) gönderir. \"Metne çevir\" dediğin sesli mesajlar da yazıya çevrilmek için gönderilir.",
   "@aiConsentWhatNamed": {
     "placeholders": {
       "provider": {
@@ -612,6 +633,23 @@
   "chatPhotoRetry": "Tekrar dene",
   "chatPhotoPickFailed": "Fotoğrafa ulaşılamadı. Ayarlardan kamera ve fotoğraf iznini kontrol et.",
   "chatPhotoSendFailed": "Fotoğraf gönderilemedi. Tekrar dene.",
+  "chatVoice": "Sesli mesaj",
+  "chatVoiceRecord": "Sesli mesaj kaydet",
+  "chatVoiceRecording": "Kaydediliyor",
+  "chatVoiceCancel": "Vazgeç",
+  "chatVoiceSend": "Sesli mesajı gönder",
+  "chatVoiceLimit": "2 dakika doldu, gönderebilirsin",
+  "chatVoicePermission": "Mikrofona ulaşılamadı. Ayarlardan mikrofon iznini ver.",
+  "chatVoiceTooShort": "Çok kısa oldu. Konuşurken kayıtta kal.",
+  "chatVoiceSendFailed": "Sesli mesaj gönderilemedi. Tekrar dene.",
+  "chatVoicePlay": "Dinle",
+  "chatVoicePause": "Duraklat",
+  "chatVoicePlayFailed": "Sesli mesaj açılamadı.",
+  "chatVoiceToText": "Metne çevir",
+  "chatVoiceTranscribing": "Metne çevriliyor…",
+  "chatVoiceToTextFailed": "Metne çevrilemedi. Biraz sonra tekrar dene.",
+  "chatVoiceNoSpeech": "Konuşma anlaşılamadı.",
+  "kidVoiceRecord": "Konuş, gönder",
   "chatsAlone": "Mesajlaşmak için birini davet et",
   "chatsAloneBody": "Eşin ya da partnerin katılınca aile sohbeti ve birebir yazışma açılır.",
   "familyChatsBody": "Aile sohbeti ve birebir yazışmalar",
@@ -1674,7 +1712,7 @@
   "caregiverCanTitle": "Yapabilir",
   "caregiverCannotTitle": "Yapamaz",
   "caregiverCanList": "Bugün, takvim ve görevleri görmek\nGörev tamamlamak\nİlaç \"Verdim\", uyku, beslenme\nEkran ve ders süresi başlatmak\nOkul alma-bırakma, alışveriş listesi\nAile sohbeti ve ebeveynlerle mesaj",
-  "caregiverCannotList": "Abonelik, aile ayarları, davet\nHarcamalar\nGörev ve etkinlik eklemek ya da silmek\nHally asistanı ve fotoğraftan ekleme",
+  "caregiverCannotList": "Abonelik, aile ayarları, davet\nHarcamalar\nEtkinlik eklemek ya da silmek\nHally asistanı ve fotoğraftan ekleme",
   "caregiverRemove": "Erişimi şimdi kaldır",
   "caregiverRemoveConfirm": "{name} aileden çıkarılsın mı?",
   "@caregiverRemoveConfirm": {
@@ -5073,6 +5111,450 @@
     "placeholders": {
       "days": {
         "type": "int"
+      }
+    }
+  },
+  "familyRingDone": "{done}/{total} bitti",
+  "@familyRingDone": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "familyRingLate": "{n} gecikti",
+  "@familyRingLate": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "nextUpTitle": "Sıradaki",
+  "nextUpDone": "Tamam",
+  "nextUpHandOff": "Devret",
+  "nextUpLate": "Gecikti",
+  "nextUpToday": "Bugün",
+  "nextUpNow": "şimdi",
+  "nextUpInMinutes": "{n} dk sonra",
+  "@nextUpInMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "nextUpInHours": "{n} sa sonra",
+  "@nextUpInHours": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "nextUpNoDriver": "Götüren belli değil",
+  "nextUpDriver": "{name} götürüyor",
+  "@nextUpDriver": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nextUpAssignee": "{name} üstlendi",
+  "@nextUpAssignee": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "handOffTitle": "Kime devredelim?",
+  "handOffNobody": "Devredecek başka yetişkin yok. Önce eşini ya da bakıcını davet et.",
+  "handOffDoneToast": "{name} üstlendi",
+  "@handOffDoneToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "storyFamilyWeek": "{family} ailesinin haftası",
+  "@storyFamilyWeek": {
+    "placeholders": {
+      "family": {
+        "type": "String"
+      }
+    }
+  },
+  "storyTitle": "{n} işi birlikte hallettik.",
+  "@storyTitle": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "storyQuietTitle": "Bu hafta sakin geçti.",
+  "storyBalance": "yük dengesi",
+  "storyEvents": "etkinlik",
+  "storyHally": "Hally'nin hallettiği",
+  "storyHelper": "yardımcının işi",
+  "storyChildItems": "{name} için",
+  "@storyChildItems": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "storySignature": "hally ile halledildi",
+  "storyDownload": "Hally'yi indir",
+  "storyShareText": "Ailemizin haftası Hally ile: {url}",
+  "@storyShareText": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "storyFormatStory": "Hikâye (9:16)",
+  "storyFormatPost": "Gönderi (4:5)",
+  "weeklyPromptTitle": "Haftanızın kartı hazır",
+  "weeklyPromptBody": "Bu hafta {n} işi birlikte hallettiniz. Paylaşmak ister misin?",
+  "@weeklyPromptBody": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "weeklyPromptAction": "Kartı gör",
+  "streakDays": "{n} gün",
+  "@streakDays": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "streakPillSemantics": "Aile serisi: {n} gün",
+  "@streakPillSemantics": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "streakTitle": "Aile serisi: {n} gün",
+  "@streakTitle": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "streakHow": "Ailede her gün en az bir iş bitince seri bir gün uzar. Kim bitirdiği fark etmez, hep birlikte sayılır.",
+  "streakRestLeft": "Haftada bir gün mola hakkın var: o gün hiçbir iş bitmese de seri bozulmaz.",
+  "streakRestUsed": "Bu haftanın mola hakkı kullanıldı. Yarından itibaren her gün bir iş bitirmek seriyi korur.",
+  "streakTodayPending": "Bugün bir iş bitince seri {n} gün olur.",
+  "@streakTodayPending": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "streakCelebrateTitle": "{n} gün aile serisi!",
+  "@streakCelebrateTitle": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "streakCelebrateBody": "Her gün bir şeyi birlikte hallettiniz. Kendinizi kutlayın.",
+  "streakShare": "Paylaş",
+  "streakClose": "Harika!",
+  "storyStreak": "{n} gün aile serisi!",
+  "@storyStreak": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "kidTabTree": "Ağacım",
+  "kidTreeTitle": "Ağacım · Seviye {level}",
+  "@kidTreeTitle": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "kidLevel1": "Tohum",
+  "kidLevel2": "Filiz",
+  "kidLevel3": "Fidan",
+  "kidLevel4": "Kiraz Kaşifi",
+  "kidLevel5": "Bahçıvan",
+  "kidLevel6": "Kiraz Ustası",
+  "kidLevel7": "Kiraz Efsanesi",
+  "kidLevelNext": "Sonraki seviyeye {count} kiraz",
+  "@kidLevelNext": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kidTreeCount": "{count} kiraz",
+  "@kidTreeCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kidTreeRewardLeft": "{count} kiraz · {reward} için {left} kaldı",
+  "@kidTreeRewardLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "reward": {
+        "type": "String"
+      },
+      "left": {
+        "type": "int"
+      }
+    }
+  },
+  "kidBadges": "Rozetler",
+  "kidBadgeLocked": "Henüz kazanılmadı",
+  "kidBadgeHave": "Bu rozet senin! Harika iş.",
+  "kidBadgeFirstCherry": "İlk Kiraz",
+  "kidBadgeFirstCherryHow": "İlk kirazını kazan.",
+  "kidBadgeHelper": "Yardımsever",
+  "kidBadgeHelperHow": "20 görev tamamla.",
+  "kidBadgeHabitHero": "Alışkanlık Kahramanı",
+  "kidBadgeHabitHeroHow": "Alışkanlıklarını 10 kez yap.",
+  "kidBadgeFeelings": "Duygu Kâşifi",
+  "kidBadgeFeelingsHow": "7 gün \"Bugün nasılsın?\" sorusunu cevapla.",
+  "kidBadgeSleepHero": "Uyku Kahramanı",
+  "kidBadgeSleepHeroHow": "Uyku rutinini 7 kez bitir.",
+  "kidBadgeBusyBee": "Çalışkan Arı",
+  "kidBadgeBusyBeeHow": "Sınavların için 5 kez \"Çalıştım\" de.",
+  "kidBadgeBagReady": "Çantam Hazır",
+  "kidBadgeBagReadyHow": "Çantanı 5 kez hazırla.",
+  "kidBadgeStreak": "7 Gün Seri",
+  "kidBadgeStreakHow": "7 gün üst üste bir iş yap.",
+  "kidBadgeScreenFree": "Ekransız Kâşif",
+  "kidBadgeScreenFreeHow": "5 ekransız etkinlik yap.",
+  "kidBadgeFirstReward": "İlk Ödül",
+  "kidBadgeFirstRewardHow": "Kirazlarınla ilk ödülünü al.",
+  "kidShowFamily": "Aileme göster",
+  "kidShowPick": "Kime gösterelim?",
+  "kidShowCaption": "Ağacım seviye {level} oldu! 🍒",
+  "@kidShowCaption": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "kidShowSent": "Gönderildi!",
+  "kidLevelUpTitle": "Seviye {level}!",
+  "@kidLevelUpTitle": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "kidLevelUpBody": "Altın kiraz senin! Yeni unvanın: {name}",
+  "@kidLevelUpBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "kidLevelUpOk": "Süper!",
+  "referralTitle": "Arkadaş aileni davet et",
+  "referralCardBody": "Katılınca ikinize 1 ay Plus",
+  "referralHeadline": "İkinize 1 ay Hally Plus",
+  "referralBody": "Kodunu bir arkadaş ailesiyle paylaş. Hally'ye katılıp kodu yazdıklarında iki aile de 1 ay Plus kazanır.",
+  "referralYourCode": "Davet kodunuz",
+  "referralCopied": "Kod kopyalandı",
+  "referralSend": "Davet gönder",
+  "referralShareText": "Ailemizin işlerini Hally ile paylaşıyoruz, siz de deneyin! Hally'yi indirin, Profil → Arkadaş aileni davet et ekranına {code} kodunu yazın: ikimize 1 ay Plus hediye. {url}",
+  "@referralShareText": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      },
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "referralJoined": "aile katıldı",
+  "@referralJoined": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "referralGiftedDays": "gün Plus kazandınız",
+  "@referralGiftedDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "referralGiftUntil": "Hediye Plus {date} tarihine kadar açık",
+  "@referralGiftUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "referralInvitedBy": "{family} ailesinin davetiyle katıldınız",
+  "@referralInvitedBy": {
+    "placeholders": {
+      "family": {
+        "type": "String"
+      }
+    }
+  },
+  "referralHaveCode": "Bir davet kodun mu var?",
+  "referralHaveCodeBody": "Sizi davet eden ailenin kodunu yaz, ikinize 1 ay Plus.",
+  "referralUse": "Kullan",
+  "referralRedeemed": "Kod kabul edildi! 1 ay Plus sizin.",
+  "referralHow": "Nasıl çalışır?",
+  "referralStep1": "Kodunu ya da davet mesajını arkadaş ailene gönder.",
+  "referralStep2": "Hally'yi indirip ailelerini kursunlar.",
+  "referralStep3": "Profil → Arkadaş aileni davet et ekranında kodu yazsınlar: ikinize 1 ay Plus.",
+  "referralFinePrint": "Kod, ailenin kuruluşundan sonraki 14 gün içinde girilebilir. Davet eden aile yılda en fazla 12 ay hediye alır. Hediye aylar üst üste eklenir ve otomatik yenilenmez, ödeme istenmez.",
+  "referralErrorInvalid": "Bu kod bulunamadı. Harfleri kontrol eder misin?",
+  "referralErrorOwn": "Bu sizin kendi kodunuz.",
+  "referralErrorUsed": "Bu aile zaten bir davet kodu kullandı.",
+  "referralErrorLate": "Davet kodu, aile kurulduktan sonraki ilk 14 günde girilebilir.",
+  "planStatusGift": "Hediye Plus · {date} tarihine kadar",
+  "@planStatusGift": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "planGiftShort": "Hediye Plus",
+  "changePending": "Onay bekliyor",
+  "changeSend": "Onaya gönder",
+  "changeSent": "Onaya gönderildi. Bir ebeveyn onaylayınca kaydedilir.",
+  "changeWithdraw": "Geri al",
+  "changeApprove": "Onayla",
+  "changeReject": "Reddet",
+  "changeApprovedSnack": "Onaylandı",
+  "changeRejectedSnack": "Reddedildi",
+  "changeAlreadyDecided": "Bu öneriye zaten karar verilmiş.",
+  "changeTargetGone": "Bu öneri artık geçerli değil: ilgili kayıt silinmiş.",
+  "changeAddedBy": "{name} ekledi",
+  "@changeAddedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "changeResultBy": "Sonucu {name} girdi",
+  "@changeResultBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "approvalsTitle": "Onay bekleyen öneriler",
+  "myPendingTitle": "Onay bekleyen önerilerin",
+  "changeCherriesTitle": "Kaç kiraz verilsin?",
+  "changeCherriesNone": "Kiraz yok",
+  "changeKindLessonSet": "Ders programı",
+  "changeKindLessonClear": "Dersi kaldırma",
+  "changeKindExamCreate": "Yeni sınav",
+  "changeKindExamUpdate": "Sınav değişikliği",
+  "changeKindExamDelete": "Sınavı silme",
+  "changeKindExamResult": "Sınav sonucu",
+  "changeKindHabitCreate": "Yeni alışkanlık",
+  "changeKindHabitDelete": "Alışkanlığı silme",
+  "changeKindTaskCreate": "Yeni görev",
+  "changeKindChoreCreate": "Yeni kiraz görevi",
+  "caregiverRecordsTitle": "Kayıt izinleri",
+  "caregiverProposeTitle": "Ekleme ve düzenleme önerebilsin",
+  "caregiverProposeBody": "Ders programı, sınavlar, alışkanlıklar, görevler",
+  "caregiverProposeDeleteTitle": "Silme önerebilsin",
+  "caregiverProposeDeleteBody": "Varsayılan kapalı",
+  "caregiverProposeInfo": "Eklediği, değiştirdiği ve sildiği her şey önce senin onayına gelir. Kirazı da sen verirsin.",
+  "changeDeleteAsk": "Silme önerisi gönderilsin mi? Bir ebeveyn onaylayınca silinir.",
+  "changeLessonLine": "{day}, {period}. ders: {subject}",
+  "@changeLessonLine": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "period": {
+        "type": "String"
+      },
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "cherryChoresTitle": "Kiraz görevleri",
+  "cherryChoreDoneToast": "{name} +{count} kiraz kazandı",
+  "@cherryChoreDoneToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "todayProgress": "Bugün {total} işten {done} tanesi bitti.",
+  "todayProgressAllDone": "Bugünkü işlerin hepsi bitti.",
+  "todayProgressFree": "Bugün sakin bir gün.",
+  "shoppingItemsCount": "{count} ürün",
+  "@todayProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@shoppingItemsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "caregiverTodayLine": "Bugün sende: {names}",
+  "@caregiverTodayLine": {
+    "placeholders": {
+      "names": {
+        "type": "String"
       }
     }
   }

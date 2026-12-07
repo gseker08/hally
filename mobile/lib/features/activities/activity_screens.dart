@@ -11,6 +11,7 @@ import '../child_mode/child_mode_repository.dart';
 import 'activities.dart';
 import '../../core/locale/units.dart';
 import '../../core/api/api_error_text.dart';
+import 'package:hally/core/design/icons.dart';
 
 String _lang(BuildContext context) => langOf(context);
 
@@ -38,7 +39,7 @@ class KidIdeasCard extends StatelessWidget {
           children: [
             const Text('🤸', textAlign: TextAlign.center, style: TextStyle(fontSize: 30)),
             const SizedBox(height: 4),
-            Text(l10n.actTitle, textAlign: TextAlign.center, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Text(l10n.actTitle, textAlign: TextAlign.center, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
             Text(l10n.actLockBody, textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
             const SizedBox(height: HallySpace.sm + 4),
@@ -207,10 +208,10 @@ class _IdeaTile extends StatelessWidget {
             const SizedBox(width: HallySpace.sm),
             switch (idea.state) {
               'Pending' => HallyPill(label: l10n.actPending, color: HallyColors.apricot),
-              'Done' => HallyPill(icon: Icons.check_rounded, label: l10n.actDoneState, color: HallyColors.sage),
+              'Done' => HallyPill(icon: HallyIcons.check, label: l10n.actDoneState, color: HallyColors.sage),
               _ => Row(mainAxisSize: MainAxisSize.min, children: [
                   Text('+${idea.cherries}',
-                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: HallyColors.accent(HallyColors.cherry, b))),
+                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: HallyColors.accent(HallyColors.cherry, b))),
                   const SizedBox(width: 2),
                   const CherryIcon(size: 18),
                 ]),
@@ -311,7 +312,7 @@ class FamilyActivitiesScreen extends ConsumerWidget {
           ? FloatingActionButton.extended(
               key: const Key('act.add'),
               onPressed: () => _add(context, ref),
-              icon: const Icon(Icons.add_rounded),
+              icon: const Icon(HallyIcons.plus),
               label: Text(l10n.actAdd),
             )
           : null,
@@ -330,7 +331,7 @@ class FamilyActivitiesScreen extends ConsumerWidget {
                 leading: const Text('🌤️', style: TextStyle(fontSize: 24)),
                 title: Text(d.place?.name ?? l10n.actCityNone),
                 subtitle: Text(l10n.actCityHint),
-                trailing: const Icon(Icons.chevron_right_rounded),
+                trailing: const Icon(HallyIcons.caretRight),
                 onTap: () => _pickCity(context, ref, d.place != null),
               ),
             ),
@@ -354,7 +355,7 @@ class FamilyActivitiesScreen extends ConsumerWidget {
                         IconButton(
                           key: Key('act.own.delete.${o.id}'),
                           tooltip: l10n.actDelete,
-                          icon: const Icon(Icons.delete_outline_rounded),
+                          icon: const Icon(HallyIcons.trash),
                           onPressed: () async {
                             await ref.read(activitiesRepositoryProvider).delete(familyId, o.id);
                             ref.invalidate(familyActivitiesProvider(familyId));
@@ -454,7 +455,7 @@ class _CityDialogState extends ConsumerState<_CityDialog> {
               onSubmitted: (_) => _search(),
               decoration: InputDecoration(
                 labelText: l10n.actCitySearch,
-                suffixIcon: IconButton(key: const Key('act.city.search'), icon: const Icon(Icons.search_rounded), onPressed: _search),
+                suffixIcon: IconButton(key: const Key('act.city.search'), icon: const Icon(HallyIcons.magnifyingGlass), onPressed: _search),
               ),
             ),
             if (_searching) const Padding(padding: EdgeInsets.all(HallySpace.md), child: CircularProgressIndicator()),

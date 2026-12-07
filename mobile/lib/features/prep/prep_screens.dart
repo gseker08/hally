@@ -16,6 +16,7 @@ import '../school/school.dart';
 import '../school/school_screens.dart' show BagCard;
 import 'prep.dart';
 import '../../core/design/time_picker.dart';
+import 'package:hally/core/design/icons.dart';
 
 String _locale(BuildContext context) => Localizations.localeOf(context).toLanguageTag();
 
@@ -150,7 +151,7 @@ class PrepScreen extends ConsumerWidget {
                         color: HallyColors.error,
                         alignment: Alignment.centerRight,
                         padding: const EdgeInsets.symmetric(horizontal: HallySpace.lg),
-                        child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
+                        child: const Icon(HallyIcons.trash, color: Colors.white),
                       ),
                       child: ListTile(
                         key: Key('prep.template.${t.id}'),
@@ -159,7 +160,7 @@ class PrepScreen extends ConsumerWidget {
                         subtitle: Text([l10n.prepItemCount(t.items.length), if (t.attached) l10n.prepLinked].join(' · ')),
                         trailing: PopupMenuButton<String>(
                           key: Key('prep.templateMenu.${t.id}'),
-                          icon: const Icon(Icons.more_vert_rounded),
+                          icon: const Icon(HallyIcons.dotsThreeVertical),
                           onSelected: (v) async {
                             if (v == 'edit') {
                               context.push('/prep/template?id=${t.id}');
@@ -178,7 +179,7 @@ class PrepScreen extends ConsumerWidget {
                 if (!caregiver)
                   ListTile(
                     key: const Key('prep.new'),
-                    leading: Icon(Icons.add_rounded, color: HallyColors.accent(HallyColors.cherry, theme.brightness)),
+                    leading: Icon(HallyIcons.plus, color: HallyColors.accent(HallyColors.cherry, theme.brightness)),
                     title: Text(l10n.prepNew,
                         style: TextStyle(color: HallyColors.accent(HallyColors.cherry, theme.brightness), fontWeight: FontWeight.w700)),
                     onTap: () => context.push('/prep/template'),
@@ -409,10 +410,10 @@ class _PrepTemplateScreenState extends ConsumerState<PrepTemplateScreen> {
                     ListTile(
                       key: ValueKey('prep.item.${_items[i]}'),
                       dense: true,
-                      leading: ReorderableDragStartListener(index: i, child: const Icon(Icons.drag_indicator_rounded)),
+                      leading: ReorderableDragStartListener(index: i, child: const Icon(HallyIcons.dotsSixVertical)),
                       title: Text(_items[i]),
                       trailing: IconButton(
-                        icon: const Icon(Icons.close_rounded, size: 18),
+                        icon: const Icon(HallyIcons.x, size: 18),
                         tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
                         onPressed: () => setState(() => _items = [..._items]..removeAt(i)),
                       ),
@@ -430,8 +431,8 @@ class _PrepTemplateScreenState extends ConsumerState<PrepTemplateScreen> {
                   decoration: InputDecoration(
                     hintText: l10n.prepAddItem,
                     counterText: '',
-                    prefixIcon: const Icon(Icons.add_rounded),
-                    suffixIcon: IconButton(key: const Key('prep.addItem'), icon: const Icon(Icons.check_rounded), onPressed: _addItem),
+                    prefixIcon: const Icon(HallyIcons.plus),
+                    suffixIcon: IconButton(key: const Key('prep.addItem'), icon: const Icon(HallyIcons.check), onPressed: _addItem),
                   ),
                 ),
               ),
@@ -447,7 +448,7 @@ class _PrepTemplateScreenState extends ConsumerState<PrepTemplateScreen> {
                   controller: _keyword,
                   maxLength: 40,
                   decoration: InputDecoration(
-                      labelText: l10n.prepKeyword, hintText: l10n.prepKeywordHint, counterText: '', prefixIcon: const Icon(Icons.event_rounded)),
+                      labelText: l10n.prepKeyword, hintText: l10n.prepKeywordHint, counterText: '', prefixIcon: const Icon(HallyIcons.calendarBlank)),
                 ),
               ),
               if (_events.isNotEmpty)
@@ -471,7 +472,7 @@ class _PrepTemplateScreenState extends ConsumerState<PrepTemplateScreen> {
                 ),
               SwitchListTile(
                 key: const Key('prep.reminder'),
-                secondary: const Icon(Icons.notifications_rounded),
+                secondary: const Icon(HallyIcons.bell),
                 title: Text(l10n.prepReminder),
                 subtitle: Text(_reminder == null ? l10n.prepReminderOff : l10n.prepReminderAt(_reminder!)),
                 value: _reminder != null,
@@ -482,12 +483,12 @@ class _PrepTemplateScreenState extends ConsumerState<PrepTemplateScreen> {
                   key: const Key('prep.reminderTime'),
                   contentPadding: const EdgeInsets.only(left: 72, right: HallySpace.md),
                   title: Text(_reminder!, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  trailing: const Icon(Icons.chevron_right_rounded),
+                  trailing: const Icon(HallyIcons.caretRight),
                   onTap: _pickReminder,
                 ),
               SwitchListTile(
                 key: const Key('prep.childPhone'),
-                secondary: const Icon(Icons.smartphone_rounded),
+                secondary: const Icon(HallyIcons.deviceMobile),
                 title: Text(l10n.prepChildPhone),
                 subtitle: Text(l10n.prepChildPhoneBody),
                 value: _childPhone,
@@ -529,7 +530,7 @@ class PrepListCard extends ConsumerWidget {
             const SizedBox(width: HallySpace.sm),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(prepListLabel(list, children), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                Text(prepListLabel(list, children), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                 if (list.startsAt != null)
                   Text('${list.eventTitle ?? ''} · ${DateFormat.Hm(_locale(context)).format(list.startsAt!)}', style: theme.textTheme.bodySmall),
               ]),
@@ -625,7 +626,7 @@ class _PrepTomorrowScreenState extends ConsumerState<PrepTomorrowScreen> {
               if (shown.isEmpty && shownBags.isEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: HallySpace.xl),
-                  child: HallyEmptyState(icon: Icons.backpack_rounded, title: l10n.prepTomorrowTitle, body: l10n.prepNothingTomorrow),
+                  child: HallyEmptyState(icon: HallyIcons.backpack, title: l10n.prepTomorrowTitle, body: l10n.prepNothingTomorrow),
                 ),
               for (final list in shown) PrepListCard(familyId: familyId, list: list, children: children),
               for (final bag in shownBags) ...[
@@ -672,7 +673,7 @@ class PrepTodayCard extends ConsumerWidget {
             const SizedBox(width: HallySpace.sm),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(l10n.prepTomorrowTitle, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                Text(l10n.prepTomorrowTitle, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                 for (final l in shown)
                   Text(
                     '${l.emoji} ${prepListLabel(l, children)} · ${l.complete ? l10n.prepReady : l10n.prepMissing(l.items.length - l.doneCount)}',
@@ -680,7 +681,7 @@ class PrepTodayCard extends ConsumerWidget {
                   ),
               ]),
             ),
-            const Icon(Icons.chevron_right_rounded),
+            const Icon(HallyIcons.caretRight),
           ]),
         ),
       ),
@@ -709,7 +710,7 @@ Future<void> showPrepPicker(BuildContext context, WidgetRef ref, {required Strin
       child: ListView(shrinkWrap: true, children: [
         Padding(
           padding: const EdgeInsets.all(HallySpace.md),
-          child: Text(l10n.prepPickTemplate, style: Theme.of(c).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          child: Text(l10n.prepPickTemplate, style: Theme.of(c).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
         ),
         for (final t in templates)
           ListTile(
@@ -717,7 +718,7 @@ Future<void> showPrepPicker(BuildContext context, WidgetRef ref, {required Strin
             leading: Text(t.emoji, style: const TextStyle(fontSize: 24)),
             title: Text(t.title),
             subtitle: Text(l10n.prepItemCount(t.items.length)),
-            trailing: t.events.any((e) => e.id == eventId) ? const Icon(Icons.check_rounded) : null,
+            trailing: t.events.any((e) => e.id == eventId) ? const Icon(HallyIcons.check) : null,
             onTap: () => Navigator.pop(c, t),
           ),
       ]),
@@ -779,7 +780,7 @@ class KidPrepCards extends ConsumerWidget {
                   const SizedBox(width: HallySpace.sm),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(list.eventTitle ?? list.title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                      Text(list.eventTitle ?? list.title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                       if (list.dropOff != null) Text(l10n.kidPrepDropOff(list.dropOff!), style: theme.textTheme.bodySmall),
                       if (list.pickUp != null) Text(l10n.kidPrepPickUp(list.pickUp!), style: theme.textTheme.bodySmall),
                     ]),
@@ -788,7 +789,7 @@ class KidPrepCards extends ConsumerWidget {
               ),
               const SizedBox(height: HallySpace.sm),
               Text(list.complete ? l10n.kidPrepReady : l10n.kidPrepProgress(list.doneCount, list.items.length),
-                  key: Key('kid.prep.${list.id}.progress'), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                  key: Key('kid.prep.${list.id}.progress'), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
               const SizedBox(height: 4),
               ClipRRect(
                 borderRadius: BorderRadius.circular(HallyRadius.pill),
@@ -817,7 +818,7 @@ class KidPrepCards extends ConsumerWidget {
                           border: Border.all(color: HallyColors.accent(HallyColors.sage, b), width: 2.5),
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: item.done ? const Icon(Icons.check_rounded, color: Colors.white, size: 24) : null,
+                        child: item.done ? const Icon(HallyIcons.check, color: Colors.white, size: 24) : null,
                       ),
                       const SizedBox(width: HallySpace.sm),
                       Expanded(

@@ -35,7 +35,8 @@ public record EntitlementDto(
     bool SellingEnabled,
     string? PurchasedByName = null,
     bool PurchasedByInFamily = false,
-    bool CanPurchase = false);
+    bool CanPurchase = false,
+    DateTimeOffset? GiftUntil = null);
 
 public record PurchaseRequest(SubscriptionSource Store, string ProductId, string Token);
 
@@ -101,6 +102,7 @@ public class BillingController(
         }
 
         sub.StartTrial(userId, clock.GetUtcNow(), TimeSpan.FromDays(Math.Clamp(options.Value.TrialDays, 1, 31)));
+        await OfferGuard.RecordAsync(db, userId, OfferKind.Trial, clock.GetUtcNow(), ct);
         analytics.Track(AnalyticsEvents.TrialStarted, userId, familyId);
         await db.SaveChangesAsync(ct);
         return await Build(familyId, ct);
@@ -151,8 +153,15 @@ public class BillingController(
         }
 
         // One free week per family and per parent: a parent who had it in another family does not get it again here.
-        var trialUsedElsewhere = await db.Subscriptions.AnyAsync(s => s.TrialStartedByUserId == userId && s.FamilyId != familyId, ct);
+        var trialUsedElsewhere = await db.Subscriptions.AnyAsync(s => s.TrialStartedByUserId == userId && s.FamilyId != familyId, ct) ||
+                                 (await db.Subscriptions.AsNoTracking().Where(s => s.FamilyId == familyId).Select(s => s.TrialStartedByUserId).FirstOrDefaultAsync(ct) != userId &&
+                                  await OfferGuard.UsedAsync(db, userId, OfferKind.Trial, ct));
         await updater.ApplyAsync(familyId, request.Store, purchase, userId, ct, trialAllowed: !trialUsedElsewhere);
+        if (await db.Subscriptions.AnyAsync(s => s.FamilyId == familyId && s.TrialStartedByUserId == userId, ct))
+        {
+            await OfferGuard.RecordAsync(db, userId, OfferKind.Trial, now, ct);
+            await db.SaveChangesAsync(ct);
+        }
         return await Build(familyId, ct);
     }
 
@@ -193,7 +202,8 @@ public class BillingController(
             selling,
             holderName,
             holderInFamily,
-            selling && isParent && !covered);
+            selling && isParent && !covered,
+            sub?.GiftUntil > clock.GetUtcNow() ? sub.GiftUntil : null);
     }
 
     private static PlanLimitsDto ToDto(PlanLimits l) => new(l.MaxAdults, l.ScansPerWeek, l.ScansPerMonth, l.ActiveShareLinks, l.RemindersPerItem,

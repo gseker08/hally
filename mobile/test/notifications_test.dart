@@ -16,11 +16,25 @@ class _FakeNotifications implements NotificationsRepository {
   var settingsValue = const NotificationSettings(eveningPrepEnabled: true, eveningPrepHour: 20);
   var readAllCalls = 0;
   final reminders = <(String, String, DateTime, bool)>[];
+  final deleted = <String>[];
+  var deleteReadCalls = 0;
+  var items = [
+    InboxItem(id: 'n1', kind: 'EveningPrep', title: 'Yarın için hazırlık', body: '1 etkinlik: Yüzme 09:00', createdAt: DateTime(2026, 11, 12, 20), read: false),
+  ];
 
   @override
-  Future<Inbox> inbox() async => Inbox(unread: 1, items: [
-        InboxItem(id: 'n1', kind: 'EveningPrep', title: 'Yarın için hazırlık', body: '1 etkinlik: Yüzme 09:00', createdAt: DateTime(2026, 11, 12, 20), read: false),
-      ]);
+  Future<Inbox> inbox() async => Inbox(unread: items.where((i) => !i.read).length, items: items);
+
+  @override
+  Future<void> delete(String id) async => deleted.add(id);
+
+  @override
+  Future<int> deleteRead() async {
+    deleteReadCalls++;
+    final n = items.length;
+    items = [];
+    return n;
+  }
 
   @override
   Future<void> readAll() async => readAllCalls++;
@@ -103,6 +117,42 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.settingsValue.eveningPrepEnabled, isFalse);
     expect(find.byKey(const Key('prep.hour')), findsNothing);
+  });
+
+  testWidgets('read notifications can be swiped away with undo, or all deleted at once', (tester) async {
+    final repo = _FakeNotifications()
+      ..items = [
+        InboxItem(id: 'a', kind: 'Reminder', title: 'Veli toplantısı', body: 'Yarın 18:00', createdAt: DateTime(2026, 12, 6, 9), read: true),
+        InboxItem(id: 'b', kind: 'ExamStudy', title: 'Matematik sınavı', body: 'Perşembe', createdAt: DateTime(2026, 12, 5, 9), read: true),
+      ];
+    await tester.pumpWidget(_app(const NotificationsScreen(), [notificationsRepositoryProvider.overrideWithValue(repo)]));
+    await tester.pumpAndSettle();
+
+    // Swipe, then undo: nothing is deleted.
+    await tester.drag(find.byKey(const Key('notifications.item.a')), const Offset(-600, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Veli toplantısı'), findsNothing);
+    await tester.tap(find.byKey(const Key('notifications.undo')));
+    await tester.pumpAndSettle();
+    expect(find.text('Veli toplantısı'), findsOneWidget);
+    expect(repo.deleted, isEmpty);
+
+    // Swipe and let the snackbar go: deleted on the server.
+    await tester.drag(find.byKey(const Key('notifications.item.a')), const Offset(-600, 0));
+    await tester.pumpAndSettle();
+    ScaffoldMessenger.of(tester.element(find.byType(NotificationsScreen))).hideCurrentSnackBar();
+    await tester.pumpAndSettle();
+    expect(repo.deleted, ['a']);
+
+    // Delete all read ones after confirming.
+    await tester.tap(find.byKey(const Key('notifications.deleteRead')));
+    await tester.pumpAndSettle();
+    expect(find.text('Okunan 1 bildirim silinsin mi?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('notifications.deleteReadConfirm')));
+    await tester.pumpAndSettle();
+    expect(repo.deleteReadCalls, 1);
+    expect(find.text('Matematik sınavı'), findsNothing);
+    expect(find.byKey(const Key('notifications.deleteRead')), findsNothing);
   });
 
   testWidgets('a task reminder can be set for every adult', (tester) async {

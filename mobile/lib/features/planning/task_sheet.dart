@@ -9,6 +9,7 @@ import '../family/family_repository.dart';
 import 'planning_repository.dart';
 import '../../core/api/api_error_text.dart';
 import '../../core/design/time_picker.dart';
+import 'package:hally/core/design/icons.dart';
 
 enum _TaskAction { save, toggle, delete }
 
@@ -73,6 +74,7 @@ Future<void> showTaskSheet(BuildContext context, WidgetRef ref, {required String
           await repo.reopenTask(familyId, task.id);
         } else {
           await repo.completeTask(familyId, task.id);
+          HallyHaptics.done();
           messenger.hideCurrentSnackBar();
           messenger.showSnackBar(undoable('🎉  ${l10n.taskDoneToast}', () => repo.reopenTask(familyId, task.id)));
         }
@@ -185,14 +187,14 @@ class _TaskSheetState extends ConsumerState<_TaskSheet> {
             ListTile(
               key: const Key('taskSheet.date'),
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.event_outlined),
+              leading: const Icon(HallyIcons.calendarBlank),
               title: Text(_date == null ? l10n.taskNoDate : DateFormat.yMMMEd(locale).format(_date!)),
               trailing: _date == null
                   ? null
                   : IconButton(
                       key: const Key('taskSheet.clearDate'),
                       tooltip: l10n.taskClearDate,
-                      icon: const Icon(Icons.close_rounded),
+                      icon: const Icon(HallyIcons.x),
                       onPressed: () => setState(() {
                         _date = null;
                         _time = null;
@@ -204,13 +206,13 @@ class _TaskSheetState extends ConsumerState<_TaskSheet> {
               ListTile(
                 key: const Key('taskSheet.time'),
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.schedule_rounded),
+                leading: const Icon(HallyIcons.clock),
                 title: Text(_time == null ? l10n.reviewAllDay : _time!.format(context)),
                 trailing: _time == null
                     ? null
                     : IconButton(
                         tooltip: l10n.reviewAllDay,
-                        icon: const Icon(Icons.close_rounded),
+                        icon: const Icon(HallyIcons.x),
                         onPressed: () => setState(() => _time = null),
                       ),
                 onTap: _pickTime,
@@ -222,14 +224,14 @@ class _TaskSheetState extends ConsumerState<_TaskSheet> {
             OutlinedButton.icon(
               key: const Key('taskSheet.toggle'),
               onPressed: () => Navigator.pop<(_TaskAction, _TaskEdit?)>(context, (_TaskAction.toggle, null)),
-              icon: Icon(done ? Icons.undo_rounded : Icons.check_rounded),
+              icon: Icon(done ? HallyIcons.arrowCounterClockwise : HallyIcons.check),
               label: Text(done ? l10n.taskMarkOpen : l10n.taskComplete),
             ),
             const SizedBox(height: HallySpace.xs),
             TextButton.icon(
               key: const Key('taskSheet.delete'),
               onPressed: () => Navigator.pop<(_TaskAction, _TaskEdit?)>(context, (_TaskAction.delete, null)),
-              icon: const Icon(Icons.delete_outline_rounded),
+              icon: const Icon(HallyIcons.trash),
               label: Text(l10n.taskDelete),
             ),
           ],

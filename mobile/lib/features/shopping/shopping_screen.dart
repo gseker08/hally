@@ -7,6 +7,7 @@ import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'shopping_repository.dart';
 import '../../core/api/api_error_text.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// The family's shared shopping list: type to add (several at once with commas or new lines), tick to buy.
 class ShoppingScreen extends ConsumerStatefulWidget {
@@ -89,7 +90,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
             alignment: Alignment.centerRight,
             padding: const EdgeInsets.only(right: HallySpace.lg),
             color: theme.colorScheme.surfaceContainerHighest,
-            child: const Icon(Icons.delete_outline_rounded),
+            child: const Icon(HallyIcons.trash),
           ),
           onDismissed: (_) => controller.delete(item.id).catchError((_) => _snack(l10n.errorGeneric)),
           child: CheckboxListTile(
@@ -97,7 +98,10 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
             value: item.isChecked,
             controlAffinity: ListTileControlAffinity.leading,
             activeColor: HallyColors.mint,
-            onChanged: (_) => controller.toggle(item).catchError((_) => _snack(l10n.errorGeneric)),
+            onChanged: (on) {
+              if (on == true) HallyHaptics.done();
+              controller.toggle(item).catchError((_) => _snack(l10n.errorGeneric));
+            },
             title: Text(
               item.text,
               style: item.isChecked
@@ -124,7 +128,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
           IconButton(
             key: const Key('shopping.headingOut'),
             tooltip: l10n.shoppingHeadingOut,
-            icon: const Icon(Icons.directions_walk_rounded),
+            icon: const Icon(HallyIcons.personSimpleWalk),
             onPressed: () => _headingOut(familyId),
           ),
         ],
@@ -142,12 +146,12 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
               onSubmitted: (_) => _add(familyId),
               decoration: InputDecoration(
                 hintText: l10n.shoppingHint,
-                prefixIcon: const Icon(Icons.add_shopping_cart_rounded),
+                prefixIcon: const Icon(HallyIcons.shoppingCartSimple),
                 suffixIcon: IconButton(
                   key: const Key('shopping.add'),
                   tooltip: l10n.shoppingAdd,
                   onPressed: _adding ? null : () => _add(familyId),
-                  icon: const Icon(Icons.arrow_upward_rounded),
+                  icon: const Icon(HallyIcons.arrowUp),
                 ),
               ),
             ),
@@ -157,7 +161,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
               loading: () => const HallyLoading(),
               error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(shoppingProvider(familyId))),
               data: (data) => data.open.isEmpty && data.checked.isEmpty
-                  ? HallyEmptyState(icon: Icons.shopping_basket_outlined, title: l10n.shoppingEmpty, body: l10n.shoppingEmptyBody)
+                  ? HallyEmptyState(icon: HallyIcons.basket, title: l10n.shoppingEmpty, body: l10n.shoppingEmptyBody)
                   : RefreshIndicator(
                       onRefresh: controller.refresh,
                       child: ListView(
@@ -174,7 +178,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
                             ListTile(
                               key: const Key('shopping.checkedHeader'),
                               title: Text(l10n.shoppingBought(data.checked.length), style: theme.textTheme.labelLarge),
-                              leading: Icon(_showChecked ? Icons.expand_less_rounded : Icons.expand_more_rounded),
+                              leading: Icon(_showChecked ? HallyIcons.caretUp : HallyIcons.caretDown),
                               onTap: () => setState(() => _showChecked = !_showChecked),
                               trailing: TextButton(
                                 key: const Key('shopping.clear'),

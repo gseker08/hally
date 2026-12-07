@@ -10,6 +10,7 @@ import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../billing/paywall_screen.dart' show PlusLockedState;
 import '../family/children.dart' show childColor;
+import 'package:hally/core/design/icons.dart';
 
 class ReportExam {
   const ReportExam(this.subject, this.date, this.outcome);
@@ -165,7 +166,7 @@ class _WeeklyReportScreenState extends ConsumerState<WeeklyReportScreen> {
           TextButton.icon(
             key: const Key('report.share'),
             onPressed: () => context.push('/weekly-card'),
-            icon: const Icon(Icons.ios_share_rounded, size: 18),
+            icon: const Icon(HallyIcons.export, size: 18),
             label: Text(l10n.reportShare),
           ),
         ],
@@ -173,7 +174,7 @@ class _WeeklyReportScreenState extends ConsumerState<WeeklyReportScreen> {
       body: report.when(
         loading: () => const HallyLoading(),
         error: (e, __) => e is ApiException && e.needsPlus
-            ? PlusLockedState(trigger: 'weekly_report', icon: Icons.insights_rounded, title: l10n.plusLockedReportTitle, body: l10n.plusLockedReportBody)
+            ? PlusLockedState(trigger: 'weekly_report', icon: HallyIcons.chartLineUp, title: l10n.plusLockedReportTitle, body: l10n.plusLockedReportBody)
             : HallyErrorState(onRetry: () => ref.invalidate(weeklyReportProvider((familyId, _offset)))),
         data: (r) => _ReportBody(
           report: r,
@@ -224,7 +225,7 @@ class _ReportBody extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.baseline,
                       textBaseline: TextBaseline.alphabetic,
                       children: [
-                        Text(value, style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
+                        Text(value, style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
                         if (extra != null) ...[const SizedBox(width: 6), extra],
                       ],
                     ),
@@ -253,20 +254,20 @@ class _ReportBody extends StatelessWidget {
               key: const Key('report.previous'),
               tooltip: l10n.reportPrevious,
               onPressed: r.offset <= -8 ? null : () => onWeek(r.offset - 1),
-              icon: const Icon(Icons.chevron_left_rounded),
+              icon: const Icon(HallyIcons.caretLeft),
             ),
             IconButton(
               key: const Key('report.next'),
               tooltip: l10n.reportNext,
               onPressed: r.offset >= 0 ? null : () => onWeek(r.offset + 1),
-              icon: const Icon(Icons.chevron_right_rounded),
+              icon: const Icon(HallyIcons.caretRight),
             ),
           ],
         ),
         if (r.quiet)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: HallySpace.xl),
-            child: HallyEmptyState(icon: Icons.insights_rounded, color: HallyColors.lavender, title: l10n.reportQuietTitle, body: l10n.reportQuietBody),
+            child: HallyEmptyState(icon: HallyIcons.chartLineUp, color: HallyColors.lavender, title: l10n.reportQuietTitle, body: l10n.reportQuietBody),
           )
         else ...[
           Row(

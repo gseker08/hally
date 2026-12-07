@@ -6,6 +6,7 @@ using Hally.Api.Features.Notifications;
 using Hally.Domain.Common;
 using Hally.Domain.Families;
 using Hally.Domain.Messaging;
+using Hally.Infrastructure.Ai;
 using Hally.Infrastructure.Persistence;
 using Hally.Infrastructure.Storage;
 using Microsoft.AspNetCore.Authorization;
@@ -28,8 +29,14 @@ public record ChatListDto(IReadOnlyList<ChatSummaryDto> Chats, int TotalUnread);
 /// <param name="Body">Empty for a photo sent without a caption.</param>
 /// <param name="LinkTitle">Title of the linked task or event, when it still exists.</param>
 /// <param name="HasPhoto">The photo is read from <c>GET .../chats/{key}/messages/{id}/photo</c>.</param>
+/// <param name="VoiceDurationMs">Set for a voice message, read from <c>GET .../chats/{key}/messages/{id}/voice</c>.</param>
+/// <param name="VoiceWaveform">Loudness bars to draw (digits 0-9), when the recorder sent them.</param>
+/// <param name="VoiceTranscript">The voice message as text, once someone in the chat turned it into text.</param>
 public record MessageDto(Guid Id, Guid? SenderUserId, string? SenderName, string Body, DateTimeOffset CreatedAt, Guid? TaskId, Guid? EventId, string? LinkTitle,
-    bool HasPhoto = false, Guid? SenderChildId = null);
+    bool HasPhoto = false, Guid? SenderChildId = null, int? VoiceDurationMs = null, string? VoiceWaveform = null,
+    string? VoiceTranscript = null);
+
+public record TranscriptDto(Guid MessageId, string Text);
 public record SendMessageRequest(string Body, Guid? TaskId = null, Guid? EventId = null);
 
 public class SendMessageRequestValidator : AbstractValidator<SendMessageRequest>
@@ -51,7 +58,8 @@ public class SendMessageRequestValidator : AbstractValidator<SendMessageRequest>
 [Authorize(Policy = Policies.FamilyMember)]
 [CaregiverAllowed]
 [Route("api/v1/families/{familyId:guid}/chats")]
-public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtime realtime, IDocumentStore store, ChildDevicePush childPush, TimeProvider clock)
+public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtime realtime, IDocumentStore store, ChildDevicePush childPush, TimeProvider clock,
+    ITranscriber transcriber, Billing.EntitlementService entitlements)
     : ControllerBase
 {
     public const int MaxPage = 100;
@@ -181,6 +189,7 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
         var members = await Members(familyId, ct);
         var kids = await ReachableChildren(familyId, me, ct);
         ThreadKey(me, key, members, kids); // 404 before reading the upload for a chat that is not the caller's
+        await VoiceUpload.EnsureDailyLimitAsync(db, familyId, me, null, clock.GetUtcNow(), ct);
         if (caption?.Trim().Length > FamilyMessage.MaxLength)
         {
             throw new DomainException("message.body_invalid", $"A caption can be up to {FamilyMessage.MaxLength} characters.");
@@ -211,6 +220,82 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
         }
     }
 
+    /// <summary>Sends a voice message (see <see cref="VoiceUpload"/>): the recording with its length and loudness bars.</summary>
+    [HttpPost("{key}/voice")]
+    [Idempotent]
+    [RequestSizeLimit(VoiceUpload.MaxBytes + 64 * 1024)]
+    [ProducesResponseType<MessageDto>(201)]
+    public async Task<IActionResult> SendVoice(Guid familyId, string key, IFormFile? file, [FromForm] int durationMs, [FromForm] string? waveform,
+        CancellationToken ct)
+    {
+        var me = User.UserId();
+        var members = await Members(familyId, ct);
+        var kids = await ReachableChildren(familyId, me, ct);
+        ThreadKey(me, key, members, kids); // 404 before reading the upload for a chat that is not the caller's
+        var (bytes, contentType) = await VoiceUpload.ReadAsync(file, durationMs, ct);
+        var storageKey = await store.SaveAsync(familyId, bytes, ct);
+        try
+        {
+            return await Store(familyId, key, me, members, kids,
+                thread => new FamilyMessage(thread, me, null, null, null, clock.GetUtcNow(), voice: new MessageVoice(storageKey, contentType, durationMs, waveform)), ct);
+        }
+        catch
+        {
+            await store.DeleteAsync(storageKey, CancellationToken.None);
+            throw;
+        }
+    }
+
+    /// <summary>The recording of a voice message, decrypted. Only the people in the chat can play it.</summary>
+    [HttpGet("{key}/messages/{messageId:guid}/voice")]
+    public async Task<IActionResult> Voice(Guid familyId, string key, Guid messageId, CancellationToken ct)
+    {
+        var me = User.UserId();
+        var thread = await FindThread(familyId, me, key, await Members(familyId, ct), await ReachableChildren(familyId, me, ct), ct)
+                     ?? throw new NotFoundException("message.not_found", "Message not found.");
+        var message = await db.FamilyMessages.AsNoTracking().FirstOrDefaultAsync(m => m.Id == messageId && m.ThreadId == thread.Id, ct);
+        return await VoiceUpload.ServeAsync(this, store, message, ct);
+    }
+
+    /// <summary>Turns a voice message into text with the AI provider (the app asks for AI consent first). Done once per
+    /// message: the text is kept and everyone in the chat sees it.</summary>
+    [HttpPost("{key}/messages/{messageId:guid}/transcript")]
+    public async Task<ActionResult<TranscriptDto>> Transcribe(Guid familyId, string key, Guid messageId, CancellationToken ct)
+    {
+        var me = User.UserId();
+        var thread = await FindThread(familyId, me, key, await Members(familyId, ct), await ReachableChildren(familyId, me, ct), ct)
+                     ?? throw new NotFoundException("message.not_found", "Message not found.");
+        var message = await db.FamilyMessages.FirstOrDefaultAsync(m => m.Id == messageId && m.ThreadId == thread.Id, ct)
+                      ?? throw new NotFoundException("message.not_found", "Message not found.");
+        if (message.VoiceTranscript is { } done)
+        {
+            return new TranscriptDto(message.Id, done);
+        }
+
+        // The recording leaves for the AI service: only its speaker, or a parent, may send it (a child's only by a parent).
+        if (message.SenderUserId != me && !HttpContext.IsParent())
+        {
+            throw new ForbiddenException("message.transcribe_not_allowed", "Only the sender or a parent can turn this voice message into text.");
+        }
+
+        await entitlements.EnsureCanAskAsync(familyId, ct);
+
+        if (message.VoiceKey is null || await store.ReadAsync(message.VoiceKey, ct) is not { } bytes)
+        {
+            throw new NotFoundException("message.voice_not_found", "Voice message not found.");
+        }
+
+        // The speaker's app language is the best hint; a child's phone has none, so the reader's is used.
+        var speaker = message.SenderUserId ?? me;
+        var locale = await db.Users.AsNoTracking().Where(u => u.Id == speaker).Select(u => u.Locale).FirstOrDefaultAsync(ct)
+                     ?? await db.Users.AsNoTracking().Where(u => u.Id == me).Select(u => u.Locale).FirstOrDefaultAsync(ct);
+        var language = locale is { Length: >= 2 } ? locale[..2].ToLowerInvariant() : null;
+        var text = await transcriber.TranscribeAsync(bytes, message.VoiceContentType ?? "audio/mp4", language, ct);
+        message.SetTranscript(text, clock.GetUtcNow());
+        await db.SaveChangesAsync(ct);
+        return new TranscriptDto(message.Id, message.VoiceTranscript!);
+    }
+
     /// <summary>The photo of a message, decrypted. Only the people in the chat can read it.</summary>
     [HttpGet("{key}/messages/{messageId:guid}/photo")]
     public async Task<IActionResult> Photo(Guid familyId, string key, Guid messageId, CancellationToken ct)
@@ -229,7 +314,7 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
         return File(bytes, message.PhotoContentType ?? "image/jpeg");
     }
 
-    /// <summary>Deletes one of the caller's own messages for everyone. Its photo is deleted too, and so leaves the family album.</summary>
+    /// <summary>Deletes one of the caller's own messages for everyone. Its photo or recording is deleted too (a photo so leaves the family album).</summary>
     [HttpDelete("{key}/messages/{messageId:guid}")]
     public async Task<IActionResult> Delete(Guid familyId, string key, Guid messageId, CancellationToken ct)
     {
@@ -246,9 +331,9 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
 
         db.FamilyMessages.Remove(message); // the album row goes with it (cascade)
         await db.SaveChangesAsync(ct);
-        if (message.PhotoKey is { } photoKey)
+        foreach (var stored in message.StoredKeys())
         {
-            await store.DeleteAsync(photoKey, CancellationToken.None);
+            await store.DeleteAsync(stored, CancellationToken.None);
         }
 
         await realtime.MessageDeletedAsync(familyId, thread, messageId, members.Where(m => thread.Includes(m.UserId)).Select(m => m.UserId));
@@ -273,7 +358,7 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
         var participants = members.Where(m => thread.Includes(m.UserId)).Select(m => m.UserId).ToList();
         await realtime.MessageSentAsync(familyId, thread, dto, participants);
         var recipients = participants.Where(id => id != me).ToList();
-        await push.SendAsync(familyId, thread, names.GetValueOrDefault(me, ""), saved.Body, saved.PhotoKey is not null, recipients, me, ct);
+        await push.SendAsync(familyId, thread, names.GetValueOrDefault(me, ""), saved, recipients, me, ct);
         if (thread.ChildId is { } childId)
         {
             var family = await db.Families.AsNoTracking().FirstAsync(f => f.Id == familyId, ct);
@@ -429,7 +514,7 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
     internal static MessageDto ToDto(FamilyMessage m, IReadOnlyDictionary<Guid, string> names, Dictionary<Guid, string>? titles) =>
         new(m.Id, m.SenderUserId, (m.SenderUserId ?? m.SenderChildId) is { } sender ? names.GetValueOrDefault(sender) : null, m.Body, m.CreatedAt,
             m.TaskId, m.EventId, (m.TaskId ?? m.EventId) is { } link && titles is not null ? titles.GetValueOrDefault(link) : null,
-            m.PhotoKey is not null, m.SenderChildId);
+            m.PhotoKey is not null, m.SenderChildId, m.VoiceKey is null ? null : m.VoiceDurationMs ?? 0, m.VoiceKey is null ? null : m.VoiceWaveform, m.VoiceTranscript);
 }
 
 /// <summary>Recognises the photo formats chats accept from their first bytes.</summary>
@@ -460,6 +545,94 @@ public static class PhotoFormat
             {
                 return "image/heic";
             }
+        }
+
+        return null;
+    }
+}
+
+/// <summary>Voice messages: up to two minutes, recorded on the phone as AAC (M4A), Ogg/Opus or WebM. Stored encrypted like
+/// photos and kept as part of the chat until the message, the sender's account or the family is deleted.</summary>
+public static class VoiceUpload
+{
+    public const int MaxBytes = 5 * 1024 * 1024;
+
+    /// <summary>Voice messages one person (or one child's phone) may send in 24 hours, so storage cannot be filled.</summary>
+    public const int MaxPerDay = 100;
+
+    public static async Task EnsureDailyLimitAsync(HallyDbContext db, Guid familyId, Guid? userId, Guid? childId, DateTimeOffset now, CancellationToken ct)
+    {
+        var since = now.AddDays(-1);
+        var sent = await db.FamilyMessages.CountAsync(m => m.FamilyId == familyId && m.VoiceKey != null && m.CreatedAt >= since &&
+                                                          (userId != null ? m.SenderUserId == userId : m.SenderChildId == childId), ct);
+        if (sent >= MaxPerDay)
+        {
+            throw new DomainException("message.voice_limit", $"At most {MaxPerDay} voice messages can be sent in a day.");
+        }
+    }
+    private const string Invalid = "Send a voice recording (M4A, Ogg or WebM) up to 2 minutes and 5 MB.";
+
+    public static async Task<(byte[] Bytes, string ContentType)> ReadAsync(IFormFile? file, int durationMs, CancellationToken ct)
+    {
+        if (file is null || file.Length == 0 || file.Length > MaxBytes)
+        {
+            throw new DomainException("message.voice_invalid", Invalid);
+        }
+
+        if (durationMs < MessageVoice.MinDurationMs || durationMs > MessageVoice.MaxDurationMs)
+        {
+            throw new DomainException("message.voice_invalid", "A voice message must be 1 second to 2 minutes long.");
+        }
+
+        using var ms = new MemoryStream();
+        await file.CopyToAsync(ms, ct);
+        var bytes = ms.ToArray();
+        // Trust the bytes, not the declared type: the recording is served back with this content type.
+        var contentType = AudioFormat.Detect(bytes) ?? throw new DomainException("message.voice_invalid", Invalid);
+        return (bytes, contentType);
+    }
+
+    public static async Task<IActionResult> ServeAsync(ControllerBase controller, IDocumentStore store, FamilyMessage? message, CancellationToken ct)
+    {
+        if (message?.VoiceKey is null || await store.ReadAsync(message.VoiceKey, ct) is not { } bytes)
+        {
+            throw new NotFoundException("message.voice_not_found", "Voice message not found.");
+        }
+
+        controller.Response.Headers.CacheControl = "private, max-age=31536000, immutable";
+        controller.Response.Headers.XContentTypeOptions = "nosniff";
+        return controller.File(bytes, message.VoiceContentType ?? "audio/mp4", enableRangeProcessing: true);
+    }
+}
+
+/// <summary>Recognises the audio formats voice messages accept from their first bytes.</summary>
+public static class AudioFormat
+{
+    public static string? Detect(ReadOnlySpan<byte> b)
+    {
+        // MP4/M4A: "ftyp" at offset 4 with an audio or generic brand (HEIF photo brands are not audio).
+        if (b.Length >= 12 && b[4..8].SequenceEqual("ftyp"u8))
+        {
+            var brand = System.Text.Encoding.ASCII.GetString(b[8..12]);
+            return brand is "M4A " or "M4B " or "mp41" or "mp42" or "isom" or "iso2" or "iso4" or "iso5" or "iso6" or "dash" or "3gp4" or "3gp5" or "3gp6"
+                ? "audio/mp4"
+                : null;
+        }
+
+        if (b.Length >= 4 && b[..4].SequenceEqual("OggS"u8))
+        {
+            return "audio/ogg";
+        }
+
+        if (b.Length >= 4 && b[0] == 0x1A && b[1] == 0x45 && b[2] == 0xDF && b[3] == 0xA3)
+        {
+            return "audio/webm";
+        }
+
+        // Raw AAC in ADTS frames.
+        if (b.Length >= 2 && b[0] == 0xFF && (b[1] & 0xF6) == 0xF0)
+        {
+            return "audio/aac";
         }
 
         return null;

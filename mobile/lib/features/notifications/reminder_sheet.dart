@@ -10,6 +10,7 @@ import '../../l10n/gen/app_localizations.dart';
 import 'notifications_repository.dart';
 import '../../core/api/api_error_text.dart';
 import '../../core/design/time_picker.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// Bottom sheet to remind about a task or event: presets around its time, or a custom date and time.
 Future<void> showReminderSheet(
@@ -113,7 +114,7 @@ class _ReminderSheetState extends State<_ReminderSheet> {
               ListTile(
                 key: Key('reminder.${preset.name}'),
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.alarm_rounded),
+                leading: const Icon(HallyIcons.alarm),
                 title: Text(_label(l10n, preset)),
                 subtitle: Text(DateFormat.MMMEd(locale).add_Hm().format(at)),
                 onTap: () => Navigator.pop(context, (at, _everyone)),
@@ -121,7 +122,7 @@ class _ReminderSheetState extends State<_ReminderSheet> {
             ListTile(
               key: const Key('reminder.custom'),
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.edit_calendar_rounded),
+              leading: const Icon(HallyIcons.calendarPlus),
               title: Text(l10n.reminderCustom),
               onTap: _custom,
             ),
@@ -129,7 +130,7 @@ class _ReminderSheetState extends State<_ReminderSheet> {
               Row(
                 key: const Key('reminder.pastTime'),
                 children: [
-                  const Icon(Icons.error_outline_rounded, size: 18, color: HallyColors.error),
+                  const Icon(HallyIcons.warningCircle, size: 18, color: HallyColors.error),
                   const SizedBox(width: HallySpace.xs),
                   Expanded(child: Text(l10n.reminderPastTime, style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.error))),
                 ],

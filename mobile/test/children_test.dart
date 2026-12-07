@@ -11,6 +11,7 @@ import 'package:hally/features/family/child_photo.dart';
 import 'package:hally/features/family/children.dart';
 import 'package:hally/features/family/family_repository.dart';
 import 'package:hally/l10n/gen/app_localizations.dart';
+import 'package:hally/core/design/icons.dart';
 
 class _Kids implements FamilyRepository {
   final calls = <String>[];
@@ -76,8 +77,8 @@ Widget _host(_Kids repo, {ChildProfile? child}) => ProviderScope(
           bottomNavigationBar: NavigationBar(
             key: const Key('navBar'),
             destinations: const [
-              NavigationDestination(icon: Icon(Icons.home), label: 'A'),
-              NavigationDestination(icon: Icon(Icons.child_care), label: 'B'),
+              NavigationDestination(icon: Icon(HallyIcons.house), label: 'A'),
+              NavigationDestination(icon: Icon(HallyIcons.baby), label: 'B'),
             ],
           ),
           body: Navigator(

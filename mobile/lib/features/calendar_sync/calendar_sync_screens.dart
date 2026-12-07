@@ -16,6 +16,7 @@ import 'calendar_sync.dart';
 import '../../core/api/api_error_text.dart';
 import '../billing/paywall_screen.dart';
 import '../billing/billing_repository.dart';
+import 'package:hally/core/design/icons.dart';
 
 String providerName(AppLocalizations l10n, CalendarProvider p) => switch (p) {
       CalendarProvider.google => l10n.calSyncGoogle,
@@ -63,7 +64,7 @@ class ProviderMark extends StatelessWidget {
           child: ShaderMask(
             shaderCallback: (r) => const LinearGradient(colors: [HallyColors.mist, HallyColors.mist, HallyColors.sage, HallyColors.sage], stops: [0, .5, .5, 1])
                 .createShader(r),
-            child: Text('31', style: TextStyle(fontFamily: HallyFonts.display, fontWeight: FontWeight.w800, fontSize: size * 0.4, color: Colors.white)),
+            child: Text('31', style: TextStyle(fontFamily: HallyFonts.display, fontWeight: FontWeight.w700, fontSize: size * 0.4, color: Colors.white)),
           ),
         ),
       CalendarProvider.icloud => Container(
@@ -79,8 +80,8 @@ class ProviderMark extends StatelessWidget {
             ],
           ),
         ),
-      CalendarProvider.outlook => HallyIconBadge(icon: Icons.grid_view_rounded, color: HallyColors.mist, size: size),
-      CalendarProvider.other => HallyIconBadge(icon: Icons.smartphone_rounded, color: HallyColors.sage, size: size),
+      CalendarProvider.outlook => HallyIconBadge(icon: HallyIcons.squaresFour, color: HallyColors.mist, size: size),
+      CalendarProvider.other => HallyIconBadge(icon: HallyIcons.deviceMobile, color: HallyColors.sage, size: size),
     };
   }
 }
@@ -99,7 +100,7 @@ Future<void> showCalendarConnectSheet(BuildContext context, WidgetRef ref) async
             contentPadding: EdgeInsets.zero,
             leading: ProviderMark(provider: p),
             title: Text(providerName(l10n, p), style: theme.textTheme.titleMedium),
-            trailing: const Icon(Icons.chevron_right_rounded),
+            trailing: const Icon(HallyIcons.caretRight),
             onTap: () => Navigator.of(context).pop(p),
           );
       return SafeArea(
@@ -119,7 +120,7 @@ Future<void> showCalendarConnectSheet(BuildContext context, WidgetRef ref) async
                 ],
               ),
               const SizedBox(height: HallySpace.lg),
-              Text(l10n.calSyncInviteTitle, textAlign: TextAlign.center, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+              Text(l10n.calSyncInviteTitle, textAlign: TextAlign.center, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
               const SizedBox(height: HallySpace.sm),
               Text(l10n.calSyncInviteBody, textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               const SizedBox(height: HallySpace.md),
@@ -249,7 +250,7 @@ class _CalendarConnectScreenState extends ConsumerState<CalendarConnectScreen> {
     final Widget body;
     if (ref.watch(planLimitsProvider)?.calendarSync == false) {
       // Calendar sync is a Plus feature: say so before asking for calendar access.
-      body = PlusLockedState(trigger: 'calendar_sync', icon: Icons.event_repeat_rounded, title: l10n.plusLockedCalendarTitle, body: l10n.plusLockedCalendarBody);
+      body = PlusLockedState(trigger: 'calendar_sync', icon: HallyIcons.calendarDots, title: l10n.plusLockedCalendarTitle, body: l10n.plusLockedCalendarBody);
     } else if (_access == null) {
       body = const HallyLoading();
     } else if (_access != CalendarAccess.granted) {
@@ -269,7 +270,7 @@ class _CalendarConnectScreenState extends ConsumerState<CalendarConnectScreen> {
       body = ListView(
         padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.md, 48),
         children: [
-          _InfoBox(icon: Icons.lock_outline_rounded, text: l10n.calSyncPrivacyNote),
+          _InfoBox(icon: HallyIcons.lock, text: l10n.calSyncPrivacyNote),
           for (final account in byAccount.entries) ...[
             HallySectionHeader(title: account.key, color: HallyColors.mist),
             Card(
@@ -366,8 +367,8 @@ class _CalendarPickRow extends StatelessWidget {
                 showSelectedIcon: false,
                 style: const ButtonStyle(visualDensity: VisualDensity.compact, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
                 segments: [
-                  ButtonSegment(value: ShareMode.onlyMe, icon: const Icon(Icons.lock_outline_rounded, size: 16), label: Text(l10n.calSyncOnlyMe)),
-                  ButtonSegment(value: ShareMode.family, icon: const Icon(Icons.groups_rounded, size: 16), label: Text(l10n.calSyncFamily)),
+                  ButtonSegment(value: ShareMode.onlyMe, icon: const Icon(HallyIcons.lock, size: 16), label: Text(l10n.calSyncOnlyMe)),
+                  ButtonSegment(value: ShareMode.family, icon: const Icon(HallyIcons.users, size: 16), label: Text(l10n.calSyncFamily)),
                 ],
                 selected: {mode!},
                 onSelectionChanged: (v) => onMode(v.first),
@@ -414,7 +415,7 @@ class _PermissionNeeded extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return HallyEmptyState(
-      icon: Icons.calendar_month_rounded,
+      icon: HallyIcons.calendarDots,
       title: l10n.calSyncPermissionTitle,
       body: l10n.calSyncPermissionBody,
       action: FilledButton(
@@ -450,7 +451,7 @@ class NoAccountHelp extends ConsumerWidget {
       children: [
         Center(child: ProviderMark(provider: provider, size: 72)),
         const SizedBox(height: HallySpace.md),
-        Text(l10n.calSyncNoAccountTitle(brand), textAlign: TextAlign.center, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+        Text(l10n.calSyncNoAccountTitle(brand), textAlign: TextAlign.center, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: HallySpace.xs),
         Text(l10n.calSyncNoAccountBody, textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
         const SizedBox(height: HallySpace.md),
@@ -515,7 +516,7 @@ class _Step extends StatelessWidget {
             height: 24,
             alignment: Alignment.center,
             decoration: BoxDecoration(color: HallyColors.softOf(HallyColors.powder, b), shape: BoxShape.circle),
-            child: Text('$number', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: HallyColors.readableOn(HallyColors.powder, b))),
+            child: Text('$number', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: HallyColors.readableOn(HallyColors.powder, b))),
           ),
           const SizedBox(width: HallySpace.sm),
           Expanded(child: Text(text, style: Theme.of(context).textTheme.bodyMedium)),
@@ -660,7 +661,7 @@ class _ConnectedCalendarsScreenState extends ConsumerState<ConnectedCalendarsScr
                     key: const Key('calSync.settings.child'),
                     title: Text(l10n.calSyncWhichEvents),
                     subtitle: Text(childName ?? l10n.calSyncWholeFamily),
-                    trailing: const Icon(Icons.chevron_right_rounded),
+                    trailing: const Icon(HallyIcons.caretRight),
                     onTap: () async {
                       final picked = await showModalBottomSheet<String>(
                         context: context,

@@ -12,6 +12,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:hally/features/messages/chat_photo.dart';
 
 import 'package:hally/features/messages/chat_realtime.dart';
+import 'package:hally/features/messages/chat_voice.dart';
+import 'package:hally/features/privacy/ai_consent.dart';
 import 'package:hally/features/messages/chat_screen.dart';
 import 'package:hally/features/messages/chats_screen.dart';
 import 'package:hally/features/messages/messages_repository.dart';
@@ -71,6 +73,38 @@ class _FakeMessages implements MessagesRepository {
   @override
   Future<Uint8List> photo(String familyId, String key, String messageId) async => _png;
 
+  final voices = <String, ({String key, Duration duration, String waveform, int bytes})>{};
+
+  @override
+  Future<FamilyChatMessage> sendVoice(String familyId, String key, List<int> bytes, Duration duration, String waveform) async {
+    final m = FamilyChatMessage(
+      id: 'm${_n++}',
+      senderUserId: 'u1',
+      body: '',
+      createdAt: DateTime.utc(2026, 11, 22, 10, _n),
+      voiceDurationMs: duration.inMilliseconds,
+      voiceWaveform: waveform,
+    );
+    byKey.putIfAbsent(key, () => []).add(m);
+    voices[m.id] = (key: key, duration: duration, waveform: waveform, bytes: bytes.length);
+    return m;
+  }
+
+  final voiceLoads = <String>[];
+  final transcribed = <String>[];
+
+  @override
+  Future<String> transcribe(String familyId, String key, String messageId) async {
+    transcribed.add(messageId);
+    return 'Servis 10 dakika gecikecek';
+  }
+
+  @override
+  Future<Uint8List> voice(String familyId, String key, String messageId) async {
+    voiceLoads.add(messageId);
+    return Uint8List.fromList([1, 2, 3]);
+  }
+
   final deleted = <String>[];
 
   @override
@@ -119,6 +153,9 @@ class _FakeRealtime implements ChatRealtime {
   @override
   Stream<Map<String, dynamic>> get locationEvents => const Stream.empty();
 
+  @override
+  Stream<Map<String, dynamic>> get changesEvents => const Stream.empty();
+
   final deletions = StreamController<Map<String, dynamic>>.broadcast();
 
   @override
@@ -131,8 +168,79 @@ class _FakeRealtime implements ChatRealtime {
   Future<void> dispose() => controller.close();
 }
 
-Widget _app(Widget child, _FakeMessages repo, {ChatRealtime? realtime, PhotoPicker? picker}) => ProviderScope(
+class _Consented extends AiConsentController {
+  @override
+  Future<bool> build() async => true;
+}
+
+/// A microphone that "records" until stopped; loudness is fed by the test.
+class FakeRecorder implements VoiceRecorder {
+  FakeRecorder({this.allowed = true});
+
+  final bool allowed;
+  final levelsController = StreamController<double>.broadcast();
+  var started = false;
+  var cancelled = false;
+
+  @override
+  Future<bool> start() async => started = allowed;
+
+  @override
+  Stream<double> get levels => levelsController.stream;
+
+  @override
+  Future<Uint8List?> stop() async => Uint8List.fromList(List.filled(1200, 7));
+
+  @override
+  Future<void> cancel() async => cancelled = true;
+
+  @override
+  Future<void> dispose() async {}
+}
+
+/// A stopwatch the test moves forward.
+class FakeStopwatch implements Stopwatch {
+  Duration now = Duration.zero;
+  var running = false;
+
+  @override
+  Duration get elapsed => now;
+  @override
+  void start() => running = true;
+  @override
+  void stop() => running = false;
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class FakePlayer implements VoicePlayer {
+  final played = <int>[];
+  final positions = StreamController<Duration>.broadcast();
+  final done = StreamController<void>.broadcast();
+  var paused = false;
+
+  @override
+  Future<void> play(Uint8List bytes, String contentType) async => played.add(bytes.length);
+  @override
+  Future<void> pause() async => paused = true;
+  @override
+  Future<void> resume() async => paused = false;
+  @override
+  Future<void> stop() async {}
+  @override
+  Stream<Duration> get position => positions.stream;
+  @override
+  Stream<void> get completed => done.stream;
+}
+
+Widget _app(Widget child, _FakeMessages repo,
+        {ChatRealtime? realtime, PhotoPicker? picker, FakeRecorder? recorder, FakeStopwatch? watch, FakePlayer? player}) =>
+    ProviderScope(
       overrides: [
+        if (recorder != null) voiceRecorderProvider.overrideWithValue(() => recorder),
+        if (watch != null) voiceStopwatchProvider.overrideWithValue(() => watch),
+        voicePlayerProvider.overrideWithValue(player ?? FakePlayer()),
+        aiConsentProvider.overrideWith(_Consented.new),
         if (picker != null) photoPickerProvider.overrideWithValue(picker),
         meProvider.overrideWith((ref) async => _me),
         messagesRepositoryProvider.overrideWithValue(repo),
@@ -184,6 +292,7 @@ void main() {
     expect(repo.read, contains(familyChatKey));
 
     await tester.enterText(find.byKey(const Key('chat.input')), 'Ben alırım');
+    await tester.pump();
     await tester.tap(find.byKey(const Key('chat.send')));
     await tester.pumpAndSettle();
     expect(find.text('Ben alırım'), findsOneWidget);
@@ -293,6 +402,165 @@ void main() {
     await tester.pumpWidget(_app(const ChatsScreen(), repo));
     await tester.pumpAndSettle();
     expect(find.text('Mehmet: 📷 Fotoğraf'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the mic records a voice message, shows it as a bubble and plays it', (tester) async {
+    _phone(tester);
+    final repo = _FakeMessages()..add('u2', 'u2', 'Neredesin?', name: 'Mehmet');
+    final recorder = FakeRecorder();
+    final watch = FakeStopwatch();
+    final player = FakePlayer();
+    await tester.pumpWidget(_app(const ChatScreen(chatKey: 'u2', title: 'Mehmet'), repo, recorder: recorder, watch: watch, player: player));
+    await tester.pumpAndSettle();
+
+    // An empty box offers the microphone; typing turns it into send.
+    expect(find.byKey(const Key('chat.voice')), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('chat.input')), 'a');
+    await tester.pump();
+    expect(find.byKey(const Key('chat.voice')), findsNothing);
+    expect(find.byKey(const Key('chat.send')), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('chat.input')), '');
+    await tester.pump();
+
+    await tester.tap(find.byKey(const Key('chat.voice')));
+    await tester.pump();
+    await tester.pump();
+    expect(recorder.started, isTrue);
+    expect(find.byKey(const Key('voice.recorder')), findsOneWidget);
+    expect(find.byKey(const Key('chat.input')), findsNothing);
+
+    for (final v in [0.1, 0.9, 0.5, 0.3]) {
+      recorder.levelsController.add(v);
+    }
+    watch.now = const Duration(seconds: 12, milliseconds: 300);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('0:12'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('voice.send')));
+    await tester.pump();
+    await tester.pump();
+    final sent = repo.byKey['u2']!.last;
+    expect(sent.isVoice, isTrue);
+    expect(repo.voices[sent.id]!.duration, const Duration(seconds: 12, milliseconds: 300));
+    expect(repo.voices[sent.id]!.waveform, hasLength(voiceWaveformBars));
+    expect(find.byKey(const Key('voice.recorder')), findsNothing);
+    expect(find.byKey(Key('voice.play.${sent.id}')), findsOneWidget);
+
+    // Playing downloads the recording once and plays it; tapping again pauses.
+    await tester.tap(find.byKey(Key('voice.play.${sent.id}')));
+    await tester.pump();
+    await tester.pump();
+    expect(repo.voiceLoads, [sent.id]);
+    expect(player.played, [3]);
+    player.positions.add(const Duration(seconds: 4));
+    await tester.pump();
+    expect(find.text('0:04'), findsOneWidget);
+    await tester.tap(find.byKey(Key('voice.play.${sent.id}')));
+    await tester.pump();
+    expect(player.paused, isTrue);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('recording can be discarded, stops itself at two minutes, and needs the microphone', (tester) async {
+    _phone(tester);
+    final repo = _FakeMessages();
+    final recorder = FakeRecorder();
+    final watch = FakeStopwatch();
+    await tester.pumpWidget(_app(const ChatScreen(chatKey: 'u2', title: 'Mehmet'), repo, recorder: recorder, watch: watch));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('chat.voice')));
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('voice.cancel')));
+    await tester.pump();
+    await tester.pump();
+    expect(recorder.cancelled, isTrue);
+    expect(find.byKey(const Key('voice.recorder')), findsNothing);
+    expect(repo.voices, isEmpty);
+
+    // Two minutes: the clock stops and it waits to be sent.
+    await tester.tap(find.byKey(const Key('chat.voice')));
+    await tester.pump();
+    await tester.pump();
+    watch.now = const Duration(minutes: 2, seconds: 1);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('2 dakika doldu, gönderebilirsin'), findsOneWidget);
+    expect(find.text('2:00'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('voice.send')));
+    await tester.pump();
+    await tester.pump();
+    expect(repo.voices.values.single.duration, voiceMaxDuration);
+
+    // Too short is not sent.
+    await tester.tap(find.byKey(const Key('chat.voice')));
+    await tester.pump();
+    await tester.pump();
+    watch.now = const Duration(milliseconds: 400);
+    await tester.tap(find.byKey(const Key('voice.send')));
+    await tester.pump();
+    await tester.pump();
+    expect(repo.voices, hasLength(1));
+    expect(find.text('Çok kısa oldu. Konuşurken kayıtta kal.'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('without microphone permission it says so', (tester) async {
+    _phone(tester);
+    final repo = _FakeMessages();
+    await tester
+        .pumpWidget(_app(const ChatScreen(chatKey: 'u2', title: 'Mehmet'), repo, recorder: FakeRecorder(allowed: false), watch: FakeStopwatch()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('chat.voice')));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const Key('voice.recorder')), findsNothing);
+    expect(find.text('Mikrofona ulaşılamadı. Ayarlardan mikrofon iznini ver.'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the chat list shows a voice message with its length', (tester) async {
+    _phone(tester);
+    final repo = _FakeMessages();
+    await repo.sendVoice('f1', familyChatKey, [1], const Duration(seconds: 75), '123');
+    await tester.pumpWidget(_app(const ChatsScreen(), repo));
+    await tester.pumpAndSettle();
+    expect(find.text('Sen: 🎤 Sesli mesaj 1:15'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  test('loudness samples are squeezed into 48 bars of 0-9', () {
+    final bars = VoiceClip.barsFrom([for (var i = 0; i < 100; i++) i / 99]);
+    expect(bars, hasLength(48));
+    expect(bars.first, 0);
+    expect(bars.last, 9);
+    expect(VoiceClip.barsFrom(const []), everyElement(0));
+    expect(VoiceClip.barsFrom(const [0.5]), everyElement(5));
+    expect(VoiceClip.parseBars('09x5'), [0, 9, 5]);
+  });
+
+  testWidgets('a voice message is turned into text without listening, and an existing text shows at once', (tester) async {
+    _phone(tester);
+    final repo = _FakeMessages();
+    final received = await repo.sendVoice('f1', 'u2', [1], const Duration(seconds: 9), '1234');
+    repo.byKey['u2']!
+      ..clear()
+      ..add(FamilyChatMessage(
+          id: received.id, senderUserId: 'u2', body: '', createdAt: received.createdAt, voiceDurationMs: 9000, voiceWaveform: '1234'))
+      ..add(FamilyChatMessage(
+          id: 'done', senderUserId: 'u2', body: '', createdAt: DateTime.utc(2026, 11, 22, 11), voiceDurationMs: 3000, voiceTranscript: 'Geliyorum'));
+    await tester.pumpWidget(_app(const ChatScreen(chatKey: 'u2', title: 'Mehmet'), repo));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Geliyorum'), findsOneWidget);
+    expect(find.byKey(const Key('voice.toText.done')), findsNothing);
+    await tester.tap(find.byKey(Key('voice.toText.${received.id}')));
+    await tester.pumpAndSettle();
+    expect(repo.transcribed, [received.id]);
+    expect(repo.voiceLoads, isEmpty, reason: 'nothing was played');
+    expect(find.text('Servis 10 dakika gecikecek'), findsOneWidget);
+    expect(find.byKey(Key('voice.toText.${received.id}')), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 }

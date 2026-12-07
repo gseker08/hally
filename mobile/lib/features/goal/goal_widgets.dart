@@ -11,6 +11,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../family/children.dart' show childColor;
 import 'family_goal.dart';
 import '../../core/api/api_error_text.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// The big goal panel: reward, cherries so far and the bar. Shared by parents and the child's phone.
 class GoalPanel extends StatelessWidget {
@@ -29,10 +30,10 @@ class GoalPanel extends StatelessWidget {
       padding: const EdgeInsets.all(HallySpace.lg),
       decoration: BoxDecoration(color: HallyColors.softOf(HallyColors.cherry, b), borderRadius: BorderRadius.circular(HallyRadius.lg)),
       child: Column(children: [
-        Text(l10n.goalThisWeek, style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w800, color: deep, letterSpacing: 0.3)),
+        Text(l10n.goalThisWeek, style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700, color: deep, letterSpacing: 0.3)),
         const SizedBox(height: 6),
         Text('${goal.rewardEmoji} ${goal.rewardTitle}',
-            textAlign: TextAlign.center, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+            textAlign: TextAlign.center, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: HallySpace.sm),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -40,7 +41,7 @@ class GoalPanel extends StatelessWidget {
           children: [
             const CherryIcon(size: 30),
             const SizedBox(width: 6),
-            Text('${goal.total}', key: const Key('goal.total'), style: theme.textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800, color: deep)),
+            Text('${goal.total}', key: const Key('goal.total'), style: theme.textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w700, color: deep)),
             Padding(
               padding: const EdgeInsets.only(top: 10),
               child: Text(' / ${goal.target}',
@@ -90,7 +91,7 @@ class GoalContributors extends StatelessWidget {
                 CircleAvatar(
                   radius: 18,
                   backgroundColor: HallyColors.softOf(c.isChild && c.color != null ? childColor(c.color!) : HallyColors.powder, b),
-                  child: Text(c.name.isEmpty ? '?' : c.name.characters.first.toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w800)),
+                  child: Text(c.name.isEmpty ? '?' : c.name.characters.first.toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w700)),
                 ),
                 const SizedBox(width: HallySpace.sm + 4),
                 Expanded(
@@ -109,7 +110,7 @@ class GoalContributors extends StatelessWidget {
                   ]),
                 ),
                 const SizedBox(width: HallySpace.sm + 4),
-                Text('${c.cherries}', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                Text('${c.cherries}', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(width: 2),
                 const CherryIcon(size: 16),
               ]),
@@ -193,7 +194,7 @@ class _FamilyGoalView extends ConsumerWidget {
         error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(familyGoalProvider(familyId))),
         data: (s) => s.goal == null
             ? HallyEmptyState(
-                icon: Icons.flag_rounded,
+                icon: HallyIcons.flag,
                 title: l10n.goalEmptyTitle,
                 body: l10n.goalEmptyBody,
                 action: FilledButton(key: const Key('goal.start'), onPressed: () => _edit(context, ref, s), child: Text(l10n.goalStart)),
@@ -308,7 +309,7 @@ class _GoalSetupSheetState extends State<GoalSetupSheet> {
             tileColor:
                 _preset == p.$2 ? HallyColors.softOf(HallyColors.cherry, theme.brightness) : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
             title: Text('${p.$1} ${p.$2}'),
-            trailing: _preset == p.$2 ? const Icon(Icons.check_rounded) : null,
+            trailing: _preset == p.$2 ? const Icon(HallyIcons.check) : null,
             onTap: () => setState(() {
               _preset = p.$2;
               _own.clear();
@@ -319,7 +320,7 @@ class _GoalSetupSheetState extends State<GoalSetupSheet> {
       padding: EdgeInsets.fromLTRB(HallySpace.md, 0, HallySpace.md, MediaQuery.viewInsetsOf(context).bottom + HallySpace.md),
       child: SingleChildScrollView(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-          Text(l10n.goalSheetTitle, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+          Text(l10n.goalSheetTitle, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: HallySpace.md),
           Text(l10n.goalReward, style: theme.textTheme.labelLarge),
           const SizedBox(height: HallySpace.sm),
@@ -329,7 +330,7 @@ class _GoalSetupSheetState extends State<GoalSetupSheet> {
             controller: _own,
             maxLength: 60,
             textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(labelText: l10n.goalOwnReward, prefixIcon: const Icon(Icons.add_rounded)),
+            decoration: InputDecoration(labelText: l10n.goalOwnReward, prefixIcon: const Icon(HallyIcons.plus)),
             onChanged: (v) => setState(() => _preset = v.trim().isEmpty ? _preset : ''),
           ),
           Text(l10n.goalHowMany, style: theme.textTheme.labelLarge),
@@ -408,7 +409,7 @@ class GoalMiniCard extends StatelessWidget {
                   Text(goal.rewardTitle, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                 ]),
               ),
-              Text(l10n.goalProgress(goal.total, goal.target), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+              Text(l10n.goalProgress(goal.total, goal.target), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
               const SizedBox(width: 2),
               const CherryIcon(size: 16),
             ]),

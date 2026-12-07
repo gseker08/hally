@@ -88,6 +88,43 @@ public class NotificationTests(HallyApiFactory api)
     }
 
     [Fact]
+    public async Task Read_notifications_can_be_deleted_one_by_one_or_all_at_once_but_unread_ones_stay()
+    {
+        var (owner, partner, familyId) = await TwoAdults();
+        var tasks = new List<TaskBody>();
+        for (var i = 0; i < 3; i++)
+        {
+            var task = await CreateTask(owner, familyId, $"Görev {i}", api.Clock.GetUtcNow().AddHours(3));
+            await owner.PostIdempotentAsync($"/api/v1/families/{familyId}/reminders",
+                new { target = "Task", targetId = task.Id, fireAt = api.Clock.GetUtcNow().AddHours(1), forEveryone = true });
+            tasks.Add(task);
+        }
+
+        await WithClockAdvanced(TimeSpan.FromHours(1).Add(TimeSpan.FromMinutes(1)), async () => await Dispatch());
+        var inbox = (await owner.GetFromJsonAsync<InboxBody>("/api/v1/me/notifications"))!;
+        var mine = inbox.Items.Where(n => tasks.Any(t => t.Id == n.TargetId)).ToList();
+        mine.Should().HaveCount(3);
+
+        // Unread: refused, and someone else's: not found.
+        (await owner.DeleteAsync($"/api/v1/me/notifications/{mine[0].Id}")).StatusCode.Should().Be(HttpStatusCode.Conflict);
+        await owner.PostIdempotentAsync("/api/v1/me/notifications/read-all", null);
+        (await partner.DeleteAsync($"/api/v1/me/notifications/{mine[0].Id}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        (await owner.DeleteAsync($"/api/v1/me/notifications/{mine[0].Id}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await owner.GetFromJsonAsync<InboxBody>("/api/v1/me/notifications"))!.Items.Should().NotContain(n => n.Id == mine[0].Id);
+
+        var res = await owner.DeleteAsync("/api/v1/me/notifications/read");
+        res.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await res.Content.ReadFromJsonAsync<DeletedNotificationsDto>())!.Deleted.Should().Be(2);
+        (await owner.GetFromJsonAsync<InboxBody>("/api/v1/me/notifications"))!.Items.Should().BeEmpty();
+
+        // The partner's own (unread) copies are untouched.
+        (await partner.GetFromJsonAsync<InboxBody>("/api/v1/me/notifications"))!.Items.Count(n => tasks.Any(t => t.Id == n.TargetId)).Should().Be(3);
+        var none = await partner.DeleteAsync("/api/v1/me/notifications/read");
+        (await none.Content.ReadFromJsonAsync<DeletedNotificationsDto>())!.Deleted.Should().Be(0);
+    }
+
+    [Fact]
     public async Task Personal_reminder_only_reaches_its_creator_and_done_tasks_are_skipped()
     {
         var (owner, partner, familyId) = await TwoAdults();

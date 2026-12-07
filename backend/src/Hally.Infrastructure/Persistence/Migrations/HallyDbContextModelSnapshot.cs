@@ -214,6 +214,79 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.ToTable("allowance_requests", (string)null);
                 });
 
+            modelBuilder.Entity("Hally.Domain.Approvals.PendingChange", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("ChildId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("child_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at");
+
+                    b.Property<Guid?>("DecidedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("decided_by_user_id");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("payload");
+
+                    b.Property<Guid>("RequestedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by_user_id");
+
+                    b.Property<string>("Status")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid?>("TargetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("target_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.HasKey("Id")
+                        .HasName("pk_pending_changes");
+
+                    b.HasIndex("DecidedByUserId")
+                        .HasDatabaseName("ix_pending_changes_decided_by_user_id");
+
+                    b.HasIndex("RequestedByUserId")
+                        .HasDatabaseName("ix_pending_changes_requested_by_user_id");
+
+                    b.HasIndex("FamilyId", "Status")
+                        .HasDatabaseName("ix_pending_changes_family_id_status");
+
+                    b.ToTable("pending_changes", (string)null);
+                });
+
             modelBuilder.Entity("Hally.Domain.Asks.AskPreset", b =>
                 {
                     b.Property<Guid>("Id")
@@ -551,6 +624,48 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.ToTable("bedtime_runs", (string)null);
                 });
 
+            modelBuilder.Entity("Hally.Domain.Billing.Referral", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("by_user_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("ReferredFamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("referred_family_id");
+
+                    b.Property<Guid>("ReferrerFamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("referrer_family_id");
+
+                    b.Property<bool>("ReferrerRewarded")
+                        .HasColumnType("boolean")
+                        .HasColumnName("referrer_rewarded");
+
+                    b.HasKey("Id")
+                        .HasName("pk_referrals");
+
+                    b.HasIndex("ByUserId")
+                        .HasDatabaseName("ix_referrals_by_user_id");
+
+                    b.HasIndex("ReferredFamilyId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_referrals_referred_family_id");
+
+                    b.HasIndex("ReferrerFamilyId", "CreatedAt")
+                        .HasDatabaseName("ix_referrals_referrer_family_id_created_at");
+
+                    b.ToTable("referrals", (string)null);
+                });
+
             modelBuilder.Entity("Hally.Domain.Billing.Subscription", b =>
                 {
                     b.Property<Guid>("Id")
@@ -572,6 +687,10 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("FamilyId")
                         .HasColumnType("uuid")
                         .HasColumnName("family_id");
+
+                    b.Property<DateTimeOffset?>("GiftUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("gift_until");
 
                     b.Property<bool>("InStoreTrial")
                         .HasColumnType("boolean")
@@ -647,6 +766,38 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_subscriptions_source_store_reference");
 
                     b.ToTable("subscriptions", (string)null);
+                });
+
+            modelBuilder.Entity("Hally.Domain.Billing.UsedOffer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("IdentityHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("identity_hash");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.HasKey("Id")
+                        .HasName("pk_used_offers");
+
+                    b.HasIndex("Kind", "IdentityHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_used_offers_kind_identity_hash");
+
+                    b.ToTable("used_offers", (string)null);
                 });
 
             modelBuilder.Entity("Hally.Domain.Calls.Call", b =>
@@ -2090,6 +2241,11 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("photo_updated_at");
 
+                    b.Property<string>("ReferralCode")
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)")
+                        .HasColumnName("referral_code");
+
                     b.Property<bool>("RequireChildApproval")
                         .HasColumnType("boolean")
                         .HasColumnName("require_child_approval");
@@ -2115,6 +2271,11 @@ namespace Hally.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_families");
+
+                    b.HasIndex("ReferralCode")
+                        .IsUnique()
+                        .HasDatabaseName("ix_families_referral_code")
+                        .HasFilter("referral_code IS NOT NULL");
 
                     b.ToTable("families", (string)null);
                 });
@@ -2144,6 +2305,14 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.Property<TimeOnly?>("BriefingTime")
                         .HasColumnType("time without time zone")
                         .HasColumnName("briefing_time");
+
+                    b.Property<bool>("CanPropose")
+                        .HasColumnType("boolean")
+                        .HasColumnName("can_propose");
+
+                    b.Property<bool>("CanProposeDelete")
+                        .HasColumnType("boolean")
+                        .HasColumnName("can_propose_delete");
 
                     b.Property<bool>("CanSeeHealth")
                         .HasColumnType("boolean")
@@ -2311,6 +2480,14 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("AccessUntil")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("access_until");
+
+                    b.Property<bool>("CanPropose")
+                        .HasColumnType("boolean")
+                        .HasColumnName("can_propose");
+
+                    b.Property<bool>("CanProposeDelete")
+                        .HasColumnType("boolean")
+                        .HasColumnName("can_propose_delete");
 
                     b.Property<bool>("CanSeeHealth")
                         .HasColumnType("boolean")
@@ -2519,6 +2696,10 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
                     b.Property<int>("Days")
                         .HasColumnType("integer")
                         .HasColumnName("days");
@@ -2538,6 +2719,9 @@ namespace Hally.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ChildId")
                         .HasDatabaseName("ix_habits_child_id");
+
+                    b.HasIndex("CreatedByUserId")
+                        .HasDatabaseName("ix_habits_created_by_user_id");
 
                     b.HasIndex("FamilyId")
                         .HasDatabaseName("ix_habits_family_id");
@@ -3501,6 +3685,34 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("ThreadId")
                         .HasColumnType("uuid")
                         .HasColumnName("thread_id");
+
+                    b.Property<DateTimeOffset?>("TranscribedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("transcribed_at");
+
+                    b.Property<string>("VoiceContentType")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("voice_content_type");
+
+                    b.Property<int?>("VoiceDurationMs")
+                        .HasColumnType("integer")
+                        .HasColumnName("voice_duration_ms");
+
+                    b.Property<string>("VoiceKey")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("voice_key");
+
+                    b.Property<string>("VoiceTranscript")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("voice_transcript");
+
+                    b.Property<string>("VoiceWaveform")
+                        .HasMaxLength(48)
+                        .HasColumnType("character varying(48)")
+                        .HasColumnName("voice_waveform");
 
                     b.HasKey("Id")
                         .HasName("pk_family_messages");
@@ -4518,6 +4730,10 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
                     b.Property<Guid>("FamilyId")
                         .HasColumnType("uuid")
                         .HasColumnName("family_id");
@@ -4537,6 +4753,9 @@ namespace Hally.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ChildId")
                         .HasDatabaseName("ix_chores_child_id");
+
+                    b.HasIndex("CreatedByUserId")
+                        .HasDatabaseName("ix_chores_created_by_user_id");
 
                     b.HasIndex("FamilyId")
                         .HasDatabaseName("ix_chores_family_id");
@@ -5707,6 +5926,29 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_allowance_requests_families_family_id");
                 });
 
+            modelBuilder.Entity("Hally.Domain.Approvals.PendingChange", b =>
+                {
+                    b.HasOne("Hally.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("DecidedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_pending_changes_users_decided_by_user_id");
+
+                    b.HasOne("Hally.Domain.Families.Family", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_pending_changes_families_family_id");
+
+                    b.HasOne("Hally.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("RequestedByUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_pending_changes_users_requested_by_user_id");
+                });
+
             modelBuilder.Entity("Hally.Domain.Asks.AskPreset", b =>
                 {
                     b.HasOne("Hally.Domain.Families.Family", null)
@@ -6345,6 +6587,12 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_habits_children_child_id");
 
+                    b.HasOne("Hally.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_habits_users_created_by_user_id");
+
                     b.HasOne("Hally.Domain.Families.Family", null)
                         .WithMany()
                         .HasForeignKey("FamilyId")
@@ -6935,6 +7183,12 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ChildId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .HasConstraintName("fk_chores_children_child_id");
+
+                    b.HasOne("Hally.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_chores_users_created_by_user_id");
 
                     b.HasOne("Hally.Domain.Families.Family", null)
                         .WithMany()

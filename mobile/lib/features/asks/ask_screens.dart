@@ -15,6 +15,7 @@ import '../child_mode/child_mode_repository.dart';
 import 'asks.dart';
 import '../../core/locale/units.dart';
 import '../../core/api/api_error_text.dart';
+import 'package:hally/core/design/icons.dart';
 
 String _lang(BuildContext context) => langOf(context);
 
@@ -26,7 +27,7 @@ String _clock(BuildContext context, DateTime t) => DateFormat.Hm(Localizations.l
 /// Status pill: waiting is butter, yes is sage, no is peach (never red).
 Widget _statusPill(AppLocalizations l10n, ChildAskItem a) => switch (a.status) {
       AskStatus.pending => HallyPill(label: l10n.askWaiting, color: HallyColors.butter),
-      AskStatus.yes => HallyPill(label: l10n.askYes, color: HallyColors.sage, icon: Icons.check_rounded),
+      AskStatus.yes => HallyPill(label: l10n.askYes, color: HallyColors.sage, icon: HallyIcons.check),
       AskStatus.no => HallyPill(label: l10n.askNo, color: HallyColors.peach),
       AskStatus.expired => HallyPill(label: l10n.askExpired, color: HallyColors.mist),
     };
@@ -58,7 +59,7 @@ class KidAskCard extends ConsumerWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(l10n.askTitle,
-                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: HallyColors.accent(HallyColors.cherry, b))),
+                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: HallyColors.accent(HallyColors.cherry, b))),
                 if (latest == null)
                   Text(l10n.askCardHint, style: theme.textTheme.bodySmall)
                 else
@@ -69,7 +70,7 @@ class KidAskCard extends ConsumerWidget {
                   ]),
               ]),
             ),
-            const Icon(Icons.chevron_right_rounded),
+            const Icon(HallyIcons.caretRight),
           ]),
         ),
       ),
@@ -310,7 +311,7 @@ class _AskDetailSheetState extends State<_AskDetailSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('${p.emoji} ${p.title}', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+          Text('${p.emoji} ${p.title}', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: HallySpace.sm),
           Text(p.question!, style: theme.textTheme.titleMedium),
           const SizedBox(height: HallySpace.sm),
@@ -532,7 +533,7 @@ class AsksScreen extends ConsumerWidget {
           IconButton(
             key: const Key('asks.presets'),
             tooltip: l10n.askPresetsTitle,
-            icon: const Icon(Icons.tune_rounded),
+            icon: const Icon(HallyIcons.slidersHorizontal),
             onPressed: () => context.push('/ask-presets?familyId=$id'),
           ),
         ],
@@ -549,7 +550,7 @@ class AsksScreen extends ConsumerWidget {
               padding: const EdgeInsets.all(HallySpace.md),
               children: [
                 if (list.isEmpty)
-                  HallyEmptyState(icon: Icons.front_hand_outlined, color: HallyColors.cherry, title: l10n.askEmptyTitle, body: l10n.askEmptyBody)
+                  HallyEmptyState(icon: HallyIcons.hand, color: HallyColors.cherry, title: l10n.askEmptyTitle, body: l10n.askEmptyBody)
                 else ...[
                   for (final a in open) AskAnswerCard(key: ValueKey(a.id), familyId: id, ask: a),
                   if (done.isNotEmpty) HallySectionHeader(title: l10n.askToday),
@@ -679,7 +680,7 @@ class _AskPresetsScreenState extends ConsumerState<AskPresetsScreen> {
                           trailing: IconButton(
                             key: Key('preset.delete.$i'),
                             tooltip: l10n.askDelete,
-                            icon: const Icon(Icons.delete_outline_rounded),
+                            icon: const Icon(HallyIcons.trash),
                             onPressed: () => setState(() {
                               items.removeAt(i);
                               _dirty = true;
@@ -691,7 +692,7 @@ class _AskPresetsScreenState extends ConsumerState<AskPresetsScreen> {
                       OutlinedButton.icon(
                         key: const Key('preset.add'),
                         onPressed: () => _edit(),
-                        icon: const Icon(Icons.add_rounded),
+                        icon: const Icon(HallyIcons.plus),
                         label: Text(l10n.askPresetAdd),
                       ),
                   ],

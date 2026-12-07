@@ -14,6 +14,7 @@ import '../family/children.dart';
 import '../family/family_repository.dart';
 import 'vault.dart';
 import '../billing/paywall_screen.dart';
+import 'package:hally/core/design/icons.dart';
 
 String _locale(BuildContext context) => Localizations.localeOf(context).toLanguageTag();
 
@@ -26,11 +27,11 @@ String vaultCategoryLabel(AppLocalizations l10n, VaultCategory c) => switch (c) 
     };
 
 IconData vaultCategoryIcon(VaultCategory c) => switch (c) {
-      VaultCategory.identity => Icons.badge_rounded,
-      VaultCategory.health => Icons.vaccines_rounded,
-      VaultCategory.insurance => Icons.shield_rounded,
-      VaultCategory.school => Icons.school_rounded,
-      VaultCategory.other => Icons.description_rounded,
+      VaultCategory.identity => HallyIcons.identificationBadge,
+      VaultCategory.health => HallyIcons.syringe,
+      VaultCategory.insurance => HallyIcons.shield,
+      VaultCategory.school => HallyIcons.graduationCap,
+      VaultCategory.other => HallyIcons.fileText,
     };
 
 Color vaultCategoryColor(VaultCategory c) => switch (c) {
@@ -91,14 +92,14 @@ class VaultGate extends ConsumerWidget {
             width: 88,
             height: 88,
             decoration: BoxDecoration(color: HallyColors.softOf(HallyColors.cherry, b), shape: BoxShape.circle),
-            child: Icon(Icons.lock_rounded, size: 42, color: HallyColors.accent(HallyColors.cherry, b)),
+            child: Icon(HallyIcons.lock, size: 42, color: HallyColors.accent(HallyColors.cherry, b)),
           ),
           const SizedBox(height: HallySpace.md),
-          Text(l10n.vaultLocked, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+          Text(l10n.vaultLocked, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: HallySpace.xs),
           Text(l10n.vaultLockedBody, textAlign: TextAlign.center),
           const SizedBox(height: HallySpace.lg),
-          FilledButton.icon(key: const Key('vault.unlock'), onPressed: open, icon: const Icon(Icons.fingerprint_rounded), label: Text(l10n.vaultUnlock)),
+          FilledButton.icon(key: const Key('vault.unlock'), onPressed: open, icon: const Icon(HallyIcons.fingerprint), label: Text(l10n.vaultUnlock)),
         ]),
       ),
     );
@@ -138,7 +139,7 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                 key: const Key('vault.add'),
                 style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
                 onPressed: () => showVaultEditor(context, ref, familyId: familyId),
-                icon: const Icon(Icons.add, size: 18),
+                icon: const Icon(HallyIcons.plus, size: 18),
                 label: Text(l10n.vaultAdd),
               ),
             ),
@@ -150,7 +151,7 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
               error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(vaultProvider(familyId))),
               data: (docs) {
                 if (docs.isEmpty) {
-                  return HallyEmptyState(icon: Icons.lock_rounded, title: l10n.vaultEmpty, body: l10n.vaultEmptyBody, color: HallyColors.cherry);
+                  return HallyEmptyState(icon: HallyIcons.lock, title: l10n.vaultEmpty, body: l10n.vaultEmptyBody, color: HallyColors.cherry);
                 }
                 final expiring = docs.where((d) => d.expiring).length;
                 final shown = docs.where((d) => _category == null || d.category == _category).toList();
@@ -185,7 +186,7 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                         padding: const EdgeInsets.all(HallySpace.sm + 2),
                         decoration: BoxDecoration(color: HallyColors.softOf(HallyColors.apricot, b), borderRadius: BorderRadius.circular(HallyRadius.md)),
                         child: Row(children: [
-                          Icon(Icons.schedule_rounded, color: HallyColors.accent(HallyColors.apricot, b)),
+                          Icon(HallyIcons.clock, color: HallyColors.accent(HallyColors.apricot, b)),
                           const SizedBox(width: HallySpace.sm),
                           Expanded(child: Text(l10n.vaultExpiringBanner(expiring), style: const TextStyle(fontWeight: FontWeight.w700))),
                         ]),
@@ -212,7 +213,7 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                     Padding(
                       padding: const EdgeInsets.all(HallySpace.sm),
                       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Icon(Icons.lock_outline_rounded, size: 16, color: theme.colorScheme.onSurfaceVariant),
+                        Icon(HallyIcons.lock, size: 16, color: theme.colorScheme.onSurfaceVariant),
                         const SizedBox(width: 6),
                         Expanded(child: Text(l10n.vaultEncrypted, style: theme.textTheme.bodySmall)),
                       ]),
@@ -238,9 +239,9 @@ class VaultDocScreen extends ConsumerWidget {
       context: context,
       builder: (c) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(key: const Key('vault.page.camera'), leading: const Icon(Icons.photo_camera_rounded), title: Text(l10n.vaultAddPhoto), onTap: () => Navigator.pop(c, 'camera')),
-          ListTile(leading: const Icon(Icons.photo_library_rounded), title: Text(l10n.vaultAddGallery), onTap: () => Navigator.pop(c, 'gallery')),
-          ListTile(leading: const Icon(Icons.picture_as_pdf_rounded), title: Text(l10n.vaultAddPdf), onTap: () => Navigator.pop(c, 'pdf')),
+          ListTile(key: const Key('vault.page.camera'), leading: const Icon(HallyIcons.camera), title: Text(l10n.vaultAddPhoto), onTap: () => Navigator.pop(c, 'camera')),
+          ListTile(leading: const Icon(HallyIcons.images), title: Text(l10n.vaultAddGallery), onTap: () => Navigator.pop(c, 'gallery')),
+          ListTile(leading: const Icon(HallyIcons.filePdf), title: Text(l10n.vaultAddPdf), onTap: () => Navigator.pop(c, 'pdf')),
         ]),
       ),
     );
@@ -343,7 +344,7 @@ class VaultDocScreen extends ConsumerWidget {
                               border: Border.all(color: theme.colorScheme.outlineVariant, width: 1.5),
                               borderRadius: BorderRadius.circular(HallyRadius.md),
                             ),
-                            child: const Center(child: Icon(Icons.add_a_photo_rounded, size: 32)),
+                            child: const Center(child: Icon(HallyIcons.camera, size: 32)),
                           ),
                         ),
                     ]),
@@ -354,7 +355,7 @@ class VaultDocScreen extends ConsumerWidget {
                       Card(
                         child: SwitchListTile(
                           key: const Key('vault.healthCard'),
-                          secondary: const Icon(Icons.health_and_safety_rounded),
+                          secondary: const Icon(HallyIcons.firstAidKit),
                           title: Text(l10n.vaultOnHealthCard),
                           value: doc.onHealthCard,
                           onChanged: (on) => _guard(context, () async {
@@ -463,13 +464,13 @@ class _PageThumb extends ConsumerWidget {
             color: HallyColors.softOf(HallyColors.mist, b),
             child: page.isPdf
                 ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Icon(Icons.picture_as_pdf_rounded, size: 40, color: HallyColors.accent(HallyColors.cherry, b)),
+                    Icon(HallyIcons.filePdf, size: 40, color: HallyColors.accent(HallyColors.cherry, b)),
                     const SizedBox(height: 4),
                     Text(l10n.vaultOpenPdf, style: Theme.of(context).textTheme.labelSmall),
                   ])
                 : ref.watch(vaultPageProvider((familyId, doc.id, page.id))).when(
                       loading: () => const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-                      error: (_, __) => const Icon(Icons.broken_image_rounded),
+                      error: (_, __) => const Icon(HallyIcons.imageBroken),
                       data: (bytes) => Image.memory(bytes, fit: BoxFit.cover),
                     ),
           ),
@@ -574,10 +575,10 @@ class _VaultEditorState extends ConsumerState<_VaultEditor> {
           ListTile(
             key: const Key('vault.expiry'),
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.event_rounded),
+            leading: const Icon(HallyIcons.calendarBlank),
             title: Text(l10n.vaultExpiry),
             subtitle: Text(_expiresOn == null ? l10n.vaultNoExpiry : DateFormat.yMMMd(_locale(context)).format(_expiresOn!)),
-            trailing: _expiresOn == null ? null : IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => _expiresOn = null)),
+            trailing: _expiresOn == null ? null : IconButton(icon: const Icon(HallyIcons.x), onPressed: () => setState(() => _expiresOn = null)),
             onTap: () async {
               final now = DateTime.now();
               final picked = await showDatePicker(
@@ -615,7 +616,7 @@ class HealthVaultSection extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.md, HallySpace.md, 0),
           child: Row(children: [
-            Icon(Icons.lock_rounded, size: 18, color: HallyColors.accent(HallyColors.cherry, b)),
+            Icon(HallyIcons.lock, size: 18, color: HallyColors.accent(HallyColors.cherry, b)),
             const SizedBox(width: 6),
             Text(l10n.vaultHealthDocs, style: Theme.of(context).textTheme.titleMedium),
           ]),
@@ -625,7 +626,7 @@ class HealthVaultSection extends ConsumerWidget {
             key: Key('health.vault.${d.id}'),
             leading: Icon(vaultCategoryIcon(d.category)),
             title: Text(d.title),
-            trailing: vaultExpiryPill(context, d) ?? const Icon(Icons.chevron_right_rounded),
+            trailing: vaultExpiryPill(context, d) ?? const Icon(HallyIcons.caretRight),
             onTap: () => context.push('/vault/${d.id}'),
           ),
       ]),
@@ -649,10 +650,10 @@ class SharedVaultCard extends ConsumerWidget {
       key: const Key('today.sharedVault'),
       margin: const EdgeInsets.only(bottom: HallySpace.md),
       child: ListTile(
-        leading: const Icon(Icons.lock_rounded),
+        leading: const Icon(HallyIcons.lock),
         title: Text(l10n.vaultTitle),
         subtitle: Text(docs.map((d) => d.title).join(', '), maxLines: 2, overflow: TextOverflow.ellipsis),
-        trailing: const Icon(Icons.chevron_right_rounded),
+        trailing: const Icon(HallyIcons.caretRight),
         onTap: () => context.push('/vault'),
       ),
     );

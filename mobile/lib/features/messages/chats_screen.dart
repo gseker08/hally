@@ -14,6 +14,7 @@ import '../family/family_repository.dart';
 import '../calls/call_controller.dart';
 import 'chat_realtime.dart';
 import 'messages_repository.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// How often an open chat list or chat checks for new messages.
 const chatPollInterval = Duration(seconds: 5);
@@ -66,10 +67,10 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.chatsTitle), actions: [
         IconButton(
-            key: const Key('chats.album'), tooltip: l10n.albumTitle, icon: const Icon(Icons.photo_library_rounded), onPressed: () => context.push('/album')),
+            key: const Key('chats.album'), tooltip: l10n.albumTitle, icon: const Icon(HallyIcons.images), onPressed: () => context.push('/album')),
         // Caregivers and grandparents reach the family map here (their fourth tab is Messages).
         if (ref.watch(isCaregiverProvider))
-          IconButton(key: const Key('chats.map'), tooltip: l10n.locTitle, icon: const Icon(Icons.place_rounded), onPressed: () => context.push('/map')),
+          IconButton(key: const Key('chats.map'), tooltip: l10n.locTitle, icon: const Icon(HallyIcons.mapPin), onPressed: () => context.push('/map')),
       ]),
       body: chats.when(
         skipLoadingOnRefresh: true,
@@ -98,7 +99,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
                     child: Card(
                       child: ListTile(
                         key: const Key('chats.invite'),
-                        leading: const HallyIconBadge(icon: Icons.person_add_alt_1_rounded, color: HallyColors.mint),
+                        leading: const HallyIconBadge(icon: HallyIcons.userPlus, color: HallyColors.mint),
                         title: Text(l10n.chatsAlone),
                         subtitle: Text(l10n.chatsAloneBody),
                         onTap: () => context.push('/family/$familyId/invite'),
@@ -151,7 +152,7 @@ class _CallButton extends ConsumerWidget {
             child: SizedBox(
               width: 38,
               height: 38,
-              child: Icon(video ? Icons.videocam_rounded : Icons.call_rounded, size: 20, color: HallyColors.cherryStrong),
+              child: Icon(video ? HallyIcons.videoCamera : HallyIcons.phone, size: 20, color: HallyColors.cherryStrong),
             ),
           ),
         ),
@@ -175,8 +176,8 @@ class _ChatTile extends ConsumerWidget {
     final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
     final family = familyId == null ? null : ref.watch(familyProvider(familyId)).valueOrNull;
     final isCaregiver = ref.watch(isCaregiverProvider);
-    // A photo shows as "📷 Fotoğraf", or "📷 caption" when it has one.
-    final text = last == null || !last.hasPhoto ? last?.body ?? '' : '📷 ${last.body.isEmpty ? l10n.chatPhoto : last.body}';
+    // A photo shows as "📷 Fotoğraf" (or "📷 caption"), a voice message as "🎤 Sesli mesaj 0:12".
+    final text = last == null ? '' : chatPreview(last, photo: l10n.chatPhoto, voice: l10n.chatVoice);
     final preview = chat.isChild && !chat.paired
         ? l10n.chatChildNotPaired
         : last == null
@@ -315,7 +316,7 @@ class _ChatsButtonState extends ConsumerState<ChatsButton> {
         isLabelVisible: unread > 0,
         label: Text('$unread'),
         backgroundColor: HallyColors.cherry,
-        child: Icon(Icons.chat_bubble_outline_rounded, color: widget.color),
+        child: Icon(HallyIcons.chatCircle, color: widget.color),
       ),
     );
   }
@@ -331,6 +332,6 @@ class _FamilyChatBadge extends StatelessWidget {
   Widget build(BuildContext context) => PhotoCircle(
         url: photoUrl,
         size: 44,
-        fallback: const HallyIconBadge(icon: Icons.forum_rounded, color: HallyColors.cherry, size: 44),
+        fallback: const HallyIconBadge(icon: HallyIcons.chatsCircle, color: HallyColors.cherry, size: 44),
       );
 }

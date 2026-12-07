@@ -21,6 +21,7 @@ import '../setup/focus.dart';
 import '../setup/setup_wizard.dart' show FocusShortcutRow;
 import 'elder.dart';
 import 'elder_alerts.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// "Çocuklar ▾" / "Annem ▾" at the top of Today: opens "Kimin gününe bakıyorsun?". Hidden when there is nothing to
 /// switch between.
@@ -70,7 +71,7 @@ class CareProfilePill extends ConsumerWidget {
                     maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
               ),
               const SizedBox(width: 2),
-              Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: theme.colorScheme.onSurfaceVariant),
+              Icon(HallyIcons.caretDown, size: 20, color: theme.colorScheme.onSurfaceVariant),
             ],
           ),
         ),
@@ -111,7 +112,7 @@ class _CareProfileSheet extends ConsumerWidget {
           leading: avatar,
           title: Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
           subtitle: Text(subtitle),
-          trailing: Icon(selected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+          trailing: Icon(selected ? HallyIcons.radioButton : HallyIcons.circle,
               color: selected ? theme.colorScheme.primary : theme.colorScheme.outline),
           onTap: onTap,
         );
@@ -123,12 +124,12 @@ class _CareProfileSheet extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l10n.careProfileTitle, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Text(l10n.careProfileTitle, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: HallySpace.sm),
             if (family.children.isNotEmpty)
               option(
                 key: const Key('careProfile.kids'),
-                avatar: const HallyIconBadge(icon: Icons.child_care_rounded, color: HallyModule.kids, size: 44),
+                avatar: const HallyIconBadge(icon: HallyIcons.baby, color: HallyModule.kids, size: 44),
                 title: l10n.careProfileKids,
                 subtitle: family.children.map((c) => c.firstName).join(', '),
                 selected: active == null,
@@ -162,7 +163,7 @@ class _CareProfileSheet extends ConsumerWidget {
                   Navigator.of(context).pop();
                   await showElderSheet(context, ref, familyId: familyId);
                 },
-                icon: const Icon(Icons.add_rounded),
+                icon: const Icon(HallyIcons.plus),
                 label: Text(l10n.elderAdd),
               ),
             ],
@@ -268,7 +269,7 @@ class ElderTodayScreen extends ConsumerWidget {
             const SizedBox(height: HallySpace.md),
             Text(date, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
             const SizedBox(height: 2),
-            Text(l10n.elderTodayTitle(name), style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800, height: 1.1)),
+            Text(l10n.elderTodayTitle(name), style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700, height: 1.1)),
             ElderAlertsCard(familyId: familyId, personId: elder.id),
             const SizedBox(height: HallySpace.md),
             if (!caregiver) ...[
@@ -297,7 +298,7 @@ class ElderTodayScreen extends ConsumerWidget {
             if (meds.isEmpty)
               Card(
                 child: ListTile(
-                  leading: const HallyIconBadge(icon: Icons.medication_rounded, color: HallyModule.medications, size: 36),
+                  leading: const HallyIconBadge(icon: HallyIcons.pill, color: HallyModule.medications, size: 36),
                   title: Text(l10n.elderNoMeds),
                   trailing: caregiver ? null : Text(l10n.medicationAdd, style: TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.w700)),
                   onTap: () => _openMeds(context, ref),
@@ -309,7 +310,7 @@ class ElderTodayScreen extends ConsumerWidget {
                   for (final m in meds)
                     ListTile(
                       key: Key('elderToday.med.${m.id}'),
-                      leading: const HallyIconBadge(icon: Icons.medication_rounded, color: HallyModule.medications, size: 36),
+                      leading: const HallyIconBadge(icon: HallyIcons.pill, color: HallyModule.medications, size: 36),
                       title: Text([m.name, if (m.dose != null) m.dose!].join(' · ')),
                       subtitle: _medLine(context, m),
                       onTap: () => _openMeds(context, ref),
@@ -360,7 +361,7 @@ class _Tile extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(value, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+            Text(value, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
             Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600)),
           ],
         ),
@@ -395,7 +396,7 @@ class ElderProfileScreen extends ConsumerWidget {
         body: Padding(
           padding: const EdgeInsets.all(HallySpace.lg),
           child: HallyEmptyState(
-            icon: Icons.favorite_rounded,
+            icon: HallyIcons.heart,
             color: HallyColors.mist,
             title: l10n.elderEmptyTitle,
             body: l10n.elderEmptyBody,
@@ -403,7 +404,7 @@ class ElderProfileScreen extends ConsumerWidget {
                 ? null
                 : FilledButton.icon(
                     onPressed: () => showElderSheet(context, ref, familyId: familyId),
-                    icon: const Icon(Icons.add_rounded),
+                    icon: const Icon(HallyIcons.plus),
                     label: Text(l10n.elderAdd)),
           ),
         ),
@@ -447,7 +448,7 @@ class ElderProfileScreen extends ConsumerWidget {
             IconButton(
               key: const Key('elder.edit'),
               tooltip: l10n.elderEdit,
-              icon: const Icon(Icons.edit_rounded),
+              icon: const Icon(HallyIcons.pencilSimple),
               onPressed: () => showElderSheet(context, ref, familyId: familyId, elder: elder),
             ),
           if (asTab) const ProfileButton(),
@@ -464,7 +465,7 @@ class ElderProfileScreen extends ConsumerWidget {
               const SizedBox(width: HallySpace.md),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(elder.firstName, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+                  Text(elder.firstName, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
                   Text([if (elder.relationMine) relationLabel(l10n, elder.relation), if (age != null) l10n.elderAge(age)].join(' · '),
                       style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                 ]),
@@ -473,16 +474,16 @@ class ElderProfileScreen extends ConsumerWidget {
           ),
           const SizedBox(height: HallySpace.md),
           Row(children: [
-            action('meds', Icons.medication_rounded, l10n.shortcutMedications, '/medications'),
+            action('meds', HallyIcons.pill, l10n.shortcutMedications, '/medications'),
             const SizedBox(width: HallySpace.sm),
-            action('measure', Icons.monitor_heart_rounded, l10n.shortcutMeasurements, '/measurements?person=${elder.id}'),
+            action('measure', HallyIcons.heartbeat, l10n.shortcutMeasurements, '/measurements?person=${elder.id}'),
             const SizedBox(width: HallySpace.sm),
-            action('health', Icons.health_and_safety_rounded, l10n.shortcutHealthCard, '/health'),
+            action('health', HallyIcons.firstAidKit, l10n.shortcutHealthCard, '/health'),
             const SizedBox(width: HallySpace.sm),
-            action('map', Icons.place_rounded, l10n.shortcutMap, '/map'),
+            action('map', HallyIcons.mapPin, l10n.shortcutMap, '/map'),
             if (!caregiver) ...[
               const SizedBox(width: HallySpace.sm),
-              action('vault', Icons.folder_rounded, l10n.elderDocuments, '/vault'),
+              action('vault', HallyIcons.folder, l10n.elderDocuments, '/vault'),
             ],
           ]),
           HallySectionHeader(title: l10n.elderMedsToday, color: HallyModule.medications, count: meds.isEmpty ? null : meds.length),
@@ -491,7 +492,7 @@ class ElderProfileScreen extends ConsumerWidget {
               if (meds.isEmpty) ListTile(title: Text(l10n.elderNoMeds), onTap: () => open('/medications')),
               for (final m in meds)
                 ListTile(
-                  leading: const HallyIconBadge(icon: Icons.medication_rounded, color: HallyModule.medications, size: 36),
+                  leading: const HallyIconBadge(icon: HallyIcons.pill, color: HallyModule.medications, size: 36),
                   title: Text([m.name, if (m.dose != null) m.dose!].join(' · ')),
                   subtitle: _medLine(context, m),
                   onTap: () => open('/medications'),
@@ -505,30 +506,30 @@ class ElderProfileScreen extends ConsumerWidget {
             child: Column(children: [
               ListTile(
                 key: const Key('elder.visits'),
-                leading: const Icon(Icons.home_rounded),
+                leading: const Icon(HallyIcons.house),
                 title: Text(l10n.visitPlanTitle),
                 subtitle: Text(l10n.visitTileHint),
-                trailing: const Icon(Icons.chevron_right_rounded),
+                trailing: const Icon(HallyIcons.caretRight),
                 onTap: () => context.push('/visits?person=${elder.id}'),
               ),
               ListTile(
                 key: const Key('elder.emergency'),
-                leading: const Icon(Icons.emergency_rounded, color: HallyColors.error),
+                leading: const Icon(HallyIcons.siren, color: HallyColors.error),
                 title: Text(l10n.emergencyTitle),
                 subtitle: Text(l10n.emergencyTileHint),
-                trailing: const Icon(Icons.chevron_right_rounded),
+                trailing: const Icon(HallyIcons.caretRight),
                 onTap: () => context.push('/emergency?person=${elder.id}'),
               ),
               ListTile(
-                leading: const Icon(Icons.mood_rounded),
+                leading: const Icon(HallyIcons.smiley),
                 title: Text(l10n.elderMood),
-                trailing: const Icon(Icons.chevron_right_rounded),
+                trailing: const Icon(HallyIcons.caretRight),
                 onTap: () => context.push('/child/${elder.id}/moods'),
               ),
               ListTile(
-                leading: const Icon(Icons.event_rounded),
+                leading: const Icon(HallyIcons.calendarBlank),
                 title: Text(l10n.elderCalendar),
-                trailing: const Icon(Icons.chevron_right_rounded),
+                trailing: const Icon(HallyIcons.caretRight),
                 onTap: () => context.go('/calendar'),
               ),
             ]),
@@ -616,7 +617,7 @@ class _ElderSheetState extends ConsumerState<_ElderSheet> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(widget.elder == null ? l10n.elderAdd : l10n.elderEdit, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+              Text(widget.elder == null ? l10n.elderAdd : l10n.elderEdit, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
               const SizedBox(height: HallySpace.md),
               ElderFields(
                 name: _name,

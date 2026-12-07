@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Hally design tokens ("Soft Living & Soft Cherry"). Keep raw colour values here only; widgets read them through
 /// the theme, [HallyColors] helpers or [HallyModule].
@@ -85,6 +86,8 @@ abstract final class HallyColors {
   /// Secondary text. The brief's #65766A is 4.36:1 on cream, just under WCAG AA, so this is nudged one step darker (4.8:1).
   static const inkMuted = Color(0xFF5E6F63);
   static const line = Color(0xFFE7E1D8);
+  /// Neutral fill for selected chips/segments: cherry stays on the main actions.
+  static const selected = Color(0xFFECE5DB);
   static const canvas = Color(0xFFF7F3ED);
   static const surface = Color(0xFFFFFFFF);
 
@@ -243,7 +246,15 @@ abstract final class HallyMotion {
 }
 
 abstract final class HallyFonts {
-  /// Display / headings. Bundled under assets/fonts (SIL OFL).
-  static const display = 'Bricolage Grotesque';
-  static const body = 'Figtree';
+  /// One family for headings and text (SIL OFL); hierarchy comes from weight and size.
+  static const display = 'Plus Jakarta Sans';
+  static const body = 'Plus Jakarta Sans';
+
+  /// Only the "hally" wordmark in the logo keeps its own face.
+  static const wordmark = 'Bricolage Grotesque';
+}
+
+/// One soft tap when something gets done (task, habit, chore, shopping item), so every list feels the same.
+abstract final class HallyHaptics {
+  static void done() => HapticFeedback.lightImpact();
 }

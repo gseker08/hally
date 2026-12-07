@@ -166,6 +166,22 @@ class ChildScreen {
   /// The lock on the child's device reported in the last few minutes.
   bool lockRunningAt(DateTime now) => lastReportAt != null && now.difference(lastReportAt!) < const Duration(minutes: 3);
 
+  /// The same status with this phone's own count since the last refresh (the lock service counts every 15 seconds). Only grows, and locks once the limit is used up, like the server would.
+  ChildScreen withDeviceUsed(int? seconds) {
+    if (seconds == null || seconds <= usedSeconds) return this;
+    return ChildScreen(
+      goalMinutes: goalMinutes,
+      bonusMinutes: bonusMinutes,
+      limitMinutes: limitMinutes,
+      usedSeconds: seconds,
+      locked: locked || (!lockPaused && limitMinutes != null && seconds >= limitMinutes! * 60),
+      bedtime: bedtime,
+      lockPaused: lockPaused,
+      devices: devices,
+      lastReportAt: lastReportAt,
+    );
+  }
+
   /// Minutes left today; null without a limit.
   int? get minutesLeft => limitMinutes == null ? null : ((limitMinutes! * 60 - usedSeconds) / 60).ceil().clamp(0, 24 * 60);
 }
@@ -190,6 +206,8 @@ class ChildHome {
     this.school,
     this.specialDays = const [],
     this.prep = const [],
+    this.earned = 0,
+    this.badges = const [],
   });
 
   factory ChildHome.fromJson(Map<String, dynamic> j) {
@@ -213,6 +231,8 @@ class ChildHome {
       school: j['school'] == null ? null : ChildSchool.fromJson(j['school'] as Map<String, dynamic>),
       specialDays: [for (final d in j['specialDays'] as List? ?? const []) SpecialDay.fromJson(d as Map<String, dynamic>)],
       prep: [for (final l in j['prep'] as List? ?? const []) PrepList.fromJson(l as Map<String, dynamic>)],
+      earned: j['earned'] as int? ?? 0,
+      badges: [for (final b in j['badges'] as List? ?? const []) b as String],
     );
   }
 
@@ -246,6 +266,38 @@ class ChildHome {
 
   /// Today's lessons and tomorrow's bag (Ders programı); null without a timetable.
   final ChildSchool? school;
+
+  /// The same home with another screen status (this phone's live count, see [ChildScreen.withDeviceUsed]).
+  ChildHome withScreen(ChildScreen s) => identical(s, screen)
+      ? this
+      : ChildHome(
+          childId: childId,
+          firstName: firstName,
+          color: color,
+          familyName: familyName,
+          balance: balance,
+          weekCherries: weekCherries,
+          streakDays: streakDays,
+          nextBonusIn: nextBonusIn,
+          requireApproval: requireApproval,
+          today: today,
+          rewards: rewards,
+          screen: s,
+          todayMood: todayMood,
+          bedtime: bedtime,
+          exams: exams,
+          school: school,
+          specialDays: specialDays,
+          prep: prep,
+          earned: earned,
+          badges: badges,
+        );
+
+  /// Every cherry ever earned (spending never lowers it): the tree's level comes from this.
+  final int earned;
+
+  /// Badge ids earned so far (see `kidBadges` for the whole list).
+  final List<String> badges;
 
   /// The cheapest reward still out of reach (the "next reward" bar).
   ChildReward? get nextReward {

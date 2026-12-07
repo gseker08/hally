@@ -206,7 +206,9 @@ public class TipsService(HallyDbContext db, TimeProvider clock)
             var start = FamilyTimeZone.StartOfDay(today, tz);
             var overdue = (await db.Tasks.AsNoTracking()
                     .Where(t => t.FamilyId == familyId && t.State == TaskState.Open && t.DueAt != null && t.DueAt < start).ToListAsync(ct))
-                .Where(t => scope is null || t.ChildIds.Count == 0 || t.ChildIds.Any(scope.Contains)).ToList();
+                // Same rule as FamilyAccessInfo.SeesTask: a caregiver counts only their own and their children's tasks.
+                .Where(t => parent || t.AssigneeUserId == userId
+                            || (t.AssigneeUserId is null && t.ChildIds.Count > 0 && (scope is null || t.ChildIds.Any(scope.Contains)))).ToList();
             if (overdue.Count >= 3)
             {
                 var others = family.Members.Where(m => m.IsParent && m.UserId != userId).Select(m => m.UserId).ToList();

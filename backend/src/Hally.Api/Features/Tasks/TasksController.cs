@@ -13,7 +13,7 @@ namespace Hally.Api.Features.Tasks;
 
 /// <param name="ChildId">The first of <c>ChildIds</c>, kept for older clients.</param>
 public record TaskDto(Guid Id, string Title, string? Notes, DateTimeOffset? DueAt, bool AllDay, Guid? AssigneeUserId, Guid? ChildId,
-    string State, bool IsOverdue, DateTimeOffset? CompletedAt, Guid? SourceProposalId, IReadOnlyList<Guid> ChildIds);
+    string State, bool IsOverdue, DateTimeOffset? CompletedAt, Guid? SourceProposalId, IReadOnlyList<Guid> ChildIds, Guid? CreatedByUserId = null);
 
 /// <param name="ChildIds">The children the task is about; empty for the whole family. Wins over the older single <c>ChildId</c>.</param>
 public record SaveTaskRequest(string Title, string? Notes, DateTimeOffset? DueAt, bool AllDay, Guid? AssigneeUserId, Guid? ChildId,
@@ -64,7 +64,8 @@ public class TasksController(HallyDbContext db, IAnalytics analytics, TimeProvid
             .Skip((Math.Max(page, 1) - 1) * pageSize).Take(pageSize).ToListAsync(ct);
         var now = clock.GetUtcNow();
         var access = HttpContext.Access();
-        return items.Where(t => access.SeesTagged(t.ChildIds)).Select(t => ToDto(t, now)).ToList();
+        var me = User.UserId();
+        return items.Where(t => access.SeesTask(t.ChildIds, t.AssigneeUserId, me, t.CreatedByUserId)).Select(t => ToDto(t, now)).ToList();
     }
 
     [CaregiverAllowed]
@@ -140,7 +141,7 @@ public class TasksController(HallyDbContext db, IAnalytics analytics, TimeProvid
     {
         var q = track ? db.Tasks : db.Tasks.AsNoTracking();
         var task = await q.FirstOrDefaultAsync(t => t.Id == taskId && t.FamilyId == familyId, ct);
-        return task is not null && HttpContext.Access().SeesTagged(task.ChildIds)
+        return task is not null && HttpContext.Access().SeesTask(task.ChildIds, task.AssigneeUserId, User.UserId(), task.CreatedByUserId)
             ? task
             : throw new NotFoundException("task.not_found", "Task not found.");
     }
@@ -162,5 +163,5 @@ public class TasksController(HallyDbContext db, IAnalytics analytics, TimeProvid
         db.AuditEntries.Add(new AuditEntry { FamilyId = familyId, ActorUserId = userId, Action = action, EntityType = "task", EntityId = id, At = clock.GetUtcNow() });
 
     public static TaskDto ToDto(FamilyTask t, DateTimeOffset now) =>
-        new(t.Id, t.Title, t.Notes, t.DueAt, t.AllDay, t.AssigneeUserId, t.ChildIds.Count > 0 ? t.ChildIds[0] : null, t.State.ToString(), t.IsOverdue(now), t.CompletedAt, t.SourceProposalId, t.ChildIds);
+        new(t.Id, t.Title, t.Notes, t.DueAt, t.AllDay, t.AssigneeUserId, t.ChildIds.Count > 0 ? t.ChildIds[0] : null, t.State.ToString(), t.IsOverdue(now), t.CompletedAt, t.SourceProposalId, t.ChildIds, t.CreatedByUserId);
 }

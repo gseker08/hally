@@ -9,6 +9,7 @@ import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'balance_repository.dart';
+import 'package:hally/core/design/icons.dart';
 
 /// The order and colours of the stacked bar: tasks, school run, feeding, shopping, medicine.
 const balanceKindColors = [HallyColors.lavender, HallyColors.sage, HallyColors.peach, HallyColors.mist, HallyColors.cherry];
@@ -113,7 +114,7 @@ class _Chart extends StatelessWidget {
                     color: m.isCaregiver ? HallyColors.mist : HallyColors.powder,
                   ),
                   const Spacer(),
-                  Text('${m.total}', key: Key('balance.total.${m.userId}'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                  Text('${m.total}', key: Key('balance.total.${m.userId}'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
                 ],
               ),
               const SizedBox(height: 6),
@@ -199,7 +200,7 @@ class _SuggestionCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.balance_rounded, color: fg),
+          Icon(HallyIcons.scales, color: fg),
           const SizedBox(width: HallySpace.sm + 2),
           Expanded(
             child: Column(
@@ -214,7 +215,7 @@ class _SuggestionCard extends StatelessWidget {
                   key: const Key('balance.ask'),
                   style: FilledButton.styleFrom(minimumSize: const Size(0, 44), backgroundColor: HallyColors.accent(HallyColors.lavender, b)),
                   onPressed: () => context.push(Uri(path: '/chats/${s.toUserId}', queryParameters: {'draft': draft}).toString(), extra: s.toName),
-                  icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+                  icon: const Icon(HallyIcons.chatCircle, size: 18),
                   label: Text(l10n.balanceSuggestTo),
                 ),
                 ],

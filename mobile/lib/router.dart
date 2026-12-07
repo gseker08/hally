@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'core/auth/auth_repository.dart';
 import 'core/design/widgets.dart';
 import 'core/security/parent_lock_screen.dart';
+import 'features/referral/referral.dart';
 import 'features/calendar_sync/calendar_sync.dart';
 import 'features/calendar_sync/calendar_sync_screens.dart';
 import 'features/calls/call_settings_screen.dart';
@@ -195,7 +196,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/exams/:id/result', builder: (_, s) => ExamResultScreen(examId: s.pathParameters['id']!)),
       GoRoute(path: '/timetable', builder: (_, s) => TimetableScreen(childId: s.uri.queryParameters['child'])),
       GoRoute(path: '/timetable/settings', builder: (_, __) => const SchoolSettingsScreen()),
-      GoRoute(path: '/stars', builder: (_, __) => const PointsScreen()),
+      GoRoute(path: '/stars', builder: (_, s) => PointsScreen(initialChildId: s.uri.queryParameters['child'])),
       GoRoute(path: '/habits', builder: (_, __) => const HabitsScreen()),
       GoRoute(path: '/school-run', builder: (_, __) => const DutiesScreen()),
       GoRoute(path: '/expenses', builder: (_, __) => const ExpensesScreen()),
@@ -229,12 +230,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/asks', builder: (_, s) => AsksScreen(familyId: s.uri.queryParameters['familyId'])),
       GoRoute(path: '/ask-presets', builder: (_, s) => AskPresetsScreen(familyId: s.uri.queryParameters['familyId'] ?? '')),
       GoRoute(path: '/activities', builder: (_, s) => FamilyActivitiesScreen(familyId: s.uri.queryParameters['familyId'] ?? '')),
-      GoRoute(path: '/weekly-card', builder: (_, __) => const WeeklyCardScreen()),
+      GoRoute(path: '/weekly-card', builder: (_, s) => WeeklyCardScreen(initialOffset: int.tryParse(s.uri.queryParameters['offset'] ?? '') ?? 0)),
       GoRoute(path: '/weekly-report', builder: (_, s) => WeeklyReportScreen(offset: int.tryParse(s.uri.queryParameters['offset'] ?? ''))),
       GoRoute(path: '/tips-settings', builder: (_, __) => const TipsSettingsScreen()),
       GoRoute(path: '/call-settings', builder: (_, __) => const CallSettingsScreen()),
       GoRoute(path: '/parent-lock', builder: (_, __) => const ParentLockScreen()),
       GoRoute(path: '/share-links', builder: (_, __) => const ShareLinksScreen()),
+      GoRoute(path: '/invite-family', builder: (_, __) => const ReferralScreen()),
       GoRoute(
         path: '/paywall',
         pageBuilder: (_, s) => MaterialPage(

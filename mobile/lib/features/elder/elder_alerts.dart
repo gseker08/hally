@@ -16,6 +16,7 @@ import '../family/family_repository.dart';
 import '../location/location_screens.dart' show directionsLauncherProvider;
 import 'elder.dart';
 import 'elder_care_repository.dart';
+import 'package:hally/core/design/icons.dart';
 
 const _callPrefix = 'child:';
 
@@ -128,9 +129,9 @@ class _HelpCallCardState extends ConsumerState<HelpCallCard> {
       padding: const EdgeInsets.all(HallySpace.md),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(HallyRadius.lg)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(l10n.helpNow(time), style: theme.textTheme.labelMedium?.copyWith(color: fg.withValues(alpha: 0.85), fontWeight: FontWeight.w800, letterSpacing: 0.6)),
+        Text(l10n.helpNow(time), style: theme.textTheme.labelMedium?.copyWith(color: fg.withValues(alpha: 0.85), fontWeight: FontWeight.w700, letterSpacing: 0.6)),
         const SizedBox(height: 2),
-        Text(l10n.helpTitle(widget.name), style: theme.textTheme.headlineSmall?.copyWith(color: fg, fontWeight: FontWeight.w800)),
+        Text(l10n.helpTitle(widget.name), style: theme.textTheme.headlineSmall?.copyWith(color: fg, fontWeight: FontWeight.w700)),
         Text(details, style: theme.textTheme.bodyMedium?.copyWith(color: fg.withValues(alpha: 0.9))),
         const SizedBox(height: HallySpace.md),
         if (h.hasLocation)
@@ -140,7 +141,7 @@ class _HelpCallCardState extends ConsumerState<HelpCallCard> {
               key: const Key('help.map'),
               style: FilledButton.styleFrom(backgroundColor: fg, foregroundColor: bg, minimumSize: const Size.fromHeight(48)),
               onPressed: () => ref.read(directionsLauncherProvider)(h.latitude!, h.longitude!),
-              icon: const Icon(Icons.place_rounded),
+              icon: const Icon(HallyIcons.mapPin),
               label: Text(l10n.helpOpenMap),
             ),
           ),
@@ -151,7 +152,7 @@ class _HelpCallCardState extends ConsumerState<HelpCallCard> {
                 key: const Key('help.call'),
                 style: light,
                 onPressed: () => startCall(context, ref, '$_callPrefix${h.personId}', video: false),
-                icon: const Icon(Icons.call_rounded, size: 18),
+                icon: const Icon(HallyIcons.phone, size: 18),
                 label: Text(l10n.checkInCall, maxLines: 1, overflow: TextOverflow.ellipsis),
               ),
             ),
@@ -169,14 +170,14 @@ class _HelpCallCardState extends ConsumerState<HelpCallCard> {
         const SizedBox(height: HallySpace.sm),
         if (takenBy != null)
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(Icons.check_circle_rounded, color: fg, size: 20),
+            Icon(HallyIcons.checkCircle, color: fg, size: 20),
             const SizedBox(width: HallySpace.xs + 2),
-            Flexible(child: Text(takenBy, key: const Key('help.takenBy'), style: theme.textTheme.titleSmall?.copyWith(color: fg, fontWeight: FontWeight.w800))),
+            Flexible(child: Text(takenBy, key: const Key('help.takenBy'), style: theme.textTheme.titleSmall?.copyWith(color: fg, fontWeight: FontWeight.w700))),
           ])
         else
           TextButton(
             key: const Key('help.take'),
-            style: TextButton.styleFrom(foregroundColor: fg, textStyle: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+            style: TextButton.styleFrom(foregroundColor: fg, textStyle: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
             onPressed: _busy ? null : _take,
             child: Text('${l10n.helpTake} ›'),
           ),
@@ -209,11 +210,11 @@ class CheckInLateCard extends ConsumerWidget {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(Icons.alarm_rounded, color: orange),
+          Icon(HallyIcons.alarm, color: orange),
           const SizedBox(width: HallySpace.sm),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(l10n.checkInLateTitle(name), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+              Text(l10n.checkInLateTitle(name), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
               if (status.checkInBy != null) Text(l10n.checkInLateBody(status.checkInBy!), style: theme.textTheme.bodySmall),
             ]),
           ),
@@ -226,7 +227,7 @@ class CheckInLateCard extends ConsumerWidget {
                 key: const Key('checkIn.call'),
                 style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
                 onPressed: () => startCall(context, ref, '$_callPrefix${status.personId}', video: false),
-                icon: const Icon(Icons.call_rounded, size: 18),
+                icon: const Icon(HallyIcons.phone, size: 18),
                 label: Text(l10n.checkInCall),
               ),
             ),
@@ -307,7 +308,7 @@ class EasyModeSettingsCard extends ConsumerWidget {
       child: Column(children: [
         ListTile(
           key: const Key('elder.checkInTime'),
-          leading: const Icon(Icons.sentiment_satisfied_alt_rounded),
+          leading: const Icon(HallyIcons.smiley),
           title: Text(l10n.checkInTimeTitle),
           subtitle: Text(time == null ? l10n.checkInTimeOffBody : l10n.checkInTimeOnBody(time)),
           trailing: Text(time ?? l10n.checkInTimeOff, style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w700)),
@@ -316,10 +317,10 @@ class EasyModeSettingsCard extends ConsumerWidget {
         if (!caregiver)
           ListTile(
             key: const Key('elder.easyPhone'),
-            leading: const Icon(Icons.smartphone_rounded),
+            leading: const Icon(HallyIcons.deviceMobile),
             title: Text(l10n.easyPhoneTile),
             subtitle: Text(status?.hasEasyPhone ?? false ? l10n.easyPhoneTileOn : l10n.easyPhoneTileOff),
-            trailing: const Icon(Icons.chevron_right_rounded),
+            trailing: const Icon(HallyIcons.caretRight),
             onTap: () async {
               await context.push('/family/$familyId/child/$personId/phone');
               ref.invalidate(elderStatusProvider(familyId));
@@ -328,7 +329,7 @@ class EasyModeSettingsCard extends ConsumerWidget {
         if (status != null && status.checkedInAt != null)
           ListTile(
             dense: true,
-            leading: const Icon(Icons.check_circle_rounded, color: HallyColors.sage),
+            leading: const Icon(HallyIcons.checkCircle, color: HallyColors.sage),
             title: Text(status.checkedInByName == null
                 ? l10n.checkInDoneSelf(TimeOfDay.fromDateTime(status.checkedInAt!).format(context))
                 : l10n.checkInDoneBy(status.checkedInByName!, TimeOfDay.fromDateTime(status.checkedInAt!).format(context))),
