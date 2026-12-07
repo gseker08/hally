@@ -9,6 +9,17 @@ import 'package:hally/features/planning/planning_repository.dart';
 import 'package:hally/features/setup/focus.dart';
 import 'package:hally/l10n/gen/app_localizations.dart';
 
+const _familyCg = FamilyDetails(
+  id: 'f1',
+  name: 'Yılmaz',
+  timeZoneId: 'Europe/Istanbul',
+  members: [
+    FamilyMember(userId: 'u1', displayName: 'Ayşe Yılmaz', role: 'Owner'),
+    FamilyMember(userId: 'u3', displayName: 'Zeynep', role: 'Caregiver'),
+  ],
+  children: [ChildProfile(id: 'c1', firstName: 'Ela', birthYear: 2017, color: 'mint')],
+);
+
 const _family = FamilyDetails(
   id: 'f1',
   name: 'Yılmaz',
@@ -20,9 +31,9 @@ const _family = FamilyDetails(
   children: [ChildProfile(id: 'c1', firstName: 'Ela', birthYear: 2017, color: 'mint')],
 );
 
-Widget _app(Widget child, {FocusSettings focus = const FocusSettings(areas: [], setupDone: true)}) => ProviderScope(
+Widget _app(Widget child, {FocusSettings focus = const FocusSettings(areas: [], setupDone: true), FamilyDetails family = _family}) => ProviderScope(
       overrides: [
-        familyProvider.overrideWith((ref, id) async => _family),
+        familyProvider.overrideWith((ref, id) async => family),
         focusProvider.overrideWith((ref, id) async => focus),
         shoppingOpenCountProvider.overrideWith((ref, id) async => 6),
       ],
@@ -77,5 +88,25 @@ void main() {
     expect(find.byKey(const Key('today.bento.shopping')), findsNothing);
     expect(find.byKey(const Key('today.bento.events')), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('today.bento.due')), matching: find.text('1 görev')), findsOneWidget);
+  });
+
+  testWidgets('caregiver bento: a tile per child, end the day and a call to each parent', (t) async {
+    await t.pumpWidget(_app(
+      const CaregiverBento(
+          familyId: 'f1',
+          data: TodayData(
+              overdue: [],
+              dueToday: [TaskItem(id: 't1', title: 'Şurup', allDay: true, state: 'Open', childIds: ['c1'])],
+              events: [],
+              waiting: [],
+              doneToday: [TaskItem(id: 'd1', title: 'Öğle', allDay: true, state: 'Done', childIds: ['c1'])])),
+      family: _familyCg,
+    ));
+    await t.pumpAndSettle();
+    expect(find.descendant(of: find.byKey(const Key('today.bento.child.c1')), matching: find.text('1/2 bitti')), findsOneWidget);
+    expect(find.byKey(const Key('today.bento.handoff')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('today.bento.call.u1')), matching: find.text('Ayşe')), findsOneWidget);
+    // Only parents get a call tile, not other caregivers.
+    expect(find.byKey(const Key('today.bento.call.u3')), findsNothing);
   });
 }

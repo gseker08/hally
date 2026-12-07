@@ -2505,5 +2505,6 @@
   "todayProgress": "{done} of today's {total} jobs done.",
   "todayProgressAllDone": "Everything for today is done.",
   "todayProgressFree": "A calm day today.",
-  "shoppingItemsCount": "{count, plural, =1{1 item} other{{count} items}}"
+  "shoppingItemsCount": "{count, plural, =1{1 item} other{{count} items}}",
+  "caregiverTodayLine": "With you today: {names}"
 }

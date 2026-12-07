@@ -2436,5 +2436,6 @@
   "todayProgress": "今天{total}件事已完成{done}件。",
   "todayProgressAllDone": "今天的事都完成了。",
   "todayProgressFree": "今天很轻松。",
-  "shoppingItemsCount": "{count, plural, other{{count}件}}"
+  "shoppingItemsCount": "{count, plural, other{{count}件}}",
+  "caregiverTodayLine": "今天由你照看：{names}"
 }

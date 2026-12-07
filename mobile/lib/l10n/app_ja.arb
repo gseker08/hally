@@ -2436,5 +2436,6 @@
   "todayProgress": "今日の{total}件のうち{done}件が完了。",
   "todayProgressAllDone": "今日の用事はすべて完了。",
   "todayProgressFree": "今日はのんびりした一日。",
-  "shoppingItemsCount": "{count, plural, other{{count}点}}"
+  "shoppingItemsCount": "{count, plural, other{{count}点}}",
+  "caregiverTodayLine": "今日見守る子: {names}"
 }

@@ -2372,5 +2372,6 @@
   "todayProgress": "{done} dari {total} tugas hari ini selesai.",
   "todayProgressAllDone": "Semua tugas hari ini sudah selesai.",
   "todayProgressFree": "Hari ini santai.",
-  "shoppingItemsCount": "{count, plural, other{{count} barang}}"
+  "shoppingItemsCount": "{count, plural, other{{count} barang}}",
+  "caregiverTodayLine": "Hari ini bersamamu: {names}"
 }

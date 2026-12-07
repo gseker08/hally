@@ -2436,5 +2436,6 @@
   "todayProgress": "{done} von {total} Aufgaben für heute erledigt.",
   "todayProgressAllDone": "Alles für heute ist erledigt.",
   "todayProgressFree": "Heute ist ein ruhiger Tag.",
-  "shoppingItemsCount": "{count, plural, =1{1 Artikel} other{{count} Artikel}}"
+  "shoppingItemsCount": "{count, plural, =1{1 Artikel} other{{count} Artikel}}",
+  "caregiverTodayLine": "Heute bei dir: {names}"
 }
