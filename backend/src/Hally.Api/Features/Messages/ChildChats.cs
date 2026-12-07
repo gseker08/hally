@@ -161,6 +161,7 @@ public class ChildChatsController(HallyDbContext db, MessagePush push, ChatRealt
     {
         var ctx = await LoadAsync(ct);
         Adult(ctx, userId);
+        await VoiceUpload.EnsureDailyLimitAsync(db, FamilyId, null, ChildId, clock.GetUtcNow(), ct);
         var (bytes, contentType) = await VoiceUpload.ReadAsync(file, durationMs, ct);
         var storageKey = await store.SaveAsync(FamilyId, bytes, ct);
         try
