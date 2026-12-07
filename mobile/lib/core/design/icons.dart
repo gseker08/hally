@@ -149,7 +149,6 @@ abstract final class HallyIcons {
   static const squaresFour = IconData(0xe464, fontFamily: 'PhosphorLight');
   static const star = IconData(0xe46a, fontFamily: 'PhosphorLight');
   static const stop = IconData(0xe46c, fontFamily: 'PhosphorLight');
-  static const subtitles = IconData(0xe1a8, fontFamily: 'PhosphorLight');
   static const stopCircle = IconData(0xe46e, fontFamily: 'PhosphorLight');
   static const sun = IconData(0xe472, fontFamily: 'PhosphorLight');
   static const syringe = IconData(0xe968, fontFamily: 'PhosphorLight');

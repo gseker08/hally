@@ -477,7 +477,8 @@ class _VoiceMessageViewState extends ConsumerState<VoiceMessageView> {
     final progress = !current || duration.inMilliseconds == 0 ? 0.0 : (playback.position.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0);
     final fg = onDark ? Colors.white : theme.colorScheme.onSurface;
     final muted = onDark ? Colors.white70 : theme.colorScheme.onSurfaceVariant;
-    final accent = onDark ? Colors.white : HallyColors.cherryStrong;
+    // Deep cherry is too dark on the dark theme's bubbles; its light counterpart reads there.
+    final accent = onDark ? Colors.white : (theme.brightness == Brightness.dark ? HallyColors.cherryStrongDark : HallyColors.cherryStrong);
     final button = large ? 48.0 : 40.0;
     final bars = VoiceClip.parseBars(widget.waveform);
     final width = large ? 250.0 : 220.0;
@@ -539,17 +540,8 @@ class _VoiceMessageViewState extends ConsumerState<VoiceMessageView> {
               onTap: _transcribing ? null : _transcribe,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  if (_transcribing)
-                    SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 1.5, color: accent))
-                  else
-                    Icon(HallyIcons.subtitles, size: 16, color: accent),
-                  const SizedBox(width: 5),
-                  Flexible(
-                    child: Text(_transcribing ? l10n.chatVoiceTranscribing : l10n.chatVoiceToText,
-                        overflow: TextOverflow.ellipsis, style: theme.textTheme.labelMedium?.copyWith(color: accent, fontWeight: FontWeight.w600)),
-                  ),
-                ]),
+                child: Text(_transcribing ? l10n.chatVoiceTranscribing : l10n.chatVoiceToText,
+                    overflow: TextOverflow.ellipsis, style: theme.textTheme.labelMedium?.copyWith(color: accent, fontWeight: FontWeight.w600)),
               ),
             ),
           ),
