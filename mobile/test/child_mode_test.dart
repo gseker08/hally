@@ -141,8 +141,9 @@ const _family = FamilyDetails(
   children: [ChildProfile(id: 'c1', firstName: 'Ela')],
 );
 
-Widget _app(Widget home, {ChildApi? kid, ChildModeRepository? parent, ChildLockStatus? lock, DeviceAuthenticator? auth}) => ProviderScope(
+Widget _app(Widget home, {ChildApi? kid, ChildModeRepository? parent, ChildLockStatus? lock, DeviceAuthenticator? auth, int? deviceUsed}) => ProviderScope(
       overrides: [
+        if (deviceUsed != null) childDeviceUsedProvider.overrideWith((ref) => deviceUsed),
         if (auth != null) ...[
           deviceAuthenticatorProvider.overrideWithValue(auth),
           parentLockStoreProvider.overrideWithValue(MemoryLockStore()),
@@ -183,6 +184,25 @@ void main() {
     expect(resolveRedirect(location: '/kid/pair', loading: false, me: null, pendingInviteToken: null), isNull);
     expect(resolveRedirect(location: '/kid', loading: false, me: null, pendingInviteToken: null), '/');
     expect(resolveRedirect(location: '/kid', loading: false, me: me, pendingInviteToken: null), '/');
+  });
+
+  test("the phone's own count moves the ring and locks at the limit", () {
+    const screen = ChildScreen(goalMinutes: 60, limitMinutes: 60, usedSeconds: 1560);
+    expect(identical(screen.withDeviceUsed(null), screen), isTrue);
+    expect(identical(screen.withDeviceUsed(1000), screen), isTrue, reason: 'never goes back below the server');
+    expect(screen.withDeviceUsed(2400).minutesLeft, 20);
+    expect(screen.withDeviceUsed(2400).locked, isFalse);
+    expect(screen.withDeviceUsed(3600).locked, isTrue);
+    const paused = ChildScreen(goalMinutes: 60, limitMinutes: 60, usedSeconds: 1560, lockPaused: true);
+    expect(paused.withDeviceUsed(3600).locked, isFalse);
+    expect(const ChildScreen().withDeviceUsed(9000).locked, isFalse, reason: 'no limit, no lock');
+  });
+
+  testWidgets('the lock page appears as soon as the phone counts the limit', (tester) async {
+    _phone(tester);
+    await tester.pumpWidget(_app(const KidShell(), kid: _KidApi(_home()), deviceUsed: 3601));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('kid.lock.ask')), findsOneWidget);
   });
 
   testWidgets('the child marks a job done and it waits for approval', (tester) async {
