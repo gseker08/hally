@@ -3,7 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/api_client.dart';
 
 class InboxItem {
-  const InboxItem({required this.id, required this.kind, required this.title, required this.body, required this.createdAt, required this.read, this.targetKind, this.targetId});
+  const InboxItem(
+      {required this.id,
+      required this.kind,
+      required this.title,
+      required this.body,
+      required this.createdAt,
+      required this.read,
+      this.targetKind,
+      this.targetId});
 
   factory InboxItem.fromJson(Map<String, dynamic> j) => InboxItem(
         id: j['id'] as String,
@@ -43,6 +51,12 @@ class NotificationSettings {
 abstract interface class NotificationsRepository {
   Future<Inbox> inbox();
   Future<void> readAll();
+
+  /// Deletes one read notification of the signed-in user.
+  Future<void> delete(String id);
+
+  /// Deletes every read notification of the signed-in user and returns how many went.
+  Future<int> deleteRead();
   Future<NotificationSettings> settings();
   Future<NotificationSettings> saveSettings(NotificationSettings settings);
 
@@ -71,6 +85,15 @@ class ApiNotificationsRepository implements NotificationsRepository {
 
   @override
   Future<void> readAll() => _guard(() => _api.dio.post<dynamic>('/api/v1/me/notifications/read-all'));
+
+  @override
+  Future<void> delete(String id) => _guard(() => _api.dio.delete<dynamic>('/api/v1/me/notifications/$id'));
+
+  @override
+  Future<int> deleteRead() => _guard(() async {
+        final d = (await _api.dio.delete<Map<String, dynamic>>('/api/v1/me/notifications/read')).data!;
+        return d['deleted'] as int;
+      });
 
   @override
   Future<NotificationSettings> settings() => _guard(() async {
@@ -105,9 +128,7 @@ final notificationSettingsProvider = FutureProvider.autoDispose<NotificationSett
 /// Ready-made reminder times for an item due at [at], in device-local time. Past options are dropped.
 List<(ReminderPreset, DateTime)> reminderPresets(DateTime? at, bool allDay, DateTime now) {
   if (at == null) return const [];
-  final presets = allDay
-      ? const [ReminderPreset.morningOf, ReminderPreset.eveningBefore]
-      : ReminderPreset.values;
+  final presets = allDay ? const [ReminderPreset.morningOf, ReminderPreset.eveningBefore] : ReminderPreset.values;
   return [
     for (final p in presets)
       if (reminderTime(p, at).isAfter(now) && (allDay || !reminderTime(p, at).isAfter(at))) (p, reminderTime(p, at)),
