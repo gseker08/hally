@@ -27,7 +27,6 @@ import '../planning/planning_repository.dart';
 import '../planning/assignee_badge.dart';
 import '../planning/task_sheet.dart';
 import '../handoff/handoff_cards.dart';
-import 'family_today.dart';
 import 'live_now.dart';
 import 'next_up.dart';
 import 'today_bento.dart';
@@ -58,7 +57,6 @@ class TodayScreen extends ConsumerWidget {
     final elder = ref.watch(activeElderProvider(familyId));
     if (elder != null) return ElderTodayScreen(familyId: familyId, elder: elder);
     final today = ref.watch(todayProvider(familyId));
-    final caregiver = ref.watch(isCaregiverProvider);
     final family = ref.watch(familyProvider(familyId)).valueOrNull;
 
     return Scaffold(
@@ -80,8 +78,7 @@ class TodayScreen extends ConsumerWidget {
                 caregiverFor: _caregiverFor(context, ref, familyId),
                 tip: TodayTipCard(familyId: familyId),
                 streak: StreakPill(familyId: familyId),
-                bento: !caregiver,
-                rings: caregiver && today.valueOrNull != null ? FamilyTodayCard(familyId: familyId, data: today.valueOrNull!) : null,
+                bento: true,
                 leading: family != null && showsCareSwitcher(family) ? CareProfilePill(familyId: familyId) : null,
               ),
             ),
@@ -106,14 +103,14 @@ class TodayScreen extends ConsumerWidget {
     );
   }
 
-  /// For a caregiver or relative: the banner text with the children they look after. Null for parents.
+  /// For a caregiver or relative: "Bugün sende: Ela, Deniz" under the greeting. Null for parents, and while the
+  /// family (the children they look after) is still loading.
   String? _caregiverFor(BuildContext context, WidgetRef ref, String familyId) {
     if (!ref.watch(isCaregiverProvider)) return null;
     // The server only sends a caregiver the children they look after.
     final children = ref.watch(familyProvider(familyId)).valueOrNull?.children ?? const [];
-    final l10n = AppLocalizations.of(context);
-    final names = children.isEmpty ? l10n.caregiverAllChildren : children.map((c) => c.firstName).join(', ');
-    return ref.watch(isRelativeProvider) ? l10n.relativeBanner(names) : l10n.caregiverBanner(names);
+    if (children.isEmpty) return null;
+    return AppLocalizations.of(context).caregiverTodayLine(children.map((c) => c.firstName).join(', '));
   }
 
   List<Widget> _body(BuildContext context, WidgetRef ref, TodayData all, String familyId) {
@@ -146,7 +143,8 @@ class TodayScreen extends ConsumerWidget {
         const Padding(padding: EdgeInsets.only(bottom: HallySpace.sm), child: AskHallyBar()),
         if (focus?.areas.where((a) => !a.isElder).toList() case final areas? when areas.isNotEmpty)
           Padding(padding: const EdgeInsets.only(bottom: HallySpace.md), child: TodayFocusShortcuts(areas: areas, familyId: familyId)),
-      ],
+      ] else
+        Padding(padding: const EdgeInsets.only(bottom: HallySpace.md), child: CaregiverBento(familyId: familyId, data: all)),
       WeeklyStoryPrompt(familyId: familyId),
       ElderAlertsCard(familyId: familyId),
       ElderStatusStrip(familyId: familyId),
@@ -162,7 +160,8 @@ class TodayScreen extends ConsumerWidget {
       if (!caregiver && cherries) ParentAllowanceCard(familyId: familyId),
       if (ref.watch(isCaregiverProvider)) FarewellCard(familyId: familyId),
       if (caregiver) SharedVaultCard(familyId: familyId),
-      if (ref.watch(isCaregiverProvider)) CaregiverHandoffCard(familyId: familyId) else ParentHandoffCards(familyId: familyId),
+      // A caregiver's "Günü bitir" is a tile of their bento.
+      if (!caregiver) ParentHandoffCards(familyId: familyId),
       if (!caregiver && cherries) FamilyGoalCard(familyId: familyId),
       if (d.waiting.isNotEmpty)
         HallyEntrance(
@@ -289,7 +288,7 @@ class TodayHero extends StatelessWidget {
             ),
             const SizedBox(height: HallySpace.sm),
             if (bento) ...[
-              TodayGreetingCard(greeting: greeting, data: data),
+              TodayGreetingCard(greeting: greeting, data: data, line: caregiverFor),
             ] else ...[
               Text(date, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: theme.colorScheme.onSurfaceVariant)),
               const SizedBox(height: 2),
@@ -299,7 +298,7 @@ class TodayHero extends StatelessWidget {
               const SizedBox(height: HallySpace.sm),
             ],
             if (tip case final card?) card,
-            if (caregiverFor case final names?)
+            if (!bento && caregiverFor != null)
               Container(
                 key: const Key('today.caregiverBanner'),
                 width: double.infinity,
@@ -312,7 +311,7 @@ class TodayHero extends StatelessWidget {
                   children: [
                     Icon(HallyIcons.handHeart, size: 20, color: HallyColors.readableOn(HallyColors.mist, theme.brightness)),
                     const SizedBox(width: HallySpace.sm),
-                    Expanded(child: Text(names, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600))),
+                    Expanded(child: Text(caregiverFor!, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600))),
                   ],
                 ),
               )

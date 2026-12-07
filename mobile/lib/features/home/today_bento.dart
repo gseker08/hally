@@ -7,7 +7,11 @@ import '../../core/design/icons.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../calls/call_controller.dart';
+import '../family/children.dart';
 import '../family/family_repository.dart';
+import '../elder/elder.dart' show personName;
+import '../kids/kids_screen.dart' show kidsSelectedProvider;
 import '../planning/planning_repository.dart';
 import '../setup/focus.dart';
 import '../shopping/shopping_repository.dart';
@@ -16,10 +20,13 @@ import 'family_today.dart';
 /// The greeting at the top of a parent's Today: date, "Günaydın Ayşe" and how far the day has come, on a warm
 /// card with the hand-drawn cherries (sun by day, moon after 18:00).
 class TodayGreetingCard extends StatelessWidget {
-  const TodayGreetingCard({super.key, required this.greeting, required this.data, this.now});
+  const TodayGreetingCard({super.key, required this.greeting, required this.data, this.now, this.line});
 
   final String greeting;
   final TodayData? data;
+
+  /// Replaces the progress line, e.g. "Bugün Ela ve Deniz sende." for a caregiver.
+  final String? line;
 
   /// For tests and screenshots; the clock otherwise.
   final DateTime? now;
@@ -35,13 +42,13 @@ class TodayGreetingCard extends StatelessWidget {
     final d = data;
     final done = d?.doneToday.length ?? 0;
     final total = d == null ? 0 : done + d.overdue.length + d.dueToday.length;
-    final line = d == null
+    final line = this.line ?? (d == null
         ? null
         : total == 0
             ? l10n.todayProgressFree
             : done == total
                 ? l10n.todayProgressAllDone
-                : l10n.todayProgress(done, total);
+                : l10n.todayProgress(done, total));
     final muted = theme.colorScheme.onSurfaceVariant;
 
     return Container(
@@ -254,6 +261,154 @@ class _BentoTile extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(s, style: theme.textTheme.bodySmall?.copyWith(color: muted)),
               ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A caregiver's (or "Aile üyesi"'s) Today under "Sıradaki": one tile per child they look after with how their
+/// day is going, then "Günü bitir" and a voice call to each parent.
+class CaregiverBento extends ConsumerWidget {
+  const CaregiverBento({super.key, required this.familyId, required this.data});
+
+  final String familyId;
+  final TodayData data;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final b = theme.brightness;
+    final family = ref.watch(familyProvider(familyId)).valueOrNull;
+    if (family == null) return const SizedBox.shrink();
+    final children = family.people.where((c) => !c.isElder).toList();
+    final parents = family.members.where((m) => m.role == 'Owner' || m.role == 'Parent').take(2).toList();
+
+    DayShare share(ChildProfile c) {
+      bool mine(TaskItem t) => t.childIds.contains(c.id);
+      return DayShare(
+        done: data.doneToday.where(mine).length,
+        late: data.overdue.where(mine).length,
+        open: data.dueToday.where(mine).length,
+        events: data.events.where((e) => e.childIds.contains(c.id)).length,
+      );
+    }
+
+    final tiles = <Widget>[
+      for (final c in children)
+        _PersonTile(
+          key: Key('today.bento.child.${c.id}'),
+          avatar: ChildBadge(child: c, size: 36),
+          name: personName(l10n, c),
+          line: share(c).describe(l10n),
+          background: HallyColors.softOf(childColor(c.color), b),
+          onTap: () {
+            ref.read(kidsSelectedProvider.notifier).state = c.id;
+            context.go('/kids');
+          },
+        ),
+      if (children.isNotEmpty)
+        _BentoTile(
+          key: const Key('today.bento.handoff'),
+          icon: HallyIcons.moonStars,
+          label: l10n.handoffTitle,
+          value: children.length == 1 ? personName(l10n, children.first) : children.map((c) => c.firstName).join(', '),
+          onTap: () => children.length == 1 ? context.push('/handoff/${children.first.id}') : _pickChild(context, l10n, children),
+        ),
+      for (final p in parents)
+        _BentoTile(
+          key: Key('today.bento.call.${p.userId}'),
+          icon: HallyIcons.phone,
+          label: l10n.callVoice,
+          value: p.displayName.trim().split(' ').first,
+          onTap: () => ref.read(callControllerProvider.notifier).start(p.userId, video: false),
+        ),
+    ];
+    if (tiles.isEmpty) return const SizedBox.shrink();
+
+    // Two per row, each row as tall as its taller tile; an odd last tile takes the whole row.
+    const gap = HallySpace.sm + 2;
+    return Column(
+      children: [
+        for (var i = 0; i < tiles.length; i += 2)
+          Padding(
+            padding: EdgeInsets.only(bottom: i + 2 < tiles.length ? gap : 0),
+            child: i + 1 < tiles.length
+                ? IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [Expanded(child: tiles[i]), const SizedBox(width: gap), Expanded(child: tiles[i + 1])],
+                    ),
+                  )
+                : tiles[i],
+          ),
+      ],
+    );
+  }
+
+  void _pickChild(BuildContext context, AppLocalizations l10n, List<ChildProfile> children) => showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        builder: (sheet) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final c in children)
+                ListTile(
+                  key: Key('today.bento.handoff.${c.id}'),
+                  leading: ChildBadge(child: c, size: 32),
+                  title: Text(personName(l10n, c)),
+                  trailing: const Icon(HallyIcons.caretRight),
+                  onTap: () {
+                    Navigator.of(sheet).pop();
+                    context.push('/handoff/${c.id}');
+                  },
+                ),
+            ],
+          ),
+        ),
+      );
+}
+
+class _PersonTile extends StatelessWidget {
+  const _PersonTile({super.key, required this.avatar, required this.name, required this.line, required this.background, required this.onTap});
+
+  final Widget avatar;
+  final String name;
+  final String line;
+  final Color background;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      button: true,
+      label: '$name, $line',
+      excludeSemantics: true,
+      child: HallyPressable(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(HallySpace.sm + 4),
+          decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(HallyRadius.lg)),
+          child: Row(
+            children: [
+              avatar,
+              const SizedBox(width: HallySpace.sm + 2),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 2),
+                    Text(line, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                  ],
+                ),
+              ),
             ],
           ),
         ),

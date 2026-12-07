@@ -2372,5 +2372,6 @@
   "todayProgress": "आज के {total} कामों में से {done} पूरे हुए।",
   "todayProgressAllDone": "आज के सारे काम पूरे हो गए।",
   "todayProgressFree": "आज का दिन आराम का है।",
-  "shoppingItemsCount": "{count, plural, =1{1 चीज़} other{{count} चीज़ें}}"
+  "shoppingItemsCount": "{count, plural, =1{1 चीज़} other{{count} चीज़ें}}",
+  "caregiverTodayLine": "आज आपके साथ: {names}"
 }

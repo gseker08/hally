@@ -2436,5 +2436,6 @@
   "todayProgress": "오늘 할 일 {total}개 중 {done}개 완료.",
   "todayProgressAllDone": "오늘 할 일을 모두 마쳤어요.",
   "todayProgressFree": "오늘은 여유로운 날이에요.",
-  "shoppingItemsCount": "{count, plural, other{{count}개}}"
+  "shoppingItemsCount": "{count, plural, other{{count}개}}",
+  "caregiverTodayLine": "오늘 함께하는 아이: {names}"
 }

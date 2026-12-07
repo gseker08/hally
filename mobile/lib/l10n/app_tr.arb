@@ -5529,5 +5529,13 @@
         "type": "int"
       }
     }
+  },
+  "caregiverTodayLine": "Bugün sende: {names}",
+  "@caregiverTodayLine": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
   }
 }
