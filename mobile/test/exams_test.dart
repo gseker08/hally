@@ -124,37 +124,22 @@ void main() {
     expect(repo.calls, ['create c1 Fen Maddenin halleri 3']);
   });
 
-  testWidgets('the exam time is picked with the time picker, not typed, and can be cleared', (tester) async {
+  testWidgets('the exam form asks only for the date, no time field', (tester) async {
     _phone(tester);
     final repo = _FakeExams();
     await tester.pumpWidget(_app(repo, const ExamsScreen()));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('exams.add')));
     await tester.pumpAndSettle();
+    expect(find.text('Tarih'), findsOneWidget);
+    expect(find.byKey(const Key('exam.date')), findsOneWidget);
+    expect(find.byKey(const Key('exam.slot')), findsNothing);
     await tester.tap(find.byKey(const Key('exam.subject.Fen')));
     await tester.pumpAndSettle();
-
-    final slot = find.byKey(const Key('exam.slot'));
-    expect(find.descendant(of: slot, matching: find.byType(EditableText)), findsNothing, reason: 'no keyboard for the time');
-    expect(find.descendant(of: slot, matching: find.text('Saat')), findsOneWidget);
-    await tester.tap(slot);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('timePicker.quick.0900')));
-    await tester.pumpAndSettle();
-    expect(find.descendant(of: slot, matching: find.text('09:00')), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('exam.slotClear')));
-    await tester.pumpAndSettle();
-    expect(find.descendant(of: slot, matching: find.text('Saat')), findsOneWidget);
-    await tester.tap(slot);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('timePicker.quick.0800')));
-    await tester.pumpAndSettle();
-
     await tester.ensureVisible(find.byKey(const Key('exam.save')));
     await tester.tap(find.byKey(const Key('exam.save')));
     await tester.pumpAndSettle();
-    expect(repo.lastDraft?.slot, '08:00');
+    expect(repo.lastDraft?.slot, isNull);
   });
 
   testWidgets('a result with a score gives five cherries by default', (tester) async {
