@@ -47,7 +47,8 @@ public record AnswerAskRequest(bool Yes, string? Note);
 
 public record AskPresetsRequest(IReadOnlyList<AskPresetDto> Presets);
 
-public class AskService(HallyDbContext db, NotificationPublisher publisher, IHubContext<ChatHub, IChatClient> hub, TimeProvider clock, ILogger<AskService> logger)
+public class AskService(HallyDbContext db, NotificationPublisher publisher, IHubContext<ChatHub, IChatClient> hub, TimeProvider clock, ILogger<AskService> logger,
+    Hally.Api.Features.ChildMode.ChildDevicePush devicePush)
 {
     /// <summary>The family's ready-made requests, created from the defaults on first use.</summary>
     public async Task<IReadOnlyList<AskPreset>> PresetsAsync(Guid familyId, string? lang, CancellationToken ct)
@@ -246,6 +247,8 @@ public class AskService(HallyDbContext db, NotificationPublisher publisher, IHub
         {
             db.ScreenBonuses.Add(new ScreenBonus(familyId, ask.ChildId, today, minutes, BonusSource.Parent, userId, now));
             await db.SaveChangesAsync(ct);
+            // Tell the child's phone at once, as "Ekstra süre ver" does, so an open Hally refreshes the lock page.
+            await devicePush.BonusGivenAsync(familyId, ask.ChildId, userId, minutes, ct);
         }
 
         if (request.Yes && ask.AppPackage is { } package

@@ -4191,6 +4191,45 @@
   "screenDeviceLocked": "Cihaz kilitli: süre doldu",
   "screenDeviceNotRunning": "Cihazdan haber yok",
   "screenDeviceNotRunningBody": "Çocuğun cihazında Hally'yi açın, iki izni verin ve internete bağlı tutun.",
+  "screenBonusInUse": "Ek süre kullanılıyor · {left} kaldı",
+  "@screenBonusInUse": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      }
+    }
+  },
+  "screenBonusToday": "Bugün verilen ek süre: {minutes}",
+  "@screenBonusToday": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "screenTimeOfGoalBonus": "{time} · hedef {goal} + {bonus} ek süre",
+  "@screenTimeOfGoalBonus": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "goal": {
+        "type": "String"
+      },
+      "bonus": {
+        "type": "String"
+      }
+    }
+  },
+  "liveLeft": "{left} kaldı",
+  "@liveLeft": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      }
+    }
+  },
+  "liveLocked": "Kilitli",
   "screenDeviceLeft": "Bugün {left} kaldı",
   "@screenDeviceLeft": {
     "placeholders": {

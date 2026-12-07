@@ -264,6 +264,7 @@ class ChildLockService : Service() {
     private var overlay: View? = null
     private var lastReport = 0L
     private var lastReported = -1
+    @Volatile private var lastApps = 0L
 
     // Every 2 seconds: which app is in front (a cheap look at the last seconds' events), so a blocked app or an app
     // opened over the lock page is covered at once. Today's full count every 15 seconds. Worker thread only.
@@ -385,7 +386,7 @@ class ChildLockService : Service() {
         if (!locked && left in 1..WARN_SECONDS) warnOnce(left, limit)
 
         val now = System.currentTimeMillis()
-        if (now - lastReport >= 30_000 || (locked != prefs.getBoolean("locked", false)) || used - lastReported >= 300) {
+        if (now - lastReport >= (if (locked) 5_000 else 30_000) || (locked != prefs.getBoolean("locked", false)) || used - lastReported >= 300) {
             lastReport = now
             lastReported = used
             report(used, perApp)
@@ -419,7 +420,9 @@ class ChildLockService : Service() {
         val token = prefs.getString("token", null) ?: return
         val base = prefs.getString("baseUrl", null) ?: return
         io.execute {
-            reportApps(base, token, perApp)
+            // The app list every 30 seconds; the screen count more often while locked, so extra time opens quickly.
+            val t = System.currentTimeMillis()
+            if (t - lastApps >= 30_000) { lastApps = t; reportApps(base, token, perApp) }
             try {
                 val conn = URL("${base.trimEnd('/')}/api/v1/child/screen").openConnection() as HttpURLConnection
                 conn.requestMethod = "POST"

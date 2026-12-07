@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hally/core/auth/auth_repository.dart';
 import 'package:hally/core/design/theme.dart';
+import 'package:hally/features/child_mode/child_mode_repository.dart';
 import 'package:hally/features/capture/quick_log.dart';
 import 'package:hally/features/family/family_repository.dart';
 import 'package:hally/features/home/live_now.dart';
@@ -60,6 +61,7 @@ Widget _app(_FakeSleep sleep, Widget Function(void Function({String? message, St
         sleepRepositoryProvider.overrideWithValue(sleep),
         screenTimeRepositoryProvider.overrideWithValue(_FakeScreen()),
         studyRepositoryProvider.overrideWithValue(_FakeStudy()),
+        childDeviceScreenProvider.overrideWith((ref, key) async => const ChildScreen()),
         familyProvider.overrideWith((ref, id) async => FamilyDetails(id: 'f1', name: 'Yılmaz', timeZoneId: 'Europe/Istanbul', members: const [], children: [_deniz, _ela])),
       ],
       child: MaterialApp(

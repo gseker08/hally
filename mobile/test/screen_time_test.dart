@@ -158,6 +158,7 @@ void _phone(WidgetTester tester) {
 
 void main() {
   _focusTests();
+  _bonusTests();
   test('durations read naturally in both languages', () {
     expect(formatScreenDuration(12 * 60, lang: 'tr'), '12 dk');
     expect(formatScreenDuration(3600, lang: 'tr'), '1 sa');
@@ -245,7 +246,6 @@ void main() {
     expect(find.text('Toplam 1 sa 16 dk · günlük ortalama 38 dk'), findsOneWidget);
     expect(find.text('1 gün hedef aşıldı'), findsOneWidget);
     // The lock on Ela's tablet runs and shows what is left there.
-    expect(find.text('Cihaz kilidi çalışıyor'), findsOneWidget);
     expect(find.text('Bugün 20 dk kaldı'), findsOneWidget);
     expect(find.text('Kullanılan süreyi ekle'), findsOneWidget);
 
@@ -262,6 +262,43 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.calls.last, 'add 30');
     expect(find.text('Bugün 40 dk / 1 sa 30 dk'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+}
+
+void _bonusTests() {
+  testWidgets('extra time shows with the goal and counts down instead of "goal reached"', (tester) async {
+    _phone(tester);
+    final repo = _FakeScreenTime();
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        meProvider.overrideWith((ref) async => _me),
+        screenTimeRepositoryProvider.overrideWithValue(repo),
+        chatRealtimeProvider.overrideWithValue(_FakeRealtime()),
+        familyProvider.overrideWith((ref, id) async => const FamilyDetails(id: 'f1', name: 'Yılmaz', timeZoneId: 'Europe/Istanbul', members: [], children: [_ela])),
+        // Goal 1 h, 30 min extra from a parent, 70 min used: on the extra time, 20 min left.
+        childDeviceScreenProvider.overrideWith((ref, key) async => ChildScreen(
+              goalMinutes: 60,
+              bonusMinutes: 30,
+              limitMinutes: 90,
+              usedSeconds: 70 * 60,
+              devices: 1,
+              lastReportAt: DateTime.now().subtract(const Duration(minutes: 1)),
+            )),
+      ],
+      child: MaterialApp(
+        locale: const Locale('tr'),
+        localizationsDelegates: const [AppLocalizations.delegate, GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const ScreenTimeScreen(),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ek süre kullanılıyor · 20 dk kaldı'), findsOneWidget);
+    expect(find.text('Bugün verilen ek süre: 30 dk'), findsOneWidget);
+    expect(find.text('10 dk · hedef 1 sa + 30 dk ek süre'), findsOneWidget);
+    expect(find.text('Günlük hedef doldu'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 }

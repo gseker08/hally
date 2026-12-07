@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -698,5 +699,10 @@ final childApprovalProvider =
 
 final childExitPinProvider = FutureProvider.autoDispose.family<bool, String>((ref, familyId) => ref.watch(childModeRepositoryProvider).hasExitPin(familyId));
 
-final childDeviceScreenProvider =
-    FutureProvider.autoDispose.family<ChildScreen, (String, String)>((ref, key) => ref.watch(childModeRepositoryProvider).deviceScreen(key.$1, key.$2));
+/// What the child's phone counted and may still use today. Refreshes every 30 seconds while shown, so the parents
+/// see the time left (and extra time) count down live.
+final childDeviceScreenProvider = FutureProvider.autoDispose.family<ChildScreen, (String, String)>((ref, key) async {
+  final timer = Timer(const Duration(seconds: 30), ref.invalidateSelf);
+  ref.onDispose(timer.cancel);
+  return ref.watch(childModeRepositoryProvider).deviceScreen(key.$1, key.$2);
+});
