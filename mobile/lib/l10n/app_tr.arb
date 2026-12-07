@@ -1828,6 +1828,21 @@
   },
   "kidLockTomorrow": "Yarın tekrar açılır.",
   "kidLockBuy": "{cost} kiraz ile {minutes} dk daha",
+  "kidLockNoTimeReward": "Kirazla alınacak ekran süresi henüz yok. Annenden ya da babandan iste.",
+  "@kidLockNoTimeReward": {
+    "description": "Child lock page: the family has no screen time reward to buy with cherries."
+  },
+  "kidLockNeedCherries": "{missing} kiraz daha toplarsan {minutes} dk alabilirsin.",
+  "@kidLockNeedCherries": {
+    "placeholders": {
+      "missing": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "@kidLockBuy": {
     "placeholders": {
       "cost": {

@@ -835,6 +835,8 @@
   "kidLockUsed": "You used {duration} today.",
   "kidLockTomorrow": "It opens again tomorrow.",
   "kidLockBuy": "{minutes} more min for {cost} cherries",
+  "kidLockNoTimeReward": "There is no screen time to buy with cherries yet. Ask your mom or dad.",
+  "kidLockNeedCherries": "{missing} more cherries and you can buy {minutes} min.",
   "kidLockAsk": "Ask mum or dad for time",
   "kidLockAsked": "Request sent",
   "kidLockEmergency": "Emergency call",

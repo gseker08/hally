@@ -3,8 +3,8 @@
     <string name="child_lock_title">Seu tempo acabou</string>
     <string name="child_lock_used">Você usou %1$s hoje.\nLibera de novo amanhã.</string>
     <string name="child_lock_hint">No Hally você pode comprar tempo com cerejas ou pedir para seus pais.</string>
-    <string name="child_lock_open">Comprar tempo com cerejas ou pedir</string>
-    <string name="child_lock_emergency">Ligar para a família / emergência</string>
+    <string name="child_lock_open">Pedir tempo ou ligar para a família</string>
+    <string name="child_lock_emergency">Chamada de emergência (112)</string>
     <string name="child_lock_hours_minutes">%1$d h %2$d min</string>
     <string name="child_lock_minutes">%1$d min</string>
     <string name="child_lock_notice_title">Tempo de tela sendo registrado</string>

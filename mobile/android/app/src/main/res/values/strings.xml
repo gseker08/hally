@@ -10,8 +10,8 @@
     <string name="child_lock_title">Time is up</string>
     <string name="child_lock_used">You used %1$s today.\nIt opens again tomorrow.</string>
     <string name="child_lock_hint">In Hally you can buy time with cherries or ask your parents.</string>
-    <string name="child_lock_open">Buy time with cherries or ask</string>
-    <string name="child_lock_emergency">Call family / emergency</string>
+    <string name="child_lock_open">Ask for time or call family</string>
+    <string name="child_lock_emergency">Emergency call (112)</string>
     <string name="child_lock_hours_minutes">%1$d h %2$d min</string>
     <string name="child_lock_minutes">%1$d min</string>
     <string name="child_lock_notice_title">Screen time is on</string>

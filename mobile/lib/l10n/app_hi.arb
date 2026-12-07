@@ -800,6 +800,8 @@
   "kidLockUsed": "तुमने आज {duration} इस्तेमाल किया।",
   "kidLockTomorrow": "कल फिर खुलेगा।",
   "kidLockBuy": "{cost} चेरी में {minutes} मिनट और",
+  "kidLockNoTimeReward": "अभी चेरी से स्क्रीन टाइम लेने का विकल्प नहीं है। मम्मी या पापा से माँगो।",
+  "kidLockNeedCherries": "{missing} चेरी और, फिर तुम {minutes} मिनट ले सकते हो।",
   "kidLockAsk": "मम्मी या पापा से समय माँगो",
   "kidLockAsked": "अनुरोध भेज दिया",
   "kidLockEmergency": "आपातकालीन कॉल",

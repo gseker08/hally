@@ -800,6 +800,8 @@
   "kidLockUsed": "Hari ini kamu memakai {duration}.",
   "kidLockTomorrow": "Besok terbuka lagi.",
   "kidLockBuy": "{minutes} mnt lagi dengan {cost} ceri",
+  "kidLockNoTimeReward": "Belum ada waktu layar yang bisa dibeli dengan ceri. Minta ke ibu atau ayah.",
+  "kidLockNeedCherries": "{missing} ceri lagi, lalu kamu bisa membeli {minutes} mnt.",
   "kidLockAsk": "Minta waktu ke ayah atau ibu",
   "kidLockAsked": "Permintaan terkirim",
   "kidLockEmergency": "Panggilan darurat",

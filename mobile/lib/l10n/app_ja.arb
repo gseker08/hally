@@ -800,6 +800,8 @@
   "kidLockUsed": "今日は{duration}使ったよ。",
   "kidLockTomorrow": "明日またつかえるよ。",
   "kidLockBuy": "{cost}チェリーで{minutes}分追加",
+  "kidLockNoTimeReward": "チェリーで買えるスクリーンタイムはまだないよ。お母さんかお父さんにおねがいしてね。",
+  "kidLockNeedCherries": "あと{missing}チェリーで{minutes}分買えるよ。",
   "kidLockAsk": "お父さんかお母さんに時間をお願いする",
   "kidLockAsked": "お願いを送ったよ",
   "kidLockEmergency": "緊急通報",

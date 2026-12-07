@@ -800,6 +800,8 @@
   "kidLockUsed": "你今天用了 {duration}。",
   "kidLockTomorrow": "明天会再打开。",
   "kidLockBuy": "用 {cost} 颗樱桃换 {minutes} 分钟",
+  "kidLockNoTimeReward": "还没有可以用樱桃换的屏幕时间。问问爸爸妈妈吧。",
+  "kidLockNeedCherries": "再攒 {missing} 颗樱桃就能换 {minutes} 分钟。",
   "kidLockAsk": "向爸爸妈妈要时间",
   "kidLockAsked": "请求已发送",
   "kidLockEmergency": "紧急呼叫",

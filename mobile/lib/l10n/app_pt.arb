@@ -800,6 +800,8 @@
   "kidLockUsed": "Você usou {duration} hoje.",
   "kidLockTomorrow": "Libera de novo amanhã.",
   "kidLockBuy": "Mais {minutes} min por {cost} cerejas",
+  "kidLockNoTimeReward": "Ainda não há tempo de tela para comprar com cerejas. Peça para sua mãe ou seu pai.",
+  "kidLockNeedCherries": "Mais {missing} cerejas e você pode comprar {minutes} min.",
   "kidLockAsk": "Pedir tempo para a mãe ou o pai",
   "kidLockAsked": "Pedido enviado",
   "kidLockEmergency": "Ligação de emergência",

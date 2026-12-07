@@ -3,8 +3,8 @@
     <string name="child_lock_title">时间到了</string>
     <string name="child_lock_used">你今天用了 %1$s。\n明天会再打开。</string>
     <string name="child_lock_hint">在 Hally 里可以用樱桃换时间，或者问问爸爸妈妈。</string>
-    <string name="child_lock_open">用樱桃换时间或请求</string>
-    <string name="child_lock_emergency">打给家人 / 紧急呼叫</string>
+    <string name="child_lock_open">请求时间或打给家人</string>
+    <string name="child_lock_emergency">紧急呼叫 (112)</string>
     <string name="child_lock_hours_minutes">%1$d 小时 %2$d 分钟</string>
     <string name="child_lock_minutes">%1$d 分钟</string>
     <string name="child_lock_notice_title">正在记录屏幕时间</string>

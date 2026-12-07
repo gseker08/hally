@@ -800,6 +800,8 @@
   "kidLockUsed": "오늘 {duration} 사용했어.",
   "kidLockTomorrow": "내일 다시 열려.",
   "kidLockBuy": "체리 {cost}개로 {minutes}분 더",
+  "kidLockNoTimeReward": "아직 체리로 살 수 있는 스크린 타임이 없어. 엄마나 아빠에게 부탁해 봐.",
+  "kidLockNeedCherries": "체리 {missing}개만 더 모으면 {minutes}분을 살 수 있어.",
   "kidLockAsk": "엄마 아빠에게 시간 부탁하기",
   "kidLockAsked": "부탁을 보냈어",
   "kidLockEmergency": "긴급 전화",

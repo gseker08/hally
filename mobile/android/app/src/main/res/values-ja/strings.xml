@@ -3,8 +3,8 @@
     <string name="child_lock_title">時間になりました</string>
     <string name="child_lock_used">今日は%1$s使いました。\nまた明日ね。</string>
     <string name="child_lock_hint">Hallyでチェリーを使って時間を買うか、お父さんお母さんにおねがいできます。</string>
-    <string name="child_lock_open">さくらんぼで時間を買う・おねがいする</string>
-    <string name="child_lock_emergency">家族に電話 / 緊急通報</string>
+    <string name="child_lock_open">時間をおねがいする・家族に電話</string>
+    <string name="child_lock_emergency">緊急通報 (112)</string>
     <string name="child_lock_hours_minutes">%1$d時間%2$d分</string>
     <string name="child_lock_minutes">%1$d分</string>
     <string name="child_lock_notice_title">スクリーンタイムを記録中</string>

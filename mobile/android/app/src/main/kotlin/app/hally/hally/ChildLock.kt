@@ -696,8 +696,10 @@ class ChildLockService : Service() {
             }
             addView(lockText(getString(R.string.child_lock_hint), 14f, color = Color.parseColor("#5E6F63")))
             addView(lockButton(getString(R.string.child_lock_open), true) {
+                // Hally's own lock page asks for time, buys it with cherries and calls the family. A fresh activity:
+                // one that waited in the background could come back under a stuck start window, a blank screen.
                 packageManager.getLaunchIntentForPackage(packageName)?.let {
-                    it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
                     startActivity(it)
                 }
                 hideOverlay()
