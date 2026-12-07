@@ -239,6 +239,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Bu saatin ilacı zaten işaretli.'), findsOneWidget);
 
+    // The "Söyle" button sits above it now.
+    await tester.ensureVisible(find.byKey(const Key('easy.measure')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('easy.measure')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('easy.measure.big')), '80');

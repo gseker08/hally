@@ -25,6 +25,7 @@ import '../measurements/measurements_repository.dart' show MeasurementKind;
 import '../measurements/reading_input.dart';
 import '../medications/medications_repository.dart' show DoseSlot;
 import '../notifications/push.dart';
+import 'easy_voice.dart';
 import 'package:hally/core/design/icons.dart';
 
 /// One planned medicine on the Kolay mod home.
@@ -377,6 +378,8 @@ class EasyHomeView extends ConsumerWidget {
               ]),
               const SizedBox(height: HallySpace.md),
               _FineButton(home: home),
+              const SizedBox(height: HallySpace.md),
+              EasyVoiceButton(home: home, onHelp: onHelp),
               const SizedBox(height: HallySpace.md),
               for (final m in meds) Padding(padding: const EdgeInsets.only(bottom: HallySpace.sm + 2), child: _MedCard(med: m, now: now)),
               if (healthOff)
@@ -959,6 +962,15 @@ class _EasyMeasureSheetState extends ConsumerState<_EasyMeasureSheet> {
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(l10n.easyMeasure, style: _easyText.copyWith(fontSize: 26)),
         const SizedBox(height: HallySpace.md),
+        EasyDictateButton(
+          onReading: (big, small, pulse) => setState(() {
+            if (big != null) _big.text = big;
+            if (small != null) _small.text = small;
+            if (pulse != null) _pulse.text = pulse;
+            _error = null;
+          }),
+        ),
+        const SizedBox(height: HallySpace.md + 4),
         Row(children: [
           field(const Key('easy.measure.big'), _big, l10n.easyMeasureBig),
           const SizedBox(width: HallySpace.sm + 4),

@@ -5715,5 +5715,121 @@
       }
     }
   },
-  "consentsWithdrawAiBody": "Fotoğraf okuma, Hally'ye sor ve Metne çevir kapanır. Tekrar kullanmak istediğinde yeniden sorarız."
+  "consentsWithdrawAiBody": "Fotoğraf okuma, Hally'ye sor ve Metne çevir kapanır. Tekrar kullanmak istediğinde yeniden sorarız.",
+  "easyVoiceButton": "Söyle",
+  "easyVoiceButtonHint": "\"İyiyim\", \"İlacımı aldım\", \"Tansiyonum 12'ye 8\", \"Kızımı ara\", \"Mesaj yaz\"",
+  "easyVoiceListening": "Dinliyorum…",
+  "easyVoiceListeningBody": "Konuşun, bitince kendisi durur",
+  "easyVoiceCancel": "Vazgeç",
+  "easyVoiceYes": "Evet",
+  "easyVoiceNo": "Hayır",
+  "easyVoiceSayYesNo": "\"Evet\" ya da \"Hayır\" da diyebilirsiniz",
+  "easyVoiceReading": "Sesli okunuyor",
+  "easyVoiceAskFine": "İyi olduğunuzu ailenize bildireyim mi?",
+  "easyVoiceAskTaken": "Aldığınız ilaç: {names}. Kaydedeyim mi?",
+  "@easyVoiceAskTaken": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "easyVoiceWhichMed": "Hangi ilacı aldınız?",
+  "easyVoiceAllMeds": "Hepsini aldım",
+  "easyVoiceNoMedNow": "Şu an saati gelmiş bir ilaç yok.",
+  "easyVoiceAskBp": "Tansiyonunuz {value}. Kaydedeyim mi?",
+  "@easyVoiceAskBp": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "easyVoiceAskBpPulse": "Tansiyonunuz {value}, nabız {pulse}. Kaydedeyim mi?",
+  "@easyVoiceAskBpPulse": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "pulse": {
+        "type": "String"
+      }
+    }
+  },
+  "easyVoiceBpUnclear": "Tansiyonu tam anlayamadım. Büyük ve küçük sayıyı söyleyin, örneğin \"12'ye 8\".",
+  "easyVoiceSave": "Evet, kaydet",
+  "easyVoiceAskCall": "{name} aransın mı?",
+  "@easyVoiceAskCall": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "easyVoiceCannotCall": "{name} şu an aranamıyor.",
+  "@easyVoiceCannotCall": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "easyVoiceWhoCall": "Kimi arayayım?",
+  "easyVoiceCallYes": "Evet, ara",
+  "easyVoiceWhoMessage": "Kime yazayım?",
+  "easyVoiceWhatMessage": "{name} için ne yazayım?",
+  "@easyVoiceWhatMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "easyVoiceAskMessage": "{name} için mesaj: \"{text}\". Göndereyim mi?",
+  "@easyVoiceAskMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "easyVoiceSendYes": "Evet, gönder",
+  "easyVoiceSent": "Mesaj {name} için gönderildi",
+  "@easyVoiceSent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "easyVoiceAskHelp": "Ailenize yardım çağrısı göndereyim mi?",
+  "easyVoiceHelpBody": "Konumunuz ve pil durumunuz da gider. Herkesin telefonu alarm gibi çalar.",
+  "easyVoiceHelpYes": "Evet, yardım çağır",
+  "easyVoiceHelpNo": "Hayır, yanlışlıkla",
+  "easyVoiceHelpSayYes": "\"Evet\" derseniz de gönderilir",
+  "easyVoiceUnknown": "Tam anlayamadım",
+  "easyVoiceNothing": "Bir şey duyamadım",
+  "easyVoiceHeard": "Duyduğum: \"{words}\"",
+  "@easyVoiceHeard": {
+    "placeholders": {
+      "words": {
+        "type": "String"
+      }
+    }
+  },
+  "easyVoiceExamples": "Şunlardan birini söyleyebilirsiniz:",
+  "easyVoiceExFine": "\"İyiyim\"",
+  "easyVoiceExMed": "\"İlacımı aldım\"",
+  "easyVoiceExBp": "\"Tansiyonum 12'ye 8\"",
+  "easyVoiceExCall": "\"Kızımı ara\"",
+  "easyVoiceExMessage": "\"Mesaj yaz\"",
+  "easyVoiceExHelp": "\"Yardım\"",
+  "easyVoiceAgain": "Tekrar söyle",
+  "easyVoiceNoMic": "Mikrofon açılamadı. Telefon ayarlarından Hally'ye mikrofon izni verin ya da düğmelere dokunun.",
+  "easyVoiceHealthOff": "Sağlık kaydı kapalı olduğu için ilaç ve tansiyon kaydedilmiyor.",
+  "easyVoiceDictate": "Söyleyerek doldur",
+  "easyVoiceFailed": "Olmadı. İnternet bağlantınıza bakıp tekrar deneyin."
 }
