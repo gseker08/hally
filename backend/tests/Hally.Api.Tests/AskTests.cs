@@ -153,6 +153,12 @@ public class AskTests(HallyApiFactory api)
 
             // "Ekstra süre ver" answers the waiting request, so the child's next ask is a new one that rings again.
             (await ayse.PostAsJsonAsync($"{f}/children/{childId}/screen-bonus", new { minutes = 15 })).StatusCode.Should().Be(HttpStatusCode.OK);
+            // The parents see each grant: how much, when and who.
+            var device = await ayse.GetFromJsonAsync<System.Text.Json.JsonElement>($"{f}/children/{childId}/device-screen");
+            var last = device.GetProperty("bonuses")[0];
+            last.GetProperty("minutes").GetInt32().Should().Be(15);
+            last.GetProperty("byName").GetString().Should().Be("Ayşe");
+            last.GetProperty("source").GetString().Should().Be("Parent");
             var asks = (await ayse.GetFromJsonAsync<List<AskBody>>($"{f}/asks"))!;
             asks.Should().ContainSingle().Which.Should().Match<AskBody>(a => a.Status == "Yes" && a.AnsweredByName == "Ayşe");
             before = api.Push.Sent.Count;

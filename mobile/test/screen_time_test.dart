@@ -284,6 +284,7 @@ void _bonusTests() {
               usedSeconds: 70 * 60,
               devices: 1,
               lastReportAt: DateTime.now().subtract(const Duration(minutes: 1)),
+              bonuses: [ScreenBonus(minutes: 15, at: DateTime(2026, 12, 7, 22, 38), byName: 'Ayşe'), ScreenBonus(minutes: 15, at: DateTime(2026, 12, 7, 21, 5), fromCherries: true)],
             )),
       ],
       child: MaterialApp(
@@ -295,10 +296,16 @@ void _bonusTests() {
     ));
     await tester.pumpAndSettle();
 
-    expect(find.text('Ek süre kullanılıyor · 20 dk kaldı'), findsOneWidget);
-    expect(find.text('Bugün verilen ek süre: 30 dk'), findsOneWidget);
-    expect(find.text('10 dk · hedef 1 sa + 30 dk ek süre'), findsOneWidget);
+    expect(find.text('Ek süre kullanılıyor · kalan 20 dk'), findsOneWidget);
+    expect(find.textContaining('Kullanılan 1 sa 10 dk · bugünkü sınır 1 sa 30 dk'), findsOneWidget);
+    expect(find.textContaining('Bugün verilen ek süre: 30 dk'), findsOneWidget);
+    expect(find.text('Kullanılan 10 dk · hedef 1 sa + 30 dk ek süre'), findsOneWidget);
     expect(find.text('Günlük hedef doldu'), findsNothing);
+    expect(find.text('Son: +15 dk · 22:38 · Ayşe'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('screenTime.bonus.history')));
+    await tester.pumpAndSettle();
+    expect(find.text('Bugün verilen ek süreler'), findsOneWidget);
+    expect(find.text('kirazla'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 }

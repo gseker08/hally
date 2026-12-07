@@ -4191,7 +4191,7 @@
   "screenDeviceLocked": "Cihaz kilitli: süre doldu",
   "screenDeviceNotRunning": "Cihazdan haber yok",
   "screenDeviceNotRunningBody": "Çocuğun cihazında Hally'yi açın, iki izni verin ve internete bağlı tutun.",
-  "screenBonusInUse": "Ek süre kullanılıyor · {left} kaldı",
+  "screenBonusInUse": "Ek süre kullanılıyor · kalan {left}",
   "@screenBonusInUse": {
     "placeholders": {
       "left": {
@@ -4207,7 +4207,7 @@
       }
     }
   },
-  "screenTimeOfGoalBonus": "{time} · hedef {goal} + {bonus} ek süre",
+  "screenTimeOfGoalBonus": "Kullanılan {time} · hedef {goal} + {bonus} ek süre",
   "@screenTimeOfGoalBonus": {
     "placeholders": {
       "time": {
@@ -4230,6 +4230,41 @@
     }
   },
   "liveLocked": "Kilitli",
+  "screenBonusLast": "Son: +{minutes} · {time} · {by}",
+  "@screenBonusLast": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      },
+      "by": {
+        "type": "String"
+      }
+    }
+  },
+  "screenBonusCherries": "kirazla",
+  "screenBonusHistory": "Ek süre geçmişi ({count})",
+  "@screenBonusHistory": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "screenBonusHistoryTitle": "Bugün verilen ek süreler",
+  "screenUsedOfLimit": "Kullanılan {used} · bugünkü sınır {limit}",
+  "@screenUsedOfLimit": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
   "screenDeviceLeft": "Bugün {left} kaldı",
   "@screenDeviceLeft": {
     "placeholders": {

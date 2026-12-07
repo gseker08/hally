@@ -121,6 +121,23 @@ class ChildReward {
   final int? screenMinutes;
 }
 
+/// One grant of extra time today: from a parent ([byName]) or bought with cherries ([fromCherries]).
+class ScreenBonus {
+  const ScreenBonus({required this.minutes, required this.at, this.byName, this.fromCherries = false});
+
+  factory ScreenBonus.fromJson(Map<String, dynamic> j) => ScreenBonus(
+        minutes: j['minutes'] as int? ?? 0,
+        at: DateTime.tryParse(j['at'] as String? ?? '')?.toLocal() ?? DateTime.now(),
+        byName: j['byName'] as String?,
+        fromCherries: j['source'] == 'Reward',
+      );
+
+  final int minutes;
+  final DateTime at;
+  final String? byName;
+  final bool fromCherries;
+}
+
 class ChildScreen {
   const ChildScreen({
     this.goalMinutes,
@@ -132,6 +149,7 @@ class ChildScreen {
     this.lockPaused = false,
     this.devices = 0,
     this.lastReportAt,
+    this.bonuses = const [],
   });
 
   factory ChildScreen.fromJson(Map<String, dynamic> j) => ChildScreen(
@@ -144,7 +162,11 @@ class ChildScreen {
         lockPaused: j['lockPaused'] as bool? ?? false,
         devices: j['devices'] as int? ?? 0,
         lastReportAt: DateTime.tryParse(j['lastReportAt'] as String? ?? ''),
+        bonuses: [for (final b in (j['bonuses'] as List? ?? const [])) ScreenBonus.fromJson(b as Map<String, dynamic>)],
       );
+
+  /// Today's extra time grants, newest first.
+  final List<ScreenBonus> bonuses;
 
   final int? goalMinutes;
   final int bonusMinutes;
@@ -180,6 +202,7 @@ class ChildScreen {
       lockPaused: lockPaused,
       devices: devices,
       lastReportAt: lastReportAt,
+      bonuses: bonuses,
     );
   }
 
