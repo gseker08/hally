@@ -25,7 +25,7 @@ public record EasyMedicationDto(Guid Id, string Name, string? Dose, List<SlotDto
 /// <param name="Help">The last help call of the past two hours, so the screen can show "Güler ilgileniyor".</param>
 /// <param name="Consent">"given", "pending" (show the "Sağlık bilgilerin tutulsun mu?" screen), "declined" or "none".</param>
 public record EasyHomeDto(Guid PersonId, string FirstName, string? CheckInBy, bool CheckedIn, List<EasyMedicationDto> Medications,
-    HelpCallDto? Help, string Consent = "given");
+    HelpCallDto? Help, string Consent = "given", string? AskedBy = null);
 
 public class CheckInTimeRequestValidator : AbstractValidator<CheckInTimeRequest>
 {
@@ -70,7 +70,8 @@ public class EasyModeController(HallyDbContext db, ElderCareService care, Medica
 
         // Calling family members uses the child-mode call endpoints (api/v1/child/calls).
         return new EasyHomeDto(person.Id, person.FirstName, status.CheckInBy, status.CheckedInAt is not null, list, status.ActiveHelp,
-            Consents.MyConsentsController.StateOf(person));
+            Consents.MyConsentsController.StateOf(person),
+            person.RelationOf is { } by ? await db.Users.AsNoTracking().Where(u => u.Id == by).Select(u => u.DisplayName).FirstOrDefaultAsync(ct) : null);
     }
 
     /// <summary>"İyiyim". Pressing it again the same day changes nothing.</summary>

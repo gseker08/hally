@@ -10,10 +10,10 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Hally.Api.Tests;
 
 public record HealthConsentStateBody(Guid FamilyId, Guid ChildId, string Name, bool IsElder, string State, string? Mode, DateTimeOffset? At,
-    DateTimeOffset? DeleteAt);
+    DateTimeOffset? DeleteAt, string? ByName = null, bool ByMe = false);
 public record ConsentRowBody(string Kind, string Action, Guid? FamilyId, Guid? ChildId, string? ChildName, string? Mode, string TextVersion, DateTimeOffset At);
 public record ConsentsBody(DateTimeOffset? Ai, List<HealthConsentStateBody> Health, List<ConsentRowBody> History);
-public record EasyHomeConsentBody(Guid PersonId, string Consent);
+public record EasyHomeConsentBody(Guid PersonId, string Consent, string? AskedBy);
 
 /// <summary>Consent records (KVKK): AI consent kept on the server, health consent before a child's or relative's first
 /// health record, and the relative's own "Evet"/"Hayır" on their Kolay mod phone.</summary>
@@ -52,7 +52,7 @@ public class ConsentTests(HallyApiFactory api)
         (await owner.PostIdempotentAsync($"{f}/medications", Med(ela.Id))).StatusCode.Should().Be(HttpStatusCode.Created);
 
         var mine = (await owner.GetFromJsonAsync<ConsentsBody>("/api/v1/me/consents"))!;
-        mine.Health.Should().ContainSingle(h => h.ChildId == ela.Id).Which.Mode.Should().Be("parent");
+        mine.Health.Should().ContainSingle(h => h.ChildId == ela.Id).Which.Should().Match<HealthConsentStateBody>(h => h.Mode == "parent" && h.ByMe && h.ByName == "Güler");
         mine.History.Should().Contain(r => r.Kind == "Health" && r.Action == "Given" && r.ChildName == "Ela" && r.TextVersion == "2026-12-07");
 
         (await owner.DeleteAsync($"{f}/children/{ela.Id}/health-consent")).StatusCode.Should().Be(HttpStatusCode.NoContent);
@@ -116,7 +116,9 @@ public class ConsentTests(HallyApiFactory api)
             .Content.ReadFromJsonAsync<PairResultBody>())!;
         var phone = api.CreateClient();
         phone.DefaultRequestHeaders.Add("X-Hally-Child", paired.Token);
-        (await phone.GetFromJsonAsync<EasyHomeConsentBody>("/api/v1/elder/home"))!.Consent.Should().Be("pending");
+        var home = (await phone.GetFromJsonAsync<EasyHomeConsentBody>("/api/v1/elder/home"))!;
+        home.Consent.Should().Be("pending");
+        home.AskedBy.Should().Be("Güler");
 
         var no = await phone.PostAsJsonAsync("/api/v1/elder/consent", new { accept = false, version = "2026-12-07" });
         no.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -129,6 +131,8 @@ public class ConsentTests(HallyApiFactory api)
         (await Problem(blocked)).GetProperty("code").GetString().Should().Be("health.consent_declined");
         (await phone.PostAsJsonAsync("/api/v1/elder/measurements", new { kind = "BloodPressure", value = 120, value2 = 80 })).StatusCode
             .Should().Be(HttpStatusCode.Conflict);
+        // Only the relative can undo their own "Hayır".
+        (await owner.PostAsJsonAsync($"{f}/children/{ayten.Id}/health-consent", new { mode = "attested" })).StatusCode.Should().Be(HttpStatusCode.Conflict);
 
         // Within the 7 days nothing is deleted yet.
         await RunRetentionAsync();

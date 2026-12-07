@@ -125,8 +125,9 @@ public record ConsentsDto(DateTimeOffset? Ai, IReadOnlyList<HealthConsentStateDt
 
 /// <param name="State">"given", "pending" (the relative has not answered on their phone), "declined" or "none".</param>
 /// <param name="DeleteAt">When declined: the day the existing records are deleted unless they agree first.</param>
+/// <param name="ByName">The parent who gave it ("Mehmet verdi"); null when the relative answered themselves.</param>
 public record HealthConsentStateDto(Guid FamilyId, Guid ChildId, string Name, bool IsElder, string State, string? Mode, DateTimeOffset? At,
-    DateTimeOffset? DeleteAt);
+    DateTimeOffset? DeleteAt, string? ByName = null, bool ByMe = false);
 
 public record AiConsentRequest(bool Granted, string? Version = null);
 
@@ -168,8 +169,10 @@ public class MyConsentsController(HallyDbContext db, TimeProvider clock) : Contr
         var parentOf = await db.FamilyMembers.AsNoTracking().Where(m => m.UserId == userId && m.Role != FamilyRole.Caregiver)
             .Select(m => m.FamilyId).ToListAsync(ct);
         var people = await db.Children.AsNoTracking().Where(c => parentOf.Contains(c.FamilyId)).OrderBy(c => c.CreatedAt).ToListAsync(ct);
-        var health = people.Select(c => new HealthConsentStateDto(c.FamilyId, c.Id, c.FirstName, c.IsElder, StateOf(c), ModeOf(c.ConsentMode),
-            c.ConsentAt ?? c.ConsentDeclinedAt, c.ConsentDeclinedAt?.AddDays(Child.ConsentDeclineGraceDays))).ToList();
+        var byIds = people.Where(c => c.ConsentByUserId != null).Select(c => c.ConsentByUserId!.Value).Distinct().ToList();
+        var byNames = await db.Users.AsNoTracking().Where(u => byIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.DisplayName, ct);
+        var health = people.Select(c => HealthConsentController.ToDto(c,
+            c.ConsentByUserId is { } by ? byNames.GetValueOrDefault(by) : null, userId)).ToList();
 
         var names = people.ToDictionary(c => c.Id, c => c.FirstName);
         var history = await db.ConsentRecords.AsNoTracking()
@@ -222,13 +225,19 @@ public class HealthConsentController(HallyDbContext db, TimeProvider clock) : Co
     public async Task<HealthConsentStateDto> Give(Guid familyId, Guid childId, GiveHealthConsentRequest request, CancellationToken ct)
     {
         var child = await FindAsync(familyId, childId, ct);
+        if (child.ConsentDeclinedAt is not null)
+        {
+            // The relative said "Hayır" themselves: only they can change it, on their phone.
+            throw new HealthConsentException("health.consent_declined", child.Id, "This person did not agree; they can change it on their phone.");
+        }
+
         var now = clock.GetUtcNow();
         var mode = child.IsElder ? HealthConsentMode.ElderAttested : HealthConsentMode.Parent;
         child.GiveHealthConsent(mode, User.UserId(), now);
         db.ConsentRecords.Add(new ConsentRecord(ConsentKind.Health, ConsentAction.Given, User.UserId(), familyId, childId,
             MyConsentsController.ModeOf(mode), request.Version ?? ConsentTexts.Current, now));
         await db.SaveChangesAsync(ct);
-        return ToDto(child);
+        return ToDto(child, null, User.UserId());
     }
 
     /// <summary>"Onayı geri al": the person's health records are deleted now and no new ones can be added.</summary>
@@ -256,8 +265,9 @@ public class HealthConsentController(HallyDbContext db, TimeProvider clock) : Co
                ?? throw new NotFoundException("child.not_found", "Child not found.");
     }
 
-    internal static HealthConsentStateDto ToDto(Child c) => new(c.FamilyId, c.Id, c.FirstName, c.IsElder, MyConsentsController.StateOf(c),
-        MyConsentsController.ModeOf(c.ConsentMode), c.ConsentAt ?? c.ConsentDeclinedAt, c.ConsentDeclinedAt?.AddDays(Child.ConsentDeclineGraceDays));
+    internal static HealthConsentStateDto ToDto(Child c, string? byName = null, Guid? me = null) => new(c.FamilyId, c.Id, c.FirstName, c.IsElder,
+        MyConsentsController.StateOf(c), MyConsentsController.ModeOf(c.ConsentMode), c.ConsentAt ?? c.ConsentDeclinedAt,
+        c.ConsentDeclinedAt?.AddDays(Child.ConsentDeclineGraceDays), byName, me is not null && c.ConsentByUserId == me);
 }
 
 /// <summary>Kolay mod: the relative answers the health consent question on their own phone.</summary>
