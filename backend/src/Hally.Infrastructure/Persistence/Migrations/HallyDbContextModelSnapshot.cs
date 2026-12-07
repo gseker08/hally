@@ -768,6 +768,38 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.ToTable("subscriptions", (string)null);
                 });
 
+            modelBuilder.Entity("Hally.Domain.Billing.UsedOffer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("IdentityHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("identity_hash");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.HasKey("Id")
+                        .HasName("pk_used_offers");
+
+                    b.HasIndex("Kind", "IdentityHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_used_offers_kind_identity_hash");
+
+                    b.ToTable("used_offers", (string)null);
+                });
+
             modelBuilder.Entity("Hally.Domain.Calls.Call", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3654,6 +3686,10 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("thread_id");
 
+                    b.Property<DateTimeOffset?>("TranscribedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("transcribed_at");
+
                     b.Property<string>("VoiceContentType")
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)")
@@ -6011,16 +6047,6 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_bedtime_runs_families_family_id");
-                });
-
-            modelBuilder.Entity("Hally.Domain.Billing.Referral", b =>
-                {
-                    b.HasOne("Hally.Domain.Families.Family", null)
-                        .WithMany()
-                        .HasForeignKey("ReferredFamilyId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_referrals_families_referred_family_id");
                 });
 
             modelBuilder.Entity("Hally.Domain.Billing.Subscription", b =>

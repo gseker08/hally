@@ -177,7 +177,10 @@ public class FamilyMessage : Entity
     /// <summary>The voice message as text, once someone in the chat asked for it ("Metne çevir"). Shared with the whole chat.</summary>
     public string? VoiceTranscript { get; private set; }
 
-    public void SetTranscript(string text)
+    /// <summary>When the transcript was made; counts toward the family's weekly AI limit.</summary>
+    public DateTimeOffset? TranscribedAt { get; private set; }
+
+    public void SetTranscript(string text, DateTimeOffset now)
     {
         if (VoiceKey is null)
         {
@@ -186,6 +189,7 @@ public class FamilyMessage : Entity
 
         text = text.Trim();
         VoiceTranscript = text.Length > MaxTranscriptLength ? text[..MaxTranscriptLength] : text;
+        TranscribedAt = now;
     }
 
     /// <summary>The stored files of this message (photo and/or voice), for clean-up.</summary>
