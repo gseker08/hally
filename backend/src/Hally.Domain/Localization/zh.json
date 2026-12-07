@@ -257,6 +257,7 @@
   "medication.taken.body": "{person}已自行服用 · {time}",
   "message.familyChat": "家庭聊天",
   "message.photo": "照片",
+  "message.voice": "语音消息",
   "notes.needed": "需要准备",
   "page.allDay": "全天",
   "page.done": "已完成",

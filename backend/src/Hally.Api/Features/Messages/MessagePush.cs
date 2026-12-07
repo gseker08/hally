@@ -13,7 +13,25 @@ public class MessagePush(HallyDbContext db, IPushSender push, ILogger<MessagePus
 {
     public const int PreviewLength = 140;
 
-    public async Task SendAsync(Guid familyId, MessageThread thread, string senderName, string body, bool hasPhoto, IReadOnlyCollection<Guid> recipients,
+    /// <summary>The notification text of a message: its text, "📷 Photo" (or the caption), or "🎤 Voice message 0:12".</summary>
+    public static string Preview(FamilyMessage message, string? locale)
+    {
+        if (message.VoiceKey is not null)
+        {
+            var seconds = (int)Math.Round((message.VoiceDurationMs ?? 0) / 1000.0);
+            return $"🎤 {Texts.Get(locale, "message.voice")} {seconds / 60}:{seconds % 60:00}";
+        }
+
+        var text = message.Body.Length > PreviewLength ? message.Body[..PreviewLength] + "…" : message.Body;
+        if (message.PhotoKey is null)
+        {
+            return text;
+        }
+
+        return text.Length == 0 ? "📷 " + Texts.Get(locale, "message.photo") : $"📷 {text}";
+    }
+
+    public async Task SendAsync(Guid familyId, MessageThread thread, string senderName, FamilyMessage message, IReadOnlyCollection<Guid> recipients,
         Guid? senderId, CancellationToken ct, string? chatKey = null)
     {
         if (recipients.Count == 0)
@@ -25,7 +43,6 @@ public class MessagePush(HallyDbContext db, IPushSender push, ILogger<MessagePus
         {
             var users = await db.Users.AsNoTracking().Where(u => recipients.Contains(u.Id)).Select(u => new { u.Id, u.Locale }).ToListAsync(ct);
             var devices = await db.Devices.AsNoTracking().Where(d => recipients.Contains(d.UserId)).ToListAsync(ct);
-            var text = body.Length > PreviewLength ? body[..PreviewLength] + "…" : body;
             var first = senderName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? senderName;
             var invalid = new List<string>();
             foreach (var user in users)
@@ -36,8 +53,7 @@ public class MessagePush(HallyDbContext db, IPushSender push, ILogger<MessagePus
                     continue;
                 }
 
-                var photo = "📷 " + Texts.Get(user.Locale, "message.photo");
-                var preview = !hasPhoto ? text : text.Length == 0 ? photo : $"📷 {text}";
+                var preview = Preview(message, user.Locale);
                 var title = thread.Kind == MessageThreadKind.Family
                     ? $"{first} · {Texts.Get(user.Locale, "message.familyChat")}"
                     : first;

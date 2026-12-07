@@ -34,19 +34,14 @@ public static class ChildChatPush
         }
 
         var first = senderName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? senderName;
-        var text = message.Body.Length > MessagePush.PreviewLength ? message.Body[..MessagePush.PreviewLength] + "…" : message.Body;
-        await push.SendAsync(familyId, childId, lang =>
-        {
-            var photo = "📷 " + Texts.Get(lang, "message.photo");
-            return (first, message.PhotoKey is null ? text : text.Length == 0 ? photo : $"📷 {text}");
-        }, ct, extra: new Dictionary<string, string> { ["kind"] = "ChildMessage", ["chatKey"] = senderId.ToString() });
+        await push.SendAsync(familyId, childId, lang => (first, MessagePush.Preview(message, lang)), ct, extra: new Dictionary<string, string> { ["kind"] = "ChildMessage", ["chatKey"] = senderId.ToString() });
     }
 }
 
 /// <summary>
 /// The child's phone (child mode) chats with the adults who may reach the child: the parents always, a family member
 /// in whose scope the child is, a caregiver only when the parents allow it (<see cref="Family.MayReachChild(FamilyMember, Guid, DateTimeOffset)"/>).
-/// A chat is addressed by the adult's user id. The child sends text and photos, and cannot delete messages.
+/// A chat is addressed by the adult's user id. The child sends text, photos and voice messages, and cannot delete messages.
 /// </summary>
 [ApiController]
 [Authorize(Policy = ChildDeviceAuth.Policy)]
@@ -158,6 +153,36 @@ public class ChildChatsController(HallyDbContext db, MessagePush push, ChatRealt
         }
     }
 
+    /// <summary>Sends a voice message (see <see cref="VoiceUpload"/>).</summary>
+    [HttpPost("{userId:guid}/voice")]
+    [RequestSizeLimit(VoiceUpload.MaxBytes + 64 * 1024)]
+    [ProducesResponseType<MessageDto>(201)]
+    public async Task<IActionResult> SendVoice(Guid userId, IFormFile? file, [FromForm] int durationMs, [FromForm] string? waveform, CancellationToken ct)
+    {
+        var ctx = await LoadAsync(ct);
+        Adult(ctx, userId);
+        var (bytes, contentType) = await VoiceUpload.ReadAsync(file, durationMs, ct);
+        var storageKey = await store.SaveAsync(FamilyId, bytes, ct);
+        try
+        {
+            return await Store(ctx, userId,
+                thread => FamilyMessage.FromChild(thread, null, clock.GetUtcNow(), voice: new MessageVoice(storageKey, contentType, durationMs, waveform)), ct);
+        }
+        catch
+        {
+            await store.DeleteAsync(storageKey, CancellationToken.None);
+            throw;
+        }
+    }
+
+    [HttpGet("{userId:guid}/messages/{messageId:guid}/voice")]
+    public async Task<IActionResult> Voice(Guid userId, Guid messageId, CancellationToken ct)
+    {
+        var thread = await FindThread(await LoadAsync(ct), userId, ct) ?? throw new NotFoundException("message.not_found", "Message not found.");
+        var message = await db.FamilyMessages.AsNoTracking().FirstOrDefaultAsync(m => m.Id == messageId && m.ThreadId == thread.Id, ct);
+        return await VoiceUpload.ServeAsync(this, store, message, ct);
+    }
+
     [HttpGet("{userId:guid}/messages/{messageId:guid}/photo")]
     public async Task<IActionResult> Photo(Guid userId, Guid messageId, CancellationToken ct)
     {
@@ -203,7 +228,7 @@ public class ChildChatsController(HallyDbContext db, MessagePush push, ChatRealt
 
         var dto = MessagesController.ToDto(saved, ctx.Names, null);
         await realtime.MessageSentAsync(FamilyId, thread, dto, [adult.UserId]);
-        await push.SendAsync(FamilyId, thread, ctx.ChildName, saved.Body, saved.PhotoKey is not null, [adult.UserId], null, ct,
+        await push.SendAsync(FamilyId, thread, ctx.ChildName, saved, [adult.UserId], null, ct,
             ChatRealtime.ChildChatKey(ChildId));
         return StatusCode(201, dto);
     }

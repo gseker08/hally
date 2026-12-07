@@ -32,6 +32,7 @@ public sealed class HallyApiFactory : WebApplicationFactory<Program>, IAsyncLife
     public FakeVisionModel Ai { get; } = new();
     public RecordingPushSender Push { get; } = new();
     public FakeChatModel Chat { get; } = new();
+    public FakeTranscriber Transcriber { get; } = new();
     public FakeWeather Weather { get; } = new();
     public string StorageRoot { get; } = Path.Combine(Path.GetTempPath(), $"hally-docs-{Guid.NewGuid():N}");
 
@@ -84,6 +85,8 @@ public sealed class HallyApiFactory : WebApplicationFactory<Program>, IAsyncLife
             s.AddSingleton<IPushSender>(Push);
             s.RemoveAll<IChatModel>();
             s.AddSingleton<IChatModel>(Chat);
+            s.RemoveAll<ITranscriber>();
+            s.AddSingleton<ITranscriber>(Transcriber);
             s.RemoveAll<Hally.Api.Features.Activities.IWeatherService>();
             s.AddSingleton<Hally.Api.Features.Activities.IWeatherService>(Weather);
         });
@@ -226,4 +229,22 @@ public sealed class FakeWeather : Hally.Api.Features.Activities.IWeatherService
     public Task<IReadOnlyList<Hally.Api.Features.Activities.WeatherPlaceDto>> SearchAsync(string query, string language, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<Hally.Api.Features.Activities.WeatherPlaceDto>>(
             query.StartsWith("Ank", StringComparison.OrdinalIgnoreCase) ? [new("Ankara", "Ankara", "Türkiye", 39.9, 32.9)] : []);
+}
+
+/// <summary>Stand-in speech-to-text: returns <see cref="Text"/> and records the calls.</summary>
+public sealed class FakeTranscriber : ITranscriber
+{
+    public string Text { get; set; } = "Servis 10 dakika gecikecek, kapıda bekle.";
+    public bool Unavailable { get; set; }
+    public List<(int Bytes, string ContentType, string? Language)> Calls { get; } = [];
+
+    public Task<string> TranscribeAsync(byte[] audio, string contentType, string? language, CancellationToken ct)
+    {
+        lock (Calls)
+        {
+            Calls.Add((audio.Length, contentType, language));
+        }
+
+        return Unavailable ? throw new AiUnavailableException("fake outage") : Task.FromResult(Text);
+    }
 }

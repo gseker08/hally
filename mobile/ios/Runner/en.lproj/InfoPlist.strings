@@ -1,7 +1,7 @@
 /* Permission texts iOS shows in English. The Turkish ones are in tr.lproj. */
 "NSCameraUsageDescription" = "Hally uses the camera to snap a school notice and to show you in family video calls.";
 "NSPhotoLibraryUsageDescription" = "Hally adds the screenshot or photo you pick to your plan.";
-"NSMicrophoneUsageDescription" = "Hally uses the microphone when you ask by voice and for family voice and video calls. Calls are never recorded.";
+"NSMicrophoneUsageDescription" = "Hally uses the microphone when you ask by voice, record a voice message in a chat, and for family voice and video calls. Calls are never recorded.";
 "NSSpeechRecognitionUsageDescription" = "Hally uses the iPhone's speech recognition to turn what you say into text for Hally.";
 "NSCalendarsUsageDescription" = "We use your calendars to show the ones you pick (Google, iCloud, Outlook) in Hally and to add family events to a \"Hally\" calendar.";
 "NSCalendarsFullAccessUsageDescription" = "We use your calendars to show the ones you pick (Google, iCloud, Outlook) in Hally and to add family events to a \"Hally\" calendar.";

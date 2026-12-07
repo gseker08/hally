@@ -257,6 +257,7 @@
   "medication.taken.body": "{person}님이 직접 복용 · {time}",
   "message.familyChat": "가족 채팅",
   "message.photo": "사진",
+  "message.voice": "음성 메시지",
   "notes.needed": "준비물",
   "page.allDay": "종일",
   "page.done": "완료",

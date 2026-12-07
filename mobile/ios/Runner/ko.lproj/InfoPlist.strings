@@ -1,7 +1,7 @@
 /* iOS가 한국어로 보여 주는 권한 설명. */
 "NSCameraUsageDescription" = "Hally는 학교 안내문을 찍고 가족 영상 통화에서 나를 보여 주기 위해 카메라를 사용해요.";
 "NSPhotoLibraryUsageDescription" = "Hally는 선택한 스크린샷이나 사진을 계획에 추가해요.";
-"NSMicrophoneUsageDescription" = "Hally는 말로 묻거나 가족 음성·영상 통화를 할 때 마이크를 사용해요. 통화는 녹음되지 않아요.";
+"NSMicrophoneUsageDescription" = "Hally는 말로 묻거나, 채팅에서 음성 메시지를 녹음하거나, 가족 음성·영상 통화를 할 때 마이크를 사용해요. 통화는 녹음되지 않아요.";
 "NSSpeechRecognitionUsageDescription" = "Hally는 iPhone의 음성 인식으로 말한 내용을 Hally용 글로 바꿔요.";
 "NSCalendarsUsageDescription" = "선택한 캘린더(Google·iCloud·Outlook)를 Hally에 보여 주고 가족 일정을 \"Hally\" 캘린더에 추가하는 데 사용해요.";
 "NSCalendarsFullAccessUsageDescription" = "선택한 캘린더(Google·iCloud·Outlook)를 Hally에 보여 주고 가족 일정을 \"Hally\" 캘린더에 추가하는 데 사용해요.";

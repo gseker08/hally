@@ -38,8 +38,9 @@ public class AccountService(HallyDbContext db, IDocumentStore store, CaregiverDe
 
         await db.SaveChangesAsync(ct);
 
-        // Photos the person sent in family chats that stay (their messages go with the account below).
+        // Photos and recordings the person sent in family chats that stay (their messages go with the account below).
         keys.AddRange(await db.FamilyMessages.Where(m => m.SenderUserId == userId && m.PhotoKey != null).Select(m => m.PhotoKey!).ToListAsync(ct));
+        keys.AddRange(await db.FamilyMessages.Where(m => m.SenderUserId == userId && m.VoiceKey != null).Select(m => m.VoiceKey!).ToListAsync(ct));
 
         // Notes they wrote for a child stay with the family, without their name.
         await db.CaregiverNotes.Where(n => n.ByUserId == userId)
@@ -66,6 +67,7 @@ public class AccountService(HallyDbContext db, IDocumentStore store, CaregiverDe
             var captures = await db.Captures.AsNoTracking().Where(c => c.FamilyId == familyId && c.StorageKey != null).ToListAsync(ct);
             var keys = captures.SelectMany(c => c.Files).Select(f => f.StorageKey).ToList();
             keys.AddRange(await db.FamilyMessages.Where(m => m.FamilyId == familyId && m.PhotoKey != null).Select(m => m.PhotoKey!).ToListAsync(ct));
+            keys.AddRange(await db.FamilyMessages.Where(m => m.FamilyId == familyId && m.VoiceKey != null).Select(m => m.VoiceKey!).ToListAsync(ct));
             keys.AddRange(await db.Children.Where(c => c.FamilyId == familyId && c.PhotoKey != null).Select(c => c.PhotoKey!).ToListAsync(ct));
             keys.AddRange(family.Members.Where(m => m.PhotoKey != null).Select(m => m.PhotoKey!));
             if (family.PhotoKey is { } familyPhoto)
@@ -108,10 +110,13 @@ public class AccountService(HallyDbContext db, IDocumentStore store, CaregiverDe
         // Phone calendar events they shared and their subscription link leave with them.
         await db.ExternalEvents.Where(x => x.FamilyId == familyId && x.OwnerUserId == userId).ExecuteDeleteAsync(ct);
         await db.CalendarFeeds.Where(x => x.FamilyId == familyId && x.UserId == userId).ExecuteDeleteAsync(ct);
-        // Direct chats with the leaver go (with their messages and photos); in the family chat their messages stay, shown without a name.
+        // Direct chats with the leaver go (with their messages, photos and recordings); in the family chat their messages stay, shown without a name.
         var photoKeys = await db.FamilyMessages
             .Where(m => m.PhotoKey != null && db.MessageThreads.Any(t => t.Id == m.ThreadId && t.FamilyId == familyId && (t.UserA == userId || t.UserB == userId)))
             .Select(m => m.PhotoKey!).ToListAsync(ct);
+        photoKeys.AddRange(await db.FamilyMessages
+            .Where(m => m.VoiceKey != null && db.MessageThreads.Any(t => t.Id == m.ThreadId && t.FamilyId == familyId && (t.UserA == userId || t.UserB == userId)))
+            .Select(m => m.VoiceKey!).ToListAsync(ct));
         await db.MessageThreads.Where(t => t.FamilyId == familyId && (t.UserA == userId || t.UserB == userId)).ExecuteDeleteAsync(ct);
         await db.MessageReadStates.Where(r => r.UserId == userId && db.MessageThreads.Any(t => t.Id == r.ThreadId && t.FamilyId == familyId)).ExecuteDeleteAsync(ct);
         await db.Notifications.Where(n => n.FamilyId == familyId && n.UserId == userId).ExecuteDeleteAsync(ct);

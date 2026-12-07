@@ -17,6 +17,9 @@ public class AiOptions
 
     /// <summary>Model for the assistant chat (tool calling). Falls back to <see cref="VisionModel"/>.</summary>
     public string ChatModel { get; set; } = string.Empty;
+
+    /// <summary>Speech-to-text model for voice messages (OpenAI-compatible /audio/transcriptions).</summary>
+    public string TranscribeModel { get; set; } = "gpt-4o-mini-transcribe";
     public int TimeoutSeconds { get; set; } = 60;
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(BaseUrl) && !string.IsNullOrWhiteSpace(ApiKey) && !string.IsNullOrWhiteSpace(VisionModel);
@@ -125,6 +128,59 @@ public class OpenAiCompatibleVisionModel(HttpClient http, IOptions<AiOptions> op
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or KeyNotFoundException)
         {
             throw new AiUnavailableException("AI provider call failed.", ex);
+        }
+    }
+}
+
+/// <summary>Turns a recording into text. Swap providers behind this interface.</summary>
+public interface ITranscriber
+{
+    /// <param name="language">ISO 639-1 hint (e.g. "tr"), or null to detect.</param>
+    Task<string> TranscribeAsync(byte[] audio, string contentType, string? language, CancellationToken ct);
+}
+
+/// <summary>Calls an OpenAI-compatible /audio/transcriptions endpoint.</summary>
+public class OpenAiCompatibleTranscriber(HttpClient http, IOptions<AiOptions> options, ILogger<OpenAiCompatibleTranscriber> logger) : ITranscriber
+{
+    public async Task<string> TranscribeAsync(byte[] audio, string contentType, string? language, CancellationToken ct)
+    {
+        var o = options.Value;
+        if (string.IsNullOrWhiteSpace(o.BaseUrl) || string.IsNullOrWhiteSpace(o.ApiKey) || string.IsNullOrWhiteSpace(o.TranscribeModel))
+        {
+            throw new AiUnavailableException("Transcription is not configured (Ai:BaseUrl, Ai:ApiKey, Ai:TranscribeModel).");
+        }
+
+        var extension = contentType switch { "audio/ogg" => "ogg", "audio/webm" => "webm", "audio/aac" => "aac", _ => "m4a" };
+        using var form = new MultipartFormDataContent();
+        var file = new ByteArrayContent(audio);
+        file.Headers.ContentType = new MediaTypeHeaderValue(contentType);
+        form.Add(file, "file", $"voice.{extension}");
+        form.Add(new StringContent(o.TranscribeModel), "model");
+        form.Add(new StringContent("json"), "response_format");
+        if (!string.IsNullOrWhiteSpace(language))
+        {
+            form.Add(new StringContent(language), "language");
+        }
+
+        using var message = new HttpRequestMessage(HttpMethod.Post, $"{o.BaseUrl.TrimEnd('/')}/audio/transcriptions") { Content = form };
+        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", o.ApiKey.Trim());
+        try
+        {
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            cts.CancelAfter(TimeSpan.FromSeconds(o.TimeoutSeconds));
+            using var response = await http.SendAsync(message, cts.Token);
+            if (!response.IsSuccessStatusCode)
+            {
+                logger.LogWarning("Transcription provider returned {Status}: {Body}", (int)response.StatusCode, await ErrorBody.ReadAsync(response, cts.Token));
+                throw new AiUnavailableException($"Transcription provider returned {(int)response.StatusCode}.");
+            }
+
+            using var json = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cts.Token), cancellationToken: cts.Token);
+            return json.RootElement.GetProperty("text").GetString()?.Trim() ?? "";
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or KeyNotFoundException)
+        {
+            throw new AiUnavailableException("Transcription provider call failed.", ex);
         }
     }
 }

@@ -14,6 +14,7 @@ import '../calls/call_controller.dart';
 import '../calls/calls_repository.dart';
 import '../child_mode/child_mode_repository.dart';
 import 'chat_photo.dart';
+import 'chat_voice.dart';
 import 'chats_screen.dart' show chatPollInterval, chatTime;
 import 'messages_repository.dart';
 import 'package:hally/core/design/icons.dart';
@@ -26,6 +27,8 @@ abstract interface class KidChatsApi {
   Future<FamilyChatMessage> send(String userId, String body);
   Future<FamilyChatMessage> sendPhoto(String userId, List<int> bytes, String fileName, String contentType, {String? caption});
   Future<Uint8List> photo(String userId, String messageId);
+  Future<FamilyChatMessage> sendVoice(String userId, List<int> bytes, Duration duration, String waveform);
+  Future<Uint8List> voice(String userId, String messageId);
   Future<void> markRead(String userId);
 }
 
@@ -54,8 +57,8 @@ class DioKidChatsApi implements KidChatsApi {
 
   @override
   Future<List<FamilyChatMessage>> messages(String userId, {DateTime? after}) => _call(() async {
-        final res = await _dio.get<List<dynamic>>('$_base/$userId/messages',
-            queryParameters: {if (after != null) 'after': after.toUtc().toIso8601String()});
+        final res =
+            await _dio.get<List<dynamic>>('$_base/$userId/messages', queryParameters: {if (after != null) 'after': after.toUtc().toIso8601String()});
         return [for (final m in res.data!) FamilyChatMessage.fromJson(m as Map<String, dynamic>)];
       });
 
@@ -82,6 +85,22 @@ class DioKidChatsApi implements KidChatsApi {
       })
         ..catchError((Object _) {
           _photos.remove(messageId);
+          return Uint8List(0);
+        });
+
+  @override
+  Future<FamilyChatMessage> sendVoice(String userId, List<int> bytes, Duration duration, String waveform) => _call(() async =>
+      FamilyChatMessage.fromJson((await _dio.post<Map<String, dynamic>>('$_base/$userId/voice', data: voiceForm(bytes, duration, waveform))).data!));
+
+  final _voices = LinkedHashMap<String, Future<Uint8List>>();
+
+  @override
+  Future<Uint8List> voice(String userId, String messageId) => _voices[messageId] ??= _call(() async {
+        final res = await _dio.get<List<int>>('$_base/$userId/messages/$messageId/voice', options: Options(responseType: ResponseType.bytes));
+        return Uint8List.fromList(res.data!);
+      })
+        ..catchError((Object _) {
+          _voices.remove(messageId);
           return Uint8List(0);
         });
 
@@ -113,9 +132,7 @@ class KidFamilyPage extends ConsumerWidget {
           skipLoadingOnRefresh: true,
           loading: () => [const Padding(padding: EdgeInsets.all(HallySpace.xl), child: HallyLoading())],
           error: (_, __) => [HallyErrorState(onRetry: () => ref.invalidate(kidChatListProvider))],
-          data: (list) => list.chats.isEmpty
-              ? [Text(l10n.callNoOne)]
-              : [for (final c in list.chats) _KidContact(chat: c)],
+          data: (list) => list.chats.isEmpty ? [Text(l10n.callNoOne)] : [for (final c in list.chats) _KidContact(chat: c)],
         ),
         Container(
           margin: const EdgeInsets.only(top: HallySpace.sm),
@@ -168,11 +185,11 @@ class _KidContact extends ConsumerWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(name.split(' ').first, style: const TextStyle(fontFamily: HallyFonts.display, fontWeight: FontWeight.w700, fontSize: 21)),
                   if (last != null)
-                    Text(last.hasPhoto ? '📷 ${last.body.isEmpty ? l10n.chatPhoto : last.body}' : last.body,
+                    Text(chatPreview(last, photo: l10n.chatPhoto, voice: l10n.chatVoice),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant, fontWeight: chat.unread > 0 ? FontWeight.w700 : null)),
+                        style: theme.textTheme.bodyMedium
+                            ?.copyWith(color: theme.colorScheme.onSurfaceVariant, fontWeight: chat.unread > 0 ? FontWeight.w700 : null)),
                 ]),
               ),
               _BigButton(
@@ -242,12 +259,20 @@ class _KidChatScreenState extends ConsumerState<KidChatScreen> {
   bool _loading = true;
   bool _failed = false;
   bool _sending = false;
+  bool _recording = false;
+  bool _hasText = false;
+  late final VoicePlayback _playback;
 
   KidChatsApi get _api => ref.read(kidChatsApiProvider);
 
   @override
   void initState() {
     super.initState();
+    _playback = ref.read(voicePlaybackProvider.notifier);
+    _input.addListener(() {
+      final has = _input.text.trim().isNotEmpty;
+      if (has != _hasText) setState(() => _hasText = has);
+    });
     _load();
     _timer = Timer.periodic(chatPollInterval, (_) => _poll());
   }
@@ -255,6 +280,7 @@ class _KidChatScreenState extends ConsumerState<KidChatScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    unawaited(_playback.stopAll().catchError((Object _) {}));
     _input.dispose();
     super.dispose();
   }
@@ -329,7 +355,8 @@ class _KidChatScreenState extends ConsumerState<KidChatScreen> {
       return;
     }
     if (photo == null || !mounted) return;
-    final caption = await Navigator.of(context).push<String>(MaterialPageRoute(fullscreenDialog: true, builder: (_) => PhotoPreviewPage(photo: photo!)));
+    final caption =
+        await Navigator.of(context).push<String>(MaterialPageRoute(fullscreenDialog: true, builder: (_) => PhotoPreviewPage(photo: photo!)));
     if (caption == null || !mounted) return;
     setState(() => _sending = true);
     try {
@@ -337,6 +364,22 @@ class _KidChatScreenState extends ConsumerState<KidChatScreen> {
       if (mounted) setState(() => _messages.add(sent));
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.chatPhotoSendFailed)));
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  Future<void> _sendVoice(VoiceClip clip) async {
+    final l10n = AppLocalizations.of(context);
+    setState(() {
+      _recording = false;
+      _sending = true;
+    });
+    try {
+      final sent = await _api.sendVoice(widget.userId, clip.bytes, clip.duration, clip.waveformText);
+      if (mounted) setState(() => _messages.add(sent));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.chatVoiceSendFailed)));
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -385,13 +428,24 @@ class _KidChatScreenState extends ConsumerState<KidChatScreen> {
                                 key: Key('kid.chat.message.${m.id}'),
                                 constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.78),
                                 margin: const EdgeInsets.symmetric(vertical: 4),
-                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                padding:
+                                    m.isVoice ? const EdgeInsets.fromLTRB(8, 8, 14, 8) : const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                                 decoration: BoxDecoration(
                                   color: mine ? HallyColors.cherryStrong : theme.colorScheme.surface,
                                   borderRadius: BorderRadius.circular(20),
                                 ),
                                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                   if (m.hasPhoto) _KidPhoto(userId: widget.userId, messageId: m.id),
+                                  if (m.isVoice)
+                                    VoiceMessageView(
+                                      messageId: m.id,
+                                      duration: m.voiceDuration,
+                                      waveform: m.voiceWaveform,
+                                      load: () => _api.voice(widget.userId, m.id),
+                                      onDark: mine,
+                                      large: true,
+                                      transcript: m.voiceTranscript,
+                                    ),
                                   if (m.body.isNotEmpty)
                                     Text(m.body, style: TextStyle(fontSize: 17, color: mine ? Colors.white : theme.colorScheme.onSurface)),
                                   Text(chatTime(context, m.createdAt),
@@ -416,30 +470,54 @@ class _KidChatScreenState extends ConsumerState<KidChatScreen> {
                   ),
               ]),
               const SizedBox(height: HallySpace.xs),
-              Row(children: [
-                IconButton(
-                    key: const Key('kid.chat.photo'),
-                    tooltip: l10n.chatPhotoAdd,
-                    onPressed: _sending ? null : _sendPhoto,
-                    icon: const Icon(HallyIcons.imageSquare)),
-                Expanded(
-                  child: TextField(
-                    key: const Key('kid.chat.input'),
-                    controller: _input,
-                    maxLength: 2000,
-                    textCapitalization: TextCapitalization.sentences,
-                    decoration: InputDecoration(hintText: l10n.kidChatHint, counterText: ''),
-                    onSubmitted: _send,
+              if (_recording)
+                VoiceRecorderBar(
+                  large: true,
+                  onSend: _sendVoice,
+                  onClose: (reason) {
+                    setState(() => _recording = false);
+                    if (reason != null) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(reason)));
+                  },
+                )
+              else
+                Row(children: [
+                  IconButton(
+                      key: const Key('kid.chat.photo'),
+                      tooltip: l10n.chatPhotoAdd,
+                      onPressed: _sending ? null : _sendPhoto,
+                      icon: const Icon(HallyIcons.imageSquare)),
+                  Expanded(
+                    child: TextField(
+                      key: const Key('kid.chat.input'),
+                      controller: _input,
+                      maxLength: 2000,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: InputDecoration(hintText: l10n.kidChatHint, counterText: ''),
+                      onSubmitted: _send,
+                    ),
                   ),
-                ),
-                const SizedBox(width: HallySpace.xs),
-                IconButton.filled(
-                  key: const Key('kid.chat.send'),
-                  tooltip: l10n.chatSend,
-                  onPressed: _sending ? null : () => _send(_input.text),
-                  icon: const Icon(HallyIcons.paperPlaneRight),
-                ),
-              ]),
+                  const SizedBox(width: HallySpace.xs),
+                  // Nothing typed: a big microphone, because talking is easier than typing for a child.
+                  if (_hasText)
+                    IconButton.filled(
+                      key: const Key('kid.chat.send'),
+                      tooltip: l10n.chatSend,
+                      onPressed: _sending ? null : () => _send(_input.text),
+                      icon: const Icon(HallyIcons.paperPlaneRight),
+                    )
+                  else
+                    SizedBox(
+                      width: 54,
+                      height: 54,
+                      child: IconButton.filled(
+                        key: const Key('kid.chat.voice'),
+                        tooltip: l10n.kidVoiceRecord,
+                        style: IconButton.styleFrom(backgroundColor: HallyColors.cherryStrong),
+                        onPressed: _sending ? null : () => setState(() => _recording = true),
+                        icon: const Icon(HallyIcons.microphone, size: 28),
+                      ),
+                    ),
+                ]),
             ]),
           ),
         ),
@@ -466,7 +544,8 @@ class _KidPhoto extends ConsumerWidget {
                     onTap: () => Navigator.of(context)
                         .push(MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => PhotoViewerPage(bytes: snap.data!, tag: messageId))),
                     child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxHeight: 260), child: Hero(tag: messageId, child: Image.memory(snap.data!, fit: BoxFit.cover))),
+                        constraints: const BoxConstraints(maxHeight: 260),
+                        child: Hero(tag: messageId, child: Image.memory(snap.data!, fit: BoxFit.cover))),
                   )
                 : const SizedBox(width: 180, height: 140, child: Center(child: CircularProgressIndicator(strokeWidth: 2))),
           ),

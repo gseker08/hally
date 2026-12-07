@@ -3654,6 +3654,30 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("thread_id");
 
+                    b.Property<string>("VoiceContentType")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("voice_content_type");
+
+                    b.Property<int?>("VoiceDurationMs")
+                        .HasColumnType("integer")
+                        .HasColumnName("voice_duration_ms");
+
+                    b.Property<string>("VoiceKey")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("voice_key");
+
+                    b.Property<string>("VoiceTranscript")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("voice_transcript");
+
+                    b.Property<string>("VoiceWaveform")
+                        .HasMaxLength(48)
+                        .HasColumnType("character varying(48)")
+                        .HasColumnName("voice_waveform");
+
                     b.HasKey("Id")
                         .HasName("pk_family_messages");
 
