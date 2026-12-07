@@ -52,7 +52,7 @@ class _FakeExams implements ExamsRepository {
   }
 
   @override
-  Future<void> startStudy(String familyId, String childId, String examId) async => calls.add('study $childId $examId');
+  Future<void> startStudy(String familyId, String childId, String examId, {int? checkInMinutes}) async => calls.add('study $childId $examId');
 }
 
 Widget _app(_FakeExams repo, Widget home) => ProviderScope(

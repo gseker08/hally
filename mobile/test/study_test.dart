@@ -45,10 +45,16 @@ class _FakeStudy implements StudyRepository {
       );
 
   @override
-  Future<ChildStudyStatus> start(String familyId, String childId, String kind) async {
-    calls.add('start $kind');
+  Future<ChildStudyStatus> start(String familyId, String childId, String kind, {int? checkInMinutes}) async {
+    calls.add('start $kind ${checkInMinutes ?? '-'}');
     running = kind;
     since = DateTime.now().subtract(const Duration(minutes: 2));
+    return _status;
+  }
+
+  @override
+  Future<ChildStudyStatus> keepGoing(String familyId, String childId) async {
+    calls.add('continue');
     return _status;
   }
 
@@ -141,14 +147,59 @@ void main() {
     await tester.tap(find.byKey(const Key('study.start.Reading.c1')));
     await tester.pump();
     await tester.pump();
-    expect(repo.calls, ['start Reading']);
+    expect(repo.calls, ['start Reading 30'], reason: 'asks every 30 minutes by default');
     expect(find.textContaining('Okuma · 02:0'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('study.stop.c1')));
     await tester.pump();
     await tester.pump();
-    expect(repo.calls, ['start Reading', 'stop']);
+    expect(repo.calls, ['start Reading 30', 'stop']);
     expect(find.text('Bugün 22 dk / hedef 30 dk'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('"Ara ara sor" picks the check-in interval for the next start', (tester) async {
+    _phone(tester);
+    final repo = _FakeStudy();
+    await tester.pumpWidget(_app(repo));
+    await tester.pumpAndSettle();
+    expect(find.text('Ara ara sor: 30 dk ▾'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('study.checkIn.c1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Ara ara sorsun mu?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('study.checkIn.option.20')));
+    await tester.pumpAndSettle();
+    expect(find.text('Ara ara sor: 20 dk ▾'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('study.start.Homework.c1')));
+    await tester.pump();
+    await tester.pump();
+    expect(repo.calls, ['start Homework 20']);
+    await tester.tap(find.byKey(const Key('study.stop.c1')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('study.checkIn.c1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('study.checkIn.option.0')));
+    await tester.pumpAndSettle();
+    expect(find.text('Ara ara sorma'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('study.start.Reading.c1')));
+    await tester.pump();
+    await tester.pump();
+    expect(repo.calls.last, 'start Reading 0');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('an entry that stopped by itself says so', (tester) async {
+    _phone(tester);
+    final now = DateTime.now();
+    final repo = _FakeStudy()
+      ..entries.add(StudyEntry(id: 'e1', kind: 'Reading', startedAt: now.subtract(const Duration(hours: 1)), endedAt: now, seconds: 1800, autoStopped: true));
+    await tester.pumpWidget(_app(repo));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('study.line.c1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Kendisi durdu'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

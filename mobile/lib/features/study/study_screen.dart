@@ -94,7 +94,10 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
                         status: byChild[c.id],
                         busy: _busy.contains(c.id),
                         onOpen: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => StudyHistoryScreen(familyId: familyId, child: c))),
-                        onStart: (kind) => _run(familyId, c.id, (r) => r.start(familyId, c.id, kind)),
+                        checkIn: ref.watch(studyCheckInProvider(c.id)).valueOrNull,
+                        onCheckIn: () => showStudyCheckInSheet(context, ref, c.id),
+                        onStart: (kind) => _run(familyId, c.id, (r) async =>
+                            r.start(familyId, c.id, kind, checkInMinutes: await ref.read(studyCheckInProvider(c.id).future))),
                         onStop: () => _run(familyId, c.id, (r) => r.stop(familyId, c.id)),
                       ),
                   ],
@@ -106,7 +109,17 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
 }
 
 class _StudyCard extends StatelessWidget {
-  const _StudyCard({required this.focused, required this.child, required this.status, required this.busy, required this.onOpen, required this.onStart, required this.onStop});
+  const _StudyCard({
+    required this.focused,
+    required this.child,
+    required this.status,
+    required this.busy,
+    required this.onOpen,
+    required this.onStart,
+    required this.onStop,
+    this.checkIn,
+    this.onCheckIn,
+  });
 
   final bool focused;
   final ChildProfile child;
@@ -115,6 +128,10 @@ class _StudyCard extends StatelessWidget {
   final VoidCallback onOpen;
   final void Function(String kind) onStart;
   final VoidCallback onStop;
+
+  /// "Hâlâ okuyor mu?" interval for the next start (0 = Sorma).
+  final int? checkIn;
+  final VoidCallback? onCheckIn;
 
   @override
   Widget build(BuildContext context) {
@@ -211,6 +228,29 @@ class _StudyCard extends StatelessWidget {
                         label: Text(studyKindLabel(l10n, kind)),
                       ),
                   ],
+                ),
+              if (s != null && s.isRunning && s.nextCheckInAt != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: HallySpace.xs),
+                  child: Row(children: [
+                    Icon(HallyIcons.bell, size: 16, color: theme.colorScheme.onSurfaceVariant),
+                    const SizedBox(width: HallySpace.xs),
+                    Text(l10n.studyCheckInNext(DateFormat.Hm(Localizations.localeOf(context).toLanguageTag()).format(s.nextCheckInAt!)),
+                        key: Key('study.nextCheckIn.${child.id}'), style: theme.textTheme.bodySmall),
+                  ]),
+                )
+              else if (s != null && !s.isRunning && checkIn != null && onCheckIn != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: HallySpace.sm),
+                  child: ActionChip(
+                    key: Key('study.checkIn.${child.id}'),
+                    avatar: Icon(HallyIcons.bell, size: 16, color: theme.brightness == Brightness.dark ? HallyColors.mistDark : HallyColors.mist),
+                    label: Text(checkIn == 0 ? l10n.studyCheckInOffChip : '${l10n.studyCheckInChip(checkIn!)} ▾'),
+                    labelStyle: theme.textTheme.labelMedium?.copyWith(color: theme.brightness == Brightness.dark ? HallyColors.mistDark : HallyColors.mist, fontWeight: FontWeight.w700),
+                    backgroundColor: theme.brightness == Brightness.dark ? HallyColors.mistPastelDark : HallyColors.mistPastel,
+                    side: BorderSide.none,
+                    onPressed: busy ? null : onCheckIn,
+                  ),
                 ),
             ],
           ),
@@ -336,11 +376,29 @@ class StudyHistoryScreen extends ConsumerWidget {
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(studyKindIcon(e.kind), color: e.kind == 'Reading' ? HallyColors.sky : childColor(child.color)),
                   title: Text('${studyKindLabel(l10n, e.kind)} · ${formatScreenDuration(e.seconds, lang: lang)}'),
-                  subtitle: Text([
-                    '${DateFormat.MMMd(locale).format(e.startedAt)} ${DateFormat.Hm(locale).format(e.startedAt)}',
-                    if (e.byName != null) e.byName!,
-                    if (e.note != null) e.note!,
-                  ].join(' · ')),
+                  subtitle: Wrap(
+                    spacing: HallySpace.xs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text([
+                        '${DateFormat.MMMd(locale).format(e.startedAt)} ${DateFormat.Hm(locale).format(e.startedAt)}',
+                        if (e.byName != null && !e.autoStopped) e.byName!,
+                        if (e.note != null) e.note!,
+                      ].join(' · ')),
+                      if (e.autoStopped)
+                        Container(
+                          key: Key('study.autoStopped.${e.id}'),
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: theme.brightness == Brightness.dark ? HallyColors.peachPastelDark : HallyColors.peachPastel,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(l10n.studyAutoStopped,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                  color: theme.brightness == Brightness.dark ? HallyColors.peachDark : HallyColors.peach, fontWeight: FontWeight.w700)),
+                        ),
+                    ],
+                  ),
                   trailing: IconButton(
                     key: Key('study.delete.${e.id}'),
                     tooltip: l10n.sleepDelete,
@@ -522,4 +580,55 @@ class _AddStudySheetState extends ConsumerState<_AddStudySheet> {
       ),
     );
   }
+}
+
+/// "Ara ara sorsun mu?": 20, 30 or 45 minutes or never, remembered per child on this phone.
+Future<void> showStudyCheckInSheet(BuildContext context, WidgetRef ref, String childId) async {
+  final l10n = AppLocalizations.of(context);
+  final current = await ref.read(studyCheckInProvider(childId).future);
+  if (!context.mounted) return;
+  final picked = await showModalBottomSheet<int>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (context) {
+      final theme = Theme.of(context);
+      String? hint(int m) => switch (m) {
+            20 => l10n.studyCheckInShortHint,
+            defaultStudyCheckIn => l10n.studyCheckInRecommended,
+            _ => null,
+          };
+      return SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(HallySpace.md, 0, HallySpace.md, HallySpace.md),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l10n.studyCheckInTitle, style: theme.textTheme.titleLarge),
+              const SizedBox(height: HallySpace.xs),
+              Text(l10n.studyCheckInHint, style: theme.textTheme.bodySmall),
+              const SizedBox(height: HallySpace.sm),
+              RadioGroup<int>(
+                groupValue: current,
+                onChanged: (v) => Navigator.of(context).pop(v),
+                child: Column(children: [
+                  for (final m in studyCheckInChoices)
+                    RadioListTile<int>(
+                      key: Key('study.checkIn.option.$m'),
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.trailing,
+                      value: m,
+                      title: Text(m == 0 ? l10n.studyCheckInNever : l10n.studyCheckInEvery(m)),
+                      subtitle: hint(m) == null ? null : Text(hint(m)!),
+                    ),
+                ]),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+  if (picked != null) await setStudyCheckIn(ref, childId, picked);
 }

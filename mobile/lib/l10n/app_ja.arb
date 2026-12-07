@@ -2444,5 +2444,19 @@
   "todayProgressAllDone": "今日の用事はすべて完了。",
   "todayProgressFree": "今日はのんびりした一日。",
   "shoppingItemsCount": "{count, plural, other{{count}点}}",
-  "caregiverTodayLine": "今日見守る子: {names}"
+  "caregiverTodayLine": "今日見守る子: {names}",
+  "studyCheckInChip": "{minutes}分ごとに確認",
+  "studyCheckInOffChip": "確認しない",
+  "studyCheckInTitle": "ときどき確認する？",
+  "studyCheckInHint": "タイマーを始めた人に「まだ読んでる？」と聞きます。応答がなければタイマーは自動で止まります。",
+  "studyCheckInEvery": "{minutes}分ごと",
+  "studyCheckInShortHint": "小さな子の読書向け",
+  "studyCheckInRecommended": "おすすめ",
+  "studyCheckInNever": "確認しない",
+  "studyCheckInNext": "次の確認 {time}",
+  "studyAutoStopped": "自動で停止",
+  "studyNoticeChannel": "宿題・読書の確認",
+  "studyNoticeChannelDescription": "タイマー中に「まだ読んでる？」と聞きます。",
+  "studyNoticeContinue": "続けている",
+  "studyNoticeFinish": "終わる"
 }

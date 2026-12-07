@@ -36,17 +36,22 @@ public record ChildStudyDto(
     int Streak,
     DateTimeOffset AsOf,
     Guid? StartedByUserId = null,
-    Guid? RunningExamId = null);
+    Guid? RunningExamId = null,
+    int? CheckInMinutes = null,
+    DateTimeOffset? NextCheckInAt = null);
 
 public record StudyDayDto(DateOnly Date, int HomeworkSeconds, int ReadingSeconds, bool GoalMet);
 
-public record StudyEntryDto(Guid Id, string Kind, DateTimeOffset StartedAt, DateTimeOffset EndedAt, int Seconds, string? Note, string? ByName);
+/// <param name="AutoStopped">Stopped by itself because nobody answered "Hâlâ okuyor mu?".</param>
+public record StudyEntryDto(Guid Id, string Kind, DateTimeOffset StartedAt, DateTimeOffset EndedAt, int Seconds, string? Note, string? ByName, bool AutoStopped = false);
 
 /// <param name="Days">The last seven family-local days, oldest first.</param>
 public record ChildStudyHistoryDto(Guid ChildId, int? DailyGoalMinutes, IReadOnlyList<StudyDayDto> Days, IReadOnlyList<StudyEntryDto> Entries);
 
 /// <param name="ExamId">Started from an exam's "Çalışma zamanı": the minutes add up on that exam.</param>
-public record StudyStartRequest(StudyKind Kind = StudyKind.Homework, Guid? ExamId = null);
+/// <param name="CheckInMinutes">"Hâlâ okuyor mu?" every 20, 30 or 45 minutes to whoever starts it; null or 0 = never
+/// (also what older apps send, which cannot draw the buttons).</param>
+public record StudyStartRequest(StudyKind Kind = StudyKind.Homework, Guid? ExamId = null, int? CheckInMinutes = null);
 
 public record StudyStopRequest(string? Note = null);
 
@@ -65,6 +70,13 @@ public class StudyEntryRequestValidator : AbstractValidator<StudyEntryRequest>
         RuleFor(x => x.Minutes).InclusiveBetween(1, (int)StudySession.MaxLength.TotalMinutes);
         RuleFor(x => x.Note).MaximumLength(120);
     }
+}
+
+public class StudyStartRequestValidator : AbstractValidator<StudyStartRequest>
+{
+    public StudyStartRequestValidator() =>
+        RuleFor(x => x.CheckInMinutes).Must(m => m is null or 0 || StudySession.CheckInChoices.Contains(m.Value))
+            .WithMessage("Check-in interval must be 20, 30 or 45 minutes.");
 }
 
 public class StudyGoalRequestValidator : AbstractValidator<StudyGoalRequest>
@@ -123,7 +135,7 @@ public class StudyController(
             var end = s.CountsUntil(now);
             var by = s.EndedByUserId ?? s.StartedByUserId;
             return new StudyEntryDto(s.Id, s.Kind.ToString(), s.StartedAt, end, (int)(end - s.StartedAt).TotalSeconds, s.Note,
-                by is { } u ? names.GetValueOrDefault(u) : null);
+                by is { } u ? names.GetValueOrDefault(u) : null, s.AutoStopped);
         }).ToList();
         return new ChildStudyHistoryDto(childId, child.DailyStudyMinutes, days, entries);
     }
@@ -154,6 +166,7 @@ public class StudyController(
         {
             var session = new StudySession(familyId, childId, User.UserId(), request.Kind, now);
             session.ForExam(request.ExamId);
+            session.AskEvery(request.CheckInMinutes, now);
             db.StudySessions.Add(session);
             try
             {
@@ -178,9 +191,30 @@ public class StudyController(
         if (open is not null)
         {
             open.Stop(User.UserId(), request.Note, clock.GetUtcNow());
+            await StudyCheckIns.ClearAsync(db, childId, ct);
             await db.SaveChangesAsync(ct);
         }
 
+        return await Changed(familyId, childId, ct);
+    }
+
+    /// <summary>"Devam ediyor" on "Hâlâ okuyor mu?": the timer counts on and asks again one interval later.
+    /// 422 <c>study.not_running</c> when it was stopped meanwhile.</summary>
+    [CaregiverAllowed]
+    [HttpPost("children/{childId:guid}/study/continue")]
+    public async Task<ChildStudyDto> Continue(Guid familyId, Guid childId, CancellationToken ct)
+    {
+        await Load(familyId, childId, ct);
+        var now = clock.GetUtcNow();
+        var open = await db.StudySessions.FirstOrDefaultAsync(s => s.ChildId == childId && s.EndedAt == null, ct);
+        if (open is null || !open.IsCounting(now))
+        {
+            throw new DomainException("study.not_running", "This timer is already stopped.");
+        }
+
+        open.Confirm(now);
+        await StudyCheckIns.ClearAsync(db, childId, ct);
+        await db.SaveChangesAsync(ct);
         return await Changed(familyId, childId, ct);
     }
 
@@ -238,7 +272,7 @@ public class StudyController(
         var streak = child.DailyStudyMinutes is null ? 0 : StudySession.Streak(days.Select(d => d.GoalMet).ToList());
         return new ChildStudyDto(child.Id, child.DailyStudyMinutes, todayDay.HomeworkSeconds + todayDay.ReadingSeconds, todayDay.HomeworkSeconds,
             todayDay.ReadingSeconds, running?.Kind.ToString(), running?.StartedAt, running is null ? null : running.StartedAt + StudySession.MaxLength,
-            startedBy, streak, now, running?.StartedByUserId, running?.ExamId);
+            startedBy, streak, now, running?.StartedByUserId, running?.ExamId, running?.CheckInMinutes, running?.NextCheckInAt);
     }
 
     private static StudyDayDto Day(DateOnly date, List<StudySession> sessions, DateTimeOffset from, DateTimeOffset to, int? goal, DateTimeOffset now)
@@ -321,5 +355,117 @@ public static class StudyTexts
         }
 
         return (Texts.Get(locale, "study.goalMet.title", ("name", childName)), body);
+    }
+}
+
+/// <summary>"Hâlâ okuyor mu?" check-ins on running homework/reading timers.</summary>
+public static class StudyCheckIns
+{
+    /// <summary>The asks for a child's timer are over (answered, stopped): they leave the inbox.</summary>
+    public static Task ClearAsync(HallyDbContext db, Guid childId, CancellationToken ct) =>
+        db.Notifications.Where(n => n.Kind == NotificationKind.StudyCheckIn && n.TargetId == childId).ExecuteDeleteAsync(ct);
+
+    /// <param name="minutes">How long the timer has been running.</param>
+    public static (string Title, string Body) Ask(string locale, string childName, StudyKind kind, int minutes, bool last)
+    {
+        var title = Texts.Get(locale, kind == StudyKind.Reading ? "study.checkIn.readingTitle" : "study.checkIn.homeworkTitle", ("name", childName));
+        var body = Texts.Get(locale, kind == StudyKind.Reading ? "study.checkIn.readingBody" : "study.checkIn.homeworkBody",
+            ("time", ScreenTimeTexts.Duration(locale, minutes)));
+        var stop = ScreenTimeTexts.Duration(locale, (int)(StudySession.CheckInGrace.TotalMinutes * (last ? 1 : StudySession.MaxUnansweredCheckIns)));
+        return (title, body + " " + Texts.Get(locale, "study.checkIn.stopsIn", ("time", stop)));
+    }
+
+    public static (string Title, string Body) Stopped(string locale, string childName, StudyKind kind, int minutes) =>
+        (Texts.Get(locale, "study.autoStop.title", ("name", childName)),
+            Texts.Get(locale, kind == StudyKind.Reading ? "study.autoStop.readingBody" : "study.autoStop.homeworkBody",
+                ("time", ScreenTimeTexts.Duration(locale, minutes))));
+}
+
+/// <summary>Every minute: asks whoever started a homework/reading timer "Hâlâ okuyor mu?" at the interval they chose,
+/// once more <see cref="StudySession.CheckInGrace"/> later if nobody answers, and after that stops the timer at the
+/// first unanswered ask, so a forgotten timer does not count hours that never happened.</summary>
+public class StudyCheckInJob(
+    HallyDbContext db,
+    NotificationPublisher publisher,
+    IHubContext<ChatHub, IChatClient> hub,
+    TimeProvider clock,
+    ILogger<StudyCheckInJob> logger)
+{
+    public async Task<int> RunAsync(CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        var due = await db.StudySessions
+            .Where(s => s.EndedAt == null && s.CheckInMinutes != null && s.NextCheckInAt != null && s.NextCheckInAt <= now)
+            .ToListAsync(ct);
+        var changed = new List<(Guid FamilyId, Guid ChildId)>();
+        foreach (var session in due)
+        {
+            var step = session.DueCheckIn(now);
+            if (step == StudyCheckInStep.None)
+            {
+                continue;
+            }
+
+            var child = await db.Children.AsNoTracking().Where(c => c.Id == session.ChildId).Select(c => c.FirstName).FirstOrDefaultAsync(ct);
+            var audience = await FamilyAudience.UsersAsync(db, session.FamilyId, [session.ChildId], now, ct);
+            var starter = audience.FirstOrDefault(a => a.Id == session.StartedByUserId);
+            if (step == StudyCheckInStep.Ask)
+            {
+                var number = session.UnansweredCheckIns + 1;
+                session.Asked(now);
+                if (child is not null && starter.Id != Guid.Empty)
+                {
+                    var (title, body) = StudyCheckIns.Ask(starter.Locale, child, session.Kind, (int)Math.Round((now - session.StartedAt).TotalMinutes),
+                        last: number >= StudySession.MaxUnansweredCheckIns);
+                    await publisher.AddAsync(starter.Id, session.FamilyId, NotificationKind.StudyCheckIn, title, body, null, session.ChildId,
+                        $"studyask:{session.Id:N}:{(session.LastConfirmedAt ?? session.StartedAt).UtcTicks}:{number}", ct);
+                }
+            }
+            else
+            {
+                if (now > session.StartedAt + StudySession.MaxLength)
+                {
+                    // Past the 4-hour cap anyway: Start/Stop close it the usual way.
+                    session.Stop(null, null, now);
+                }
+                else
+                {
+                    session.StopUnanswered(now);
+                }
+
+                await StudyCheckIns.ClearAsync(db, session.ChildId, ct);
+                if (child is not null && starter.Id != Guid.Empty)
+                {
+                    var minutes = (int)Math.Round((session.EndedAt!.Value - session.StartedAt).TotalMinutes);
+                    var (title, body) = StudyCheckIns.Stopped(starter.Locale, child, session.Kind, minutes);
+                    await publisher.AddAsync(starter.Id, session.FamilyId, NotificationKind.StudyAutoStopped, title, body, null, session.ChildId,
+                        $"studystop:{session.Id:N}", ct);
+                }
+
+                changed.Add((session.FamilyId, session.ChildId));
+            }
+        }
+
+        if (due.Count == 0)
+        {
+            return 0;
+        }
+
+        await db.SaveChangesAsync(ct);
+        await publisher.FlushPushAsync(ct);
+        foreach (var (familyId, childId) in changed)
+        {
+            try
+            {
+                var adults = await FamilyAudience.UsersAsync(db, familyId, [childId], now, ct);
+                await hub.Clients.Groups(adults.Select(a => ChatHub.UserGroup(a.Id)).ToList()).StudyChanged(new StudyEvent(familyId, childId));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogWarning(ex, "Realtime study event failed");
+            }
+        }
+
+        return due.Count;
     }
 }

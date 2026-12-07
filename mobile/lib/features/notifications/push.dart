@@ -56,6 +56,10 @@ String pushRoute(Map<String, dynamic> data) {
   if (data['kind'] == 'ChildProtectionOff' && data['targetId'] is String) return '/child/${data['targetId']}/apps?tab=web';
   if (data['kind'] == 'ShoppingHeadingOut') return '/shopping';
   if (data['kind'] == 'StudyGoal') return '/study';
+  if (data['kind'] == 'StudyCheckIn' || data['kind'] == 'StudyAutoStopped') {
+    final child = data['studyChildId'];
+    return child is String ? '/study?child=$child' : '/study';
+  }
   final examId = data['targetId'];
   if (data['kind'] == 'ExamStudy') return '/exams';
   if (data['kind'] == 'SchoolBag') return examId is String ? '/timetable?child=$examId' : '/timetable';
@@ -322,6 +326,17 @@ final pushControllerProvider = Provider<PushController?>((ref) {
         // The reminder goes to the tray with its "Verdim" button instead of a snack bar.
         if (kind == 'MedicationDue' && ref.read(deviceNotificationsProvider) is! NoDeviceNotifications) {
           ref.invalidate(inboxProvider);
+          return;
+        }
+      }
+      if (kind == 'StudyCheckIn' || kind == 'StudyAutoStopped') {
+        // "Hâlâ okuyor mu?" goes to the tray with Devam ediyor / Bitir; "durdu" clears it and the timer.
+        final device = ref.read(deviceNotificationsProvider);
+        ref.invalidate(inboxProvider);
+        if (device is! NoDeviceNotifications) {
+          final language = ref.read(languageProvider);
+          final l10n = lookupAppLocalizations(language.locale ?? resolveDeviceLocale(ref.read(deviceLocaleProvider)));
+          unawaited(handleNotificationPush(e.data, device, l10n).catchError((Object _) => false));
           return;
         }
       }

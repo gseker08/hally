@@ -237,6 +237,12 @@ public enum NotificationKind
 
     /// <summary>"Güler onayladı" / "onaylamadı": a parent decided on the caregiver's suggestion.</summary>
     ChangeDecided,
+
+    /// <summary>"Elif hâlâ okuyor mu?" with Devam ediyor / Bitir: to whoever started the homework/reading timer (target = the child).</summary>
+    StudyCheckIn,
+
+    /// <summary>"Elif'in sayacı durdu": nobody answered the check-ins, so the timer stopped by itself (target = the child).</summary>
+    StudyAutoStopped,
 }
 
 /// <summary>An in-app inbox entry; the same content is pushed to the user's devices.

@@ -5558,5 +5558,40 @@
         "type": "String"
       }
     }
-  }
+  },
+  "studyCheckInChip": "Ara ara sor: {minutes} dk",
+  "@studyCheckInChip": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "studyCheckInOffChip": "Ara ara sorma",
+  "studyCheckInTitle": "Ara ara sorsun mu?",
+  "studyCheckInHint": "Sayacı başlatan kişiye \"Hâlâ okuyor mu?\" diye sorar. Cevap gelmezse sayaç kendisi durur.",
+  "studyCheckInEvery": "Her {minutes} dakikada",
+  "@studyCheckInEvery": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "studyCheckInShortHint": "Küçük çocukların okuması için",
+  "studyCheckInRecommended": "Önerilen",
+  "studyCheckInNever": "Sorma",
+  "studyCheckInNext": "Sonraki soru {time}",
+  "@studyCheckInNext": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "studyAutoStopped": "Kendisi durdu",
+  "studyNoticeChannel": "Ödev ve okuma soruları",
+  "studyNoticeChannelDescription": "Sayaç açıkken \"Hâlâ okuyor mu?\" diye sorar.",
+  "studyNoticeContinue": "Devam ediyor",
+  "studyNoticeFinish": "Bitir"
 }

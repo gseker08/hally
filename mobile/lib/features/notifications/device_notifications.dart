@@ -22,6 +22,7 @@ import '../calls/call_notifications.dart' show acceptCallAction, callToAcceptOnO
 import '../medications/medications_repository.dart';
 import '../elder/elder_care_repository.dart' show ApiElderCareRepository;
 import '../rides/rides.dart' show ApiRidesRepository;
+import '../study/study_repository.dart' show ApiStudyRepository;
 
 /// What a notification belongs to and what its buttons act on. Travels as the notification payload (JSON), so
 /// the action handler also works in the background isolate, with the app closed.
@@ -33,7 +34,8 @@ class NotificationTarget {
     return NotificationTarget(type: j['type'] as String, familyId: j['familyId'] as String, id: j['id'] as String);
   }
 
-  /// `screen`, `study`, `sleep` (id = child id), `med` (id = medication id), `ask` (id = a child's request),
+  /// `screen`, `study`, `sleep` (id = child id), `studyask` ("Hâlâ okuyor mu?", id = child id),
+  /// `med` (id = medication id), `ask` (id = a child's request),
   /// `ride` (id = the event with no driver tomorrow) or `help` (id = a relative's help call).
   final String type;
   final String familyId;
@@ -44,7 +46,7 @@ class NotificationTarget {
   /// The screen a tap on the notification opens.
   String get route => switch (type) {
         'screen' => '/screen-time?child=$id',
-        'study' => '/study?child=$id',
+        'study' || 'studyask' => '/study?child=$id',
         'sleep' => '/sleep?child=$id',
         'med' => '/medications',
         'ask' => '/asks',
@@ -90,6 +92,9 @@ abstract interface class DeviceNotifications {
   /// A medication reminder from the server (`kind=MedicationDue`, data-only on Android) with a "Verdim" button.
   Future<void> showMedicationDue(NotificationTarget target, String title, String body, AppLocalizations l10n);
 
+  /// "Elif hâlâ okuyor mu?" from the server (`kind=StudyCheckIn`, data-only on Android) with Devam ediyor / Bitir.
+  Future<void> showStudyCheckIn(NotificationTarget target, String title, String body, AppLocalizations l10n);
+
   /// A child's request from the server (`kind=ChildAsk`, data-only on Android) with Evet / Hayır.
   Future<void> showChildAsk(NotificationTarget target, String title, String body, AppLocalizations l10n);
 
@@ -118,6 +123,8 @@ class NoDeviceNotifications implements DeviceNotifications {
   @override
   Future<void> showMedicationDue(NotificationTarget target, String title, String body, AppLocalizations l10n) async {}
   @override
+  Future<void> showStudyCheckIn(NotificationTarget target, String title, String body, AppLocalizations l10n) async {}
+  @override
   Future<void> showChildAsk(NotificationTarget target, String title, String body, AppLocalizations l10n) async {}
   @override
   Future<void> showRideMissing(NotificationTarget target, String title, String body, AppLocalizations l10n) async {}
@@ -143,6 +150,11 @@ const giveMedicationAction = 'med.given';
 const askYesAction = 'ask.yes';
 const askNoAction = 'ask.no';
 const takeRideAction = 'ride.take';
+
+/// "Devam ediyor" / "Bitir" on "Hâlâ okuyor mu?"; iPhone category PushSender.StudyCategory on the server.
+const continueStudyAction = 'study.continue';
+const finishStudyAction = 'study.finish';
+const studyCategory = 'hally.study';
 
 /// Android channels for the server's ordinary pushes (PushSender sets them, AndroidManifest names the default).
 /// High importance: they make a sound and pop up. The user can still change each one in the system settings.
@@ -308,6 +320,34 @@ class LocalDeviceNotifications implements DeviceNotifications {
   }
 
   @override
+  Future<void> showStudyCheckIn(NotificationTarget target, String title, String body, AppLocalizations l10n) async {
+    await _ready;
+    await _plugin.show(
+      id: notificationIdFor(target.type, target.id),
+      title: title,
+      body: body,
+      payload: target.toPayload(),
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          'study_checkins',
+          l10n.studyNoticeChannel,
+          channelDescription: l10n.studyNoticeChannelDescription,
+          icon: notificationIcon,
+          color: _cherry,
+          importance: Importance.high,
+          priority: Priority.high,
+          category: AndroidNotificationCategory.reminder,
+          visibility: NotificationVisibility.public,
+          actions: [
+            AndroidNotificationAction(continueStudyAction, l10n.studyNoticeContinue, cancelNotification: false),
+            AndroidNotificationAction(finishStudyAction, l10n.studyNoticeFinish, cancelNotification: false),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
   Future<void> showChildAsk(NotificationTarget target, String title, String body, AppLocalizations l10n) async {
     await _ready;
     await _plugin.show(
@@ -439,6 +479,10 @@ class IosDeviceNotifications implements DeviceNotifications {
                   DarwinNotificationAction.plain(askNoAction, l10n.askNo),
                 ]),
                 DarwinNotificationCategory(rideCategory, actions: [DarwinNotificationAction.plain(takeRideAction, l10n.ridesTake)]),
+                DarwinNotificationCategory(studyCategory, actions: [
+                  DarwinNotificationAction.plain(continueStudyAction, l10n.studyNoticeContinue),
+                  DarwinNotificationAction.plain(finishStudyAction, l10n.studyNoticeFinish),
+                ]),
                 DarwinNotificationCategory(helpCategory, actions: [DarwinNotificationAction.plain(takeHelpAction, l10n.helpTake)]),
               ],
             ),
@@ -469,6 +513,18 @@ class IosDeviceNotifications implements DeviceNotifications {
       body: body,
       payload: target.toPayload(),
       notificationDetails: const NotificationDetails(iOS: DarwinNotificationDetails(categoryIdentifier: medicationCategory)),
+    );
+  }
+
+  @override
+  Future<void> showStudyCheckIn(NotificationTarget target, String title, String body, AppLocalizations l10n) async {
+    await _ready;
+    await _plugin.show(
+      id: notificationIdFor(target.type, target.id),
+      title: title,
+      body: body,
+      payload: target.toPayload(),
+      notificationDetails: const NotificationDetails(iOS: DarwinNotificationDetails(categoryIdentifier: studyCategory)),
     );
   }
 
@@ -591,11 +647,16 @@ final deviceNotificationsSyncProvider = Provider<void>((ref) {
           if (!wanted.containsKey('${t.type}:${t.id}')) await notifications.cancel(t);
         }
       }
+      // "Hâlâ okuyor mu?" for a timer that stopped meanwhile.
+      for (final t in await notifications.active('studyask')) {
+        if (!wanted.containsKey('study:${t.id}')) await notifications.cancel(t);
+      }
     }
     for (final key in shown.keys.where((k) => !wanted.containsKey(k)).toList()) {
       shown.remove(key);
       final [type, id] = key.split(':');
       await notifications.cancel(NotificationTarget(type: type, familyId: familyId, id: id));
+      if (type == 'study') await notifications.cancel(NotificationTarget(type: 'studyask', familyId: familyId, id: id));
     }
     for (final t in mine) {
       // Recomputing "since" can move it by a second; that is not a change worth re-posting.
@@ -690,6 +751,17 @@ Future<ActionResult> runNotificationAction(ApiClient api, String actionId, Notif
       case takeRideAction:
         await ApiRidesRepository(api).claimOpen(target.familyId, target.id);
         return const ActionDone();
+      case continueStudyAction:
+        try {
+          await ApiStudyRepository(api).keepGoing(target.familyId, target.id);
+        } on ApiException catch (e) {
+          // Stopped meanwhile (the other parent, or it stopped by itself): nothing left to answer.
+          if (e.code != 'study.not_running') rethrow;
+        }
+        return const ActionDone();
+      case finishStudyAction:
+        await ApiStudyRepository(api).stop(target.familyId, target.id);
+        return const ActionDone();
       case takeHelpAction:
         await ApiElderCareRepository(api).handleHelp(target.familyId, target.id);
         return const ActionDone();
@@ -752,6 +824,22 @@ Future<bool> handleNotificationPush(Map<String, dynamic> data, DeviceNotificatio
     }
     return false;
   }
+  final studyChildId = data['studyChildId'];
+  if (familyId is String && studyChildId is String) {
+    final target = NotificationTarget(type: 'studyask', familyId: familyId, id: studyChildId);
+    switch (data['kind']) {
+      case 'StudyCheckIn':
+        await notifications.showStudyCheckIn(target, '${data['title'] ?? ''}', '${data['body'] ?? ''}', l10n);
+        return true;
+      case 'StudyAutoStopped':
+        // Nobody answered: the question and the running timer go, a quiet line says what was saved.
+        await notifications.cancel(target);
+        await notifications.cancel(NotificationTarget(type: 'study', familyId: familyId, id: studyChildId));
+        await notifications.showPush(target.route, '${data['title'] ?? ''}', '${data['body'] ?? ''}', l10n);
+        return true;
+    }
+    return false;
+  }
   final rideEventId = data['rideEventId'];
   if (familyId is String && rideEventId is String) {
     final target = NotificationTarget(type: 'ride', familyId: familyId, id: rideEventId);
@@ -798,6 +886,9 @@ Future<void> hallyNotificationAction(NotificationResponse response) async {
   if (result is ActionDone || result is ActionDoseRefused || result is ActionAskTaken) {
     // Done, or someone already gave the dose / answered the request: the notification is over either way.
     await plugin.cancel(id: notificationIdFor(target.type, target.id));
+    if (target.type == 'studyask' && actionId == finishStudyAction) {
+      await plugin.cancel(id: notificationIdFor('study', target.id));
+    }
   }
   final notice = actionNotice(result, await backgroundLocalizations());
   if (notice == null) return;

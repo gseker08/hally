@@ -2444,5 +2444,19 @@
   "todayProgressAllDone": "Alles für heute ist erledigt.",
   "todayProgressFree": "Heute ist ein ruhiger Tag.",
   "shoppingItemsCount": "{count, plural, =1{1 Artikel} other{{count} Artikel}}",
-  "caregiverTodayLine": "Heute bei dir: {names}"
+  "caregiverTodayLine": "Heute bei dir: {names}",
+  "studyCheckInChip": "Nachfragen alle {minutes} Min.",
+  "studyCheckInOffChip": "Nicht nachfragen",
+  "studyCheckInTitle": "Ab und zu nachfragen?",
+  "studyCheckInHint": "Fragt die Person, die den Timer gestartet hat: \"Liest noch?\". Ohne Antwort stoppt der Timer von selbst.",
+  "studyCheckInEvery": "Alle {minutes} Minuten",
+  "studyCheckInShortHint": "Für das Lesen kleiner Kinder",
+  "studyCheckInRecommended": "Empfohlen",
+  "studyCheckInNever": "Nicht fragen",
+  "studyCheckInNext": "Nächste Frage {time}",
+  "studyAutoStopped": "Von selbst gestoppt",
+  "studyNoticeChannel": "Nachfragen zu Hausaufgaben und Lesen",
+  "studyNoticeChannelDescription": "Fragt \"Liest noch?\", solange der Timer läuft.",
+  "studyNoticeContinue": "Läuft noch",
+  "studyNoticeFinish": "Beenden"
 }

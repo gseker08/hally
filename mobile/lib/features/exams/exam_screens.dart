@@ -816,7 +816,7 @@ class ExamStudyRows extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await ref.read(examsRepositoryProvider).startStudy(familyId, e.childId, e.id);
+      await ref.read(examsRepositoryProvider).startStudy(familyId, e.childId, e.id, checkInMinutes: await ref.read(studyCheckInProvider(e.childId).future));
       ref.invalidate(studyStatusProvider(familyId));
       messenger.showSnackBar(SnackBar(
         content: Text(l10n.examsStudyStarted(e.childName)),

@@ -2444,5 +2444,19 @@
   "todayProgressAllDone": "오늘 할 일을 모두 마쳤어요.",
   "todayProgressFree": "오늘은 여유로운 날이에요.",
   "shoppingItemsCount": "{count, plural, other{{count}개}}",
-  "caregiverTodayLine": "오늘 함께하는 아이: {names}"
+  "caregiverTodayLine": "오늘 함께하는 아이: {names}",
+  "studyCheckInChip": "{minutes}분마다 확인",
+  "studyCheckInOffChip": "확인 안 함",
+  "studyCheckInTitle": "가끔 확인할까요?",
+  "studyCheckInHint": "타이머를 시작한 사람에게 \"아직 읽고 있나요?\"라고 물어요. 응답이 없으면 타이머가 자동으로 멈춰요.",
+  "studyCheckInEvery": "{minutes}분마다",
+  "studyCheckInShortHint": "어린아이 독서용",
+  "studyCheckInRecommended": "추천",
+  "studyCheckInNever": "묻지 않기",
+  "studyCheckInNext": "다음 확인 {time}",
+  "studyAutoStopped": "자동으로 멈춤",
+  "studyNoticeChannel": "숙제·독서 확인",
+  "studyNoticeChannelDescription": "타이머가 켜져 있는 동안 \"아직 읽고 있나요?\"라고 물어요.",
+  "studyNoticeContinue": "계속 중",
+  "studyNoticeFinish": "끝내기"
 }

@@ -38,6 +38,18 @@ Future<Map<String, String>?> hallyIosBackgroundAction(Uri uri) async {
     final notice = actionNotice(result, await backgroundLocalizations());
     return notice == null ? null : {'title': notice.title, 'body': notice.body};
   }
+  final study = studyAnswerTarget(uri);
+  if (study != null) {
+    final result = await runNotificationAction(api, study.finish ? finishStudyAction : continueStudyAction, study.target);
+    if (study.finish && result is ActionDone) {
+      // The timer row goes from the widgets, so the Live Activity ends too (LiveActivities.syncWithWidgetData).
+      final timer = NotificationTarget(type: 'study', familyId: study.target.familyId, id: study.target.id);
+      final items = await HomeWidget.getWidgetData<String>('now.items');
+      if (items != null) await HomeWidget.saveWidgetData<String>('now.items', nowWidgetWithout(items, timer));
+    }
+    final notice = actionNotice(result, await backgroundLocalizations());
+    return notice == null ? null : {'title': notice.title, 'body': notice.body};
+  }
   final target = medGivenTarget(uri);
   if (target == null) return null;
   final result = await runNotificationAction(api, giveMedicationAction, target);
@@ -61,4 +73,13 @@ NotificationTarget? medGivenTarget(Uri uri) {
   final ask = uri.queryParameters['ask'];
   if (family == null || ask == null) return null;
   return (target: NotificationTarget(type: 'ask', familyId: family, id: ask), yes: uri.queryParameters['yes'] == '1');
+}
+
+/// `hally://study/continue|finish?family=..&child=..`, from Devam ediyor / Bitir on "Hâlâ okuyor mu?" (AppDelegate.swift).
+({NotificationTarget target, bool finish})? studyAnswerTarget(Uri uri) {
+  if (uri.host != 'study' || (uri.path != '/continue' && uri.path != '/finish')) return null;
+  final family = uri.queryParameters['family'];
+  final child = uri.queryParameters['child'];
+  if (family == null || child == null) return null;
+  return (target: NotificationTarget(type: 'studyask', familyId: family, id: child), finish: uri.path == '/finish');
 }

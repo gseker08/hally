@@ -2513,5 +2513,19 @@
   "todayProgressAllDone": "Everything for today is done.",
   "todayProgressFree": "A calm day today.",
   "shoppingItemsCount": "{count, plural, =1{1 item} other{{count} items}}",
-  "caregiverTodayLine": "With you today: {names}"
+  "caregiverTodayLine": "With you today: {names}",
+  "studyCheckInChip": "Check in every {minutes} min",
+  "studyCheckInOffChip": "No check-ins",
+  "studyCheckInTitle": "Check in now and then?",
+  "studyCheckInHint": "Asks whoever started the timer \"Still reading?\". With no answer, the timer stops by itself.",
+  "studyCheckInEvery": "Every {minutes} minutes",
+  "studyCheckInShortHint": "For young children's reading",
+  "studyCheckInRecommended": "Recommended",
+  "studyCheckInNever": "Don't ask",
+  "studyCheckInNext": "Next check-in {time}",
+  "studyAutoStopped": "Stopped by itself",
+  "studyNoticeChannel": "Homework and reading check-ins",
+  "studyNoticeChannelDescription": "Asks \"Still reading?\" while the timer runs.",
+  "studyNoticeContinue": "Still going",
+  "studyNoticeFinish": "Finish"
 }

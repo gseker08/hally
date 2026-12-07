@@ -83,6 +83,9 @@ public class FcmPushSender(HttpClient http, IOptions<PushOptions> options, ILogg
     /// <summary>iOS action category of "götüren yok": a "Ben alırım" button.</summary>
     public const string RideCategory = "hally.ride";
 
+    /// <summary>iPhone category of "Hâlâ okuyor mu?", with "Devam ediyor" and "Bitir" (AppDelegate.swift).</summary>
+    public const string StudyCategory = "hally.study";
+
     /// <summary>The FCM HTTP v1 <c>message</c> object for one device.</summary>
     public static object BuildMessage(string token, PushMessage message)
     {
@@ -173,6 +176,17 @@ public class FcmPushSender(HttpClient http, IOptions<PushOptions> options, ILogg
             {
                 headers = new Dictionary<string, string> { ["apns-collapse-id"] = $"help-{helpId}", ["apns-priority"] = "10" },
                 payload = new Dictionary<string, object> { ["aps"] = aps },
+            };
+        }
+
+        if (message.Data.TryGetValue("studyChildId", out var studyChildId))
+        {
+            // "Sayaç durdu" replaces the unanswered "Hâlâ okuyor mu?" on the lock screen.
+            var studyKind = message.Data.GetValueOrDefault("kind");
+            return new
+            {
+                headers = new Dictionary<string, string> { ["apns-collapse-id"] = $"study-{studyChildId}" },
+                payload = new { aps = Aps(message, studyKind == "StudyCheckIn" ? StudyCategory : null) },
             };
         }
 

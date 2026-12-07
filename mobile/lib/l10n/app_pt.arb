@@ -2380,5 +2380,19 @@
   "todayProgressAllDone": "Tudo de hoje está feito.",
   "todayProgressFree": "Hoje é um dia tranquilo.",
   "shoppingItemsCount": "{count, plural, =1{1 item} other{{count} itens}}",
-  "caregiverTodayLine": "Com você hoje: {names}"
+  "caregiverTodayLine": "Com você hoje: {names}",
+  "studyCheckInChip": "Perguntar a cada {minutes} min",
+  "studyCheckInOffChip": "Sem perguntas",
+  "studyCheckInTitle": "Perguntar de vez em quando?",
+  "studyCheckInHint": "Pergunta a quem iniciou o cronômetro \"Ainda está lendo?\". Sem resposta, o cronômetro para sozinho.",
+  "studyCheckInEvery": "A cada {minutes} minutos",
+  "studyCheckInShortHint": "Para a leitura de crianças pequenas",
+  "studyCheckInRecommended": "Recomendado",
+  "studyCheckInNever": "Não perguntar",
+  "studyCheckInNext": "Próxima pergunta {time}",
+  "studyAutoStopped": "Parou sozinho",
+  "studyNoticeChannel": "Perguntas de lição e leitura",
+  "studyNoticeChannelDescription": "Pergunta \"Ainda está lendo?\" enquanto o cronômetro corre.",
+  "studyNoticeContinue": "Continua",
+  "studyNoticeFinish": "Terminar"
 }
