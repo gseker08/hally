@@ -122,6 +122,33 @@ public class PrivacyTests(HallyApiFactory api)
     }
 
     [Fact]
+    public async Task Export_has_every_table_of_the_family_but_no_secrets_and_no_other_adults_private_rows()
+    {
+        var (owner, partner, familyId, _) = await Couple();
+        var f = $"/api/v1/families/{familyId}";
+        var child = (await (await owner.PostIdempotentAsync($"{f}/children", new { firstName = "Ela" })).Content.ReadFromJsonAsync<ChildBody>())!;
+        await owner.GiveHealthConsentAsync(familyId, child.Id);
+        (await owner.PostIdempotentAsync($"{f}/medications", new { childId = child.Id, name = "Demir şurubu", minIntervalMinutes = 360 }))
+            .StatusCode.Should().Be(HttpStatusCode.Created);
+        await owner.PostIdempotentAsync($"{f}/assistant/messages", new { text = "Ayşe'nin sorusu" });
+        await partner.PostIdempotentAsync($"{f}/assistant/messages", new { text = "Mehmet'in özel sorusu" });
+
+        var json = await owner.GetStringAsync("/api/v1/me/export");
+        using var doc = JsonDocument.Parse(json);
+        var all = doc.RootElement.GetProperty("allData");
+        var family = all.GetProperty("families").GetProperty(familyId.ToString());
+        family.GetProperty("medications").EnumerateArray().Should().Contain(m => m.GetProperty("name").GetString() == "Demir şurubu");
+        family.GetProperty("consent_records").GetArrayLength().Should().BeGreaterThan(0);
+        all.GetProperty("mine").GetProperty("users")[0].GetProperty("display_name").GetString().Should().Be("Ayşe Yılmaz");
+        json.Should().Contain("Ayşe'nin sorusu").And.NotContain("Mehmet'in özel sorusu");
+        json.Should().NotContain("token_hash").And.NotContain("pin_hash").And.NotContain("storage_key").And.NotContain("refresh_tokens");
+
+        // A partner who is a parent too gets the family; the private assistant chat of the other parent stays out.
+        var partnerJson = await partner.GetStringAsync("/api/v1/me/export");
+        partnerJson.Should().Contain("Demir şurubu").And.Contain("Mehmet'in özel sorusu").And.NotContain("Ayşe'nin sorusu");
+    }
+
+    [Fact]
     public async Task Privacy_info_does_not_claim_no_training_unless_configured()
     {
         var info = await api.CreateClient().GetFromJsonAsync<JsonElement>("/api/v1/privacy");

@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Hally.Api.Auth;
 using Hally.Api.Common;
+using Hally.Domain.Families;
 using Hally.Infrastructure.Ai;
 using Hally.Infrastructure.Persistence;
 using Hally.Infrastructure.Storage;
@@ -127,6 +128,14 @@ public class PrivacyController(
             });
         }
 
+        var parentOf = await db.FamilyMembers.AsNoTracking().Where(m => m.UserId == userId && m.Role != FamilyRole.Caregiver)
+            .Select(m => m.FamilyId).ToArrayAsync(ct);
+        var fullFamilies = new Dictionary<Guid, Dictionary<string, List<JsonElement>>>();
+        foreach (var familyId in parentOf)
+        {
+            fullFamilies[familyId] = await FullExport.FamilyAsync(db, familyId, userId, ct);
+        }
+
         var conversations = await db.Conversations.AsNoTracking().Where(c => c.UserId == userId).OrderBy(c => c.CreatedAt).ToListAsync(ct);
         var conversationIds = conversations.Select(c => c.Id).ToList();
         var messages = await db.ChatMessages.AsNoTracking().Where(m => conversationIds.Contains(m.ConversationId)).OrderBy(m => m.CreatedAt)
@@ -163,6 +172,13 @@ public class PrivacyController(
             Consents = await db.ConsentRecords.AsNoTracking().Where(r => r.UserId == userId).OrderBy(r => r.CreatedAt)
                 .Select(r => new { r.Kind, r.Action, r.ChildId, r.Mode, r.TextVersion, r.CreatedAt }).ToListAsync(ct),
             AiConsentAt = user.AiConsentAt,
+            // Every stored row, table by table: whole families where this person is a parent, and everywhere else
+            // the rows that name them. Secrets (tokens, PINs, keys) are left out.
+            AllData = new
+            {
+                Families = fullFamilies,
+                Mine = await FullExport.PersonalAsync(db, userId, parentOf, ct),
+            },
         };
 
         Response.Headers.CacheControl = "private, no-store";
