@@ -20,10 +20,13 @@ import '../points/cherry_chores_today.dart';
 /// their day is done (their colour) with an orange slice for what is late. Children count what is tagged with
 /// them, adults what is assigned to them. A child opens their page on the Kids tab, an adult the Family tab.
 class FamilyTodayCard extends ConsumerWidget {
-  const FamilyTodayCard({super.key, required this.familyId, required this.data});
+  const FamilyTodayCard({super.key, required this.familyId, required this.data, this.grid = false});
 
   final String familyId;
   final TodayData data;
+
+  /// Smaller rings in two columns, for the "Ailem bugün" tile of the bento (four people or fewer).
+  final bool grid;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -48,13 +51,16 @@ class FamilyTodayCard extends ConsumerWidget {
       );
     }
 
+    final size = grid ? 40.0 : 52.0;
+    final width = grid ? 58.0 : 68.0;
     final people = <Widget>[
       for (final m in adults)
         FamilyRing(
           key: Key('today.family.member.${m.userId}'),
-          avatar: MemberAvatar(name: m.displayName, photoUrl: m.photoUrl, size: 52),
+          avatar: MemberAvatar(name: m.displayName, photoUrl: m.photoUrl, size: size),
           name: m.displayName.trim().split(' ').first,
           caption: m.isRelative ? kinshipLabel(l10n, m.kinship) : null,
+          width: width,
           color: HallyColors.accent(m.isCaregiver ? memberRoleColor(m) : HallyColors.cherry, theme.brightness),
           share: share((t) => t.assigneeUserId == m.userId),
           onTap: () => context.go('/family'),
@@ -62,8 +68,9 @@ class FamilyTodayCard extends ConsumerWidget {
       for (final c in family.people)
         FamilyRing(
           key: Key('today.family.child.${c.id}'),
-          avatar: ChildBadge(child: c, size: 52),
+          avatar: ChildBadge(child: c, size: size),
           name: personName(l10n, c),
+          width: width,
           color: childColor(c.color),
           share: share((t) => t.childIds.contains(c.id), events: data.events.where((e) => e.childIds.contains(c.id)).length, childId: c.id),
           onTap: () {
@@ -76,6 +83,16 @@ class FamilyTodayCard extends ConsumerWidget {
           },
         ),
     ];
+
+    if (grid) {
+      return Wrap(
+        key: const Key('today.family.rings'),
+        alignment: WrapAlignment.spaceAround,
+        spacing: HallySpace.sm,
+        runSpacing: HallySpace.sm,
+        children: people,
+      );
+    }
 
     // Ring + name + a caption line, grown with the user's text size so nothing is cut off.
     final scaler = MediaQuery.textScalerOf(context);
@@ -123,7 +140,10 @@ class FamilyRing extends StatelessWidget {
     required this.share,
     required this.onTap,
     this.caption,
+    this.width = 68,
   });
+
+  final double width;
 
   final Widget avatar;
   final String name;
@@ -147,7 +167,7 @@ class FamilyRing extends StatelessWidget {
         onTap: onTap,
         borderRadius: 40,
         child: SizedBox(
-          width: 68,
+          width: width,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

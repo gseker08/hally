@@ -2368,5 +2368,9 @@
   "changeDeleteAsk": "Enviar sugestão de exclusão? É excluído quando um responsável aprovar.",
   "changeLessonLine": "{day}, {period}ª aula: {subject}",
   "cherryChoresTitle": "Tarefas de cerejas",
-  "cherryChoreDoneToast": "{name} ganhou +{count} cerejas"
+  "cherryChoreDoneToast": "{name} ganhou +{count} cerejas",
+  "todayProgress": "{done} de {total} tarefas de hoje concluídas.",
+  "todayProgressAllDone": "Tudo de hoje está feito.",
+  "todayProgressFree": "Hoje é um dia tranquilo.",
+  "shoppingItemsCount": "{count, plural, =1{1 item} other{{count} itens}}"
 }

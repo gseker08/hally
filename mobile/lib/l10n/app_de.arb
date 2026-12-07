@@ -2432,5 +2432,9 @@
   "changeDeleteAsk": "Löschvorschlag senden? Gelöscht wird, sobald ein Elternteil zustimmt.",
   "changeLessonLine": "{day}, {period}. Stunde: {subject}",
   "cherryChoresTitle": "Kirsch-Aufgaben",
-  "cherryChoreDoneToast": "{name} hat +{count} Kirschen verdient"
+  "cherryChoreDoneToast": "{name} hat +{count} Kirschen verdient",
+  "todayProgress": "{done} von {total} Aufgaben für heute erledigt.",
+  "todayProgressAllDone": "Alles für heute ist erledigt.",
+  "todayProgressFree": "Heute ist ein ruhiger Tag.",
+  "shoppingItemsCount": "{count, plural, =1{1 Artikel} other{{count} Artikel}}"
 }

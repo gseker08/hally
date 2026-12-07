@@ -2368,5 +2368,9 @@
   "changeDeleteAsk": "Kirim saran hapus? Dihapus setelah orang tua menyetujui.",
   "changeLessonLine": "{day}, jam ke-{period}: {subject}",
   "cherryChoresTitle": "Tugas ceri",
-  "cherryChoreDoneToast": "{name} dapat +{count} ceri"
+  "cherryChoreDoneToast": "{name} dapat +{count} ceri",
+  "todayProgress": "{done} dari {total} tugas hari ini selesai.",
+  "todayProgressAllDone": "Semua tugas hari ini sudah selesai.",
+  "todayProgressFree": "Hari ini santai.",
+  "shoppingItemsCount": "{count, plural, other{{count} barang}}"
 }

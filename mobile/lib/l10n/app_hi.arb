@@ -2368,5 +2368,9 @@
   "changeDeleteAsk": "हटाने का सुझाव भेजें? माता-पिता के मंज़ूर करने पर हटेगा।",
   "changeLessonLine": "{day}, पीरियड {period}: {subject}",
   "cherryChoresTitle": "चेरी काम",
-  "cherryChoreDoneToast": "{name} ने +{count} चेरी कमाईं"
+  "cherryChoreDoneToast": "{name} ने +{count} चेरी कमाईं",
+  "todayProgress": "आज के {total} कामों में से {done} पूरे हुए।",
+  "todayProgressAllDone": "आज के सारे काम पूरे हो गए।",
+  "todayProgressFree": "आज का दिन आराम का है।",
+  "shoppingItemsCount": "{count, plural, =1{1 चीज़} other{{count} चीज़ें}}"
 }

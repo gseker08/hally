@@ -2432,5 +2432,9 @@
   "changeDeleteAsk": "要提交删除建议吗？家长批准后才会删除。",
   "changeLessonLine": "{day} 第{period}节：{subject}",
   "cherryChoresTitle": "樱桃任务",
-  "cherryChoreDoneToast": "{name} 获得 +{count} 颗樱桃"
+  "cherryChoreDoneToast": "{name} 获得 +{count} 颗樱桃",
+  "todayProgress": "今天{total}件事已完成{done}件。",
+  "todayProgressAllDone": "今天的事都完成了。",
+  "todayProgressFree": "今天很轻松。",
+  "shoppingItemsCount": "{count, plural, other{{count}件}}"
 }
