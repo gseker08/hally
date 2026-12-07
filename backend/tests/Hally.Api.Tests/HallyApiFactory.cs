@@ -108,13 +108,19 @@ public sealed class HallyApiFactory : WebApplicationFactory<Program>, IAsyncLife
     }
 
     /// <summary>Signs a user in through the dev provider and returns an authenticated client.</summary>
-    public async Task<HttpClient> SignInAsync(string email, string name, string locale = "tr")
+    /// <param name="aiConsent">Agrees to the AI service like the app's consent sheet does (false to test the guard).</param>
+    public async Task<HttpClient> SignInAsync(string email, string name, string locale = "tr", bool aiConsent = true)
     {
         var client = CreateClient();
         var res = await client.PostAsJsonAsync("/api/v1/auth/dev", new { idToken = $"dev:{email}:{name}", locale });
         res.EnsureSuccessStatusCode();
         var body = await res.Content.ReadFromJsonAsync<AuthBody>();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", body!.Tokens.AccessToken);
+        if (aiConsent)
+        {
+            (await client.PutAsJsonAsync("/api/v1/me/consents/ai", new { granted = true })).EnsureSuccessStatusCode();
+        }
+
         return client;
     }
 }
@@ -130,6 +136,13 @@ public class ApiCollection : ICollectionFixture<HallyApiFactory>
 
 public static class HttpExtensions
 {
+    /// <summary>The parent's "Onaylıyorum" on the health consent sheet (needed before the first health record).</summary>
+    public static async Task GiveHealthConsentAsync(this HttpClient parent, Guid familyId, Guid childId) =>
+        (await parent.PostAsJsonAsync($"/api/v1/families/{familyId}/children/{childId}/health-consent", new { mode = "parent" })).EnsureSuccessStatusCode();
+
+    public static async Task GiveHealthConsentAsync(this HttpClient parent, string familyPath, Guid childId) =>
+        (await parent.PostAsJsonAsync($"{familyPath}/children/{childId}/health-consent", new { mode = "parent" })).EnsureSuccessStatusCode();
+
     /// <summary>Makes the family Hally Plus with a sandbox yearly purchase by this parent (features the free plan
     /// limits: weekly report, calendar sync, strict device control...).</summary>
     public static async Task MakePlusAsync(this HttpClient parent, Guid familyId)

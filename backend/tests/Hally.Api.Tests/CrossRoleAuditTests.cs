@@ -23,7 +23,9 @@ public class CrossRoleAuditTests(HallyApiFactory api)
             .Content.ReadFromJsonAsync<FamilyBody>())!;
         var f = $"/api/v1/families/{family.Id}";
         var ela = (await (await parent.PostIdempotentAsync($"{f}/children", new { firstName = "Ela" })).Content.ReadFromJsonAsync<ChildBody>())!;
+        await parent.GiveHealthConsentAsync(f, ela.Id);
         var deniz = (await (await parent.PostIdempotentAsync($"{f}/children", new { firstName = "Deniz" })).Content.ReadFromJsonAsync<ChildBody>())!;
+        await parent.GiveHealthConsentAsync(f, deniz.Id);
         var invite = (await (await parent.PostIdempotentAsync($"{f}/invitations", new { role = "caregiver", childIds = new[] { ela.Id } }))
             .Content.ReadFromJsonAsync<RoleInvitationBody>())!;
         var caregiver = await api.SignInAsync(Email(), "Zeynep");

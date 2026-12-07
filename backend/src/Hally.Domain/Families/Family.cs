@@ -254,16 +254,27 @@ public class Family : Entity
     /// <summary>Adds a "Yakınım" profile. <paramref name="consentAt"/> records that the relative knows and agreed to their
     /// health data being kept (KVKK explicit consent); it is required.</summary>
     /// <param name="relationOf">The family member <paramref name="relation"/> is about ("Annem" is their mother).</param>
+    /// <param name="selfConsent">The relative answers on their own Easy mode phone instead (pending until then).</param>
     public Child AddElder(string firstName, int? birthYear, ElderRelation relation, DateTimeOffset? consentAt, string? color = null,
-        Guid? relationOf = null)
+        Guid? relationOf = null, bool selfConsent = false)
     {
-        if (consentAt is null)
+        if (consentAt is null && !selfConsent)
         {
             throw new DomainException("elder.consent_required", "Confirm that your relative knows and agreed.");
         }
 
-        var elder = AddPerson(firstName, birthYear, color, CareKind.Elder, relation, consentAt);
+        var elder = AddPerson(firstName, birthYear, color, CareKind.Elder, relation, selfConsent ? null : consentAt);
         elder.RelationOf = relationOf;
+        if (selfConsent)
+        {
+            elder.ConsentPending = true;
+        }
+        else
+        {
+            elder.ConsentMode = HealthConsentMode.ElderAttested;
+            elder.ConsentByUserId = relationOf;
+        }
+
         return elder;
     }
 
@@ -593,6 +604,18 @@ public record CaregiverAccess(DateTimeOffset? Until, IReadOnlyList<Guid> ChildId
     }
 }
 
+public enum HealthConsentMode
+{
+    /// <summary>A parent, for their child.</summary>
+    Parent,
+
+    /// <summary>The relative on their own Easy mode phone.</summary>
+    ElderSelf,
+
+    /// <summary>A parent stated the relative agreed (no phone, or agreed in writing).</summary>
+    ElderAttested,
+}
+
 /// <summary>A child profile. Only a first name is kept (no surname) to minimise PII.</summary>
 public class Child : Entity
 {
@@ -621,8 +644,67 @@ public class Child : Entity
     /// first name. Null for profiles added before this was kept.</summary>
     public Guid? RelationOf { get; internal set; }
 
-    /// <summary>Elders: when a family member confirmed the relative knows and agreed to their health data being kept.</summary>
+    /// <summary>When explicit consent for keeping this person's health data (medicines, readings, health card) was
+    /// given: by a parent for a child, by the relative on their Easy mode phone, or a parent's statement that the relative
+    /// agreed. Null = none (a child's health records cannot be added until a parent consents).</summary>
     public DateTimeOffset? ConsentAt { get; private set; }
+
+    /// <summary>How <see cref="ConsentAt"/> was given; null for relatives added before this was kept (a parent's statement).</summary>
+    public HealthConsentMode? ConsentMode { get; internal set; }
+
+    /// <summary>The parent who consented or made the statement; null when the relative answered themselves.</summary>
+    public Guid? ConsentByUserId { get; internal set; }
+
+    /// <summary>Relatives: asked on their own Easy mode phone and not answered yet. Health records can be added meanwhile.</summary>
+    public bool ConsentPending { get; internal set; }
+
+    /// <summary>Relatives: said "Hayır" on their phone. No new health records; the existing ones are deleted
+    /// <see cref="ConsentDeclineGraceDays"/> days later unless they agree in the meantime.</summary>
+    public DateTimeOffset? ConsentDeclinedAt { get; private set; }
+
+    public const int ConsentDeclineGraceDays = 7;
+
+    /// <summary>Health records may be added or changed for this person.</summary>
+    public bool HealthWritable => ConsentDeclinedAt is null && (ConsentAt is not null || (IsElder && ConsentPending));
+
+    public void GiveHealthConsent(HealthConsentMode mode, Guid? byUserId, DateTimeOffset now)
+    {
+        if (mode == HealthConsentMode.Parent && IsElder)
+        {
+            mode = HealthConsentMode.ElderAttested;
+        }
+
+        if (mode != HealthConsentMode.Parent && !IsElder)
+        {
+            throw new DomainException("health.consent_invalid", "A child's consent is given by a parent.");
+        }
+
+        ConsentAt = now;
+        ConsentMode = mode;
+        ConsentByUserId = mode == HealthConsentMode.ElderSelf ? null : byUserId;
+        ConsentPending = false;
+        ConsentDeclinedAt = null;
+    }
+
+    /// <summary>The relative said "Hayır" on their own phone.</summary>
+    public void DeclineHealthConsent(DateTimeOffset now)
+    {
+        ConsentAt = null;
+        ConsentMode = null;
+        ConsentByUserId = null;
+        ConsentPending = false;
+        ConsentDeclinedAt = now;
+    }
+
+    /// <summary>A parent withdrew consent: the caller deletes the health records.</summary>
+    public void WithdrawHealthConsent()
+    {
+        ConsentAt = null;
+        ConsentMode = null;
+        ConsentByUserId = null;
+        ConsentPending = false;
+        ConsentDeclinedAt = null;
+    }
 
     /// <summary>"Günlük kontrol": the relative says "İyiyim" by this family-local time each day; null for off.</summary>
     public TimeOnly? CheckInBy { get; private set; }

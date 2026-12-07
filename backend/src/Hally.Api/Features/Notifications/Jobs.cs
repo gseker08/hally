@@ -168,6 +168,15 @@ public class RetentionJob(HallyDbContext db, IDocumentStore store, IOptions<Stor
         await db.RefreshTokens.Where(t => t.ExpiresAt < monthAgo).ExecuteDeleteAsync(ct);
         await db.Notifications.Where(n => n.CreatedAt < quarterAgo).ExecuteDeleteAsync(ct);
         await db.Reminders.Where(r => r.Status != ReminderStatus.Scheduled && r.FireAt < quarterAgo).ExecuteDeleteAsync(ct);
+        // A relative said "Hayır" on their Kolay mod phone and did not change their mind within 7 days: their health
+        // records go (the "Hayır" itself stays, so nothing new can be written until they say "Evet").
+        var declineCutoff = now.AddDays(-Hally.Domain.Families.Child.ConsentDeclineGraceDays);
+        var declined = await db.Children.Where(c => c.ConsentDeclinedAt != null && c.ConsentDeclinedAt < declineCutoff).Select(c => c.Id).ToListAsync(ct);
+        foreach (var childId in declined)
+        {
+            await Consents.HealthConsentGuard.DeleteHealthDataAsync(db, childId, ct);
+        }
+
         // A child's daily mood answers are kept for 90 days only.
         var moodCutoff = DateOnly.FromDateTime(now.UtcDateTime).AddDays(-Hally.Domain.Mood.MoodCheck.RetentionDays);
         await db.MoodChecks.Where(m => m.Day < moodCutoff).ExecuteDeleteAsync(ct);

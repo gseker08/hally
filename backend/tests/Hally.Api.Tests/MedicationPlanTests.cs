@@ -43,6 +43,7 @@ public class MedicationPlanTests(HallyApiFactory api)
         await partner.PostIdempotentAsync($"/api/v1/invitations/{invite.Token}/accept", null);
         var ayten = (await (await owner.PostIdempotentAsync($"/api/v1/families/{family.Id}/children",
             new { firstName = "Ayten", birthYear = 1948, kind = "Elder", relation = "Mother", consent = true })).Content.ReadFromJsonAsync<PersonBody>())!;
+        await owner.GiveHealthConsentAsync(family.Id, ayten.Id);
         var baseUrl = $"/api/v1/families/{family.Id}/medications";
 
         (await owner.PostIdempotentAsync(baseUrl, new { childId = ayten.Id, name = "Beloc", minIntervalMinutes = 240, times = new[] { "25:00" } }))
@@ -101,6 +102,7 @@ public class MedicationPlanTests(HallyApiFactory api)
         var owner = await api.SignInAsync($"{Guid.NewGuid():N}@example.com", "Güler");
         var family = (await (await owner.PostIdempotentAsync("/api/v1/families", new { name = "Yılmaz" })).Content.ReadFromJsonAsync<FamilyBody>())!;
         var ela = (await (await owner.PostIdempotentAsync($"/api/v1/families/{family.Id}/children", new { firstName = "Ela" })).Content.ReadFromJsonAsync<ChildBody>())!;
+        await owner.GiveHealthConsentAsync(family.Id, ela.Id);
         var med = (await (await owner.PostIdempotentAsync($"/api/v1/families/{family.Id}/medications",
             new { childId = ela.Id, name = "Ateş şurubu", minIntervalMinutes = 360 })).Content.ReadFromJsonAsync<PlanBody>())!;
         med.Times.Should().BeEmpty();

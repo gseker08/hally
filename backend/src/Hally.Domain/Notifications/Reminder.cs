@@ -237,6 +237,12 @@ public enum NotificationKind
 
     /// <summary>"Güler onayladı" / "onaylamadı": a parent decided on the caregiver's suggestion.</summary>
     ChangeDecided,
+
+    /// <summary>"Hatice sağlık bilgilerinin tutulmasını onaylamadı": a relative said "Hayır" on their Easy mode phone (target = the relative).</summary>
+    ConsentDeclined,
+
+    /// <summary>"Hatice sağlık bilgilerinin tutulmasını onayladı" (target = the relative).</summary>
+    ConsentGiven,
 }
 
 /// <summary>An in-app inbox entry; the same content is pushed to the user's devices.

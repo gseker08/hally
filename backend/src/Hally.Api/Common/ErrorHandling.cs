@@ -15,6 +15,7 @@ public class ProblemExceptionHandler(IProblemDetailsService problems, ILogger<Pr
             DomainException d => (StatusCodes.Status422UnprocessableEntity, d.Code, d.Message),
             NotFoundException n => (StatusCodes.Status404NotFound, n.Code, n.Message),
             ForbiddenException f => (StatusCodes.Status403Forbidden, f.Code, f.Message),
+            Features.Consents.HealthConsentException h => (StatusCodes.Status409Conflict, h.Code, h.Message),
             Features.Proposals.ConflictException c => (StatusCodes.Status409Conflict, c.Code, c.Message),
             Features.Billing.PlanLimitException l => (StatusCodes.Status402PaymentRequired, l.Code, l.Message),
             Features.Billing.BillingUnavailableException b => (StatusCodes.Status503ServiceUnavailable, "billing.store_unavailable", b.Message),
@@ -35,6 +36,12 @@ public class ProblemExceptionHandler(IProblemDetailsService problems, ILogger<Pr
         if (ex is Features.ChildMode.ExitPinWrongException wrong)
         {
             details.Extensions["triesLeft"] = wrong.TriesLeft;
+        }
+
+        if (ex is Features.Consents.HealthConsentException consent)
+        {
+            // The app opens the health consent sheet for this person (or explains they said no), then retries.
+            details.Extensions["childId"] = consent.ChildId;
         }
 
         if (ex is Features.Billing.PlanLimitException limit)
