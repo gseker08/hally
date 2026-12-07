@@ -11,6 +11,7 @@ namespace Hally.Api.Features.Notifications;
 public record RegisterDeviceRequest(string Platform, string Token);
 public record NotificationDto(Guid Id, Guid FamilyId, string Kind, string Title, string Body, string? TargetKind, Guid? TargetId, DateTimeOffset CreatedAt, bool Read);
 public record InboxDto(int Unread, IReadOnlyList<NotificationDto> Items);
+public record DeletedNotificationsDto(int Deleted);
 public record NotificationSettingsDto(bool EveningPrepEnabled, int EveningPrepHour);
 
 public class RegisterDeviceRequestValidator : AbstractValidator<RegisterDeviceRequest>
@@ -80,6 +81,28 @@ public class MeNotificationsController(HallyDbContext db, TimeProvider clock) : 
         await db.Notifications.Where(n => n.UserId == userId && n.ReadAt == null)
             .ExecuteUpdateAsync(s => s.SetProperty(n => n.ReadAt, now), ct);
         return NoContent();
+    }
+
+    /// <summary>Deletes one of the caller's own notifications. Unread ones stay, so nothing is lost before it is seen.</summary>
+    [HttpDelete("notifications/{id:guid}")]
+    public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
+    {
+        var userId = User.UserId();
+        var n = await db.Notifications.AsNoTracking().Where(x => x.Id == id && x.UserId == userId)
+            .Select(x => new { x.ReadAt }).FirstOrDefaultAsync(ct);
+        if (n is null) return NotFound();
+        if (n.ReadAt is null) return Conflict();
+        await db.Notifications.Where(x => x.Id == id && x.UserId == userId).ExecuteDeleteAsync(ct);
+        return NoContent();
+    }
+
+    /// <summary>Deletes all of the caller's read notifications; unread ones stay.</summary>
+    [HttpDelete("notifications/read")]
+    public async Task<ActionResult<DeletedNotificationsDto>> DeleteRead(CancellationToken ct)
+    {
+        var userId = User.UserId();
+        var deleted = await db.Notifications.Where(n => n.UserId == userId && n.ReadAt != null).ExecuteDeleteAsync(ct);
+        return new DeletedNotificationsDto(deleted);
     }
 
     [HttpGet("notification-settings")]

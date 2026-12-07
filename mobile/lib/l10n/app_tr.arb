@@ -295,6 +295,27 @@
   "notificationsTitle": "Bildirimler",
   "notificationsEmpty": "Henüz bildirim yok",
   "notificationsEmptyBody": "Kurduğun hatırlatmalar ve akşam özetleri burada görünür.",
+  "notificationsDeleteRead": "Okunanları sil",
+  "notificationsDeleteReadTitle": "Okunan {count} bildirim silinsin mi?",
+  "@notificationsDeleteReadTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsDeleteReadBody": "Okunmamış bildirimler kalır. Silinenler geri gelmez.",
+  "notificationsDelete": "Sil",
+  "notificationDeleted": "Bildirim silindi",
+  "notificationsUndo": "Geri al",
+  "notificationsDeletedCount": "{count} bildirim silindi",
+  "@notificationsDeletedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "eveningPrepTitle": "Akşam hazırlık özeti",
   "eveningPrepBody": "Her akşam yarının görev ve etkinliklerini kısaca özetler.",
   "eveningPrepHour": "Gönderim saati",
