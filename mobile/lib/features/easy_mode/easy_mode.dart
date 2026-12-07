@@ -61,7 +61,15 @@ class EasyMedication {
 }
 
 class EasyHome {
-  const EasyHome({required this.personId, required this.firstName, this.checkInBy, required this.checkedIn, required this.medications, this.help});
+  const EasyHome(
+      {required this.personId,
+      required this.firstName,
+      this.checkInBy,
+      required this.checkedIn,
+      required this.medications,
+      this.help,
+      this.consent = 'given',
+      this.askedBy});
 
   factory EasyHome.fromJson(Map<String, dynamic> j) => EasyHome(
         personId: j['personId'] as String,
@@ -70,6 +78,8 @@ class EasyHome {
         checkedIn: j['checkedIn'] as bool? ?? false,
         medications: [for (final m in (j['medications'] as List? ?? const [])) EasyMedication.fromJson(Map<String, dynamic>.from(m as Map))],
         help: j['help'] == null ? null : HelpCall.fromJson(Map<String, dynamic>.from(j['help'] as Map)),
+        consent: j['consent'] as String? ?? 'given',
+        askedBy: j['askedBy'] as String?,
       );
 
   final String personId;
@@ -78,6 +88,12 @@ class EasyHome {
   final bool checkedIn;
   final List<EasyMedication> medications;
   final HelpCall? help;
+
+  /// Health consent: "pending" shows the question first; "declined" hides medicines and readings.
+  final String consent;
+
+  /// The family member who added them ("Ayşe ... takip etmek istiyor").
+  final String? askedBy;
 }
 
 /// "Aldım" was not recorded. [code]: `elder.already_taken` (that time is already marked), `elder.no_slot` (no planned
@@ -99,10 +115,14 @@ abstract interface class EasyApi {
   /// Blood pressure ([value] / [value2]) with [pulse].
   Future<void> measureBloodPressure(int value, int value2, int? pulse);
   Future<HelpCall> help({double? latitude, double? longitude, double? accuracy, int? battery});
+
+  /// The person's own answer to "Sağlık bilgileriniz tutulsun mu?".
+  Future<void> answerConsent(bool accept);
 }
 
 class DioEasyApi implements EasyApi {
-  DioEasyApi(this._sessions, {Dio? dio}) : _dio = dio ?? Dio(BaseOptions(baseUrl: AppConfig.apiBaseUrl, connectTimeout: const Duration(seconds: 15))) {
+  DioEasyApi(this._sessions, {Dio? dio})
+      : _dio = dio ?? Dio(BaseOptions(baseUrl: AppConfig.apiBaseUrl, connectTimeout: const Duration(seconds: 15))) {
     _dio.interceptors.add(QueuedInterceptorsWrapper(onRequest: (options, handler) async {
       final session = await _sessions.read();
       if (session != null) options.headers['X-Hally-Child'] = session.token;
@@ -137,7 +157,8 @@ class DioEasyApi implements EasyApi {
   Future<void> checkIn() => _call(() => _dio.post<void>('/api/v1/elder/checkin', data: const <String, Object?>{}));
 
   @override
-  Future<void> taken(String medicationId) => _call(() => _dio.post<void>('/api/v1/elder/medications/$medicationId/taken', data: const <String, Object?>{}));
+  Future<void> taken(String medicationId) =>
+      _call(() => _dio.post<void>('/api/v1/elder/medications/$medicationId/taken', data: const <String, Object?>{}));
 
   @override
   Future<void> measureBloodPressure(int value, int value2, int? pulse) =>
@@ -149,6 +170,9 @@ class DioEasyApi implements EasyApi {
             data: {'latitude': latitude, 'longitude': longitude, 'accuracy': accuracy, 'battery': battery});
         return HelpCall.fromJson(res.data!);
       });
+
+  @override
+  Future<void> answerConsent(bool accept) => _call(() => _dio.post<void>('/api/v1/elder/consent', data: {'accept': accept, 'version': '2026-12-07'}));
 }
 
 final easyApiProvider = Provider<EasyApi>((ref) => DioEasyApi(ref.watch(childSessionStorageProvider)));
@@ -305,6 +329,7 @@ class _EasyShellState extends ConsumerState<EasyShell> with WidgetsBindingObserv
             final live = h.help?.id == sent.id ? h.help! : sent;
             return EasyHelpSentView(help: live, onClose: () => setState(() => _sent = null));
           }
+          if (h.consent == 'pending') return EasyConsentView(home: h);
           return EasyHomeView(home: h, onHelp: _sendHelp);
         },
       ),
@@ -325,9 +350,11 @@ class EasyHomeView extends ConsumerWidget {
     final b = theme.brightness;
     final now = DateTime.now();
     final contacts = ref.watch(kidCallContactsProvider).valueOrNull ?? const <CallContact>[];
+    final healthOff = home.consent == 'declined';
     final meds = [
-      for (final m in home.medications)
-        if (m.today.isNotEmpty) m,
+      if (!healthOff)
+        for (final m in home.medications)
+          if (m.today.isNotEmpty) m,
     ];
     return Scaffold(
       body: SafeArea(
@@ -340,7 +367,9 @@ class EasyHomeView extends ConsumerWidget {
               Row(children: [
                 Expanded(
                   // Holding the greeting for three seconds asks for the parents' PIN (leaving Kolay mod).
-                  child: ParentExitGesture(elder: true, child: Text(l10n.easyHello(home.firstName), style: _easyText.copyWith(fontSize: 28, color: theme.colorScheme.onSurface))),
+                  child: ParentExitGesture(
+                      elder: true,
+                      child: Text(l10n.easyHello(home.firstName), style: _easyText.copyWith(fontSize: 28, color: theme.colorScheme.onSurface))),
                 ),
                 Text(TimeOfDay.fromDateTime(now).format(context), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
               ]),
@@ -348,14 +377,24 @@ class EasyHomeView extends ConsumerWidget {
               _FineButton(home: home),
               const SizedBox(height: HallySpace.md),
               for (final m in meds) Padding(padding: const EdgeInsets.only(bottom: HallySpace.sm + 2), child: _MedCard(med: m, now: now)),
-              _BigRow(
-                key: const Key('easy.measure'),
-                icon: HallyIcons.heartbeat,
-                color: HallyColors.mist,
-                title: l10n.easyMeasure,
-                subtitle: l10n.easyMeasureBody,
-                onTap: () => showEasyMeasureSheet(context),
-              ),
+              if (healthOff)
+                _BigRow(
+                  key: const Key('easy.consentOff'),
+                  icon: HallyIcons.heartbeat,
+                  color: HallyColors.mist,
+                  title: l10n.easyConsentOff,
+                  subtitle: l10n.easyConsentTurnOn,
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => EasyConsentView(home: home, pop: true))),
+                )
+              else
+                _BigRow(
+                  key: const Key('easy.measure'),
+                  icon: HallyIcons.heartbeat,
+                  color: HallyColors.mist,
+                  title: l10n.easyMeasure,
+                  subtitle: l10n.easyMeasureBody,
+                  onTap: () => showEasyMeasureSheet(context),
+                ),
               if (contacts.isNotEmpty) ...[
                 const SizedBox(height: HallySpace.md),
                 Row(children: [
@@ -374,7 +413,8 @@ class EasyHomeView extends ConsumerWidget {
                             child: Column(children: [
                               HallyAvatar(name: c.party.name, size: 56),
                               const SizedBox(height: HallySpace.sm),
-                              Text(c.party.name.split(' ').first, maxLines: 1, overflow: TextOverflow.ellipsis, style: _easyText.copyWith(fontSize: 18, fontWeight: FontWeight.w700)),
+                              Text(c.party.name.split(' ').first,
+                                  maxLines: 1, overflow: TextOverflow.ellipsis, style: _easyText.copyWith(fontSize: 18, fontWeight: FontWeight.w700)),
                             ]),
                           ),
                         ),
@@ -386,7 +426,107 @@ class EasyHomeView extends ConsumerWidget {
               const SizedBox(height: HallySpace.lg),
               HelpHoldButton(onHelp: onHelp),
               const SizedBox(height: HallySpace.sm),
-              Text(l10n.easyHelpHint, textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: HallyColors.readableOn(HallyColors.mist, b))),
+              Text(l10n.easyHelpHint,
+                  textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: HallyColors.readableOn(HallyColors.mist, b))),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Buna onay veriyor musunuz?": asked once on the relative's own phone before their health data is kept. "Hayır" tells
+/// the parents and stops medicines and readings; the records are deleted after 7 days unless they say "Evet".
+class EasyConsentView extends ConsumerStatefulWidget {
+  const EasyConsentView({super.key, required this.home, this.pop = false});
+
+  final EasyHome home;
+
+  /// Opened from the home ("Açmak istiyorum"): go back after answering.
+  final bool pop;
+
+  @override
+  ConsumerState<EasyConsentView> createState() => _EasyConsentViewState();
+}
+
+class _EasyConsentViewState extends ConsumerState<EasyConsentView> {
+  bool _busy = false;
+
+  Future<void> _answer(bool accept) async {
+    setState(() => _busy = true);
+    try {
+      await ref.read(easyApiProvider).answerConsent(accept);
+      HapticFeedback.mediumImpact();
+      ref.invalidate(easyHomeProvider);
+      if (widget.pop && mounted) Navigator.of(context).pop();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).errorGeneric)));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final asker = widget.home.askedBy?.split(' ').first;
+    final body = theme.textTheme.titleLarge?.copyWith(height: 1.35, color: theme.colorScheme.onSurface);
+    return Scaffold(
+      appBar: widget.pop ? AppBar() : null,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          key: const Key('easy.consent'),
+          padding: const EdgeInsets.fromLTRB(HallySpace.lg, HallySpace.xl, HallySpace.lg, HallySpace.xl),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Center(child: Text('🍒', style: TextStyle(fontSize: 56))),
+              const SizedBox(height: HallySpace.md),
+              Text(l10n.easyConsentHello(widget.home.firstName),
+                  textAlign: TextAlign.center, style: _easyText.copyWith(fontSize: 30, color: theme.colorScheme.onSurface)),
+              const SizedBox(height: HallySpace.md),
+              Text(asker == null ? l10n.easyConsentAskFamily : l10n.easyConsentAsk(asker), textAlign: TextAlign.center, style: body),
+              const SizedBox(height: HallySpace.sm),
+              Text(l10n.easyConsentWho, textAlign: TextAlign.center, style: body?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              const SizedBox(height: HallySpace.lg),
+              Text(l10n.easyConsentQuestion,
+                  textAlign: TextAlign.center, style: _easyText.copyWith(fontSize: 24, color: theme.colorScheme.onSurface)),
+              const SizedBox(height: HallySpace.lg),
+              SizedBox(
+                height: 72,
+                child: FilledButton(
+                  key: const Key('easy.consent.yes'),
+                  onPressed: _busy ? null : () => _answer(true),
+                  style: FilledButton.styleFrom(backgroundColor: HallyColors.sage),
+                  child: Text(l10n.easyConsentYes, style: _easyText.copyWith(fontSize: 24)),
+                ),
+              ),
+              const SizedBox(height: HallySpace.sm + 4),
+              SizedBox(
+                height: 64,
+                child: OutlinedButton(
+                  key: const Key('easy.consent.no'),
+                  onPressed: _busy ? null : () => _answer(false),
+                  child: Text(l10n.easyConsentNo, style: _easyText.copyWith(fontSize: 22)),
+                ),
+              ),
+              const SizedBox(height: HallySpace.md),
+              TextButton(
+                key: const Key('easy.consent.more'),
+                onPressed: () => showDialog<void>(
+                  context: context,
+                  builder: (c) => AlertDialog(
+                    title: Text(l10n.easyConsentMore),
+                    content: Text(l10n.easyConsentMoreBody, style: theme.textTheme.bodyLarge),
+                    actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(l10n.healthConsentOk))],
+                  ),
+                ),
+                child: Text(l10n.easyConsentMore, style: theme.textTheme.titleMedium),
+              ),
             ],
           ),
         ),
@@ -518,11 +658,12 @@ class _MedCardState extends ConsumerState<_MedCard> {
         ? l10n.easyMedAt(open.time)
         : missed != null && (last == null || missed.at.isAfter(last.at))
             ? l10n.easyMedMissed(missed.time) + (next == null ? '' : ' · ${l10n.easyMedNext(next.time)}')
-        : last != null
-            ? l10n.easyTakenAt(TimeOfDay.fromDateTime(last.dose!.givenAt).format(context)) + (next == null ? '' : ' · ${l10n.easyMedNext(next.time)}')
-            : next == null
-                ? ''
-                : l10n.easyMedNext(next.time);
+            : last != null
+                ? l10n.easyTakenAt(TimeOfDay.fromDateTime(last.dose!.givenAt).format(context)) +
+                    (next == null ? '' : ' · ${l10n.easyMedNext(next.time)}')
+                : next == null
+                    ? ''
+                    : l10n.easyMedNext(next.time);
     final subtitle = [if (m.dose != null) m.dose!, if (when.isNotEmpty) when].join(' · ');
     return Material(
       color: open != null ? HallyColors.softOf(HallyColors.cherry, b) : theme.colorScheme.surface,
@@ -700,12 +841,14 @@ class EasyHelpSentView extends StatelessWidget {
             Text(taken == null ? l10n.easyHelpSentBody : l10n.easyHelpComingBody, textAlign: TextAlign.center, style: theme.textTheme.titleMedium),
             if (!help.hasLocation) ...[
               const SizedBox(height: HallySpace.sm),
-              Text(l10n.easyHelpNoLocation, textAlign: TextAlign.center, style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              Text(l10n.easyHelpNoLocation,
+                  textAlign: TextAlign.center, style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
             ],
             const SizedBox(height: HallySpace.xl),
             FilledButton.icon(
               key: const Key('easy.112'),
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(64), backgroundColor: HallyColors.cherryStrong, textStyle: _easyText.copyWith(fontSize: 19)),
+              style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(64), backgroundColor: HallyColors.cherryStrong, textStyle: _easyText.copyWith(fontSize: 19)),
               onPressed: () => launchUrl(Uri.parse('tel:112')),
               icon: const Icon(HallyIcons.phone, size: 28),
               label: Text(l10n.easyHelp112),
@@ -713,7 +856,8 @@ class EasyHelpSentView extends StatelessWidget {
             const SizedBox(height: HallySpace.md),
             OutlinedButton(
               key: const Key('easy.helpClose'),
-              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56), textStyle: _easyText.copyWith(fontSize: 18, fontWeight: FontWeight.w700)),
+              style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(56), textStyle: _easyText.copyWith(fontSize: 18, fontWeight: FontWeight.w700)),
               onPressed: onClose,
               child: Text(l10n.easyHelpBack),
             ),
@@ -807,7 +951,9 @@ class _EasyMeasureSheetState extends ConsumerState<_EasyMeasureSheet> {
           field(const Key('easy.measure.pulse'), _pulse, l10n.easyMeasurePulse),
         ]),
         if (_error != null)
-          Padding(padding: const EdgeInsets.only(top: HallySpace.sm), child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 16))),
+          Padding(
+              padding: const EdgeInsets.only(top: HallySpace.sm),
+              child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 16))),
         const SizedBox(height: HallySpace.lg),
         FilledButton(
           key: const Key('easy.measure.save'),

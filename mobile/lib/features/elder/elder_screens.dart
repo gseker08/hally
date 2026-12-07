@@ -468,6 +468,16 @@ class ElderProfileScreen extends ConsumerWidget {
                   Text(elder.firstName, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
                   Text([if (elder.relationMine) relationLabel(l10n, elder.relation), if (age != null) l10n.elderAge(age)].join(' · '),
                       style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                  if (elder.healthConsent == 'pending' || elder.healthConsent == 'declined')
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: HallyPill(
+                        key: const Key('elder.consentState'),
+                        label: elder.healthConsent == 'pending' ? l10n.elderConsentPending : l10n.healthConsentDeclinedTitle(elder.firstName),
+                        color: HallyColors.apricot,
+                        icon: HallyIcons.hourglassHigh,
+                      ),
+                    ),
                 ]),
               ),
             ],
@@ -565,7 +575,7 @@ class _ElderSheetState extends ConsumerState<_ElderSheet> {
   late final _name = TextEditingController(text: widget.elder?.firstName ?? '');
   late String _relation = widget.elder?.relation ?? 'Mother';
   late int? _year = widget.elder?.birthYear;
-  bool _consent = false;
+  String? _consentMode;
   bool _busy = false;
 
   @override
@@ -578,7 +588,7 @@ class _ElderSheetState extends ConsumerState<_ElderSheet> {
     final l10n = AppLocalizations.of(context);
     final name = _name.text.trim();
     if (name.isEmpty) return;
-    if (widget.elder == null && !_consent) {
+    if (widget.elder == null && _consentMode == null) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.elderConsentRequired)));
       return;
     }
@@ -587,7 +597,7 @@ class _ElderSheetState extends ConsumerState<_ElderSheet> {
       final repo = ref.read(elderRepositoryProvider);
       final e = widget.elder;
       if (e == null) {
-        final added = await repo.addElder(widget.familyId, firstName: name, relation: _relation, birthYear: _year, consent: true);
+        final added = await repo.addElder(widget.familyId, firstName: name, relation: _relation, birthYear: _year, consentMode: _consentMode!);
         final family = ref.read(familyProvider(widget.familyId)).valueOrNull;
         if (family != null && !family.caresForElders) {
           await repo.setCareFor(widget.familyId, children: family.caresForChildren || family.children.isNotEmpty, elders: true);
@@ -623,10 +633,11 @@ class _ElderSheetState extends ConsumerState<_ElderSheet> {
                 name: _name,
                 relation: _relation,
                 year: _year,
-                consent: widget.elder == null ? _consent : null,
+                consentMode: _consentMode,
+                askConsent: widget.elder == null,
                 onRelation: (r) => setState(() => _relation = r),
                 onYear: (y) => setState(() => _year = y),
-                onConsent: (v) => setState(() => _consent = v),
+                onConsent: (v) => setState(() => _consentMode = v),
                 onChanged: () => setState(() {}),
               ),
               const SizedBox(height: HallySpace.md),
@@ -654,7 +665,8 @@ class ElderFields extends StatelessWidget {
     required this.name,
     required this.relation,
     required this.year,
-    required this.consent,
+    required this.consentMode,
+    this.askConsent = true,
     required this.onRelation,
     required this.onYear,
     required this.onConsent,
@@ -666,11 +678,14 @@ class ElderFields extends StatelessWidget {
   final String relation;
   final int? year;
 
-  /// Null hides the consent box (editing).
-  final bool? consent;
+  /// How the relative's health consent is given: "self" (on their Kolay mod phone) or "attested"; null = not chosen.
+  final String? consentMode;
+
+  /// False hides the consent choice (editing).
+  final bool askConsent;
   final ValueChanged<String> onRelation;
   final ValueChanged<int?> onYear;
-  final ValueChanged<bool> onConsent;
+  final ValueChanged<String> onConsent;
   final VoidCallback onChanged;
   final String keyPrefix;
 
@@ -728,16 +743,47 @@ class ElderFields extends StatelessWidget {
             ],
           ),
         ),
-        if (consent != null) ...[
-          const SizedBox(height: HallySpace.sm),
-          CheckboxListTile(
-            key: Key('$keyPrefix.consent'),
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            value: consent,
-            onChanged: (v) => onConsent(v ?? false),
-            title: Text(l10n.elderConsent, style: theme.textTheme.bodyMedium),
-          ),
+        if (askConsent) ...[
+          const SizedBox(height: HallySpace.md),
+          Text(l10n.elderConsentHow, style: label),
+          const SizedBox(height: 6),
+          for (final (mode, title, hint) in [
+            ('self', l10n.elderConsentSelf, l10n.elderConsentSelfHint),
+            ('attested', l10n.elderConsentAttested, l10n.elderConsentAttestedHint),
+          ])
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Material(
+                color: consentMode == mode ? theme.colorScheme.primaryContainer : theme.colorScheme.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(HallyRadius.md),
+                child: InkWell(
+                  key: Key('$keyPrefix.consent.$mode'),
+                  borderRadius: BorderRadius.circular(HallyRadius.md),
+                  onTap: () => onConsent(mode),
+                  child: Padding(
+                    padding: const EdgeInsets.all(HallySpace.sm + 2),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(consentMode == mode ? HallyIcons.radioButton : HallyIcons.circle,
+                            size: 22, color: consentMode == mode ? theme.colorScheme.primary : theme.colorScheme.outline),
+                        const SizedBox(width: HallySpace.sm),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(title, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
+                              const SizedBox(height: 2),
+                              Text(hint, style: theme.textTheme.bodySmall),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       ],
     );

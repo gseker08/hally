@@ -24,9 +24,16 @@ class _EasyApi implements EasyApi {
   bool takenTwice = false;
 
   @override
-  Future<EasyHome> home() async => EasyHome(personId: 'e1', firstName: 'Ayten', checkInBy: '10:00', checkedIn: false, medications: [
-        EasyMedication(id: 'm1', name: 'Beloc', dose: '50 mg', today: [DoseSlot(time: '08:00', at: DateTime.now().subtract(const Duration(minutes: 10)))]),
-      ]);
+  Future<EasyHome> home() async => EasyHome(
+          personId: 'e1',
+          firstName: 'Ayten',
+          checkInBy: '10:00',
+          checkedIn: false,
+          consent: consent,
+          askedBy: 'Güler Şeker',
+          medications: [
+            EasyMedication(id: 'm1', name: 'Beloc', dose: '50 mg', today: [DoseSlot(time: '08:00', at: DateTime.now().subtract(const Duration(minutes: 10)))]),
+          ]);
 
   @override
   Future<void> checkIn() async => calls.add('checkin');
@@ -40,6 +47,14 @@ class _EasyApi implements EasyApi {
 
   @override
   Future<void> measureBloodPressure(int value, int value2, int? pulse) async => calls.add('bp $value/$value2 $pulse');
+
+  String consent = 'given';
+
+  @override
+  Future<void> answerConsent(bool accept) async {
+    calls.add('consent $accept');
+    consent = accept ? 'given' : 'declined';
+  }
 
   @override
   Future<HelpCall> help({double? latitude, double? longitude, double? accuracy, int? battery}) async {
@@ -133,6 +148,17 @@ class _EasyHomeHost extends ConsumerWidget {
   }
 }
 
+class _ConsentHost extends ConsumerWidget {
+  const _ConsentHost();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final home = ref.watch(easyHomeProvider).valueOrNull;
+    if (home == null) return const SizedBox();
+    return home.consent == 'pending' ? EasyConsentView(home: home) : EasyHomeView(home: home, onHelp: () async {});
+  }
+}
+
 class _Tray extends NoDeviceNotifications {
   final shown = <String>[];
 
@@ -155,6 +181,42 @@ void main() {
     expect(tray.shown, ['ring h1 Ayten yardım istiyor', 'cancel help h1', 'push /help?id=h1 Mert, Ayten ile ilgileniyor']);
     expect(pushRoute({'kind': 'HelpCall', 'helpId': 'h1'}), '/help?id=h1');
     expect(pushRoute({'kind': 'CheckInMissed', 'targetId': 'e1'}), '/today');
+  });
+
+  testWidgets('Kolay mod asks the relative for their health consent first; "Hayır" hides medicines and readings', (tester) async {
+    _phone(tester);
+    final api = _EasyApi()..consent = 'pending';
+    await tester.pumpWidget(_app(const _ConsentHost(), easy: api));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Merhaba Ayten'), findsOneWidget);
+    expect(find.text("Güler, ilaçlarınızı ve tansiyon ölçümlerinizi Hally'de takip etmek istiyor."), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('easy.consent.more')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('easy.consent.more')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('7 gün sonra silinir'), findsOneWidget);
+    await tester.tap(find.text('Tamam'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const Key('easy.consent.no')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('easy.consent.no')));
+    await tester.pumpAndSettle();
+    expect(api.calls, ['consent false']);
+    expect(find.byKey(const Key('easy.home')), findsOneWidget);
+    expect(find.byKey(const Key('easy.taken.m1')), findsNothing);
+    expect(find.byKey(const Key('easy.measure')), findsNothing);
+
+    // Changing their mind on the same phone.
+    await tester.tap(find.byKey(const Key('easy.consentOff')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('easy.consent.yes')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('easy.consent.yes')));
+    await tester.pumpAndSettle();
+    expect(api.calls, ['consent false', 'consent true']);
+    expect(find.byKey(const Key('easy.taken.m1')), findsOneWidget);
   });
 
   testWidgets('Kolay mod: İyiyim, Aldım once, Tansiyon yaz', (tester) async {
