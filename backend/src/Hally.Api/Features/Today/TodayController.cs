@@ -1,4 +1,5 @@
 using Hally.Api.Auth;
+using Hally.Api.Common;
 using Hally.Api.Features.Events;
 using Hally.Api.Features.Proposals;
 using Hally.Api.Features.Tasks;
@@ -46,8 +47,9 @@ public class TodayController(HallyDbContext db, TimeProvider clock) : Controller
 
         // Caregivers see their children's (and whole-family) items, and no AI proposals: approving them is for parents.
         var access = HttpContext.Access();
-        open = open.Where(t => access.SeesTagged(t.ChildIds)).ToList();
-        done = done.Where(t => access.SeesTagged(t.ChildIds)).ToList();
+        var me = User.UserId();
+        open = open.Where(t => access.SeesTask(t.ChildIds, t.AssigneeUserId, me, t.CreatedByUserId)).ToList();
+        done = done.Where(t => access.SeesTask(t.ChildIds, t.AssigneeUserId, me, t.CreatedByUserId)).ToList();
         events = events.Where(e => access.SeesTagged(e.ChildIds)).ToList();
         if (!access.IsParent)
         {

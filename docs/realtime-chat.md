@@ -63,3 +63,27 @@ App A ──POST /chats/{key}/messages──▶ MessagesController ──save─
 - App: `chat_photo.dart` picks from camera or gallery (shrunk to 1600 px, quality 80), shows a full-screen preview
   with a caption, shows the photo in the bubble and opens it full screen with pinch to zoom. Downloaded photos are
   kept in a small in-memory cache in `ApiMessagesRepository`.
+
+## Voice messages
+
+- Send: `POST /api/v1/families/{familyId}/chats/{key}/voice` (multipart: `file`, `durationMs`, optional `waveform`),
+  idempotent. The child's phone uses `POST /api/v1/child/chats/{userId}/voice`. Up to 2 minutes (`durationMs`
+  500-121500) and 5 MB. M4A (AAC), Ogg, WebM or ADTS AAC; the first bytes decide, and HEIF photo brands are refused.
+- `waveform` is up to 48 digits 0-9 (loudness bars drawn in the bubble); anything else is dropped.
+- Stored encrypted with `IDocumentStore` like chat photos, in `FamilyMessage.VoiceKey` (+ content type, duration,
+  waveform). A voice message has no text and no photo.
+- Play: `GET .../chats/{key}/messages/{messageId}/voice` (child: `/api/v1/child/chats/{userId}/messages/{id}/voice`),
+  only for the people in the chat, with range requests.
+- `MessageDto.voiceDurationMs` / `voiceWaveform` mark such messages. Push text: "🎤 Sesli mesaj 0:12".
+- Deletion: like photos (own message delete, direct chat when someone leaves, account, family) and also when a child
+  is removed (their chats go by cascade; the recordings are removed from storage).
+- App: `chat_voice.dart`. An empty message box shows a mic button instead of send; tapping it opens the recording
+  strip (time, live bars, trash, send). Recording is AAC mono 32 kbit/s (`record`), stops by itself at 2:00 and waits
+  to be sent; under 1 second is dropped. Playback (`audioplayers`) is one message at a time across the app and stops
+  when the chat closes. Child mode has the same with a bigger mic.
+- To text: `POST .../chats/{key}/messages/{messageId}/transcript` (adults only; the app asks for AI consent first) sends
+  the recording to `ITranscriber` (OpenAI-compatible `/audio/transcriptions`, `Ai:TranscribeModel`, default
+  `gpt-4o-mini-transcribe`, env `AI_TRANSCRIBE_MODEL`) with the speaker's app language as hint. The text is stored in
+  `FamilyMessage.VoiceTranscript` (max 4000) and returned as `MessageDto.voiceTranscript`, so each message is
+  transcribed once and the whole chat sees it. Child mode shows an existing text but has no "Metne çevir". Not counted
+  against the weekly AI limit (a 2-minute clip costs well under a cent).

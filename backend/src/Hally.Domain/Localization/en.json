@@ -257,6 +257,7 @@
   "medication.taken.body": "{person} took it · {time}",
   "message.familyChat": "Family chat",
   "message.photo": "Photo",
+  "message.voice": "Voice message",
   "notes.needed": "Needed",
   "page.allDay": "All day",
   "page.done": "Done",

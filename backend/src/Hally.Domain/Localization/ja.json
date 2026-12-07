@@ -257,6 +257,7 @@
   "medication.taken.body": "{person}さんが服用 · {time}",
   "message.familyChat": "家族チャット",
   "message.photo": "写真",
+  "message.voice": "ボイスメッセージ",
   "notes.needed": "必要なもの",
   "page.allDay": "終日",
   "page.done": "完了",

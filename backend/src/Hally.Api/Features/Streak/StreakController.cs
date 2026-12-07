@@ -1,4 +1,5 @@
 using Hally.Api.Auth;
+using Hally.Api.Common;
 using Hally.Domain.Common;
 using Hally.Domain.Planning;
 using Hally.Infrastructure.Persistence;
@@ -78,12 +79,13 @@ public class StreakController(HallyDbContext db, TimeProvider clock) : Controlle
         var since = now.AddDays(-400);
         var done = await db.Tasks.AsNoTracking()
             .Where(t => t.FamilyId == familyId && t.State == TaskState.Done && t.CompletedAt >= since)
-            .Select(t => new { t.CompletedAt, t.ChildIds })
+            .Select(t => new { t.CompletedAt, t.ChildIds, t.AssigneeUserId })
             .ToListAsync(ct);
 
         // A caregiver's streak counts what they can see: their children's and whole-family tasks.
         var access = HttpContext.Access();
-        var days = done.Where(t => access.SeesTagged(t.ChildIds))
+        var me = User.UserId();
+        var days = done.Where(t => access.SeesTask(t.ChildIds, t.AssigneeUserId, me))
             .Select(t => DateOnly.FromDateTime(FamilyTimeZone.ToFamilyTime(t.CompletedAt!.Value, family.TimeZoneId).DateTime))
             .ToHashSet();
         var today = DateOnly.FromDateTime(FamilyTimeZone.ToFamilyTime(now, family.TimeZoneId).DateTime);

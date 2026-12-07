@@ -11,8 +11,11 @@ import '../elder/elder.dart';
 import '../family/children.dart';
 import '../family/family_repository.dart';
 import '../notifications/reminder_sheet.dart';
+import '../points/cherry_chores_today.dart';
+import '../points/points_repository.dart' show pointsBoardProvider;
 import '../sharing/helper_share_sheet.dart';
 import '../sharing/sharing_repository.dart';
+import 'assignee_badge.dart';
 import 'planning_repository.dart';
 import 'task_sheet.dart';
 import '../../core/api/api_error_text.dart';
@@ -39,6 +42,8 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final args = (familyId, _state);
     final tasks = ref.watch(tasksProvider(args)).whenData((all) => filterForProfile(ref, familyId, all, (t) => t.childIds));
+    // Today's cherry chores (from Kirazlar) sit on top: open ones under "Açık", ticked ones under "Tamamlanan".
+    final chores = choresToday(ref, familyId).where((c) => c.done == (_state == 'Done')).toList();
     final mode = ref.watch(editModeProvider);
     final family = ref.watch(familyProvider(familyId)).valueOrNull;
     final filter = ref.watch(childFilterProvider);
@@ -79,10 +84,13 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
             child: tasks.when(
               loading: () => const HallyLoading(),
               error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(tasksProvider(args))),
-              data: (items) => items.isEmpty && newOnes.isEmpty
+              data: (items) => items.isEmpty && newOnes.isEmpty && chores.isEmpty
                   ? HallyEmptyState(icon: HallyIcons.checkCircle, title: l10n.tasksEmpty, body: l10n.tasksEmptyBody)
                   : RefreshIndicator(
-                      onRefresh: () => ref.refresh(tasksProvider(args).future),
+                      onRefresh: () {
+                        ref.invalidate(pointsBoardProvider(familyId));
+                        return ref.refresh(tasksProvider(args).future);
+                      },
                       child: ListView(
                         padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.md, 120),
                         children: [
@@ -102,6 +110,10 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                                 ),
                               ),
                             const SizedBox(height: HallySpace.sm),
+                          ],
+                          if (chores.isNotEmpty) ...[
+                            CherryChoresSection(familyId: familyId, showOpen: _state == 'Open', showDone: _state == 'Done'),
+                            if (items.isNotEmpty) HallySectionHeader(title: l10n.tabTasks, color: HallyModule.tasks, count: items.length),
                           ],
                           for (final t in items)
                             Card(
@@ -155,6 +167,8 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                                       : t.allDay
                                           ? DateFormat.MMMEd(locale).format(t.dueAt!)
                                           : DateFormat.MMMEd(locale).add_Hm().format(t.dueAt!)),
+                                  // Whose task it is (mother, father, caregiver).
+                                  AssigneeBadge(familyId: familyId, userId: t.assigneeUserId),
                                   if (addedByCaregiver(family, t.createdByUserId) case final name?) AddedByPill(name: name),
                                 ]),
                               ),
