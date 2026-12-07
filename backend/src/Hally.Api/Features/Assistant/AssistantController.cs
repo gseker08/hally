@@ -32,6 +32,7 @@ public class AssistantController(HallyDbContext db, AssistantService assistant, 
     [HttpPost("messages")]
     [Idempotent]
     [EnableRateLimiting(RateLimitPolicy)]
+    [Consents.RequiresAiConsent]
     public async Task<ActionResult<AssistantReplyDto>> Send(Guid familyId, SendMessageRequest request, CancellationToken ct)
     {
         await entitlements.EnsureCanAskAsync(familyId, ct);

@@ -77,6 +77,7 @@ public class MedicationsController(HallyDbContext db, MedicationService medicati
     public async Task<IActionResult> Create(Guid familyId, SaveMedicationRequest request, CancellationToken ct)
     {
         await EnsureChild(familyId, request.ChildId, ct);
+        await Consents.HealthConsentGuard.EnsureAsync(db, familyId, request.ChildId, ct);
         var med = new Medication(familyId, request.ChildId, User.UserId(), request.Name, request.Dose, request.MinIntervalMinutes,
             request.MaxDosesPerDay, request.RemindNextDose, request.Notes, clock.GetUtcNow());
         med.SetSchedule(request.ParsedTimes());
@@ -91,6 +92,7 @@ public class MedicationsController(HallyDbContext db, MedicationService medicati
     public async Task<MedicationDto> Update(Guid familyId, Guid medicationId, SaveMedicationRequest request, CancellationToken ct)
     {
         var med = await Find(familyId, medicationId, ct);
+        await Consents.HealthConsentGuard.EnsureAsync(db, familyId, med.ChildId, ct);
         if (request.ChildId != med.ChildId)
         {
             throw new Domain.Common.DomainException("medication.child_fixed", "A medication cannot move to another child; add a new one.");
@@ -120,6 +122,7 @@ public class MedicationsController(HallyDbContext db, MedicationService medicati
     public async Task<MedicationDto> SetStock(Guid familyId, Guid medicationId, SetStockRequest request, CancellationToken ct)
     {
         var med = await Find(familyId, medicationId, ct);
+        await Consents.HealthConsentGuard.EnsureAsync(db, familyId, med.ChildId, ct);
         med.SetStock(request.Stock, request.UnitsPerDose ?? med.UnitsPerDose, clock.GetUtcNow());
         await db.SaveChangesAsync(ct);
         await medications.AnnounceAsync(familyId, med.Id, ct);
@@ -171,6 +174,7 @@ public class MedicationsController(HallyDbContext db, MedicationService medicati
             throw new NotFoundException("medication.not_found", "Medication not found.");
         }
 
+        await Consents.HealthConsentGuard.EnsureAsync(db, familyId, med.ChildId, ct);
         var recent = await medications.RecentDosesAsync(medicationId, at, ct);
         if (!request.Force && med.Check(recent, at) is { } warning)
         {

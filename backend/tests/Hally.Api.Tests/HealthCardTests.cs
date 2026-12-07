@@ -33,6 +33,7 @@ public class HealthCardTests(HallyApiFactory api)
         var owner = await api.SignInAsync($"{Guid.NewGuid():N}@example.com", "Ayşe");
         var family = (await (await owner.PostIdempotentAsync("/api/v1/families", new { name = "Yılmaz" })).Content.ReadFromJsonAsync<FamilyBody>())!;
         var ela = (await (await owner.PostIdempotentAsync($"/api/v1/families/{family.Id}/children", new { firstName = "Ela" })).Content.ReadFromJsonAsync<ChildBody>())!;
+        await owner.GiveHealthConsentAsync(family.Id, ela.Id);
         var url = $"/api/v1/families/{family.Id}/children/{ela.Id}/health";
 
         var card = (await owner.GetFromJsonAsync<HealthCardBody>(url))!;

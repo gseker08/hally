@@ -23,12 +23,12 @@ class _Family extends Fake implements FamilyRepository {
 
 class _Elders implements ElderRepository {
   (bool, bool)? careFor;
-  final added = <(String, String, int?, bool)>[];
+  final added = <(String, String, int?, String)>[];
 
   @override
   Future<ChildProfile> addElder(String familyId,
-      {required String firstName, required String relation, int? birthYear, String? color, required bool consent}) async {
-    added.add((firstName, relation, birthYear, consent));
+      {required String firstName, required String relation, int? birthYear, String? color, required String consentMode}) async {
+    added.add((firstName, relation, birthYear, consentMode));
     return ChildProfile(id: 'e${added.length}', firstName: firstName, birthYear: birthYear, kind: 'Elder', relation: relation);
   }
 
@@ -225,13 +225,13 @@ void main() {
     await tester.tap(find.byKey(const Key('setup.next')));
     await tester.pump();
     expect(elders.added, isEmpty, reason: 'no consent yet');
-    expect(find.text('Yakınının onay verdiğini işaretle.'), findsOneWidget);
-    await tester.dragUntilVisible(find.byKey(const Key('setup.elder.0.consent')), find.byType(ListView).first, const Offset(0, 200));
-    await tester.tap(find.byKey(const Key('setup.elder.0.consent')));
+    expect(find.text('Onayın nasıl alınacağını seç.'), findsOneWidget);
+    await tester.dragUntilVisible(find.byKey(const Key('setup.elder.0.consent.attested')), find.byType(ListView).first, const Offset(0, 200));
+    await tester.tap(find.byKey(const Key('setup.elder.0.consent.attested')));
     await tester.pump();
     await tester.tap(find.byKey(const Key('setup.next')));
     await tester.pumpAndSettle();
-    expect(elders.added, [('Ayten', 'Mother', year - 58, true)]);
+    expect(elders.added, [('Ayten', 'Mother', year - 58, 'attested')]);
     expect(family.added, [('Ela', year - 8)]);
 
     expect(find.text('Annem için'), findsOneWidget);

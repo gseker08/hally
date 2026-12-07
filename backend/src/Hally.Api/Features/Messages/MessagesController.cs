@@ -260,6 +260,7 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
     /// <summary>Turns a voice message into text with the AI provider (the app asks for AI consent first). Done once per
     /// message: the text is kept and everyone in the chat sees it.</summary>
     [HttpPost("{key}/messages/{messageId:guid}/transcript")]
+    [Consents.RequiresAiConsent]
     public async Task<ActionResult<TranscriptDto>> Transcribe(Guid familyId, string key, Guid messageId, CancellationToken ct)
     {
         var me = User.UserId();

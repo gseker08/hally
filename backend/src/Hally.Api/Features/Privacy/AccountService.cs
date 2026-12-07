@@ -48,6 +48,11 @@ public class AccountService(HallyDbContext db, IDocumentStore store, CaregiverDe
 
         // Analytics keep counts but lose the person.
         await db.AnalyticsEvents.Where(e => e.UserId == userId).ExecuteUpdateAsync(s => s.SetProperty(e => e.UserId, (Guid?)null), ct);
+        // Their AI consent log goes with them; health consents they gave stay with the family (the family must still
+        // be able to show the consent), without who gave it.
+        await db.ConsentRecords.Where(r => r.UserId == userId && r.Kind == Hally.Domain.Privacy.ConsentKind.Ai).ExecuteDeleteAsync(ct);
+        await db.ConsentRecords.Where(r => r.UserId == userId).ExecuteUpdateAsync(s => s.SetProperty(r => r.UserId, (Guid?)null), ct);
+        await db.Children.Where(c => c.ConsentByUserId == userId).ExecuteUpdateAsync(s => s.SetProperty(c => c.ConsentByUserId, (Guid?)null), ct);
         // Logins, sessions, devices, inbox and own chats are removed by cascade.
         await db.Users.Where(u => u.Id == userId).ExecuteDeleteAsync(ct);
         await tx.CommitAsync(ct);

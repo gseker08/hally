@@ -26,6 +26,7 @@ public class BalanceTests(HallyApiFactory api)
         var zeynep = await api.SignInAsync(Email(), "Zeynep");
         await zeynep.PostIdempotentAsync($"/api/v1/invitations/{careInvite.Token}/accept", null);
         var child = (await (await ayse.PostIdempotentAsync($"{f}/children", new { firstName = "Ela" })).Content.ReadFromJsonAsync<ChildBody>())!;
+        await ayse.GiveHealthConsentAsync(f, child.Id);
 
         // Empty week: everyone listed with zeros, no suggestion.
         var empty = (await ayse.GetFromJsonAsync<BalanceBody>($"{f}/balance"))!;

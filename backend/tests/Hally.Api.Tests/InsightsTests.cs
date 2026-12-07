@@ -22,6 +22,7 @@ public class InsightsTests(HallyApiFactory api)
         var owner = await api.SignInAsync($"{Guid.NewGuid():N}@example.com", "Ayşe");
         var family = (await (await owner.PostIdempotentAsync("/api/v1/families", new { name = "Yılmaz", timeZoneId = TestZones.Daytime(api.Clock) })).Content.ReadFromJsonAsync<FamilyBody>())!;
         var ela = (await (await owner.PostIdempotentAsync($"/api/v1/families/{family.Id}/children", new { firstName = "Ela" })).Content.ReadFromJsonAsync<ChildBody>())!;
+        await owner.GiveHealthConsentAsync(family.Id, ela.Id);
         var f = $"/api/v1/families/{family.Id}";
         var c = $"{f}/children/{ela.Id}";
 

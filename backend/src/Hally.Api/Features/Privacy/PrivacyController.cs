@@ -159,6 +159,10 @@ public class PrivacyController(
             Notifications = await db.Notifications.AsNoTracking().Where(n => n.UserId == userId).OrderBy(n => n.CreatedAt)
                 .Select(n => new { n.Kind, n.Title, n.Body, n.CreatedAt, n.ReadAt }).ToListAsync(ct),
             Devices = await db.Devices.AsNoTracking().Where(d => d.UserId == userId).Select(d => new { d.Platform, d.LastSeenAt }).ToListAsync(ct),
+            // Consents this person gave or withdrew (AI service, health records of a child or relative).
+            Consents = await db.ConsentRecords.AsNoTracking().Where(r => r.UserId == userId).OrderBy(r => r.CreatedAt)
+                .Select(r => new { r.Kind, r.Action, r.ChildId, r.Mode, r.TextVersion, r.CreatedAt }).ToListAsync(ct),
+            AiConsentAt = user.AiConsentAt,
         };
 
         Response.Headers.CacheControl = "private, no-store";

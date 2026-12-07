@@ -26,9 +26,26 @@ class ApiException implements Exception {
   String toString() => 'ApiException($status, $code, $message)';
 }
 
+/// The server needs a consent first: `health.consent_required` / `health.consent_declined` (409, for [childId]) or
+/// `ai.consent_required` (403).
+class ConsentAsk {
+  const ConsentAsk(this.code, this.childId);
+
+  final String code;
+  final String? childId;
+
+  static bool matches(int? status, Object? code) =>
+      (status == 409 && (code == 'health.consent_required' || code == 'health.consent_declined')) ||
+      (status == 403 && code == 'ai.consent_required');
+}
+
+/// Shows the consent sheet for [ask] and saves the answer through [bare] (a client outside the interceptors, so a
+/// failure there cannot wait on this one). True means "send the request again".
+typedef ConsentPrompt = Future<bool> Function(ConsentAsk ask, Dio bare);
+
 /// Dio client: attaches the bearer token, adds Idempotency-Key to POSTs, refreshes once on 401.
 class ApiClient {
-  ApiClient(this._storage, {Dio? dio, this.onSessionExpired, this.guard})
+  ApiClient(this._storage, {Dio? dio, this.onSessionExpired, this.guard, this.consentPrompt})
       : dio = dio ?? Dio(BaseOptions(baseUrl: AppConfig.apiBaseUrl, connectTimeout: const Duration(seconds: 15))) {
     this.dio.interceptors.add(QueuedInterceptorsWrapper(onRequest: _onRequest, onError: _onError));
   }
@@ -39,6 +56,9 @@ class ApiClient {
 
   /// Ebeveyn kilidi: false stops the request before it leaves the phone (see [ParentLock.allows]).
   final Future<bool> Function(RequestOptions options)? guard;
+
+  /// Asks for a missing consent and retries once (see [ConsentAsk]).
+  final ConsentPrompt? consentPrompt;
   static const _uuid = Uuid();
 
   Future<void> _onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
@@ -66,6 +86,11 @@ class ApiClient {
 
   Future<void> _onError(DioException error, ErrorInterceptorHandler handler) async {
     final request = error.requestOptions;
+    final data = error.response?.data;
+    final prompt = consentPrompt;
+    if (prompt != null && data is Map && request.extra['consentAsked'] != true && ConsentAsk.matches(error.response?.statusCode, data['code'])) {
+      return _askConsent(prompt, ConsentAsk(data['code'] as String, data['childId'] as String?), error, handler);
+    }
     final isAuthCall = request.path.startsWith('/api/v1/auth/');
     if (error.response?.statusCode != 401 || isAuthCall || request.extra['retried'] == true) {
       return handler.next(error);
@@ -93,14 +118,39 @@ class ApiClient {
     }
 
     // A multipart body can only be sent once: retry with a fresh copy.
-    final data = request.data;
-    if (data is FormData) request.data = data.clone();
+    final body = request.data;
+    if (body is FormData) request.data = body.clone();
     try {
       handler.resolve(await dio.fetch<dynamic>(request));
     } on DioException catch (retryError) {
       handler.next(retryError);
     } catch (e) {
       // Never leave the queued interceptor without an answer, or the caller waits forever.
+      handler.next(DioException(requestOptions: request, error: e));
+    }
+  }
+
+  Future<void> _askConsent(ConsentPrompt prompt, ConsentAsk ask, DioException error, ErrorInterceptorHandler handler) async {
+    final request = error.requestOptions;
+    request.extra['consentAsked'] = true;
+    final bare = Dio(BaseOptions(baseUrl: dio.options.baseUrl, headers: {
+      if (request.headers['Authorization'] != null) 'Authorization': request.headers['Authorization'],
+    }))
+      ..httpClientAdapter = dio.httpClientAdapter;
+    bool again;
+    try {
+      again = await prompt(ask, bare);
+    } catch (_) {
+      again = false;
+    }
+    if (!again) return handler.next(error);
+    final body = request.data;
+    if (body is FormData) request.data = body.clone();
+    try {
+      handler.resolve(await dio.fetch<dynamic>(request));
+    } on DioException catch (retryError) {
+      handler.next(retryError);
+    } catch (e) {
       handler.next(DioException(requestOptions: request, error: e));
     }
   }
@@ -123,5 +173,8 @@ class ApiClient {
   }
 }
 
-final apiClientProvider = Provider<ApiClient>(
-    (ref) => ApiClient(ref.watch(tokenStorageProvider), guard: ref.watch(parentLockProvider).allows));
+/// Set in main.dart (the consent sheets live in features/privacy); null in tests.
+final consentPromptProvider = Provider<ConsentPrompt?>((ref) => null);
+
+final apiClientProvider = Provider<ApiClient>((ref) => ApiClient(ref.watch(tokenStorageProvider),
+    guard: ref.watch(parentLockProvider).allows, consentPrompt: ref.watch(consentPromptProvider)));
