@@ -44,6 +44,7 @@ public class AddMeasurementRequestValidator : AbstractValidator<AddMeasurementRe
 /// proposes a range or interprets a value. Caregivers allowed to see health data may read and write readings.
 /// </summary>
 [ApiController]
+[Consents.HealthWrite]
 [Authorize(Policy = Policies.FamilyMember)]
 [Route("api/v1/families/{familyId:guid}/children/{childId:guid}/measurements")]
 public class MeasurementsController(HallyDbContext db, NotificationPublisher publisher, TimeProvider clock) : ControllerBase

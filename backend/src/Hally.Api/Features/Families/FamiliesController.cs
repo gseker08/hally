@@ -19,7 +19,8 @@ public record CreateFamilyRequest(string Name, string? TimeZoneId);
 /// <param name="Relation">Elders: "Mother", "Father", "MaternalGrandmother", "PaternalGrandmother", "Grandfather",
 /// "MotherInLaw", "FatherInLaw" or "Other".</param>
 /// <param name="Consent">Elders: the relative knows and agreed to their health data being kept (required).</param>
-public record AddChildRequest(string FirstName, int? BirthYear, string? Color = null, string? Kind = null, string? Relation = null, bool Consent = false)
+public record AddChildRequest(string FirstName, int? BirthYear, string? Color = null, string? Kind = null, string? Relation = null, bool Consent = false,
+    string? ConsentMode = null)
 {
     public bool IsElder => string.Equals(Kind, nameof(CareKind.Elder), StringComparison.OrdinalIgnoreCase);
 }
@@ -54,11 +55,11 @@ public record CaregiverAccessRequest(DateTimeOffset? AccessUntil, IReadOnlyList<
 /// <param name="RelationOf">Elders: whose <paramref name="Relation"/> it is (the member who added them). The app shows "Annem"
 /// only to them and the first name to everyone else. Null when unknown (added before it was kept).</param>
 public record ChildDto(Guid Id, string FirstName, int? BirthYear, string Color, string? PhotoUrl = null, string Kind = "Child", string? Relation = null,
-    Guid? RelationOf = null)
+    Guid? RelationOf = null, string HealthConsent = "none")
 {
     public static ChildDto From(Child c) => new(c.Id, c.FirstName, c.BirthYear, c.Color,
         c.PhotoUpdatedAt is { } at ? $"/api/v1/families/{c.FamilyId}/children/{c.Id}/photo?v={at.ToUnixTimeMilliseconds()}" : null,
-        c.Kind.ToString(), c.Relation?.ToString(), c.RelationOf);
+        c.Kind.ToString(), c.Relation?.ToString(), c.RelationOf, Consents.MyConsentsController.StateOf(c));
 }
 /// <param name="PhotoUrl">Relative URL of the family's profile photo, or null for none.</param>
 /// <param name="CaresForChildren">Setup wizard answer: the family looks after children.</param>
@@ -150,11 +151,21 @@ public class FamiliesController(HallyDbContext db, IAnalytics analytics, IDocume
     public async Task<IActionResult> AddChild(Guid familyId, AddChildRequest request, CancellationToken ct)
     {
         var family = await db.Families.Include(f => f.Children).FirstAsync(f => f.Id == familyId, ct);
+        var now = clock.GetUtcNow();
+        // A relative's health consent: "self" = they answer on their own Kolay mod phone; otherwise the parent states
+        // they got it in writing or in words (Consent = true).
+        var selfConsent = request.IsElder && request.ConsentMode == "self";
         var child = request.IsElder
             ? family.AddElder(request.FirstName, request.BirthYear,
                 Enum.TryParse<ElderRelation>(request.Relation, true, out var rel) ? rel : ElderRelation.Other,
-                request.Consent ? clock.GetUtcNow() : null, request.Color, User.UserId())
+                request.Consent && !selfConsent ? now : null, request.Color, User.UserId(), selfConsent)
             : family.AddChild(request.FirstName, request.BirthYear, request.Color);
+        if (child.IsElder && child.ConsentAt is not null)
+        {
+            db.ConsentRecords.Add(new Hally.Domain.Privacy.ConsentRecord(Hally.Domain.Privacy.ConsentKind.Health, Hally.Domain.Privacy.ConsentAction.Given,
+                User.UserId(), familyId, child.Id, "attested", Consents.ConsentTexts.Current, now));
+        }
+
         analytics.Track(AnalyticsEvents.ChildAdded, User.UserId(), familyId,
             new Dictionary<string, object?> { ["kind"] = child.Kind.ToString() });
         await db.SaveChangesAsync(ct);

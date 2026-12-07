@@ -49,6 +49,8 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
     public DbSet<Subscription> Subscriptions => Set<Subscription>();
     public DbSet<Referral> Referrals => Set<Referral>();
+    public DbSet<UsedOffer> UsedOffers => Set<UsedOffer>();
+    public DbSet<Hally.Domain.Privacy.ConsentRecord> ConsentRecords => Set<Hally.Domain.Privacy.ConsentRecord>();
     public DbSet<MessageThread> MessageThreads => Set<MessageThread>();
     public DbSet<FamilyMessage> FamilyMessages => Set<FamilyMessage>();
     public DbSet<MessageReadState> MessageReadStates => Set<MessageReadState>();
@@ -188,6 +190,7 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.Property(x => x.PhotoContentType).HasMaxLength(40);
             e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(12).HasDefaultValue(CareKind.Child);
             e.Property(x => x.Relation).HasConversion<string>().HasMaxLength(24);
+            e.Property(x => x.ConsentMode).HasConversion<string>().HasMaxLength(20);
         });
 
         b.Entity<Invitation>(e =>
@@ -381,8 +384,26 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.HasIndex(x => new { x.ReferrerFamilyId, x.CreatedAt });
             e.HasIndex(x => x.ByUserId);
 
-            // The invited family keeps its row (and so cannot be invited again) even if the inviter leaves Hally.
-            e.HasOne<Family>().WithMany().HasForeignKey(x => x.ReferredFamilyId).OnDelete(DeleteBehavior.Cascade);
+            // No foreign keys: a row outlives both families, so deleting an invited family does not free a place
+            // under the inviter's yearly cap (otherwise fake families could be invited, deleted and invited again).
+        });
+
+        b.Entity<Hally.Domain.Privacy.ConsentRecord>(e =>
+        {
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(10);
+            e.Property(x => x.Action).HasConversion<string>().HasMaxLength(10);
+            e.Property(x => x.Mode).HasMaxLength(20);
+            e.Property(x => x.TextVersion).HasMaxLength(20);
+            e.HasIndex(x => x.UserId);
+            e.HasIndex(x => new { x.FamilyId, x.ChildId });
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<UsedOffer>(e =>
+        {
+            e.Property(x => x.IdentityHash).HasMaxLength(64);
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(20);
+            e.HasIndex(x => new { x.Kind, x.IdentityHash }).IsUnique();
         });
 
         b.Entity<MessageThread>(e =>

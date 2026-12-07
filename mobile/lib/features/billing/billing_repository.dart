@@ -115,6 +115,7 @@ class Entitlement {
     this.purchasedByInFamily = false,
     this.canPurchase = true,
     this.giftUntil,
+    this.storeAccountToken,
   });
 
   factory Entitlement.fromJson(Map<String, dynamic> j) => Entitlement(
@@ -133,6 +134,7 @@ class Entitlement {
         purchasedByInFamily: j['purchasedByInFamily'] as bool? ?? false,
         canPurchase: j['canPurchase'] as bool? ?? j['plan'] != 'Plus',
         giftUntil: j['giftUntil'] == null ? null : DateTime.parse(j['giftUntil'] as String).toLocal(),
+        storeAccountToken: j['storeAccountToken'] as String?,
       );
 
   /// False during the free launch: nothing is sold, so the app shows no plan card or paywall.
@@ -159,6 +161,10 @@ class Entitlement {
 
   /// Gifted Plus ("Arkadaş aileni davet et") runs until then; null when none runs.
   final DateTime? giftUntil;
+
+  /// Handed to the store with a purchase (Apple appAccountToken, Google obfuscated account id), so only this
+  /// account can claim it on the server.
+  final String? storeAccountToken;
 
   bool get isPlus => plan == 'Plus';
 
@@ -301,7 +307,8 @@ abstract interface class StoreGateway {
   /// Null when the user cancelled. Throws [StorePendingException] while the payment is still pending.
   /// [withTrial]: use the 7-day free-trial offer (Play). False picks the plain base plan, so a family that already
   /// had its free week is not offered another. StoreKit applies Apple's introductory offer by itself.
-  Future<StorePurchaseResult?> buy(String productId, {bool withTrial = false});
+  /// [accountToken]: [Entitlement.storeAccountToken], tied to the purchase in the store.
+  Future<StorePurchaseResult?> buy(String productId, {bool withTrial = false, String? accountToken});
 
   Future<List<StorePurchaseResult>> restore();
 
@@ -319,7 +326,7 @@ class UnavailableStoreGateway implements StoreGateway {
   Future<Map<String, String>> prices(List<String> productIds) async => const {};
 
   @override
-  Future<StorePurchaseResult?> buy(String productId, {bool withTrial = false}) => throw StoreUnavailableException();
+  Future<StorePurchaseResult?> buy(String productId, {bool withTrial = false, String? accountToken}) => throw StoreUnavailableException();
 
   @override
   Future<List<StorePurchaseResult>> restore() async => const [];

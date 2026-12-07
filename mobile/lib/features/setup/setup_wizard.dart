@@ -28,7 +28,8 @@ class _ElderDraft {
   final TextEditingController name = TextEditingController();
   String relation = 'Mother';
   int? birthYear;
-  bool consent = false;
+  /// "self" or "attested"; null until chosen.
+  String? consentMode;
 }
 
 enum _Step { who, people, focus, preview }
@@ -135,7 +136,7 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
       for (final e in _elders) {
         final name = e.name.text.trim();
         if (name.isEmpty) continue;
-        final added = await elders.addElder(widget.familyId, firstName: name, relation: e.relation, birthYear: e.birthYear, consent: e.consent);
+        final added = await elders.addElder(widget.familyId, firstName: name, relation: e.relation, birthYear: e.birthYear, consentMode: e.consentMode!);
         first ??= added.id;
       }
       // An elder-only family opens on the relative's day.
@@ -150,7 +151,7 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
     final l10n = AppLocalizations.of(context);
     final existing = family?.children ?? const <ChildProfile>[];
     final steps = _steps(family);
-    if (_step == _Step.people && _needsElders(family) && _elders.any((e) => e.name.text.trim().isNotEmpty && !e.consent)) {
+    if (_step == _Step.people && _needsElders(family) && _elders.any((e) => e.name.text.trim().isNotEmpty && e.consentMode == null)) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.elderConsentRequired)));
       return;
     }
@@ -463,7 +464,8 @@ class _PeopleStep extends StatelessWidget {
                 name: e.name,
                 relation: e.relation,
                 year: e.birthYear,
-                consent: e.consent,
+                consentMode: e.consentMode,
+                askConsent: true,
                 onRelation: (r) {
                   e.relation = r;
                   onChanged();
@@ -473,7 +475,7 @@ class _PeopleStep extends StatelessWidget {
                   onChanged();
                 },
                 onConsent: (v) {
-                  e.consent = v;
+                  e.consentMode = v;
                   onChanged();
                 },
                 onChanged: onChanged,

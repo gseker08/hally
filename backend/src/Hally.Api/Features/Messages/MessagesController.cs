@@ -59,7 +59,7 @@ public class SendMessageRequestValidator : AbstractValidator<SendMessageRequest>
 [CaregiverAllowed]
 [Route("api/v1/families/{familyId:guid}/chats")]
 public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtime realtime, IDocumentStore store, ChildDevicePush childPush, TimeProvider clock,
-    ITranscriber transcriber)
+    ITranscriber transcriber, Billing.EntitlementService entitlements)
     : ControllerBase
 {
     public const int MaxPage = 100;
@@ -189,6 +189,7 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
         var members = await Members(familyId, ct);
         var kids = await ReachableChildren(familyId, me, ct);
         ThreadKey(me, key, members, kids); // 404 before reading the upload for a chat that is not the caller's
+        await VoiceUpload.EnsureDailyLimitAsync(db, familyId, me, null, clock.GetUtcNow(), ct);
         if (caption?.Trim().Length > FamilyMessage.MaxLength)
         {
             throw new DomainException("message.body_invalid", $"A caption can be up to {FamilyMessage.MaxLength} characters.");
@@ -259,6 +260,7 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
     /// <summary>Turns a voice message into text with the AI provider (the app asks for AI consent first). Done once per
     /// message: the text is kept and everyone in the chat sees it.</summary>
     [HttpPost("{key}/messages/{messageId:guid}/transcript")]
+    [Consents.RequiresAiConsent]
     public async Task<ActionResult<TranscriptDto>> Transcribe(Guid familyId, string key, Guid messageId, CancellationToken ct)
     {
         var me = User.UserId();
@@ -271,6 +273,14 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
             return new TranscriptDto(message.Id, done);
         }
 
+        // The recording leaves for the AI service: only its speaker, or a parent, may send it (a child's only by a parent).
+        if (message.SenderUserId != me && !HttpContext.IsParent())
+        {
+            throw new ForbiddenException("message.transcribe_not_allowed", "Only the sender or a parent can turn this voice message into text.");
+        }
+
+        await entitlements.EnsureCanAskAsync(familyId, ct);
+
         if (message.VoiceKey is null || await store.ReadAsync(message.VoiceKey, ct) is not { } bytes)
         {
             throw new NotFoundException("message.voice_not_found", "Voice message not found.");
@@ -282,7 +292,7 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
                      ?? await db.Users.AsNoTracking().Where(u => u.Id == me).Select(u => u.Locale).FirstOrDefaultAsync(ct);
         var language = locale is { Length: >= 2 } ? locale[..2].ToLowerInvariant() : null;
         var text = await transcriber.TranscribeAsync(bytes, message.VoiceContentType ?? "audio/mp4", language, ct);
-        message.SetTranscript(text);
+        message.SetTranscript(text, clock.GetUtcNow());
         await db.SaveChangesAsync(ct);
         return new TranscriptDto(message.Id, message.VoiceTranscript!);
     }
@@ -547,6 +557,20 @@ public static class PhotoFormat
 public static class VoiceUpload
 {
     public const int MaxBytes = 5 * 1024 * 1024;
+
+    /// <summary>Voice messages one person (or one child's phone) may send in 24 hours, so storage cannot be filled.</summary>
+    public const int MaxPerDay = 100;
+
+    public static async Task EnsureDailyLimitAsync(HallyDbContext db, Guid familyId, Guid? userId, Guid? childId, DateTimeOffset now, CancellationToken ct)
+    {
+        var since = now.AddDays(-1);
+        var sent = await db.FamilyMessages.CountAsync(m => m.FamilyId == familyId && m.VoiceKey != null && m.CreatedAt >= since &&
+                                                          (userId != null ? m.SenderUserId == userId : m.SenderChildId == childId), ct);
+        if (sent >= MaxPerDay)
+        {
+            throw new DomainException("message.voice_limit", $"At most {MaxPerDay} voice messages can be sent in a day.");
+        }
+    }
     private const string Invalid = "Send a voice recording (M4A, Ogg or WebM) up to 2 minutes and 5 MB.";
 
     public static async Task<(byte[] Bytes, string ContentType)> ReadAsync(IFormFile? file, int durationMs, CancellationToken ct)

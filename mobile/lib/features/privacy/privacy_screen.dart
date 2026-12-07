@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -161,6 +162,14 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
           Card(
             child: Column(
               children: [
+                ListTile(
+                  key: const Key('privacy.consents'),
+                  leading: const Icon(HallyIcons.checks),
+                  title: Text(l10n.consentsTitle),
+                  subtitle: Text(l10n.consentsSubtitle),
+                  trailing: const Icon(HallyIcons.caretRight),
+                  onTap: () => context.push('/privacy/consents'),
+                ),
                 ListTile(
                   key: const Key('privacy.export'),
                   leading: const Icon(HallyIcons.downloadSimple),

@@ -56,7 +56,8 @@ public class EntitlementService(HallyDbContext db, IOptions<BillingOptions> opti
         var plan = sub?.PlanAt(now, O.Grace) ?? Plan.Free;
         var state = sub?.StateAt(now, O.Grace) ?? SubscriptionState.Free;
         var trialAvailable = !O.FreeLaunch && plan == Plan.Free && sub?.TrialUsed != true &&
-                             (userId is null || !await db.Subscriptions.AnyAsync(s => s.TrialStartedByUserId == userId, ct));
+                             (userId is null || (!await db.Subscriptions.AnyAsync(s => s.TrialStartedByUserId == userId, ct) &&
+                                                 !await OfferGuard.UsedAsync(db, userId.Value, OfferKind.Trial, ct)));
         return new Entitlement(plan, state, O.LimitsFor(plan), sub, trialAvailable);
     }
 
@@ -174,8 +175,10 @@ public class EntitlementService(HallyDbContext db, IOptions<BillingOptions> opti
         return days.Contains(today) || days.Count < limits.LockDaysPerWeek;
     }
 
-    private Task<int> AssistantSinceAsync(Guid familyId, DateTimeOffset since, CancellationToken ct) =>
-        db.ChatMessages.CountAsync(m => m.FamilyId == familyId && m.Role == Hally.Domain.Assistant.ChatRole.User && m.CreatedAt >= since, ct);
+    /// <summary>Messages to Hally plus voice messages turned into text ("Metne çevir"): both go to the AI service.</summary>
+    private async Task<int> AssistantSinceAsync(Guid familyId, DateTimeOffset since, CancellationToken ct) =>
+        await db.ChatMessages.CountAsync(m => m.FamilyId == familyId && m.Role == Hally.Domain.Assistant.ChatRole.User && m.CreatedAt >= since, ct) +
+        await db.FamilyMessages.CountAsync(m => m.FamilyId == familyId && m.TranscribedAt >= since, ct);
 
     private Task<int> AlbumCountAsync(Guid familyId, CancellationToken ct) =>
         db.AlbumPhotos.CountAsync(p => p.FamilyId == familyId && !p.Removed, ct);

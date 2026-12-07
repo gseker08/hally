@@ -62,6 +62,7 @@ public record HealthEvent(Guid FamilyId, Guid ChildId);
 /// what the parents enter and gives no medical advice: no vaccine schedule, no percentiles. Live on <c>/hubs/chat</c> (<c>HealthChanged</c>).
 /// </summary>
 [ApiController]
+[Consents.HealthWrite]
 [Authorize(Policy = Policies.FamilyMember)]
 [Route("api/v1/families/{familyId:guid}/children/{childId:guid}/health")]
 public class HealthCardController(HallyDbContext db, IHubContext<ChatHub, IChatClient> hub, TimeProvider clock, ILogger<HealthCardController> logger)
@@ -292,6 +293,7 @@ public class HealthCardController(HallyDbContext db, IHubContext<ChatHub, IChatC
     }
 
     /// <summary>"Acil durumda arayın": replaces the emergency contacts (at most 5, in this order).</summary>
+    [Consents.NotHealthData]
     [HttpPut("contacts")]
     public async Task<HealthCardDto> SaveContacts(Guid familyId, Guid childId, SaveContactsRequest request, CancellationToken ct)
     {

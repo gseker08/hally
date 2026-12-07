@@ -21,6 +21,12 @@ public class User : Entity
     public IReadOnlyCollection<ExternalLogin> Logins => _logins;
 
     /// <summary>Evening prep: a short "tomorrow" summary pushed at <see cref="EveningPrepHour"/> family-local time.</summary>
+    /// <summary>When this person agreed that their photos, text, messages to Hally and voice messages may be sent to
+    /// the AI service (KVKK explicit consent, also for the transfer abroad); null = not agreed or withdrawn.</summary>
+    public DateTimeOffset? AiConsentAt { get; private set; }
+
+    public void SetAiConsent(bool granted, DateTimeOffset now) => AiConsentAt = granted ? AiConsentAt ?? now : null;
+
     public bool EveningPrepEnabled { get; private set; } = true;
 
     public int EveningPrepHour { get; private set; } = 20;

@@ -146,7 +146,9 @@ Each needs a short declaration (and often a video) in Play Console → App conte
 | `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` | Reminders, child lock after restart | None |
 
 Play also checks child-mode monitoring against the stalkerware rules: the child's phone must always show that
-location and screen time are shared (it does), and the app must not hide its icon.
+location and screen time are shared (it does), and the app must not hide its icon. The manifest declares `<meta-data android:name="isMonitoringTool" android:value="child_monitoring" />`
+(required by Play for parental-control apps in every version code); Play Protect then tells users that a monitoring app
+is installed, so say so in the store description.
 
 Health apps declaration (App content → Health apps): Hally tracks medicines and readings for children and relatives, so
 tick "Medication and treatment management" and "Health and fitness tracking"; it makes no diagnosis and is not a medical

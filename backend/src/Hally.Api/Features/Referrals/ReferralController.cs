@@ -69,6 +69,12 @@ public class ReferralController(HallyDbContext db, NotificationPublisher publish
             throw new DomainException("referral.already_used", "This family already used an invite code.");
         }
 
+        // The same Google/Apple account gets an invite gift once, even after deleting its account and starting over.
+        if (await OfferGuard.UsedAsync(db, User.UserId(), OfferKind.Referral, ct))
+        {
+            throw new DomainException("referral.already_used", "This account already used an invite code.");
+        }
+
         if (now - family.CreatedAt > TimeSpan.FromDays(O.ReferralWindowDays))
         {
             throw new DomainException("referral.too_late", $"Invite codes are for families in their first {O.ReferralWindowDays} days.");
@@ -91,6 +97,7 @@ public class ReferralController(HallyDbContext db, NotificationPublisher publish
         }
 
         db.Referrals.Add(new Referral(inviter.Id, familyId, User.UserId(), inviterRewarded, now));
+        await OfferGuard.RecordAsync(db, User.UserId(), OfferKind.Referral, now, ct);
         await db.SaveChangesAsync(ct);
         await NotifyInviterAsync(inviter.Id, family, inviterRewarded, ct);
         return await BuildAsync(family, ct);

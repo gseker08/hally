@@ -11,6 +11,7 @@ import 'package:record/record.dart';
 
 import '../../core/design/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../billing/paywall_screen.dart';
 import '../privacy/ai_consent.dart';
 import 'package:hally/core/design/icons.dart';
 
@@ -455,7 +456,9 @@ class _VoiceMessageViewState extends ConsumerState<VoiceMessageView> {
     try {
       final text = await transcribe();
       if (mounted) setState(() => _text = text);
-    } catch (_) {
+    } catch (e) {
+      // Turning voice into text counts toward the weekly AI allowance.
+      if (mounted && openPaywallIfLimited(context, e)) return;
       messenger.showSnackBar(SnackBar(content: Text(l10n.chatVoiceToTextFailed)));
     } finally {
       if (mounted) setState(() => _transcribing = false);

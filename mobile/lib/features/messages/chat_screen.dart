@@ -386,7 +386,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                   familyId: _familyId ?? '',
                                   chatKey: widget.chatKey,
                                   loadVoice: () => _repo.voice(_familyId ?? '', widget.chatKey, m.id),
-                                  transcribe: () => _repo.transcribe(_familyId ?? '', widget.chatKey, m.id),
+                                  // Only the speaker or a parent may send a recording to the AI service (the server checks it too).
+                                  transcribe: mine || !ref.watch(isCaregiverProvider)
+                                      ? () => _repo.transcribe(_familyId ?? '', widget.chatKey, m.id)
+                                      : null,
                                 ),
                               );
                             },
@@ -468,7 +471,7 @@ class _Bubble extends StatelessWidget {
   final String familyId;
   final String chatKey;
   final Future<Uint8List> Function() loadVoice;
-  final Future<String> Function() transcribe;
+  final Future<String> Function()? transcribe;
 
   @override
   Widget build(BuildContext context) {
