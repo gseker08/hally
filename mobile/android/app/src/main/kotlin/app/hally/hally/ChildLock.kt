@@ -12,6 +12,7 @@ import android.app.usage.UsageStatsManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.pm.ServiceInfo
 import android.graphics.Color
 import android.graphics.PixelFormat
@@ -158,12 +159,57 @@ object ChildLock {
         return result
     }
 
+    /** The lock page covers the screen from now on. The app under it stays "resumed" for Android, so without this its
+     * locked minutes would count as use and extra minutes from a parent would never open the lock again. */
+    fun coverStarted(context: Context, now: Long) {
+        val prefs = prefs(context)
+        if (prefs.getLong("coverSince", 0L) == 0L) prefs.edit().putLong("coverSince", now).apply()
+    }
+
+    /** The lock page is gone: keep the covered stretch (today's only) so [measure] leaves it out. */
+    fun coverEnded(context: Context, now: Long) {
+        val prefs = prefs(context)
+        val since = prefs.getLong("coverSince", 0L)
+        if (since == 0L) return
+        val kept = storedSpans(prefs, startOfToday()).toMutableList()
+        if (now > since) kept.add(since to now)
+        prefs.edit().remove("coverSince")
+            .putString("covered", kept.takeLast(200).joinToString(";") { "${it.first}-${it.second}" }).apply()
+    }
+
+    /** Stretches since [midnight] when the lock page covered the screen, the open one included. */
+    fun coveredSpans(context: Context, midnight: Long, now: Long = System.currentTimeMillis()): List<Pair<Long, Long>> {
+        val prefs = prefs(context)
+        val spans = storedSpans(prefs, midnight).toMutableList()
+        val since = prefs.getLong("coverSince", 0L)
+        if (since != 0L && now > since) spans.add(maxOf(since, midnight) to now)
+        // Merged, so no stretch is taken off twice.
+        val merged = ArrayList<Pair<Long, Long>>()
+        for (s in spans.sortedBy { it.first }) {
+            val last = merged.lastOrNull()
+            if (last != null && s.first <= last.second) merged[merged.size - 1] = last.first to maxOf(last.second, s.second)
+            else merged.add(s)
+        }
+        return merged
+    }
+
+    private fun storedSpans(prefs: SharedPreferences, midnight: Long) =
+        (prefs.getString("covered", "") ?: "").split(';').mapNotNull { s ->
+            val parts = s.split('-')
+            val a = parts.getOrNull(0)?.toLongOrNull() ?: return@mapNotNull null
+            val b = parts.getOrNull(1)?.toLongOrNull() ?: return@mapNotNull null
+            if (b <= midnight || b <= a) null else maxOf(a, midnight) to b
+        }
+
+    private fun startOfToday() = Calendar.getInstance().apply {
+        set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+
     fun measure(context: Context): Usage {
         val usage = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         val now = System.currentTimeMillis()
-        val midnight = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-        }.timeInMillis
+        val midnight = startOfToday()
+        val covered = coveredSpans(context, midnight, now)
         val home = context.packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)
             ?.activityInfo?.packageName
         // Hally itself, the system bars and the home screen don't count as screen time (the parents chose this on
@@ -175,7 +221,11 @@ object ChildLock {
         val perApp = HashMap<String, Long>()
         var total = 0L
         var front: String? = null
-        fun add(p: String, ms: Long) {
+        // Time an app spent under the lock page is not use.
+        fun add(p: String, from: Long, to: Long) {
+            var ms = to - from
+            for ((a, b) in covered) ms -= maxOf(0L, minOf(b, to) - maxOf(a, from))
+            if (ms <= 0) return
             perApp[p] = (perApp[p] ?: 0L) + ms
             if (p !in ignored) total += ms
         }
@@ -189,18 +239,18 @@ object ChildLock {
                 }
                 UsageEvents.Event.ACTIVITY_PAUSED, UsageEvents.Event.ACTIVITY_STOPPED -> {
                     val since = openSince.remove(pkg)
-                    if (since != null) add(pkg, event.timeStamp - since)
+                    if (since != null) add(pkg, since, event.timeStamp)
                     if (front == pkg) front = null
                 }
                 UsageEvents.Event.SCREEN_NON_INTERACTIVE -> {
                     // Screen off: whatever was open stops counting.
-                    for ((p, since) in openSince) add(p, event.timeStamp - since)
+                    for ((p, since) in openSince) add(p, since, event.timeStamp)
                     openSince.clear()
                     front = null
                 }
             }
         }
-        for ((p, since) in openSince) add(p, now - since)
+        for ((p, since) in openSince) add(p, since, now)
         return Usage((total / 1000).toInt(), front, perApp.mapValues { (it.value / 1000).toInt() })
     }
 }
@@ -256,6 +306,7 @@ class ChildLockService : Service() {
     override fun onDestroy() {
         handler.removeCallbacks(tick)
         hideOverlay()
+        ChildLock.coverEnded(this, System.currentTimeMillis())
         io.shutdownNow()
         worker.shutdownNow()
         super.onDestroy()
@@ -329,6 +380,8 @@ class ChildLockService : Service() {
             cover == "pin" -> showPinOverlay()
             else -> showOverlay(used, prefs.getBoolean("bedtime", false))
         }
+        val at = System.currentTimeMillis()
+        if (cover != null && overlay != null) ChildLock.coverStarted(this, at) else ChildLock.coverEnded(this, at)
         if (!locked && left in 1..WARN_SECONDS) warnOnce(left, limit)
 
         val now = System.currentTimeMillis()

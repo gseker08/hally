@@ -307,13 +307,14 @@ final pushControllerProvider = Provider<PushController?>((ref) {
         if (kind != 'CallMissed') return;
       }
       if (kind == 'ChildAsk' || kind == 'ChildAskAnswered') {
-        // The open app shows the request on Today (live); clear a tray copy the other parent already answered.
+        // A new request rings with Evet / Hayır even while the app is open (the parent may be on another screen);
+        // "answered" clears the tray copy the other parent already answered. Today shows it live too.
         final language = ref.read(languageProvider);
         final l10n = lookupAppLocalizations(language.locale ?? resolveDeviceLocale(ref.read(deviceLocaleProvider)));
-        if (kind == 'ChildAskAnswered') {
-          unawaited(handleNotificationPush(e.data, ref.read(deviceNotificationsProvider), l10n).catchError((Object _) => false));
-        }
+        unawaited(handleNotificationPush(e.data, ref.read(deviceNotificationsProvider), l10n).catchError((Object _) => false));
         if (familyId != null) ref.invalidate(familyAsksProvider(familyId));
+        ref.invalidate(inboxProvider);
+        return;
       }
       if (kind == 'MedicationDue' || kind == 'MedicationGiven') {
         final language = ref.read(languageProvider);

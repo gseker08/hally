@@ -396,6 +396,10 @@ public class ChildModeService(
         var today = FamilyTimeZone.LocalDate(now, tz);
         db.ScreenBonuses.Add(new ScreenBonus(familyId, childId, today, minutes, BonusSource.Parent, userId, now));
         await db.SaveChangesAsync(ct);
+        // Extra time answers the child's waiting "more time" request, so the next "Süre iste" is a new request.
+        await db.ChildAsks.Where(a => a.ChildId == childId && a.Day == today && a.Status == Hally.Domain.Asks.AskStatus.Pending && a.ScreenMinutes != null)
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, Hally.Domain.Asks.AskStatus.Yes).SetProperty(a => a.AnsweredByUserId, userId)
+                .SetProperty(a => a.AnsweredAt, now), ct);
         await devicePush.BonusGivenAsync(familyId, childId, userId, minutes, ct);
         return await ScreenAsync(child, today, ct);
     }

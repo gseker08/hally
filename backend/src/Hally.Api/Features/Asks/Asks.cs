@@ -137,15 +137,28 @@ public class AskService(HallyDbContext db, NotificationPublisher publisher, IHub
         return await AddAsync(ask, ct);
     }
 
+    /// <summary>How often asking again for time while the request waits reminds the parents.</summary>
+    public static readonly TimeSpan RemindEvery = TimeSpan.FromMinutes(2);
+
     /// <summary>"15 dk daha iste" on the lock screen: a request whose yes gives the minutes. Asking again while it
-    /// waits does nothing.</summary>
+    /// waits reminds the parents (at most every <see cref="RemindEvery"/>) instead of adding a second request.</summary>
     public async Task TimeAsync(Guid familyId, Guid childId, int minutes, CancellationToken ct)
     {
         var tz = await db.Families.AsNoTracking().Where(f => f.Id == familyId).Select(f => f.TimeZoneId).FirstAsync(ct);
         var now = clock.GetUtcNow();
         var today = FamilyTimeZone.LocalDate(now, tz);
-        if (await db.ChildAsks.AnyAsync(a => a.ChildId == childId && a.Day == today && a.Status == AskStatus.Pending && a.ScreenMinutes != null, ct))
+        var waiting = await db.ChildAsks.AsNoTracking()
+            .Where(a => a.ChildId == childId && a.Day == today && a.Status == AskStatus.Pending && a.ScreenMinutes != null)
+            .OrderByDescending(a => a.CreatedAt).FirstOrDefaultAsync(ct);
+        if (waiting is not null)
         {
+            var last = await db.Notifications.AsNoTracking().Where(n => n.TargetId == waiting.Id && n.Kind == NotificationKind.ChildAsk)
+                .MaxAsync(n => (DateTimeOffset?)n.CreatedAt, ct) ?? waiting.CreatedAt;
+            if (now - last >= RemindEvery)
+            {
+                await NotifyAsync(waiting, ct, $":{now.ToUnixTimeSeconds()}");
+            }
+
             return;
         }
 
@@ -285,7 +298,7 @@ public class AskService(HallyDbContext db, NotificationPublisher publisher, IHub
 
     private static string Line(ChildAsk ask) => ask.Detail is null ? $"{ask.Emoji} {ask.Title}" : $"{ask.Emoji} {ask.Title} · {ask.Detail}";
 
-    private async Task NotifyAsync(ChildAsk ask, CancellationToken ct)
+    private async Task NotifyAsync(ChildAsk ask, CancellationToken ct, string again = "")
     {
         try
         {
@@ -294,7 +307,7 @@ public class AskService(HallyDbContext db, NotificationPublisher publisher, IHub
             foreach (var p in parents)
             {
                 var title = Texts.Get(p.Locale, "ask.new.title", ("name", name));
-                await publisher.AddAsync(p.Id, ask.FamilyId, NotificationKind.ChildAsk, title, Line(ask), null, ask.Id, $"ask:{ask.Id:N}:{p.Id:N}", ct);
+                await publisher.AddAsync(p.Id, ask.FamilyId, NotificationKind.ChildAsk, title, Line(ask), null, ask.Id, $"ask:{ask.Id:N}:{p.Id:N}{again}", ct);
             }
 
             await db.SaveChangesAsync(ct);

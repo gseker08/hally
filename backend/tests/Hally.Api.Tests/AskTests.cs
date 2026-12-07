@@ -128,6 +128,44 @@ public class AskTests(HallyApiFactory api)
     }
 
     [Fact]
+    public async Task Asking_again_for_time_reminds_the_parents_and_extra_time_answers_the_request()
+    {
+        var (ayse, _, _, f, childId, kid, ayseToken, mehmetToken) = await FamilyAsync();
+        await ayse.PutAsJsonAsync($"{f}/children/{childId}/screen-time/goal", new { dailyMinutes = 30 });
+        await kid.PostAsJsonAsync("/api/v1/child/screen", new { usedSeconds = 31 * 60 });
+
+        var before = api.Push.Sent.Count;
+        await kid.PostAsJsonAsync("/api/v1/child/screen/request", new { minutes = 15 });
+        api.Push.Sent.Skip(before).Select(p => p.Token).Should().BeEquivalentTo([ayseToken, mehmetToken]);
+
+        // Right away again: nothing new. A few minutes later, while nobody answered: both parents are reminded.
+        before = api.Push.Sent.Count;
+        await kid.PostAsJsonAsync("/api/v1/child/screen/request", new { minutes = 15 });
+        api.Push.Sent.Count.Should().Be(before);
+        api.Clock.Advance(TimeSpan.FromMinutes(3));
+        try
+        {
+            await kid.PostAsJsonAsync("/api/v1/child/screen/request", new { minutes = 15 });
+            var reminded = api.Push.Sent.Skip(before).ToList();
+            reminded.Select(p => p.Token).Should().BeEquivalentTo([ayseToken, mehmetToken]);
+            reminded.Should().AllSatisfy(p => p.Message.Data["kind"].Should().Be("ChildAsk"));
+            (await ayse.GetFromJsonAsync<List<AskBody>>($"{f}/asks"))!.Where(a => a.Status == "Pending").Should().ContainSingle();
+
+            // "Ekstra süre ver" answers the waiting request, so the child's next ask is a new one that rings again.
+            (await ayse.PostAsJsonAsync($"{f}/children/{childId}/screen-bonus", new { minutes = 15 })).StatusCode.Should().Be(HttpStatusCode.OK);
+            var asks = (await ayse.GetFromJsonAsync<List<AskBody>>($"{f}/asks"))!;
+            asks.Should().ContainSingle().Which.Should().Match<AskBody>(a => a.Status == "Yes" && a.AnsweredByName == "Ayşe");
+            before = api.Push.Sent.Count;
+            await kid.PostAsJsonAsync("/api/v1/child/screen/request", new { minutes = 15 });
+            api.Push.Sent.Skip(before).Count(p => p.Message.Data["kind"] == "ChildAsk").Should().Be(2);
+        }
+        finally
+        {
+            api.Clock.Advance(TimeSpan.FromMinutes(-3));
+        }
+    }
+
+    [Fact]
     public async Task Parents_edit_the_ready_made_requests()
     {
         var (ayse, _, zeynep, f, _, kid, _, _) = await FamilyAsync();

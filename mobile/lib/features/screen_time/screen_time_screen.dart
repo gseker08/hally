@@ -560,6 +560,8 @@ Future<void> _showBonusSheet(BuildContext context, WidgetRef ref, String familyI
   try {
     await ref.read(childModeRepositoryProvider).grant(familyId, child.id, picked);
     ref.invalidate(childDeviceScreenProvider((familyId, child.id)));
+    // Say it worked: the extra minutes need nothing else (no timer to start), the child's phone opens on its own.
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.childPhoneGiven(picked))));
   } catch (e) {
     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
   }
