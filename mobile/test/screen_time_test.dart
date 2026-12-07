@@ -181,6 +181,14 @@ void main() {
     expect(t.secondsAt(received.add(const Duration(hours: 1))), 160);
   });
 
+  test("the child's phone count shows when it is larger than the timer", () {
+    final now = DateTime(2026, 12, 7, 16);
+    final t = ChildScreenTime.fromJson({'childId': 'c1', 'todaySeconds': 300, 'phoneSeconds': 1200}, receivedAt: now);
+    expect(t.secondsAt(now), 1200);
+    expect(t.timerSecondsAt(now), 300);
+    expect(ChildScreenTime.fromJson({'childId': 'c1', 'todaySeconds': 300}, receivedAt: now).secondsAt(now), 300);
+  });
+
   test('the goal push opens the screen time page', () {
     expect(pushRoute({'kind': 'ScreenTimeGoal', 'targetId': 'c1'}), '/screen-time');
   });

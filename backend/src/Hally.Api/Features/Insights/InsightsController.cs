@@ -88,6 +88,10 @@ public class InsightsController(HallyDbContext db, TimeProvider clock) : Control
 
         var screen = await db.ScreenTimeSessions.AsNoTracking()
             .Where(s => s.ChildId == childId && s.StartedAt < end && (s.EndedAt == null || s.EndedAt > start)).ToListAsync(ct);
+        // What the child's own phone counted per day (child mode). The larger of it and the parents' timer counts, as
+        // for the lock: the timer may count screens the phone doesn't see, the phone what nobody timed.
+        var phone = await db.ScreenUsages.AsNoTracking().Where(u => u.ChildId == childId && u.Day >= first && u.Day <= last)
+            .ToDictionaryAsync(u => u.Day, u => u.Seconds, ct);
         var study = await db.StudySessions.AsNoTracking()
             .Where(s => s.ChildId == childId && s.StartedAt < end && (s.EndedAt == null || s.EndedAt > start)).ToListAsync(ct);
         // Sleep days start at 06:00, so look a little either side and bucket by SleepDay.
@@ -126,7 +130,8 @@ public class InsightsController(HallyDbContext db, TimeProvider clock) : Control
             var scheduled = habits.Where(h => h.IsScheduled(day) && FamilyTimeZone.LocalDate(h.CreatedAt, tz) <= day).ToList();
             list.Add(new InsightDayDto(
                 day,
-                Minutes(screen.Aggregate(TimeSpan.Zero, (sum, s) => sum + s.Within(a, b, now))),
+                Minutes(TimeSpan.FromSeconds(Math.Max(screen.Aggregate(TimeSpan.Zero, (sum, s) => sum + s.Within(a, b, now)).TotalSeconds,
+                    phone.GetValueOrDefault(day)))),
                 Minutes(study.Where(s => s.Kind == StudyKind.Homework).Aggregate(TimeSpan.Zero, (sum, s) => sum + s.Within(a, b, now))),
                 Minutes(study.Where(s => s.Kind == StudyKind.Reading).Aggregate(TimeSpan.Zero, (sum, s) => sum + s.Within(a, b, now))),
                 Minutes(daySleep.Where(s => s.Kind == SleepKind.Night).Aggregate(TimeSpan.Zero, (sum, s) => sum + s.Duration(now))),

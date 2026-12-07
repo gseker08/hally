@@ -1,5 +1,6 @@
 package app.hally.hally
 
+import android.animation.ValueAnimator
 import android.app.AppOpsManager
 import android.app.Notification
 import android.app.NotificationChannel
@@ -28,7 +29,9 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
+import android.view.animation.OvershootInterpolator
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -40,6 +43,8 @@ import java.util.Calendar
 import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
+import kotlin.math.PI
+import kotlin.math.sin
 
 /**
  * Child mode on Android: a paired child's phone measures its own screen time (Usage access) and, once the parents'
@@ -108,6 +113,10 @@ object ChildLock {
     }
 
     fun settingsOpen(context: Context) = prefs(context).getLong("settingsOpenUntil", 0) > System.currentTimeMillis()
+
+    /** System dialogs that hide every app's overlay while they are up (Android 12+ permission requests), so the lock
+     * page can't cover them: another app's permission question would keep the phone usable after the time is up. */
+    val HIDES_OVERLAYS = setOf("com.google.android.permissioncontroller", "com.android.permissioncontroller")
 
     /** Today's use: [total] counts every app except Hally, the system bars, the home screen and the parents' "free"
      * apps; [perApp] has each app's seconds (for the parents' app list). */
@@ -215,6 +224,8 @@ class ChildLockService : Service() {
         }
     }
     private var front: String? = null
+    private var beneath: String? = null
+    private var lastHome = 0L
     private var used = 0
     private var perApp: Map<String, Int> = emptyMap()
     private var lastFull = 0L
@@ -266,6 +277,8 @@ class ChildLockService : Service() {
                 }
                 lastLook = now
                 val inFront = front
+                // The app a permission dialog belongs to: the last one in front before the dialog came up.
+                if (inFront != null && inFront !in ChildLock.HIDES_OVERLAYS) beneath = inFront
                 val prefs = ChildLock.prefs(this)
                 val limit = prefs.getInt("limitMinutes", -1)
                 // The server also says "locked" when the parents' timer counted more than this device saw, and at
@@ -286,6 +299,13 @@ class ChildLockService : Service() {
                     locked && !allowed(inFront) && !isFree -> "time"
                     else -> null
                 }
+                // A permission dialog hides the lock page. When it asks for an app that is locked or blocked right now
+                // (not for Hally or a free app), leave it for the home screen; the dialog goes with its app and the
+                // lock page shows again.
+                val under = beneath
+                val leave = inFront in ChildLock.HIDES_OVERLAYS && under != null &&
+                    ((locked && !allowed(under) && under !in ChildLock.free(this)) || (under in ChildLock.blocked(this) && !allowed(under)))
+                if (leave) goHome()
                 val total = used
                 val left = if (limit >= 0) limit * 60 - total else Int.MAX_VALUE
                 val counts = perApp
@@ -316,6 +336,20 @@ class ChildLockService : Service() {
             lastReport = now
             lastReported = used
             report(used, perApp)
+        }
+    }
+
+    /** Sends the phone to the home screen (at most every 3 seconds). Hally may start this from the background because
+     * it can draw over other apps. */
+    private fun goHome() {
+        val now = System.currentTimeMillis()
+        if (now - lastHome < 3_000) return
+        lastHome = now
+        handler.post {
+            try {
+                startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (_: Exception) {
+            }
         }
     }
 
@@ -652,7 +686,7 @@ class ChildLockService : Service() {
             gravity = Gravity.CENTER
             setBackgroundColor(Color.parseColor("#F3E4E7"))
             setPadding(dp(28), dp(48), dp(28), dp(36))
-            addView(lockText("🍒", 64f))
+            addView(sleepingCherry())
             if (bedtime) {
                 addView(lockText(getString(R.string.child_lock_bedtime_title), 34f, bold = true, color = cherry))
                 addView(lockText(getString(R.string.child_lock_bedtime_body), 17f))
@@ -674,6 +708,56 @@ class ChildLockService : Service() {
             })
         }
         addOverlay(view, "time")
+    }
+
+    /** The same calm stop as Hally's own lock page: the cherry settles in on a white circle and dozes off, a "z"
+     * floating up from it again and again. Still when the phone has animations turned off. */
+    private fun sleepingCherry(): View {
+        val circle = TextView(this).apply {
+            text = "🍒"
+            textSize = 44f
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.WHITE) }
+            layoutParams = FrameLayout.LayoutParams(dp(96), dp(96), Gravity.CENTER)
+        }
+        val z = TextView(this).apply {
+            text = "z"
+            textSize = 24f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(Color.parseColor("#7C6BA8"))
+            alpha = 0f
+            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END)
+                .apply { topMargin = dp(14); marginEnd = dp(18) }
+        }
+        val box = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(140), dp(120)).apply { gravity = Gravity.CENTER_HORIZONTAL }
+            addView(circle)
+            addView(z)
+        }
+        if (Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled()) {
+            circle.scaleX = 0f
+            circle.scaleY = 0f
+            circle.animate().scaleX(1f).scaleY(1f).setDuration(720).setInterpolator(OvershootInterpolator()).start()
+            ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = 2_400
+                startDelay = 640
+                repeatCount = ValueAnimator.INFINITE
+                addUpdateListener {
+                    val t = it.animatedValue as Float
+                    z.translationX = -dp(6) * t
+                    z.translationY = -dp(22) * t
+                    z.alpha = sin(PI * t).toFloat()
+                }
+                box.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                    override fun onViewAttachedToWindow(v: View) {}
+                    override fun onViewDetachedFromWindow(v: View) = cancel()
+                })
+                start()
+            }
+        } else {
+            z.alpha = 1f
+        }
+        return box
     }
 
     private fun hideOverlay() {

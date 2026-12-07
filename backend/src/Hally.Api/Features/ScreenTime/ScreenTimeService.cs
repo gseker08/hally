@@ -14,7 +14,9 @@ namespace Hally.Api.Features.ScreenTime;
 /// <summary>
 /// A child's screen time today, as of <see cref="AsOf"/>. <see cref="TodaySeconds"/> already includes the running
 /// part, so an app shows <c>TodaySeconds + (time since it got this)</c> while <see cref="RunningSince"/> is set,
-/// never counting past <see cref="RunningUntil"/> (forgotten timers stop by themselves).
+/// never counting past <see cref="RunningUntil"/> (forgotten timers stop by themselves). <see cref="PhoneSeconds"/> is
+/// what the child's own phone counted today (child mode, 0 without one); an app shows the larger of the two, as the
+/// lock does.
 /// </summary>
 public record ChildScreenTimeDto(
     Guid ChildId,
@@ -24,7 +26,8 @@ public record ChildScreenTimeDto(
     DateTimeOffset? RunningUntil,
     Guid? StartedByUserId,
     string? StartedByName,
-    DateTimeOffset AsOf);
+    DateTimeOffset AsOf,
+    int PhoneSeconds = 0);
 
 public record ScreenTimeTodayDto(DateOnly Date, IReadOnlyList<ChildScreenTimeDto> Children);
 
@@ -81,9 +84,11 @@ public class ScreenTimeService(
             startedBy = await db.Users.AsNoTracking().Where(u => u.Id == uid).Select(u => u.DisplayName).FirstOrDefaultAsync(ct);
         }
 
+        var phone = await db.ScreenUsages.AsNoTracking().Where(u => u.ChildId == child.Id && u.Day == today)
+            .Select(u => u.Seconds).FirstOrDefaultAsync(ct);
         return new ChildScreenTimeDto(child.Id, child.DailyScreenMinutes, (int)total.TotalSeconds,
             running?.StartedAt, running is null ? null : running.StartedAt + ScreenTimeSession.MaxLength,
-            running?.StartedByUserId, startedBy, now);
+            running?.StartedByUserId, startedBy, now, phone);
     }
 
     /// <summary>Sessions that can overlap [from, to): sessions never count longer than MaxLength.</summary>
@@ -106,8 +111,13 @@ public class ScreenTimeService(
         foreach (var child in family.Children.OrderBy(c => c.CreatedAt))
         {
             var sessions = await SessionsAsync(child.Id, bounds[0], bounds[7], ct);
+            var sunday = monday.AddDays(6);
+            var phone = await db.ScreenUsages.AsNoTracking().Where(u => u.ChildId == child.Id && u.Day >= monday && u.Day <= sunday)
+                .ToDictionaryAsync(u => u.Day, u => u.Seconds, ct);
+            // Per day the larger of the parents' timer and the child's phone, as for the lock.
             var days = Enumerable.Range(0, 7)
-                .Select(i => (int)sessions.Aggregate(TimeSpan.Zero, (sum, s) => sum + s.Within(bounds[i], bounds[i + 1], now)).TotalSeconds)
+                .Select(i => Math.Max((int)sessions.Aggregate(TimeSpan.Zero, (sum, s) => sum + s.Within(bounds[i], bounds[i + 1], now)).TotalSeconds,
+                    phone.GetValueOrDefault(monday.AddDays(i))))
                 .ToList();
             var total = days.Sum();
             // Average over the days that have started (all seven for a past week).

@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Hally.Api.Tests;
 
 public record ChildScreenBody(Guid ChildId, int? DailyGoalMinutes, int TodaySeconds, DateTimeOffset? RunningSince, DateTimeOffset? RunningUntil,
-    Guid? StartedByUserId, string? StartedByName, DateTimeOffset AsOf);
+    Guid? StartedByUserId, string? StartedByName, DateTimeOffset AsOf, int PhoneSeconds = 0);
 public record ScreenTodayBody(DateOnly Date, List<ChildScreenBody> Children);
 public record ChildScreenWeekBody(Guid ChildId, int? DailyGoalMinutes, List<int> DailySeconds, int TotalSeconds, int AverageSeconds, int DaysOverGoal);
 public record ScreenWeekBody(DateOnly Start, DateOnly End, List<ChildScreenWeekBody> Children);
