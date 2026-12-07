@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/auth/auth_repository.dart';
+import '../../core/design/time_picker.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -323,6 +324,16 @@ class _ExamEditorState extends ConsumerState<_ExamEditor> {
     }
   }
 
+  /// The exam's start time, chosen with Hally's time picker. Older exams may hold a lesson period ("2. ders"):
+  /// it stays shown until a time is picked or it is cleared.
+  Future<void> _pickTime() async {
+    final m = RegExp(r'^(\d{1,2})[:.](\d{2})$').firstMatch(_slot.text.trim());
+    final initial = m == null ? const TimeOfDay(hour: 9, minute: 0) : TimeOfDay(hour: int.parse(m[1]!) % 24, minute: int.parse(m[2]!) % 60);
+    final picked = await showHallyTimePicker(context: context, initialTime: initial);
+    if (picked == null || !mounted) return;
+    setState(() => _slot.text = '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}');
+  }
+
   Future<void> _pickDate() async {
     final now = DateUtils.dateOnly(DateTime.now());
     final picked = await showDatePicker(
@@ -406,26 +417,35 @@ class _ExamEditorState extends ConsumerState<_ExamEditor> {
             const SizedBox(height: HallySpace.md),
             Text(l10n.examsDate, style: label),
             const SizedBox(height: HallySpace.xs),
-            Row(children: [
-              Expanded(
-                flex: 3,
-                child: OutlinedButton.icon(
-                  key: const Key('exam.date'),
-                  style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
-                  onPressed: _pickDate,
-                  icon: const Icon(Icons.calendar_today_rounded, size: 18),
-                  label: Text(DateFormat.MMMMEEEEd(_locale(context)).format(_date), overflow: TextOverflow.ellipsis),
-                ),
+            // Natural widths: on a narrow phone the time moves under the date instead of cutting either off.
+            Wrap(spacing: HallySpace.sm, runSpacing: HallySpace.sm, children: [
+              OutlinedButton.icon(
+                key: const Key('exam.date'),
+                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+                onPressed: _pickDate,
+                icon: const Icon(Icons.calendar_today_rounded, size: 18),
+                label: Text(DateFormat.MMMMEEEEd(_locale(context)).format(_date), overflow: TextOverflow.ellipsis),
               ),
-              const SizedBox(width: HallySpace.sm),
-              Expanded(
-                flex: 2,
-                child: TextField(
-                  key: const Key('exam.slot'),
-                  controller: _slot,
-                  maxLength: 20,
-                  decoration: InputDecoration(hintText: l10n.examsSlotHint, counterText: '', isDense: true, prefixIcon: const Icon(Icons.schedule_rounded, size: 18)),
+              OutlinedButton.icon(
+                key: const Key('exam.slot'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 48),
+                  padding: EdgeInsets.only(left: 12, right: _slot.text.trim().isEmpty ? 12 : 0),
                 ),
+                onPressed: _pickTime,
+                icon: const Icon(Icons.schedule_rounded, size: 18),
+                label: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Flexible(child: Text(_slot.text.trim().isEmpty ? l10n.eventTime : _slot.text.trim(), overflow: TextOverflow.ellipsis)),
+                  if (_slot.text.trim().isNotEmpty)
+                    IconButton(
+                      key: const Key('exam.slotClear'),
+                      tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
+                      visualDensity: VisualDensity.compact,
+                      iconSize: 18,
+                      onPressed: () => setState(_slot.clear),
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                ]),
               ),
             ]),
             const SizedBox(height: HallySpace.md),
