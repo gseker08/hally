@@ -245,13 +245,36 @@ void main() {
     await tester.enterText(find.byKey(const Key('easy.measure.small')), '120');
     await tester.tap(find.byKey(const Key('easy.measure.save')));
     await tester.pumpAndSettle();
-    expect(find.text('Sayıları kontrol et: büyük, küçükten fazla olmalı.'), findsOneWidget);
+    expect(find.text('Büyük sayı, küçük sayıdan fazla olmalı.'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('easy.measure.big')), '400');
+    await tester.enterText(find.byKey(const Key('easy.measure.small')), '80');
+    await tester.tap(find.byKey(const Key('easy.measure.save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Bir sayı yanlış yazılmış olabilir. Aletteki sayılara tekrar bak.'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('easy.measure.big')), '135');
     await tester.enterText(find.byKey(const Key('easy.measure.small')), '85');
     await tester.enterText(find.byKey(const Key('easy.measure.pulse')), '72');
     await tester.tap(find.byKey(const Key('easy.measure.save')));
     await tester.pumpAndSettle();
-    expect(api.calls, ['checkin', 'taken m1', 'taken m1', 'bp 135/85 72']);
+
+    // "12'ye 8" and "12,5'e 8", as people say it in Turkey, are saved as 120/80 and 125/80.
+    await tester.tap(find.byKey(const Key('easy.measure')));
+    await tester.pumpAndSettle();
+    expect(find.text("12'ye 8 ya da 120/80 diye yazabilirsin."), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('easy.measure.big')), '12');
+    await tester.enterText(find.byKey(const Key('easy.measure.small')), '8');
+    await tester.enterText(find.byKey(const Key('easy.measure.pulse')), '99');
+    await tester.pump();
+    expect(find.text('120/80 olarak kaydedilecek'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('easy.measure.save')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('easy.measure')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('easy.measure.big')), '12,5');
+    await tester.enterText(find.byKey(const Key('easy.measure.small')), '8');
+    await tester.tap(find.byKey(const Key('easy.measure.save')));
+    await tester.pumpAndSettle();
+    expect(api.calls, ['checkin', 'taken m1', 'taken m1', 'bp 135/85 72', 'bp 120/80 99', 'bp 125/80 null']);
   });
 
   testWidgets('Yardım fires only after three seconds held', (tester) async {

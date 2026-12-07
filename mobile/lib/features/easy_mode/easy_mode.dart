@@ -21,6 +21,8 @@ import '../child_mode/child_mode_repository.dart';
 import '../child_mode/kid_screens.dart' show KidShell;
 import '../child_mode/parent_exit.dart' show ParentExitGesture;
 import '../elder/elder_care_repository.dart';
+import '../measurements/measurements_repository.dart' show MeasurementKind;
+import '../measurements/reading_input.dart';
 import '../medications/medications_repository.dart' show DoseSlot;
 import '../notifications/push.dart';
 import 'package:hally/core/design/icons.dart';
@@ -898,13 +900,18 @@ class _EasyMeasureSheetState extends ConsumerState<_EasyMeasureSheet> {
     super.dispose();
   }
 
+  ReadingCheck get _check => ReadingCheck.check(MeasurementKind.bloodPressure, _big.text, _small.text, _pulse.text);
+
   Future<void> _save() async {
     final l10n = AppLocalizations.of(context);
-    final big = int.tryParse(_big.text.trim());
-    final small = int.tryParse(_small.text.trim());
-    final pulse = int.tryParse(_pulse.text.trim());
-    if (big == null || small == null || small >= big) {
-      setState(() => _error = l10n.easyMeasureInvalid);
+    final check = _check;
+    if (!check.ok) {
+      setState(() => _error = switch (check.problem!) {
+            ReadingProblem.missing => l10n.easyMeasureMissing,
+            ReadingProblem.outOfBounds => l10n.easyMeasureOutOfBounds,
+            ReadingProblem.lowerNotBelow => l10n.easyMeasureInvalid,
+            ReadingProblem.pulse => l10n.easyMeasurePulseInvalid,
+          });
       return;
     }
     final messenger = ScaffoldMessenger.of(context);
@@ -914,11 +921,13 @@ class _EasyMeasureSheetState extends ConsumerState<_EasyMeasureSheet> {
       _error = null;
     });
     try {
-      await ref.read(easyApiProvider).measureBloodPressure(big, small, pulse);
+      await ref.read(easyApiProvider).measureBloodPressure(check.value!.round(), check.value2!.round(), check.pulse);
       nav.pop();
       _say(messenger, SnackBar(content: Text(l10n.easyMeasureSaved, style: const TextStyle(fontSize: 18))));
-    } catch (_) {
-      if (mounted) setState(() => _error = l10n.easyMeasureInvalid);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _error = e is ApiException && e.code == 'measurement.value_invalid' ? l10n.easyMeasureOutOfBounds : l10n.easyMeasureFailed);
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -927,17 +936,24 @@ class _EasyMeasureSheetState extends ConsumerState<_EasyMeasureSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    Widget field(Key key, TextEditingController c, String label) => Expanded(
+    Widget field(Key key, TextEditingController c, String label, {bool decimal = true}) => Expanded(
           child: TextField(
             key: key,
             controller: c,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(3)],
+            keyboardType: decimal ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.number,
+            inputFormatters: decimal
+                ? [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')), LengthLimitingTextInputFormatter(4)]
+                : [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(3)],
             textAlign: TextAlign.center,
-            style: _easyText.copyWith(fontSize: 30),
-            decoration: InputDecoration(labelText: label),
+            style: _easyText.copyWith(fontSize: 28),
+            // Narrow side padding so "12,5" and "135" fit three across on a small phone.
+            decoration: InputDecoration(labelText: label, contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 18)),
+            onChanged: (_) => setState(() => _error = null),
           ),
         );
+    final check = _check;
+    // Show what will be stored, so "12" and "8" are visibly saved as 120/80.
+    final helper = check.ok ? l10n.measureWillSave(check.label) : l10n.easyMeasureHint;
     return Padding(
       padding: EdgeInsets.fromLTRB(HallySpace.lg, 0, HallySpace.lg, MediaQuery.viewInsetsOf(context).bottom + HallySpace.lg),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -948,12 +964,16 @@ class _EasyMeasureSheetState extends ConsumerState<_EasyMeasureSheet> {
           const SizedBox(width: HallySpace.sm + 4),
           field(const Key('easy.measure.small'), _small, l10n.easyMeasureSmall),
           const SizedBox(width: HallySpace.sm + 4),
-          field(const Key('easy.measure.pulse'), _pulse, l10n.easyMeasurePulse),
+          field(const Key('easy.measure.pulse'), _pulse, l10n.easyMeasurePulse, decimal: false),
         ]),
-        if (_error != null)
-          Padding(
-              padding: const EdgeInsets.only(top: HallySpace.sm),
-              child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 16))),
+        Padding(
+          padding: const EdgeInsets.only(top: HallySpace.sm),
+          child: _error != null
+              ? Text(_error!, key: const Key('easy.measure.error'), style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 17))
+              : Text(helper,
+                  key: const Key('easy.measure.helper'),
+                  style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 17, fontWeight: check.ok ? FontWeight.w700 : null)),
+        ),
         const SizedBox(height: HallySpace.lg),
         FilledButton(
           key: const Key('easy.measure.save'),
