@@ -48,6 +48,8 @@ class MainActivity : FlutterFragmentActivity() {
                         "admin" to ChildAdminReceiver.isActive(this),
                     ),
                 )
+                // Today's count from the lock service, so the child's ring counts down while Hally is open.
+                "used" -> result.success(ChildLock.usedToday(this))
                 // Settings are guarded by the parents' PIN in child mode; opening them from Hally's setup card is fine.
                 "openUsageAccess" -> {
                     ChildLock.openSettings(this, 3)

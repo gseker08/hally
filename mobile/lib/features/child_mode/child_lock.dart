@@ -57,6 +57,18 @@ class ChildLockController {
     );
   }
 
+  /// Today's screen time as this phone's lock counted it (seconds); null when the lock doesn't run here.
+  Future<int?> usedToday() async {
+    if (!supported) return null;
+    try {
+      return await _channel.invokeMethod<int>('used');
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
   Future<void> openUsageAccess() => _channel.invokeMethod<void>('openUsageAccess');
 
   Future<void> openOverlay() => _channel.invokeMethod<void>('openOverlay');
@@ -77,3 +89,7 @@ class ChildLockController {
 final childLockProvider = Provider<ChildLockController>((ref) => ChildLockController());
 
 final childLockStatusProvider = FutureProvider.autoDispose<ChildLockStatus>((ref) => ref.watch(childLockProvider).status());
+
+/// This phone's own count of today's screen time, read every few seconds while child mode is open so the ring counts
+/// down live (the server's number only changes when the home page loads again).
+final childDeviceUsedProvider = StateProvider<int?>((ref) => null);

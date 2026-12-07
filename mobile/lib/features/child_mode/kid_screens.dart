@@ -163,6 +163,7 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
     _callPoll = Timer.periodic(const Duration(seconds: 4), (t) {
       if (!_foreground) return;
       ref.read(callControllerProvider.notifier).poll();
+      unawaited(_readDeviceUsed());
       // New messages without push (no Google services, or push not allowed): check now and then.
       if (t.tick % 5 == 0) ref.invalidate(kidChatListProvider);
       // Something waits for a parent's approval: its cherries show up without pulling the page down.
@@ -171,6 +172,16 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
       }
     });
     unawaited(_registerPush());
+    unawaited(_readDeviceUsed());
+  }
+
+  /// Screen time counts from the moment the screen is unlocked, Hally included: the ring follows the phone's own count.
+  Future<void> _readDeviceUsed() async {
+    if (!ChildLockController.supported) return;
+    final used = await ref.read(childLockProvider).usedToday();
+    if (!mounted) return;
+    final live = ref.read(childDeviceUsedProvider.notifier);
+    if (live.state != used) live.state = used;
   }
 
   /// So a parent's call can ring this phone.
@@ -216,6 +227,7 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
     _foreground = state == AppLifecycleState.resumed;
     if (state == AppLifecycleState.resumed) {
       ref.read(callControllerProvider.notifier).poll();
+      unawaited(_readDeviceUsed());
       ref.invalidate(childHomeProvider);
       ref.invalidate(kidChatListProvider);
       // Bedtime steps open again each time the app comes back while they wait.
@@ -244,7 +256,8 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
         child: home.when(
           loading: () => const Scaffold(body: HallyLoading()),
           error: (e, _) => Scaffold(body: HallyErrorState(onRetry: () => ref.invalidate(childHomeProvider))),
-          data: (h) {
+          data: (server) {
+            final h = server.withScreen(server.screen.withDeviceUsed(ref.watch(childDeviceUsedProvider)));
             if (h.screen.locked && h.screen.bedtime) return KidNightView(home: h);
             if (h.screen.locked) return KidLockView(home: h);
             final bed = h.bedtime;
