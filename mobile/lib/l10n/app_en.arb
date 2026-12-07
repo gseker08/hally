@@ -279,8 +279,8 @@
   "privacyAiConsentOn": "On: photos, text and what you ask Hally may be sent to the AI service.",
   "privacyAiConsentOff": "Off: photo reading and Ask Hally stay off until you agree.",
   "aiConsentTitle": "Your OK for AI processing",
-  "aiConsentWhat": "To suggest tasks and events, Hally sends the photo, text or message you give it to an AI service.",
-  "aiConsentWhatNamed": "To suggest tasks and events, Hally sends the photo, text or message you give it to an AI service ({provider}).",
+  "aiConsentWhat": "To suggest tasks and events, Hally sends the photo, text or message you give it to an AI service. Voice messages you choose to \"Turn into text\" are also sent to be written out.",
+  "aiConsentWhatNamed": "To suggest tasks and events, Hally sends the photo, text or message you give it to an AI service ({provider}). Voice messages you choose to \"Turn into text\" are also sent to be written out.",
   "@aiConsentWhatNamed": {
     "placeholders": {
       "provider": {
@@ -359,6 +359,10 @@
   "chatVoicePlay": "Play",
   "chatVoicePause": "Pause",
   "chatVoicePlayFailed": "Couldn't play the voice message.",
+  "chatVoiceToText": "Turn into text",
+  "chatVoiceTranscribing": "Turning into text…",
+  "chatVoiceToTextFailed": "Couldn't turn it into text. Try again in a moment.",
+  "chatVoiceNoSpeech": "No speech could be made out.",
   "kidVoiceRecord": "Talk and send",
   "chatsAlone": "Invite someone to start chatting",
   "chatsAloneBody": "Once your partner joins, the family chat and direct messages open up.",

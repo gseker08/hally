@@ -509,8 +509,8 @@
   "privacyAiConsentOn": "Açık: fotoğraf, metin ve Hally'ye yazdıkların yapay zekâ servisine gönderilebilir.",
   "privacyAiConsentOff": "Kapalı: fotoğraf okuma ve Hally'ye sor, onay verene kadar çalışmaz.",
   "aiConsentTitle": "Yapay zekâ kullanımı için onayın",
-  "aiConsentWhat": "Hally, gönderdiğin fotoğrafı, metni ya da Hally'ye yazdığın mesajı okuyup görev ve etkinlik önermek için bir yapay zekâ servisine gönderir.",
-  "aiConsentWhatNamed": "Hally, gönderdiğin fotoğrafı, metni ya da Hally'ye yazdığın mesajı okuyup görev ve etkinlik önermek için yapay zekâ servisine ({provider}) gönderir.",
+  "aiConsentWhat": "Hally, gönderdiğin fotoğrafı, metni ya da Hally'ye yazdığın mesajı okuyup görev ve etkinlik önermek için bir yapay zekâ servisine gönderir. \"Metne çevir\" dediğin sesli mesajlar da yazıya çevrilmek için gönderilir.",
+  "aiConsentWhatNamed": "Hally, gönderdiğin fotoğrafı, metni ya da Hally'ye yazdığın mesajı okuyup görev ve etkinlik önermek için yapay zekâ servisine ({provider}) gönderir. \"Metne çevir\" dediğin sesli mesajlar da yazıya çevrilmek için gönderilir.",
   "@aiConsentWhatNamed": {
     "placeholders": {
       "provider": {
@@ -624,6 +624,10 @@
   "chatVoicePlay": "Dinle",
   "chatVoicePause": "Duraklat",
   "chatVoicePlayFailed": "Sesli mesaj açılamadı.",
+  "chatVoiceToText": "Metne çevir",
+  "chatVoiceTranscribing": "Metne çevriliyor…",
+  "chatVoiceToTextFailed": "Metne çevrilemedi. Biraz sonra tekrar dene.",
+  "chatVoiceNoSpeech": "Konuşma anlaşılamadı.",
   "kidVoiceRecord": "Konuş, gönder",
   "chatsAlone": "Mesajlaşmak için birini davet et",
   "chatsAloneBody": "Eşin ya da partnerin katılınca aile sohbeti ve birebir yazışma açılır.",

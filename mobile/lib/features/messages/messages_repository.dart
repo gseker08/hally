@@ -26,6 +26,7 @@ class FamilyChatMessage {
     this.hasPhoto = false,
     this.voiceDurationMs,
     this.voiceWaveform,
+    this.voiceTranscript,
   });
 
   factory FamilyChatMessage.fromJson(Map<String, dynamic> j) => FamilyChatMessage(
@@ -42,6 +43,7 @@ class FamilyChatMessage {
         hasPhoto: j['hasPhoto'] as bool? ?? false,
         voiceDurationMs: j['voiceDurationMs'] as int?,
         voiceWaveform: j['voiceWaveform'] as String?,
+        voiceTranscript: j['voiceTranscript'] as String?,
       );
 
   final String id;
@@ -68,6 +70,9 @@ class FamilyChatMessage {
 
   /// Loudness bars of a voice message, digits 0-9.
   final String? voiceWaveform;
+
+  /// The voice message as text, once someone in the chat turned it into text.
+  final String? voiceTranscript;
 
   bool get isVoice => voiceDurationMs != null;
   Duration get voiceDuration => Duration(milliseconds: voiceDurationMs ?? 0);
@@ -151,6 +156,9 @@ abstract interface class MessagesRepository {
 
   /// The recording of a voice message. Recordings never change, so implementations may cache them.
   Future<Uint8List> voice(String familyId, String key, String messageId);
+
+  /// Turns a voice message into text (AI service; ask for AI consent first). Kept on the server for the whole chat.
+  Future<String> transcribe(String familyId, String key, String messageId);
 }
 
 /// Multipart body of a voice message upload, shared by the adult and child endpoints.
@@ -223,6 +231,12 @@ class ApiMessagesRepository implements MessagesRepository {
   Future<FamilyChatMessage> sendVoice(String familyId, String key, List<int> bytes, Duration duration, String waveform) => _guard(() async {
         final res = await _api.dio.post<Map<String, dynamic>>('${_base(familyId)}/$key/voice', data: voiceForm(bytes, duration, waveform));
         return FamilyChatMessage.fromJson(res.data!);
+      });
+
+  @override
+  Future<String> transcribe(String familyId, String key, String messageId) => _guard(() async {
+        final res = await _api.dio.post<Map<String, dynamic>>('${_base(familyId)}/$key/messages/$messageId/transcript');
+        return res.data!['text'] as String? ?? '';
       });
 
   final _voices = LinkedHashMap<String, Future<Uint8List>>();

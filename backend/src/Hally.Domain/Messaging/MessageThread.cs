@@ -172,6 +172,22 @@ public class FamilyMessage : Entity
     /// <summary>Loudness bars drawn in the bubble: up to <see cref="MessageVoice.WaveformBars"/> digits 0-9.</summary>
     public string? VoiceWaveform { get; private set; }
 
+    public const int MaxTranscriptLength = 4000;
+
+    /// <summary>The voice message as text, once someone in the chat asked for it ("Metne çevir"). Shared with the whole chat.</summary>
+    public string? VoiceTranscript { get; private set; }
+
+    public void SetTranscript(string text)
+    {
+        if (VoiceKey is null)
+        {
+            throw new DomainException("message.not_voice", "Only a voice message can be turned into text.");
+        }
+
+        text = text.Trim();
+        VoiceTranscript = text.Length > MaxTranscriptLength ? text[..MaxTranscriptLength] : text;
+    }
+
     /// <summary>The stored files of this message (photo and/or voice), for clean-up.</summary>
     public IEnumerable<string> StoredKeys()
     {

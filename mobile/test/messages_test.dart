@@ -13,6 +13,7 @@ import 'package:hally/features/messages/chat_photo.dart';
 
 import 'package:hally/features/messages/chat_realtime.dart';
 import 'package:hally/features/messages/chat_voice.dart';
+import 'package:hally/features/privacy/ai_consent.dart';
 import 'package:hally/features/messages/chat_screen.dart';
 import 'package:hally/features/messages/chats_screen.dart';
 import 'package:hally/features/messages/messages_repository.dart';
@@ -90,6 +91,13 @@ class _FakeMessages implements MessagesRepository {
   }
 
   final voiceLoads = <String>[];
+  final transcribed = <String>[];
+
+  @override
+  Future<String> transcribe(String familyId, String key, String messageId) async {
+    transcribed.add(messageId);
+    return 'Servis 10 dakika gecikecek';
+  }
 
   @override
   Future<Uint8List> voice(String familyId, String key, String messageId) async {
@@ -160,6 +168,11 @@ class _FakeRealtime implements ChatRealtime {
   Future<void> dispose() => controller.close();
 }
 
+class _Consented extends AiConsentController {
+  @override
+  Future<bool> build() async => true;
+}
+
 /// A microphone that "records" until stopped; loudness is fed by the test.
 class FakeRecorder implements VoiceRecorder {
   FakeRecorder({this.allowed = true});
@@ -227,6 +240,7 @@ Widget _app(Widget child, _FakeMessages repo,
         if (recorder != null) voiceRecorderProvider.overrideWithValue(() => recorder),
         if (watch != null) voiceStopwatchProvider.overrideWithValue(() => watch),
         voicePlayerProvider.overrideWithValue(player ?? FakePlayer()),
+        aiConsentProvider.overrideWith(_Consented.new),
         if (picker != null) photoPickerProvider.overrideWithValue(picker),
         meProvider.overrideWith((ref) async => _me),
         messagesRepositoryProvider.overrideWithValue(repo),
@@ -524,5 +538,29 @@ void main() {
     expect(VoiceClip.barsFrom(const []), everyElement(0));
     expect(VoiceClip.barsFrom(const [0.5]), everyElement(5));
     expect(VoiceClip.parseBars('09x5'), [0, 9, 5]);
+  });
+
+  testWidgets('a voice message is turned into text without listening, and an existing text shows at once', (tester) async {
+    _phone(tester);
+    final repo = _FakeMessages();
+    final received = await repo.sendVoice('f1', 'u2', [1], const Duration(seconds: 9), '1234');
+    repo.byKey['u2']!
+      ..clear()
+      ..add(FamilyChatMessage(
+          id: received.id, senderUserId: 'u2', body: '', createdAt: received.createdAt, voiceDurationMs: 9000, voiceWaveform: '1234'))
+      ..add(FamilyChatMessage(
+          id: 'done', senderUserId: 'u2', body: '', createdAt: DateTime.utc(2026, 11, 22, 11), voiceDurationMs: 3000, voiceTranscript: 'Geliyorum'));
+    await tester.pumpWidget(_app(const ChatScreen(chatKey: 'u2', title: 'Mehmet'), repo));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Geliyorum'), findsOneWidget);
+    expect(find.byKey(const Key('voice.toText.done')), findsNothing);
+    await tester.tap(find.byKey(Key('voice.toText.${received.id}')));
+    await tester.pumpAndSettle();
+    expect(repo.transcribed, [received.id]);
+    expect(repo.voiceLoads, isEmpty, reason: 'nothing was played');
+    expect(find.text('Servis 10 dakika gecikecek'), findsOneWidget);
+    expect(find.byKey(Key('voice.toText.${received.id}')), findsNothing);
+    await tester.pumpWidget(const SizedBox());
   });
 }

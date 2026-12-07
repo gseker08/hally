@@ -6,6 +6,7 @@ using Hally.Api.Features.Notifications;
 using Hally.Domain.Common;
 using Hally.Domain.Families;
 using Hally.Domain.Messaging;
+using Hally.Infrastructure.Ai;
 using Hally.Infrastructure.Persistence;
 using Hally.Infrastructure.Storage;
 using Microsoft.AspNetCore.Authorization;
@@ -30,8 +31,12 @@ public record ChatListDto(IReadOnlyList<ChatSummaryDto> Chats, int TotalUnread);
 /// <param name="HasPhoto">The photo is read from <c>GET .../chats/{key}/messages/{id}/photo</c>.</param>
 /// <param name="VoiceDurationMs">Set for a voice message, read from <c>GET .../chats/{key}/messages/{id}/voice</c>.</param>
 /// <param name="VoiceWaveform">Loudness bars to draw (digits 0-9), when the recorder sent them.</param>
+/// <param name="VoiceTranscript">The voice message as text, once someone in the chat turned it into text.</param>
 public record MessageDto(Guid Id, Guid? SenderUserId, string? SenderName, string Body, DateTimeOffset CreatedAt, Guid? TaskId, Guid? EventId, string? LinkTitle,
-    bool HasPhoto = false, Guid? SenderChildId = null, int? VoiceDurationMs = null, string? VoiceWaveform = null);
+    bool HasPhoto = false, Guid? SenderChildId = null, int? VoiceDurationMs = null, string? VoiceWaveform = null,
+    string? VoiceTranscript = null);
+
+public record TranscriptDto(Guid MessageId, string Text);
 public record SendMessageRequest(string Body, Guid? TaskId = null, Guid? EventId = null);
 
 public class SendMessageRequestValidator : AbstractValidator<SendMessageRequest>
@@ -53,7 +58,8 @@ public class SendMessageRequestValidator : AbstractValidator<SendMessageRequest>
 [Authorize(Policy = Policies.FamilyMember)]
 [CaregiverAllowed]
 [Route("api/v1/families/{familyId:guid}/chats")]
-public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtime realtime, IDocumentStore store, ChildDevicePush childPush, TimeProvider clock)
+public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtime realtime, IDocumentStore store, ChildDevicePush childPush, TimeProvider clock,
+    ITranscriber transcriber)
     : ControllerBase
 {
     public const int MaxPage = 100;
@@ -248,6 +254,37 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
                      ?? throw new NotFoundException("message.not_found", "Message not found.");
         var message = await db.FamilyMessages.AsNoTracking().FirstOrDefaultAsync(m => m.Id == messageId && m.ThreadId == thread.Id, ct);
         return await VoiceUpload.ServeAsync(this, store, message, ct);
+    }
+
+    /// <summary>Turns a voice message into text with the AI provider (the app asks for AI consent first). Done once per
+    /// message: the text is kept and everyone in the chat sees it.</summary>
+    [HttpPost("{key}/messages/{messageId:guid}/transcript")]
+    public async Task<ActionResult<TranscriptDto>> Transcribe(Guid familyId, string key, Guid messageId, CancellationToken ct)
+    {
+        var me = User.UserId();
+        var thread = await FindThread(familyId, me, key, await Members(familyId, ct), await ReachableChildren(familyId, me, ct), ct)
+                     ?? throw new NotFoundException("message.not_found", "Message not found.");
+        var message = await db.FamilyMessages.FirstOrDefaultAsync(m => m.Id == messageId && m.ThreadId == thread.Id, ct)
+                      ?? throw new NotFoundException("message.not_found", "Message not found.");
+        if (message.VoiceTranscript is { } done)
+        {
+            return new TranscriptDto(message.Id, done);
+        }
+
+        if (message.VoiceKey is null || await store.ReadAsync(message.VoiceKey, ct) is not { } bytes)
+        {
+            throw new NotFoundException("message.voice_not_found", "Voice message not found.");
+        }
+
+        // The speaker's app language is the best hint; a child's phone has none, so the reader's is used.
+        var speaker = message.SenderUserId ?? me;
+        var locale = await db.Users.AsNoTracking().Where(u => u.Id == speaker).Select(u => u.Locale).FirstOrDefaultAsync(ct)
+                     ?? await db.Users.AsNoTracking().Where(u => u.Id == me).Select(u => u.Locale).FirstOrDefaultAsync(ct);
+        var language = locale is { Length: >= 2 } ? locale[..2].ToLowerInvariant() : null;
+        var text = await transcriber.TranscribeAsync(bytes, message.VoiceContentType ?? "audio/mp4", language, ct);
+        message.SetTranscript(text);
+        await db.SaveChangesAsync(ct);
+        return new TranscriptDto(message.Id, message.VoiceTranscript!);
     }
 
     /// <summary>The photo of a message, decrypted. Only the people in the chat can read it.</summary>
@@ -468,7 +505,7 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
     internal static MessageDto ToDto(FamilyMessage m, IReadOnlyDictionary<Guid, string> names, Dictionary<Guid, string>? titles) =>
         new(m.Id, m.SenderUserId, (m.SenderUserId ?? m.SenderChildId) is { } sender ? names.GetValueOrDefault(sender) : null, m.Body, m.CreatedAt,
             m.TaskId, m.EventId, (m.TaskId ?? m.EventId) is { } link && titles is not null ? titles.GetValueOrDefault(link) : null,
-            m.PhotoKey is not null, m.SenderChildId, m.VoiceKey is null ? null : m.VoiceDurationMs ?? 0, m.VoiceKey is null ? null : m.VoiceWaveform);
+            m.PhotoKey is not null, m.SenderChildId, m.VoiceKey is null ? null : m.VoiceDurationMs ?? 0, m.VoiceKey is null ? null : m.VoiceWaveform, m.VoiceTranscript);
 }
 
 /// <summary>Recognises the photo formats chats accept from their first bytes.</summary>

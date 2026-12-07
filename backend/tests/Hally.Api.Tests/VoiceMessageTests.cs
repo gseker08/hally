@@ -6,7 +6,9 @@ using Hally.Api.Features.Messages;
 
 namespace Hally.Api.Tests;
 
-public record VoiceMessageBody(Guid Id, Guid? SenderUserId, Guid? SenderChildId, string Body, bool HasPhoto, int? VoiceDurationMs, string? VoiceWaveform);
+public record VoiceMessageBody(Guid Id, Guid? SenderUserId, Guid? SenderChildId, string Body, bool HasPhoto, int? VoiceDurationMs, string? VoiceWaveform,
+    string? VoiceTranscript = null);
+public record TranscriptBody(Guid MessageId, string Text);
 
 [Collection(ApiCollection.Name)]
 public class VoiceMessageTests(HallyApiFactory api)
@@ -164,4 +166,33 @@ public class VoiceMessageTests(HallyApiFactory api)
     [InlineData(new byte[] { 0xFF, 0xF1, 0x50 }, "audio/aac")]
     [InlineData(new byte[] { 0xFF, 0xD8, 0xFF }, null)]
     public void Audio_formats_are_recognised_from_their_bytes(byte[] bytes, string? expected) => AudioFormat.Detect(bytes).Should().Be(expected);
+
+    [Fact]
+    public async Task A_voice_message_is_turned_into_text_once_and_everyone_in_the_chat_sees_it()
+    {
+        var (familyId, ayse, mehmet) = await Family();
+        var sent = (await (await SendVoice(ayse.Client, familyId, mehmet.UserId.ToString(), M4a)).Content.ReadFromJsonAsync<VoiceMessageBody>())!;
+        var before = api.Transcriber.Calls.Count;
+
+        var res = await mehmet.Client.PostAsync($"/api/v1/families/{familyId}/chats/{ayse.UserId}/messages/{sent.Id}/transcript", null);
+        res.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await res.Content.ReadFromJsonAsync<TranscriptBody>())!.Text.Should().Be(api.Transcriber.Text);
+        lock (api.Transcriber.Calls)
+        {
+            api.Transcriber.Calls.Skip(before).Should().ContainSingle().Which.Should().Be((M4a.Length, "audio/mp4", "tr"));
+        }
+
+        // The other side sees the text in the chat, and asking again does not call the provider again.
+        var list = await ayse.Client.GetFromJsonAsync<List<VoiceMessageBody>>($"/api/v1/families/{familyId}/chats/{mehmet.UserId}/messages");
+        list!.Single().VoiceTranscript.Should().Be(api.Transcriber.Text);
+        (await ayse.Client.PostAsync($"/api/v1/families/{familyId}/chats/{mehmet.UserId}/messages/{sent.Id}/transcript", null)).StatusCode.Should().Be(HttpStatusCode.OK);
+        api.Transcriber.Calls.Count.Should().Be(before + 1);
+
+        // A text message cannot be transcribed; a stranger reaches nothing.
+        var text = (await (await ayse.Client.PostIdempotentAsync($"/api/v1/families/{familyId}/chats/family/messages", new { body = "Selam" }))
+            .Content.ReadFromJsonAsync<VoiceMessageBody>())!;
+        (await ayse.Client.PostAsync($"/api/v1/families/{familyId}/chats/family/messages/{text.Id}/transcript", null)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        var stranger = await api.SignInAsync($"{Guid.NewGuid():N}@example.com", "Yabancı");
+        (await stranger.PostAsync($"/api/v1/families/{familyId}/chats/family/messages/{sent.Id}/transcript", null)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
 }

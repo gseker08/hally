@@ -386,6 +386,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                   familyId: _familyId ?? '',
                                   chatKey: widget.chatKey,
                                   loadVoice: () => _repo.voice(_familyId ?? '', widget.chatKey, m.id),
+                                  transcribe: () => _repo.transcribe(_familyId ?? '', widget.chatKey, m.id),
                                 ),
                               );
                             },
@@ -453,7 +454,13 @@ DateTime _timeOf(Object entry) => entry is CallInfo ? entry.startedAt : (entry a
 
 class _Bubble extends StatelessWidget {
   const _Bubble(
-      {required this.message, required this.mine, required this.showName, required this.familyId, required this.chatKey, required this.loadVoice});
+      {required this.message,
+      required this.mine,
+      required this.showName,
+      required this.familyId,
+      required this.chatKey,
+      required this.loadVoice,
+      required this.transcribe});
 
   final FamilyChatMessage message;
   final bool mine;
@@ -461,6 +468,7 @@ class _Bubble extends StatelessWidget {
   final String familyId;
   final String chatKey;
   final Future<Uint8List> Function() loadVoice;
+  final Future<String> Function() transcribe;
 
   @override
   Widget build(BuildContext context) {
@@ -523,6 +531,8 @@ class _Bubble extends StatelessWidget {
                         waveform: message.voiceWaveform,
                         load: loadVoice,
                         onDark: mine,
+                        transcript: message.voiceTranscript,
+                        onTranscribe: transcribe,
                       ),
                     Padding(
                       padding: message.hasPhoto ? const EdgeInsets.fromLTRB(10, 6, 10, 0) : EdgeInsets.zero,

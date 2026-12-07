@@ -414,6 +414,7 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.Property(x => x.VoiceKey).HasMaxLength(120);
             e.Property(x => x.VoiceContentType).HasMaxLength(40);
             e.Property(x => x.VoiceWaveform).HasMaxLength(MessageVoice.WaveformBars);
+            e.Property(x => x.VoiceTranscript).HasMaxLength(FamilyMessage.MaxTranscriptLength);
             e.HasIndex(x => new { x.ThreadId, x.CreatedAt });
             e.HasOne<MessageThread>().WithMany().HasForeignKey(x => x.ThreadId).OnDelete(DeleteBehavior.Cascade);
             // Deleting an account removes the person's messages too (right to erasure).

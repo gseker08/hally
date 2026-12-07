@@ -444,6 +444,7 @@ class _KidChatScreenState extends ConsumerState<KidChatScreen> {
                                       load: () => _api.voice(widget.userId, m.id),
                                       onDark: mine,
                                       large: true,
+                                      transcript: m.voiceTranscript,
                                     ),
                                   if (m.body.isNotEmpty)
                                     Text(m.body, style: TextStyle(fontSize: 17, color: mine ? Colors.white : theme.colorScheme.onSurface)),

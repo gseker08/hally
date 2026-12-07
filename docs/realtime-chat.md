@@ -81,3 +81,9 @@ App A ──POST /chats/{key}/messages──▶ MessagesController ──save─
   strip (time, live bars, trash, send). Recording is AAC mono 32 kbit/s (`record`), stops by itself at 2:00 and waits
   to be sent; under 1 second is dropped. Playback (`audioplayers`) is one message at a time across the app and stops
   when the chat closes. Child mode has the same with a bigger mic.
+- To text: `POST .../chats/{key}/messages/{messageId}/transcript` (adults only; the app asks for AI consent first) sends
+  the recording to `ITranscriber` (OpenAI-compatible `/audio/transcriptions`, `Ai:TranscribeModel`, default
+  `gpt-4o-mini-transcribe`, env `AI_TRANSCRIBE_MODEL`) with the speaker's app language as hint. The text is stored in
+  `FamilyMessage.VoiceTranscript` (max 4000) and returned as `MessageDto.voiceTranscript`, so each message is
+  transcribed once and the whole chat sees it. Child mode shows an existing text but has no "Metne çevir". Not counted
+  against the weekly AI limit (a 2-minute clip costs well under a cent).

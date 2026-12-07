@@ -3668,6 +3668,11 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(120)")
                         .HasColumnName("voice_key");
 
+                    b.Property<string>("VoiceTranscript")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("voice_transcript");
+
                     b.Property<string>("VoiceWaveform")
                         .HasMaxLength(48)
                         .HasColumnType("character varying(48)")

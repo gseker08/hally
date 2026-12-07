@@ -11,6 +11,7 @@ import 'package:record/record.dart';
 
 import '../../core/design/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../privacy/ai_consent.dart';
 import 'package:hally/core/design/icons.dart';
 
 /// Voice messages: up to two minutes, recorded as AAC (M4A, mono, 32 kbit/s: about 240 KB a minute).
@@ -393,7 +394,9 @@ class _VoiceRecorderBarState extends ConsumerState<VoiceRecorderBar> {
 }
 
 /// A voice message inside a chat bubble: play/pause, loudness bars that fill as it plays, and the length.
-class VoiceMessageView extends ConsumerWidget {
+/// With [onTranscribe], a "Metne çevir" link turns it into text (after AI consent); a text someone already made shows
+/// right away.
+class VoiceMessageView extends ConsumerStatefulWidget {
   const VoiceMessageView({
     super.key,
     required this.messageId,
@@ -402,6 +405,8 @@ class VoiceMessageView extends ConsumerWidget {
     required this.load,
     required this.onDark,
     this.large = false,
+    this.transcript,
+    this.onTranscribe,
   });
 
   final String messageId;
@@ -413,65 +418,154 @@ class VoiceMessageView extends ConsumerWidget {
   final bool onDark;
   final bool large;
 
+  /// The text, when someone in the chat already turned the message into text.
+  final String? transcript;
+
+  /// Turns the message into text on the server. Null hides "Metne çevir" (child mode).
+  final Future<String> Function()? onTranscribe;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<VoiceMessageView> createState() => _VoiceMessageViewState();
+}
+
+class _VoiceMessageViewState extends ConsumerState<VoiceMessageView> {
+  String? _text;
+  bool _transcribing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _text = widget.transcript;
+  }
+
+  @override
+  void didUpdateWidget(VoiceMessageView old) {
+    super.didUpdateWidget(old);
+    if (widget.transcript != null && _text == null) _text = widget.transcript;
+  }
+
+  Future<void> _transcribe() async {
+    final transcribe = widget.onTranscribe;
+    if (transcribe == null || _transcribing) return;
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    // The recording goes to the AI service, so the same consent as "Hally'ye sor" is needed.
+    if (!await ensureAiConsent(context, ref) || !mounted) return;
+    setState(() => _transcribing = true);
+    try {
+      final text = await transcribe();
+      if (mounted) setState(() => _text = text);
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.chatVoiceToTextFailed)));
+    } finally {
+      if (mounted) setState(() => _transcribing = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final messageId = widget.messageId;
+    final duration = widget.duration;
+    final onDark = widget.onDark;
+    final large = widget.large;
     final playback = ref.watch(voicePlaybackProvider);
     final current = playback.messageId == messageId;
     final playing = current && playback.playing;
     final loading = current && playback.loading;
     final progress = !current || duration.inMilliseconds == 0 ? 0.0 : (playback.position.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0);
     final fg = onDark ? Colors.white : theme.colorScheme.onSurface;
+    final muted = onDark ? Colors.white70 : theme.colorScheme.onSurfaceVariant;
     final accent = onDark ? Colors.white : HallyColors.cherryStrong;
     final button = large ? 48.0 : 40.0;
-    final bars = VoiceClip.parseBars(waveform);
+    final bars = VoiceClip.parseBars(widget.waveform);
+    final width = large ? 250.0 : 220.0;
 
     Future<void> toggle() async {
       try {
-        await ref.read(voicePlaybackProvider.notifier).toggle(messageId, load);
+        await ref.read(voicePlaybackProvider.notifier).toggle(messageId, widget.load);
       } catch (_) {
         if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.chatVoicePlayFailed)));
       }
     }
 
+    final text = _text;
     return SizedBox(
-      width: large ? 250 : 220,
-      child: Row(children: [
-        Material(
-          color: onDark ? Colors.white.withValues(alpha: 0.2) : HallyColors.softOf(HallyColors.cherry, theme.brightness),
-          shape: const CircleBorder(),
-          child: InkWell(
-            key: Key('voice.play.$messageId'),
-            customBorder: const CircleBorder(),
-            onTap: toggle,
-            child: Tooltip(
-              message: playing ? l10n.chatVoicePause : l10n.chatVoicePlay,
-              child: SizedBox(
-                width: button,
-                height: button,
-                child: loading
-                    ? Padding(padding: const EdgeInsets.all(12), child: CircularProgressIndicator(strokeWidth: 2, color: accent))
-                    : Icon(playing ? HallyIcons.pause : HallyIcons.play, color: accent, size: large ? 26 : 22),
+      width: width,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+        Row(children: [
+          Material(
+            color: onDark ? Colors.white.withValues(alpha: 0.2) : HallyColors.softOf(HallyColors.cherry, theme.brightness),
+            shape: const CircleBorder(),
+            child: InkWell(
+              key: Key('voice.play.$messageId'),
+              customBorder: const CircleBorder(),
+              onTap: toggle,
+              child: Tooltip(
+                message: playing ? l10n.chatVoicePause : l10n.chatVoicePlay,
+                child: SizedBox(
+                  width: button,
+                  height: button,
+                  child: loading
+                      ? Padding(padding: const EdgeInsets.all(12), child: CircularProgressIndicator(strokeWidth: 2, color: accent))
+                      : Icon(playing ? HallyIcons.pause : HallyIcons.play, color: accent, size: large ? 26 : 22),
+                ),
               ),
             ),
           ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            SizedBox(
-              height: large ? 30 : 26,
-              child: _Bars(bars: bars, count: bars.length, color: accent, faded: fg.withValues(alpha: 0.32), progress: progress),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              SizedBox(
+                height: large ? 30 : 26,
+                child: _Bars(bars: bars, count: bars.length, color: accent, faded: fg.withValues(alpha: 0.32), progress: progress),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                current && (playing || playback.position > Duration.zero) ? voiceTime(playback.position) : voiceTime(duration),
+                key: Key('voice.length.$messageId'),
+                style: theme.textTheme.labelSmall?.copyWith(color: muted),
+              ),
+            ]),
+          ),
+        ]),
+        if (text == null && widget.onTranscribe != null)
+          Padding(
+            padding: EdgeInsets.only(top: 4, left: button + 6),
+            child: InkWell(
+              key: Key('voice.toText.$messageId'),
+              borderRadius: BorderRadius.circular(8),
+              onTap: _transcribing ? null : _transcribe,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  if (_transcribing)
+                    SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 1.5, color: accent))
+                  else
+                    Icon(HallyIcons.subtitles, size: 16, color: accent),
+                  const SizedBox(width: 5),
+                  Flexible(
+                    child: Text(_transcribing ? l10n.chatVoiceTranscribing : l10n.chatVoiceToText,
+                        overflow: TextOverflow.ellipsis, style: theme.textTheme.labelMedium?.copyWith(color: accent, fontWeight: FontWeight.w600)),
+                  ),
+                ]),
+              ),
             ),
-            const SizedBox(height: 2),
-            Text(
-              current && (playing || playback.position > Duration.zero) ? voiceTime(playback.position) : voiceTime(duration),
-              key: Key('voice.length.$messageId'),
-              style: theme.textTheme.labelSmall?.copyWith(color: onDark ? Colors.white70 : theme.colorScheme.onSurfaceVariant),
+          ),
+        if (text != null)
+          Container(
+            key: Key('voice.text.$messageId'),
+            width: double.infinity,
+            margin: const EdgeInsets.only(top: 8),
+            padding: const EdgeInsets.only(top: 8),
+            decoration: BoxDecoration(border: Border(top: BorderSide(color: fg.withValues(alpha: 0.18)))),
+            child: Text(
+              text.isEmpty ? l10n.chatVoiceNoSpeech : text,
+              style: (large ? theme.textTheme.bodyLarge : theme.textTheme.bodyMedium)
+                  ?.copyWith(color: text.isEmpty ? muted : fg, fontStyle: text.isEmpty ? FontStyle.italic : null),
             ),
-          ]),
-        ),
+          ),
       ]),
     );
   }
