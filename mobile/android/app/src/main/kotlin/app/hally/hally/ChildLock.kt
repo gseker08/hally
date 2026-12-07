@@ -155,10 +155,11 @@ object ChildLock {
         val midnight = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
         }.timeInMillis
-        // Time counts from the moment the child unlocks the screen: the home screen and Hally itself count too.
-        // Only the parents' free apps (homework, a dictionary) and phone calls don't.
-        val dialer = (context.getSystemService(Context.TELECOM_SERVICE) as? TelecomManager)?.defaultDialerPackage
-        val ignored = setOfNotNull("com.android.systemui", dialer, "com.android.phone", "com.android.server.telecom") + free(context)
+        val home = context.packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)
+            ?.activityInfo?.packageName
+        // Hally itself, the system bars and the home screen don't count as screen time (the parents chose this on
+        // 2026-12-07). Free apps (homework, a dictionary) don't count either.
+        val ignored = setOfNotNull(context.packageName, "com.android.systemui", home) + free(context)
         val events = usage.queryEvents(midnight, now)
         val event = UsageEvents.Event()
         val openSince = HashMap<String, Long>()

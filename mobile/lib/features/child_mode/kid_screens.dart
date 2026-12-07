@@ -175,7 +175,7 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
     unawaited(_readDeviceUsed());
   }
 
-  /// Screen time counts from the moment the screen is unlocked, Hally included: the ring follows the phone's own count.
+  /// The ring follows the phone's own count (other apps; Hally and the home screen don't count).
   Future<void> _readDeviceUsed() async {
     if (!ChildLockController.supported) return;
     final used = await ref.read(childLockProvider).usedToday();

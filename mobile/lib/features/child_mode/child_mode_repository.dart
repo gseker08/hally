@@ -166,8 +166,7 @@ class ChildScreen {
   /// The lock on the child's device reported in the last few minutes.
   bool lockRunningAt(DateTime now) => lastReportAt != null && now.difference(lastReportAt!) < const Duration(minutes: 3);
 
-  /// The same status with this phone's own count since the last refresh (the lock service counts every 15 seconds,
-  /// from the moment the screen is unlocked). Only grows, and locks once the limit is used up, like the server would.
+  /// The same status with this phone's own count since the last refresh (the lock service counts every 15 seconds). Only grows, and locks once the limit is used up, like the server would.
   ChildScreen withDeviceUsed(int? seconds) {
     if (seconds == null || seconds <= usedSeconds) return this;
     return ChildScreen(
