@@ -37,11 +37,26 @@ class VoiceBloodPressure extends EasyVoiceCommand {
 }
 
 /// "Ayşe'yi ara". [contact] is null when no family member's name was heard ("kızımı ara"): the screen asks who.
+/// [video] when "görüntülü" was said ("Ayşe'yi görüntülü ara").
 class VoiceCall extends EasyVoiceCommand {
-  const VoiceCall(super.heard, this.contact);
+  const VoiceCall(super.heard, this.contact, {this.video = false});
 
   final CallContact? contact;
+  final bool video;
 }
+
+/// Words that make a call a video call, per language (after [normalizeSpoken]).
+const _videoWords = <String, List<String>>{
+  'tr': ['görüntülü', 'goruntulu', 'görüntü', 'video', 'kamera'],
+  'en': ['video', 'facetime', 'face time', 'camera'],
+  'de': ['video', 'kamera'],
+  'ja': ['ビデオ', 'テレビ電話'],
+  'ko': ['영상', '비디오', '화상'],
+  'zh': ['视频', '视讯'],
+  'pt': ['vídeo', 'video', 'câmera', 'camera'],
+  'hi': ['वीडियो', 'विडियो'],
+  'id': ['video', 'vidio', 'kamera'],
+};
 
 /// "Ayşe'ye mesaj yaz akşam gel". [text] is empty when only "Ayşe'ye mesaj yaz" was said: the screen asks what to write.
 class VoiceMessage extends EasyVoiceCommand {
@@ -524,7 +539,8 @@ EasyVoiceCommand parseEasyCommand(String heard, String lang, {List<EasyMedicatio
   }
 
   final saysCall = ns ? _hasAny(text, tokens, w.call, ns) : _hasExact(tokens, w.call) || tokens.any((t) => t.startsWith('telefon') || t.startsWith('arayı') || t.startsWith('call'));
-  if (saysCall || (contact != null && tokens.length <= 2)) return VoiceCall(heard, contact);
+  final video = _hasAny(text, tokens, _videoWords[lang] ?? _videoWords['en']!, ns);
+  if (saysCall || video || (contact != null && tokens.length <= 2)) return VoiceCall(heard, contact, video: video);
 
   if (_hasAny(text, tokens, w.fine, ns)) return VoiceFine(heard);
   return VoiceUnknown(heard);

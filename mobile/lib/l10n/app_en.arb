@@ -2667,5 +2667,11 @@
   "studyNoticeChannel": "Homework and reading check-ins",
   "studyNoticeChannelDescription": "Asks \"Still reading?\" while the timer runs.",
   "studyNoticeContinue": "Still going",
-  "studyNoticeFinish": "Finish"
+  "studyNoticeFinish": "Finish",
+  "easyCallWho": "How to call {name}?",
+  "easyCallVoice": "Voice call",
+  "easyCallVideo": "Video call",
+  "easyCallCancel": "Cancel",
+  "easyVoiceAskVideoCall": "Video call {name}?",
+  "easyVoiceVideoCallYes": "Yes, video call"
 }

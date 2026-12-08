@@ -26,6 +26,7 @@ import '../measurements/reading_input.dart';
 import '../medications/medications_repository.dart' show DoseSlot;
 import '../messages/kid_chats.dart' show kidChatListProvider;
 import '../notifications/push.dart';
+import 'easy_call.dart';
 import 'easy_messages.dart';
 import 'easy_voice.dart';
 import 'package:hally/core/design/icons.dart';
@@ -429,7 +430,7 @@ class EasyHomeView extends ConsumerWidget {
                         child: InkWell(
                           key: Key('easy.call.${c.to}'),
                           borderRadius: BorderRadius.circular(HallyRadius.lg),
-                          onTap: c.available ? () => ref.read(callControllerProvider.notifier).start(c.to, video: false) : null,
+                          onTap: c.available ? () => showEasyCallChoice(context, ref, to: c.to, name: c.party.name.split(' ').first) : null,
                           child: Padding(
                             padding: const EdgeInsets.symmetric(vertical: HallySpace.md),
                             child: Column(children: [

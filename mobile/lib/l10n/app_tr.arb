@@ -6005,5 +6005,25 @@
   "studyNoticeChannel": "Ödev ve okuma soruları",
   "studyNoticeChannelDescription": "Sayaç açıkken \"Hâlâ okuyor mu?\" diye sorar.",
   "studyNoticeContinue": "Devam ediyor",
-  "studyNoticeFinish": "Bitir"
+  "studyNoticeFinish": "Bitir",
+  "easyCallWho": "{name} nasıl aransın?",
+  "@easyCallWho": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "easyCallVoice": "Sesli ara",
+  "easyCallVideo": "Görüntülü ara",
+  "easyCallCancel": "Vazgeç",
+  "easyVoiceAskVideoCall": "{name} görüntülü aransın mı?",
+  "@easyVoiceAskVideoCall": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "easyVoiceVideoCallYes": "Evet, görüntülü ara"
 }

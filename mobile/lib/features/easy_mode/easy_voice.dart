@@ -257,8 +257,9 @@ class _EasyVoiceScreenState extends ConsumerState<EasyVoiceScreen> {
           ],
           run: () => _bloodPressure(check.value!.round(), check.value2!.round(), check.pulse),
         ));
-      case VoiceCall(:final contact):
-        if (contact != null) return _confirmCall(contact);
+      case VoiceCall(:final contact, :final video):
+        _pendingVideo = video;
+        if (contact != null) return _confirmCall(contact, video: video);
         _choose(forMessage: false);
       case VoiceMessage(:final contact, :final text):
         if (contact == null) return _choose(forMessage: true, text: text);
@@ -327,15 +328,16 @@ class _EasyVoiceScreenState extends ConsumerState<EasyVoiceScreen> {
     ));
   }
 
-  void _confirmCall(CallContact c) {
+  void _confirmCall(CallContact c, {bool? video}) {
     final l10n = AppLocalizations.of(context);
+    final v = video ?? _pendingVideo;
     if (!c.available) return _tell(l10n.easyVoiceCannotCall(_first(c)));
     _confirm(_Ask(
-      question: l10n.easyVoiceAskCall(_first(c)),
-      yesLabel: l10n.easyVoiceCallYes,
+      question: v ? l10n.easyVoiceAskVideoCall(_first(c)) : l10n.easyVoiceAskCall(_first(c)),
+      yesLabel: v ? l10n.easyVoiceVideoCallYes : l10n.easyVoiceCallYes,
       run: () async {
         _close();
-        await ref.read(callControllerProvider.notifier).start(c.to, video: false);
+        await ref.read(callControllerProvider.notifier).start(c.to, video: v);
       },
     ));
   }
@@ -360,6 +362,9 @@ class _EasyVoiceScreenState extends ConsumerState<EasyVoiceScreen> {
   }
 
   String? _pendingText;
+
+  /// "Görüntülü ara" without a name: the chosen person gets a video call.
+  bool _pendingVideo = false;
 
   void _choose({required bool forMessage, String text = ''}) {
     final l10n = AppLocalizations.of(context);

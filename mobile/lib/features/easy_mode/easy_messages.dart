@@ -8,7 +8,7 @@ import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../bedtime/bedtime.dart' show StorySpeaker, TtsStorySpeaker;
-import '../calls/call_controller.dart';
+import 'easy_call.dart';
 import '../messages/chat_voice.dart';
 import '../messages/chats_screen.dart' show chatPollInterval, chatTime;
 import '../messages/kid_chats.dart' show KidChatsApi, kidChatsApiProvider, kidChatListProvider;
@@ -411,7 +411,7 @@ class _EasyChatScreenState extends ConsumerState<EasyChatScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 18),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
               ),
-              onPressed: () => ref.read(callControllerProvider.notifier).start(widget.userId, video: false),
+              onPressed: () => showEasyCallChoice(context, ref, to: widget.userId, name: first),
               icon: const Icon(HallyIcons.phone, size: 26),
               label: Text(l10n.easyCall, style: _easyText.copyWith(fontSize: 20)),
             ),

@@ -11,6 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hally/core/auth/auth_repository.dart';
 import 'package:hally/core/design/theme.dart';
 import 'package:hally/features/bedtime/bedtime.dart' show StorySpeaker;
+import 'package:hally/core/api/api_client.dart';
+import 'package:hally/features/calls/call_controller.dart';
 import 'package:hally/features/calls/calls_repository.dart';
 import 'package:hally/features/calls/kid_call.dart';
 import 'package:hally/features/easy_mode/easy_messages.dart';
@@ -111,6 +113,22 @@ class _Chats implements KidChatsApi {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _Calls implements CallsApi {
+  final started = <(String, bool)>[];
+
+  @override
+  Future<CallJoin> start(String to, {bool video = true}) async {
+    started.add((to, video));
+    throw ApiException(503, 'call.unavailable', 'no media server in tests');
+  }
+
+  @override
+  Future<List<CallInfo>> open() async => const [];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 class _Reader implements StorySpeaker {
   final said = <String>[];
 
@@ -156,13 +174,14 @@ class _Host extends ConsumerWidget {
   }
 }
 
-Widget _app(Widget home, _Chats chats, {_Reader? reader}) {
+Widget _app(Widget home, _Chats chats, {_Reader? reader, _Calls? calls}) {
   final theme = buildHallyTheme(Brightness.light);
   return ProviderScope(
     overrides: [
       meProvider.overrideWith((ref) async => _me),
       careProfileStoreProvider.overrideWithValue(MemoryCareProfileStore()),
       easyApiProvider.overrideWithValue(_Easy()),
+      activeCallsApiProvider.overrideWithValue(calls ?? _Calls()),
       kidChatsApiProvider.overrideWithValue(chats),
       easyReaderProvider.overrideWithValue(reader ?? _Reader()),
       voiceRecorderProvider.overrideWithValue(_Recorder.new),
@@ -301,5 +320,33 @@ void main() {
     await _shot(tester, '2-mesajlar');
     expect(find.text('2 yeni'), findsOneWidget);
     expect(tester.getTopLeft(find.byKey(const Key('easy.inbox.u1'))).dy, lessThan(tester.getTopLeft(find.byKey(const Key('easy.inbox.u2'))).dy));
+  });
+
+  testWidgets('"Ara" on a person or in the chat asks: sound only or video', (tester) async {
+    _phone(tester);
+    final calls = _Calls();
+    await tester.pumpWidget(_app(const _Host(), _Chats(), calls: calls));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('easy.call.u2')), 200, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('easy.call.u2')));
+    await tester.pumpAndSettle();
+    await _shot(tester, '5-ara-secimi');
+    expect(find.text('Mert nasıl aransın?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('easy.callCancel')));
+    await tester.pumpAndSettle();
+    expect(calls.started, isEmpty);
+
+    await tester.scrollUntilVisible(find.byKey(const Key('easy.messages.new')), -200, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('easy.messages.new')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('easy.chat.call')));
+    await tester.pumpAndSettle();
+    await _shot(tester, '6-sohbetten-ara');
+    expect(find.text('Güler nasıl aransın?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('easy.callVideo')));
+    await tester.pumpAndSettle();
+    expect(calls.started, [('u1', true)]);
   });
 }

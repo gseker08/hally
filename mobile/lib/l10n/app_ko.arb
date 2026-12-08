@@ -2598,5 +2598,11 @@
   "studyNoticeChannel": "숙제·독서 확인",
   "studyNoticeChannelDescription": "타이머가 켜져 있는 동안 \"아직 읽고 있나요?\"라고 물어요.",
   "studyNoticeContinue": "계속 중",
-  "studyNoticeFinish": "끝내기"
+  "studyNoticeFinish": "끝내기",
+  "easyCallWho": "{name}님께 어떻게 걸까요?",
+  "easyCallVoice": "음성 통화",
+  "easyCallVideo": "영상 통화",
+  "easyCallCancel": "취소",
+  "easyVoiceAskVideoCall": "{name}님께 영상 통화할까요?",
+  "easyVoiceVideoCallYes": "네, 영상 통화"
 }

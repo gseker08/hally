@@ -2598,5 +2598,11 @@
   "studyNoticeChannel": "Nachfragen zu Hausaufgaben und Lesen",
   "studyNoticeChannelDescription": "Fragt \"Liest noch?\", solange der Timer läuft.",
   "studyNoticeContinue": "Läuft noch",
-  "studyNoticeFinish": "Beenden"
+  "studyNoticeFinish": "Beenden",
+  "easyCallWho": "{name} wie anrufen?",
+  "easyCallVoice": "Anrufen",
+  "easyCallVideo": "Videoanruf",
+  "easyCallCancel": "Abbrechen",
+  "easyVoiceAskVideoCall": "{name} per Video anrufen?",
+  "easyVoiceVideoCallYes": "Ja, Videoanruf"
 }
