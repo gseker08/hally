@@ -119,9 +119,17 @@ void main() {
     await tester.tap(find.byKey(const Key('measure.save')));
     await tester.pumpAndSettle();
     expect(find.text('Değerleri girin.'), findsOneWidget);
-    await tester.enterText(find.byKey(const Key('measure.value')), '150');
-    await tester.enterText(find.byKey(const Key('measure.value2')), '92');
+    await tester.enterText(find.byKey(const Key('measure.value')), '9');
+    await tester.enterText(find.byKey(const Key('measure.value2')), '15');
+    await tester.tap(find.byKey(const Key('measure.save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Büyük tansiyon, küçükten yüksek olmalı.'), findsOneWidget);
+    // The short form people use in Turkey ("15'e 9,2") is stored in mmHg.
+    await tester.enterText(find.byKey(const Key('measure.value')), '15');
+    await tester.enterText(find.byKey(const Key('measure.value2')), '9,2');
     await tester.enterText(find.byKey(const Key('measure.pulse')), '80');
+    await tester.pump();
+    expect(find.text('150/92 olarak kaydedilecek (mmHg)'), findsOneWidget);
     await tester.tap(find.byKey(const Key('measure.save')));
     await tester.pumpAndSettle();
     expect(repo.calls, contains('add e1 BloodPressure 150.0 92.0 80 null'));
@@ -129,7 +137,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('measure.range')));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('measure.max2')), '90');
+    await tester.enterText(find.byKey(const Key('measure.max2')), '9');
     await tester.tap(find.byKey(const Key('measure.rangeSave')));
     await tester.pumpAndSettle();
     expect(repo.calls, contains('range BloodPressure 100.0 140.0 null 90.0'));

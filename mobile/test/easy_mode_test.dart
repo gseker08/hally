@@ -12,6 +12,8 @@ import 'package:hally/features/elder/elder_alerts.dart';
 import 'package:hally/features/elder/elder_care_repository.dart';
 import 'package:hally/features/family/family_repository.dart';
 import 'package:hally/features/medications/medications_repository.dart';
+import 'package:hally/features/messages/kid_chats.dart';
+import 'package:hally/features/messages/messages_repository.dart';
 import 'package:hally/features/notifications/device_notifications.dart';
 import 'package:hally/features/notifications/push.dart';
 import 'package:hally/l10n/gen/app_localizations.dart';
@@ -111,6 +113,7 @@ Widget _app(Widget home, {EasyApi? easy, ElderCareRepository? care}) => Provider
         careProfileStoreProvider.overrideWithValue(MemoryCareProfileStore()),
         if (easy != null) easyApiProvider.overrideWithValue(easy),
         if (care != null) elderCareRepositoryProvider.overrideWithValue(care),
+        kidChatListProvider.overrideWith((ref) async => const ChatList(chats: [], totalUnread: 0)),
         kidCallContactsProvider.overrideWith((ref) async => const [
               CallContact(to: 'u1', party: CallParty(identity: 'u1', name: 'Güler Şeker', kind: 'User')),
               CallContact(to: 'u2', party: CallParty(identity: 'u2', name: 'Mert', kind: 'User')),
@@ -245,13 +248,36 @@ void main() {
     await tester.enterText(find.byKey(const Key('easy.measure.small')), '120');
     await tester.tap(find.byKey(const Key('easy.measure.save')));
     await tester.pumpAndSettle();
-    expect(find.text('Sayıları kontrol et: büyük, küçükten fazla olmalı.'), findsOneWidget);
+    expect(find.text('Büyük sayı, küçük sayıdan fazla olmalı.'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('easy.measure.big')), '400');
+    await tester.enterText(find.byKey(const Key('easy.measure.small')), '80');
+    await tester.tap(find.byKey(const Key('easy.measure.save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Bir sayı yanlış yazılmış olabilir. Aletteki sayılara tekrar bak.'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('easy.measure.big')), '135');
     await tester.enterText(find.byKey(const Key('easy.measure.small')), '85');
     await tester.enterText(find.byKey(const Key('easy.measure.pulse')), '72');
     await tester.tap(find.byKey(const Key('easy.measure.save')));
     await tester.pumpAndSettle();
-    expect(api.calls, ['checkin', 'taken m1', 'taken m1', 'bp 135/85 72']);
+
+    // "12'ye 8" and "12,5'e 8", as people say it in Turkey, are saved as 120/80 and 125/80.
+    await tester.tap(find.byKey(const Key('easy.measure')));
+    await tester.pumpAndSettle();
+    expect(find.text("12'ye 8 ya da 120/80 diye yazabilirsin."), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('easy.measure.big')), '12');
+    await tester.enterText(find.byKey(const Key('easy.measure.small')), '8');
+    await tester.enterText(find.byKey(const Key('easy.measure.pulse')), '99');
+    await tester.pump();
+    expect(find.text('120/80 olarak kaydedilecek'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('easy.measure.save')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('easy.measure')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('easy.measure.big')), '12,5');
+    await tester.enterText(find.byKey(const Key('easy.measure.small')), '8');
+    await tester.tap(find.byKey(const Key('easy.measure.save')));
+    await tester.pumpAndSettle();
+    expect(api.calls, ['checkin', 'taken m1', 'taken m1', 'bp 135/85 72', 'bp 120/80 99', 'bp 125/80 null']);
   });
 
   testWidgets('Yardım fires only after three seconds held', (tester) async {

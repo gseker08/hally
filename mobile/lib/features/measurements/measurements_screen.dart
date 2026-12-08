@@ -9,6 +9,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/api/api_client.dart' show ApiException;
 import '../../core/api/api_error_text.dart';
 import '../../core/auth/auth_repository.dart';
 import '../../core/design/time_picker.dart';
@@ -19,6 +20,7 @@ import '../elder/elder.dart';
 import '../family/children.dart';
 import '../family/family_repository.dart';
 import 'measurements_repository.dart';
+import 'reading_input.dart';
 import 'package:hally/core/design/icons.dart';
 
 String measureKindLabel(AppLocalizations l10n, MeasurementKind k) => switch (k) {
@@ -32,7 +34,6 @@ String measureKindLabel(AppLocalizations l10n, MeasurementKind k) => switch (k) 
 /// "36,8" in Turkish, "36.8" in English.
 String _local(String text, String locale) => NumberFormat.decimalPattern(locale).symbols.DECIMAL_SEP == ',' ? text.replaceAll('.', ',') : text;
 
-double? _parse(String text) => double.tryParse(text.trim().replaceAll(',', '.'));
 
 /// "128/82 mmHg · nabız 72", "110 mg/dL · Aç".
 String measurementLine(AppLocalizations l10n, MeasurementItem m, String locale) => [
@@ -396,13 +397,17 @@ class _MeasurementSheetState extends ConsumerState<_MeasurementSheet> {
 
   Future<void> _save() async {
     final l10n = AppLocalizations.of(context);
-    final value = _parse(_value.text);
-    final value2 = _parse(_value2.text);
-    final bp = _kind == MeasurementKind.bloodPressure;
-    if (value == null || (bp && value2 == null)) {
-      setState(() => _error = l10n.measureMissing);
+    final check = ReadingCheck.check(_kind, _value.text, _value2.text, _pulse.text);
+    if (!check.ok) {
+      setState(() => _error = switch (check.problem!) {
+            ReadingProblem.missing => l10n.measureMissing,
+            ReadingProblem.outOfBounds => l10n.measureOutOfBounds,
+            ReadingProblem.lowerNotBelow => l10n.measureBpOrder,
+            ReadingProblem.pulse => l10n.measurePulseInvalid,
+          });
       return;
     }
+    final bp = _kind == MeasurementKind.bloodPressure;
     final now = DateTime.now();
     final at = _time == null ? null : DateTime(now.year, now.month, now.day, _time!.hour, _time!.minute);
     setState(() {
@@ -412,9 +417,9 @@ class _MeasurementSheetState extends ConsumerState<_MeasurementSheet> {
     try {
       final item = await ref.read(measurementsRepositoryProvider).add(widget.familyId, widget.person.id,
           kind: _kind,
-          value: value,
-          value2: bp ? value2 : null,
-          pulse: int.tryParse(_pulse.text.trim()),
+          value: check.value!,
+          value2: bp ? check.value2 : null,
+          pulse: check.pulse,
           timing: _kind == MeasurementKind.glucose ? _timing : null,
           measuredAt: at,
           note: _note.text.trim().isEmpty ? null : _note.text.trim());
@@ -423,7 +428,7 @@ class _MeasurementSheetState extends ConsumerState<_MeasurementSheet> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = apiErrorText(l10n, e);
+          _error = e is ApiException && e.code == 'measurement.value_invalid' ? l10n.measureOutOfBounds : apiErrorText(l10n, e);
         });
       }
     }
@@ -436,6 +441,7 @@ class _MeasurementSheetState extends ConsumerState<_MeasurementSheet> {
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
           decoration: InputDecoration(labelText: label, suffixText: suffix),
+          onChanged: (_) => setState(() => _error = null),
         ),
       );
 
@@ -475,6 +481,14 @@ class _MeasurementSheetState extends ConsumerState<_MeasurementSheet> {
                 _field(const Key('measure.pulse'), _pulse, l10n.measurePulse),
               ],
             ]),
+            if (bp) ...[
+              const SizedBox(height: HallySpace.xs),
+              Builder(builder: (_) {
+                final check = ReadingCheck.check(_kind, _value.text, _value2.text, _pulse.text);
+                return Text(check.ok ? '${l10n.measureWillSave(check.label)} (mmHg)' : l10n.measureBpHint,
+                    key: const Key('measure.bpHelper'), style: theme.textTheme.bodySmall);
+              }),
+            ],
             if (_kind == MeasurementKind.glucose) ...[
               const SizedBox(height: HallySpace.sm),
               Wrap(spacing: HallySpace.xs, children: [
@@ -608,8 +622,16 @@ class _RangeSheetState extends ConsumerState<_RangeSheet> {
           const SizedBox(height: HallySpace.md),
           FilledButton(
             key: const Key('measure.rangeSave'),
-            onPressed: () => _run((r) => r.setRange(widget.familyId, widget.person.id, widget.kind,
-                min: _parse(_min.text), max: _parse(_max.text), min2: bp ? _parse(_min2.text) : null, max2: bp ? _parse(_max2.text) : null)),
+            onPressed: () {
+              // "12-14" for blood pressure means 120-140 mmHg, as with readings.
+              double? f(TextEditingController c) {
+                final v = parseReading(c.text);
+                return v != null && bp ? bloodPressureToMmHg(v) : v;
+              }
+
+              _run((r) => r.setRange(widget.familyId, widget.person.id, widget.kind,
+                  min: f(_min), max: f(_max), min2: bp ? f(_min2) : null, max2: bp ? f(_max2) : null));
+            },
             child: Text(l10n.elderSave),
           ),
           if (widget.range != null)
