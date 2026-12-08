@@ -284,7 +284,8 @@ void main() {
     await _shot(tester, '0-ana-ekran-mesaj-yok');
     expect(find.byKey(const Key('easy.messages.new')), findsNothing);
 
-    await tester.ensureVisible(find.byKey(const Key('easy.messages')));
+    // Below the "Söyle" button, so the list may not have built it yet.
+    await tester.scrollUntilVisible(find.byKey(const Key('easy.messages')), 200, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('easy.messages')));
     await tester.pumpAndSettle();
