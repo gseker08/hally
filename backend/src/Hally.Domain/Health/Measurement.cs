@@ -30,6 +30,12 @@ public class Measurement : Entity
     public Measurement(Guid familyId, Guid childId, MeasurementKind kind, decimal value, decimal? value2, int? pulse, GlucoseTiming? timing,
         DateTimeOffset measuredAt, Guid? recordedByUserId, string? note, MeasurementRange? range, DateTimeOffset now)
     {
+        if (kind == MeasurementKind.BloodPressure)
+        {
+            value = Math.Round(ToMmHg(value), 0, MidpointRounding.AwayFromZero);
+            value2 = value2 is { } v2 ? Math.Round(ToMmHg(v2), 0, MidpointRounding.AwayFromZero) : null;
+        }
+
         var (min, max) = Bounds(kind);
         if (value < min || value > max)
         {
@@ -76,6 +82,12 @@ public class Measurement : Entity
         OutOfRange = range?.IsOutside(value, value2) ?? false;
         CreatedAt = now;
     }
+
+    /// <summary>
+    /// In Turkey blood pressure is said and written in cmHg: "12'ye 8" is 120/80 mmHg, "12,5'e 8" is 125/80. No device
+    /// shows a value under 30 mmHg, so anything below 30 is that short form and is multiplied by ten. The app does the same.
+    /// </summary>
+    public static decimal ToMmHg(decimal v) => v < 30 ? v * 10 : v;
 
     /// <summary>What a person can physically read on a device; anything outside is a typo, not a reading.</summary>
     public static (decimal Min, decimal Max) Bounds(MeasurementKind kind) => kind switch
@@ -132,6 +144,15 @@ public class MeasurementRange : Entity
 
     public void Set(decimal? min, decimal? max, decimal? min2, decimal? max2)
     {
+        if (Kind == MeasurementKind.BloodPressure)
+        {
+            // "12-14" from the doctor means 120-140 mmHg, as with readings.
+            min = min is { } a ? Measurement.ToMmHg(a) : null;
+            max = max is { } b ? Measurement.ToMmHg(b) : null;
+            min2 = min2 is { } c ? Measurement.ToMmHg(c) : null;
+            max2 = max2 is { } d ? Measurement.ToMmHg(d) : null;
+        }
+
         if (min > max || min2 > max2)
         {
             throw new DomainException("measurement.range_invalid", "The lower limit must not be above the upper one.");

@@ -68,4 +68,31 @@ public class MeasurementTests(HallyApiFactory api)
         var stranger = await api.SignInAsync($"{Guid.NewGuid():N}@example.com", "Yabancı");
         (await stranger.GetAsync(url)).StatusCode.Should().BeOneOf(HttpStatusCode.Forbidden, HttpStatusCode.NotFound);
     }
+
+    [Fact]
+    public async Task Short_form_blood_pressure_is_read_as_mmHg()
+    {
+        var owner = await api.SignInAsync($"{Guid.NewGuid():N}@example.com", "Güler");
+        var family = (await (await owner.PostIdempotentAsync("/api/v1/families", new { name = "Kaya" })).Content.ReadFromJsonAsync<FamilyBody>())!;
+        var dede = (await (await owner.PostIdempotentAsync($"/api/v1/families/{family.Id}/children",
+            new { firstName = "Dede", birthYear = 1945, kind = "Elder", relation = "Father", consent = true })).Content.ReadFromJsonAsync<PersonBody>())!;
+        var url = $"/api/v1/families/{family.Id}/children/{dede.Id}/measurements";
+
+        // "12'ye 8" and "12,5'e 8", as people say it in Turkey.
+        var short1 = (await (await owner.PostIdempotentAsync(url, new { kind = "BloodPressure", value = 12, value2 = 8, pulse = 99 }))
+            .Content.ReadFromJsonAsync<MeasurementItemBody>())!;
+        (short1.Value, short1.Value2).Should().Be((120m, 80m));
+        var short2 = (await (await owner.PostIdempotentAsync(url, new { kind = "BloodPressure", value = 12.5m, value2 = 8 }))
+            .Content.ReadFromJsonAsync<MeasurementItemBody>())!;
+        (short2.Value, short2.Value2).Should().Be((125m, 80m));
+        var mixed = (await (await owner.PostIdempotentAsync(url, new { kind = "BloodPressure", value = 130, value2 = 9 }))
+            .Content.ReadFromJsonAsync<MeasurementItemBody>())!;
+        (mixed.Value, mixed.Value2).Should().Be((130m, 90m));
+        (await owner.PostIdempotentAsync(url, new { kind = "BloodPressure", value = 8, value2 = 12 })).StatusCode
+            .Should().Be(HttpStatusCode.UnprocessableEntity);
+
+        (await owner.PutAsJsonAsync($"{url}/ranges/BloodPressure", new { min = 10, max = 14, max2 = 9 })).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await owner.GetFromJsonAsync<MeasurementsBody>(url))!.Ranges.Should().ContainSingle()
+            .Which.Should().Be(new RangeBody("BloodPressure", 100, 140, null, 90));
+    }
 }

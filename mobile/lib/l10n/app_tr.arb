@@ -4618,7 +4618,24 @@
   "easyMeasurePulse": "Nabız",
   "easyMeasureSave": "Kaydet",
   "easyMeasureSaved": "Yazıldı, ailen görecek",
-  "easyMeasureInvalid": "Sayıları kontrol et: büyük, küçükten fazla olmalı.",
+  "easyMeasureInvalid": "Büyük sayı, küçük sayıdan fazla olmalı.",
+  "easyMeasureHint": "12'ye 8 ya da 120/80 diye yazabilirsin.",
+  "easyMeasureMissing": "Büyük ve küçük sayıyı yaz.",
+  "easyMeasureOutOfBounds": "Bir sayı yanlış yazılmış olabilir. Aletteki sayılara tekrar bak.",
+  "easyMeasurePulseInvalid": "Nabız sayısına tekrar bak.",
+  "easyMeasureFailed": "Kaydedilemedi. İnternet bağlantına bakıp tekrar dene.",
+  "measureWillSave": "{value} olarak kaydedilecek",
+  "@measureWillSave": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "measureBpHint": "12/8 gibi kısa ya da 120/80 gibi tam yazabilirsiniz.",
+  "measureOutOfBounds": "Bu değer bir ölçüm aletinde görünmez, yazımı kontrol edin.",
+  "measureBpOrder": "Büyük tansiyon, küçükten yüksek olmalı.",
+  "measurePulseInvalid": "Nabız değerini kontrol edin.",
   "easyHelp": "Yardım",
   "easyHelpHolding": "Bırakma…",
   "easyHelpHint": "3 saniye basılı tut · Ailene konumunla haber verir",
