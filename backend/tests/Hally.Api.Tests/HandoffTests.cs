@@ -30,6 +30,7 @@ public class HandoffTests(HallyApiFactory api)
         await fatma.PostIdempotentAsync($"/api/v1/invitations/{careInvite.Token}/accept", null);
         await fatma.PutAsJsonAsync("/api/v1/me/devices", new { platform = "android", token = $"tok-{Guid.NewGuid():N}" });
         var ela = (await (await ayse.PostIdempotentAsync($"{f}/children", new { firstName = "Ela" })).Content.ReadFromJsonAsync<ChildBody>())!;
+        await ayse.GiveHealthConsentAsync(f, ela.Id);
 
         // The day as logged by the caregiver.
         await fatma.PostAsJsonAsync($"{f}/children/{ela.Id}/feeding", new { kind = "Solid", food = "Mercimek çorbası" });

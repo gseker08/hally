@@ -18,6 +18,7 @@ DateTime get _today => DateUtils.dateOnly(DateTime.now());
 
 class _FakeExams implements ExamsRepository {
   final calls = <String>[];
+  ExamDraft? lastDraft;
   late List<Exam> exams = [
     Exam(id: 'e1', childId: 'c1', childName: 'Ela', subject: 'Matematik', topics: 'Kesirler', date: _today.add(const Duration(days: 2)), daysLeft: 2, studyDaysBefore: 3, studyDay: true),
     Exam(id: 'e2', childId: 'c1', childName: 'Ela', subject: 'İngilizce', date: _today.add(const Duration(days: 7)), daysLeft: 7),
@@ -32,6 +33,7 @@ class _FakeExams implements ExamsRepository {
 
   @override
   Future<Exam> create(String familyId, ExamDraft draft) async {
+    lastDraft = draft;
     calls.add('create ${draft.childId} ${draft.subject} ${draft.topics} ${draft.studyDaysBefore}');
     return Exam(id: 'new', childId: draft.childId, childName: 'Ela', subject: draft.subject, date: draft.date);
   }
@@ -120,6 +122,24 @@ void main() {
     await tester.tap(find.byKey(const Key('exam.save')));
     await tester.pumpAndSettle();
     expect(repo.calls, ['create c1 Fen Maddenin halleri 3']);
+  });
+
+  testWidgets('the exam form asks only for the date, no time field', (tester) async {
+    _phone(tester);
+    final repo = _FakeExams();
+    await tester.pumpWidget(_app(repo, const ExamsScreen()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('exams.add')));
+    await tester.pumpAndSettle();
+    expect(find.text('Tarih'), findsOneWidget);
+    expect(find.byKey(const Key('exam.date')), findsOneWidget);
+    expect(find.byKey(const Key('exam.slot')), findsNothing);
+    await tester.tap(find.byKey(const Key('exam.subject.Fen')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('exam.save')));
+    await tester.tap(find.byKey(const Key('exam.save')));
+    await tester.pumpAndSettle();
+    expect(repo.lastDraft?.slot, isNull);
   });
 
   testWidgets('a result with a score gives five cherries by default', (tester) async {

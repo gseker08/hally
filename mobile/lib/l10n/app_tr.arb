@@ -2970,8 +2970,7 @@
   "examsSubjectOther": "Yaz",
   "examsSubjectHint": "Ders adı",
   "examsSubjects": "Matematik|Türkçe|Fen|Sosyal|İngilizce",
-  "examsDate": "Tarih ve saat",
-  "examsSlotHint": "2. ders ya da 10:30",
+  "examsDate": "Tarih",
   "examsTopics": "Konular (isteğe bağlı)",
   "examsTopicsHint": "Kesirler, ondalık sayılar",
   "examsStudyReminder": "Çalışma hatırlatması",
@@ -4385,7 +4384,7 @@
     }
   },
   "elderConsent": "Yakınımın bilgisi var; sağlık bilgilerinin Hally'de tutulmasına onay verdi.",
-  "elderConsentRequired": "Yakınının onay verdiğini işaretle.",
+  "elderConsentRequired": "Onayın nasıl alınacağını seç.",
   "medicationPlanWhenNeeded": "Gerektiğinde",
   "medicationPlanDaily": "Her gün aynı saatlerde",
   "medicationAddTime": "Saat ekle",
@@ -5559,6 +5558,147 @@
       }
     }
   },
+  "healthConsentTitle": "Sağlık bilgileri için onayın",
+  "healthConsentFor": "{name} · Sağlık",
+  "@healthConsentFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "healthConsentIntro": "İlaç, ölçüm, alerji ve aşı gibi bilgiler özel nitelikli kişisel veridir. Hally bunları yalnızca senin açık onayınla tutar.",
+  "healthConsentWho": "Şifreli saklanır, yalnızca ebeveynler ve sağlık izni verdiğin kişiler görür.",
+  "healthConsentWhere": "Sunucumuz Almanya'dadır (Hetzner). Reklam için kullanılmaz.",
+  "healthConsentWithdraw": "Onayını Profil → Gizlilik → Onaylarım'dan geri alabilirsin; o zaman sağlık kayıtları silinir.",
+  "healthConsentCheckChild": "{name} için veli olarak sağlık bilgilerinin Hally'de tutulmasına açık onay veriyorum.",
+  "@healthConsentCheckChild": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "healthConsentCheckElder": "{name} sağlık bilgilerinin Hally'de tutulmasına yazılı ya da sözlü onay verdi. Bu beyan adımla ve tarihiyle saklanır.",
+  "@healthConsentCheckElder": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "healthConsentFullText": "Açık rıza metninin tamamı",
+  "healthConsentAccept": "Onaylıyorum",
+  "healthConsentCancel": "Vazgeç",
+  "healthConsentDeclinedTitle": "{name} onay vermedi",
+  "@healthConsentDeclinedTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "healthConsentDeclinedBody": "{name} Kolay mod telefonunda sağlık bilgilerinin tutulmasına \"Hayır\" dedi. Yeni ilaç ve ölçüm eklenemez. Fikrini değiştirirse telefonundan onaylayabilir.",
+  "@healthConsentDeclinedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "healthConsentOk": "Tamam",
+  "easyConsentHello": "Merhaba {name}",
+  "@easyConsentHello": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "easyConsentAsk": "{asker}, ilaçlarınızı ve tansiyon ölçümlerinizi Hally'de takip etmek istiyor.",
+  "@easyConsentAsk": {
+    "placeholders": {
+      "asker": {
+        "type": "String"
+      }
+    }
+  },
+  "easyConsentAskFamily": "Aileniz, ilaçlarınızı ve tansiyon ölçümlerinizi Hally'de takip etmek istiyor.",
+  "easyConsentWho": "Bu bilgileri yalnızca ailenizdeki izin verdiğiniz kişiler görür.",
+  "easyConsentQuestion": "Buna onay veriyor musunuz?",
+  "easyConsentYes": "Evet, onaylıyorum",
+  "easyConsentNo": "Hayır",
+  "easyConsentMore": "Daha fazla bilgi",
+  "easyConsentMoreBody": "İlaç ve ölçümleriniz şifreli olarak Almanya'daki sunucumuzda saklanır ve reklam için kullanılmaz. \"Hayır\" derseniz yeni kayıt eklenmez, eski kayıtlar 7 gün sonra silinir. Kararınızı istediğiniz zaman bu telefondan değiştirebilirsiniz.",
+  "easyConsentOff": "Sağlık takibi kapalı",
+  "easyConsentTurnOn": "Açmak istiyorum",
+  "elderConsentHow": "Sağlık bilgileri için onayı nasıl alınacak?",
+  "elderConsentSelf": "Kendi telefonundan onaylasın",
+  "elderConsentSelfHint": "Kolay mod telefonunu eşleyince ilk açılışta sorulur. O zamana kadar ilaç ve ölçüm eklenebilir, \"onay bekliyor\" yazar.",
+  "elderConsentAttested": "Onayını yazılı ya da sözlü aldım",
+  "elderConsentAttestedHint": "Telefonu yoksa. Bu beyan senin adınla ve tarihiyle saklanır.",
+  "elderConsentPending": "Onay bekliyor",
+  "consentsTitle": "Onaylarım",
+  "consentsSubtitle": "Kim neye, ne zaman onay verdi",
+  "consentsAi": "Yapay zekâ ile işleme",
+  "consentsAiHint": "Fotoğraf okuma, Hally'ye sor, Metne çevir",
+  "consentsHealthOf": "{name} · sağlık bilgileri",
+  "@consentsHealthOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "consentsRelative": "{name} (yakınım)",
+  "@consentsRelative": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "consentsByMe": "Sen verdin",
+  "consentsBy": "{name} verdi",
+  "@consentsBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "consentsBySelf": "Kendi telefonundan",
+  "consentsAttested": "Yazılı ya da sözlü beyan",
+  "consentsGivenOn": "Verildi · {date}",
+  "@consentsGivenOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "consentsDeclinedOn": "\"Hayır\" dedi · kayıtlar {date} silinir",
+  "@consentsDeclinedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "consentsNone": "Onay yok",
+  "consentsWithdraw": "Geri al",
+  "consentsGive": "Onay ver",
+  "consentsHealthNote": "Sağlık onayını geri alırsan o kişinin ilaç, ölçüm ve sağlık kartı kayıtları silinir. Önce sorarız.",
+  "consentsWithdrawTitle": "Onay geri alınsın mı?",
+  "consentsWithdrawHealthBody": "{name} için ilaç, ölçüm ve sağlık kartı kayıtları hemen silinir ve yeni kayıt eklenemez.",
+  "@consentsWithdrawHealthBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "consentsWithdrawAiBody": "Fotoğraf okuma, Hally'ye sor ve Metne çevir kapanır. Tekrar kullanmak istediğinde yeniden sorarız.",
   "studyCheckInChip": "Ara ara sor: {minutes} dk",
   "@studyCheckInChip": {
     "placeholders": {

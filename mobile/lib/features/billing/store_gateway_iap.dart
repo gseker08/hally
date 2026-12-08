@@ -88,7 +88,7 @@ class InAppPurchaseStoreGateway implements StoreGateway {
   }
 
   @override
-  Future<StorePurchaseResult?> buy(String productId, {bool withTrial = false}) async {
+  Future<StorePurchaseResult?> buy(String productId, {bool withTrial = false, String? accountToken}) async {
     await init();
     if (!_available) throw StoreUnavailableException();
     if (!_details.containsKey(productId)) await prices([productId]);
@@ -99,7 +99,7 @@ class InAppPurchaseStoreGateway implements StoreGateway {
     _buying = completer;
     _buyingProduct = productId;
     try {
-      final started = await _iap.buyNonConsumable(purchaseParam: PurchaseParam(productDetails: details));
+      final started = await _iap.buyNonConsumable(purchaseParam: PurchaseParam(productDetails: details, applicationUserName: accountToken));
       if (!started && !completer.isCompleted) completer.complete(null);
     } catch (e) {
       if (!completer.isCompleted) completer.completeError(e);

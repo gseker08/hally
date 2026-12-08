@@ -238,6 +238,12 @@ public enum NotificationKind
     /// <summary>"Güler onayladı" / "onaylamadı": a parent decided on the caregiver's suggestion.</summary>
     ChangeDecided,
 
+    /// <summary>"Hatice sağlık bilgilerinin tutulmasını onaylamadı": a relative said "Hayır" on their Easy mode phone (target = the relative).</summary>
+    ConsentDeclined,
+
+    /// <summary>"Hatice sağlık bilgilerinin tutulmasını onayladı" (target = the relative).</summary>
+    ConsentGiven,
+
     /// <summary>"Elif hâlâ okuyor mu?" with Devam ediyor / Bitir: to whoever started the homework/reading timer (target = the child).</summary>
     StudyCheckIn,
 

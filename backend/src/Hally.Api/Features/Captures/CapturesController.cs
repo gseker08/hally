@@ -39,6 +39,7 @@ public class CapturesController(
     /// found item that names no child (the parent picked "for whom" before sending).</summary>
     [HttpPost]
     [Idempotent]
+    [Consents.RequiresAiConsent]
     [RequestSizeLimit(MaxTotalBytes + 256 * 1024)]
     [RequestFormLimits(MultipartBodyLengthLimit = MaxTotalBytes + 256 * 1024)]
     [ProducesResponseType<CaptureDto>(201)]
@@ -127,6 +128,7 @@ public class CapturesController(
     /// <summary>Retries extraction for a capture that failed (e.g. AI provider unavailable).</summary>
     [HttpPost("{captureId:guid}/retry")]
     [Idempotent]
+    [Consents.RequiresAiConsent]
     public async Task<ActionResult<CaptureDto>> Retry(Guid familyId, Guid captureId, [FromQuery] List<Guid>? childIds, CancellationToken ct)
     {
         var capture = await db.Captures.FirstOrDefaultAsync(c => c.Id == captureId && c.FamilyId == familyId, ct)

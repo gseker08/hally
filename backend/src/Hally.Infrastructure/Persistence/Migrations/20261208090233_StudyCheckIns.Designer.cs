@@ -13,7 +13,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Hally.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(HallyDbContext))]
-    [Migration("20261207184114_StudyCheckIns")]
+    [Migration("20261208090233_StudyCheckIns")]
     partial class StudyCheckIns
     {
         /// <inheritdoc />
@@ -2060,6 +2060,23 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("ConsentAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("consent_at");
+
+                    b.Property<Guid?>("ConsentByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("consent_by_user_id");
+
+                    b.Property<DateTimeOffset?>("ConsentDeclinedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("consent_declined_at");
+
+                    b.Property<string>("ConsentMode")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("consent_mode");
+
+                    b.Property<bool>("ConsentPending")
+                        .HasColumnType("boolean")
+                        .HasColumnName("consent_pending");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -4890,6 +4907,63 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.ToTable("rewards", (string)null);
                 });
 
+            modelBuilder.Entity("Hally.Domain.Privacy.ConsentRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("action");
+
+                    b.Property<Guid?>("ChildId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("child_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Mode")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("mode");
+
+                    b.Property<string>("TextVersion")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("text_version");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_consent_records");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_consent_records_user_id");
+
+                    b.HasIndex("FamilyId", "ChildId")
+                        .HasDatabaseName("ix_consent_records_family_id_child_id");
+
+                    b.ToTable("consent_records", (string)null);
+                });
+
             modelBuilder.Entity("Hally.Domain.School.BagCheck", b =>
                 {
                     b.Property<Guid>("Id")
@@ -5653,6 +5727,10 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("AiConsentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ai_consent_at");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -7270,6 +7348,15 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_rewards_families_family_id");
+                });
+
+            modelBuilder.Entity("Hally.Domain.Privacy.ConsentRecord", b =>
+                {
+                    b.HasOne("Hally.Domain.Families.Family", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_consent_records_families_family_id");
                 });
 
             modelBuilder.Entity("Hally.Domain.School.BagCheck", b =>

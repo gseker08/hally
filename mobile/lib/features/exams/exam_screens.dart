@@ -331,7 +331,6 @@ class _ExamEditor extends ConsumerStatefulWidget {
 class _ExamEditorState extends ConsumerState<_ExamEditor> {
   late final _subject = TextEditingController(text: widget.exam?.subject ?? '');
   late final _topics = TextEditingController(text: widget.exam?.topics ?? '');
-  late final _slot = TextEditingController(text: widget.exam?.slot ?? '');
   late String? _childId = widget.exam?.childId ?? widget.childId;
   late DateTime _date = widget.exam?.date ?? DateUtils.dateOnly(DateTime.now()).add(const Duration(days: 3));
   late int? _studyDays = widget.exam == null ? 3 : widget.exam!.studyDaysBefore;
@@ -341,7 +340,6 @@ class _ExamEditorState extends ConsumerState<_ExamEditor> {
   void dispose() {
     _subject.dispose();
     _topics.dispose();
-    _slot.dispose();
     super.dispose();
   }
 
@@ -355,7 +353,8 @@ class _ExamEditorState extends ConsumerState<_ExamEditor> {
       subject: _subject.text.trim(),
       date: _date,
       topics: _topics.text.trim().isEmpty ? null : _topics.text.trim(),
-      slot: _slot.text.trim().isEmpty ? null : _slot.text.trim(),
+      // No time on the form any more (the date is enough); an older exam keeps the lesson/time it had.
+      slot: widget.exam?.slot,
       studyDaysBefore: _studyDays,
     );
     if (ref.read(editModeProvider) == EditMode.suggest) {
@@ -487,28 +486,13 @@ class _ExamEditorState extends ConsumerState<_ExamEditor> {
             const SizedBox(height: HallySpace.md),
             Text(l10n.examsDate, style: label),
             const SizedBox(height: HallySpace.xs),
-            Row(children: [
-              Expanded(
-                flex: 3,
-                child: OutlinedButton.icon(
-                  key: const Key('exam.date'),
-                  style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
-                  onPressed: _pickDate,
-                  icon: const Icon(HallyIcons.calendarBlank, size: 18),
-                  label: Text(DateFormat.MMMMEEEEd(_locale(context)).format(_date), overflow: TextOverflow.ellipsis),
-                ),
-              ),
-              const SizedBox(width: HallySpace.sm),
-              Expanded(
-                flex: 2,
-                child: TextField(
-                  key: const Key('exam.slot'),
-                  controller: _slot,
-                  maxLength: 20,
-                  decoration: InputDecoration(hintText: l10n.examsSlotHint, counterText: '', isDense: true, prefixIcon: const Icon(HallyIcons.clock, size: 18)),
-                ),
-              ),
-            ]),
+            OutlinedButton.icon(
+              key: const Key('exam.date'),
+              style: OutlinedButton.styleFrom(minimumSize: const Size(double.infinity, 48), alignment: Alignment.centerLeft),
+              onPressed: _pickDate,
+              icon: const Icon(HallyIcons.calendarBlank, size: 18),
+              label: Text(DateFormat.MMMMEEEEd(_locale(context)).format(_date), overflow: TextOverflow.ellipsis),
+            ),
             const SizedBox(height: HallySpace.md),
             Text(l10n.examsTopics, style: label),
             const SizedBox(height: HallySpace.xs),

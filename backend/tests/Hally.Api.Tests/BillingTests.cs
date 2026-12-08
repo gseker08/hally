@@ -16,7 +16,8 @@ public record LimitsBody(int MaxAdults, int ScansPerWeek, int ScansPerMonth, int
 public record UsageBody(int Adults, int ScansThisWeek, int ScansThisMonth, int ActiveShareLinks);
 public record EntitlementBody(string Plan, string State, string? Source, string? ProductId, DateTimeOffset? ExpiresAt, bool WillRenew,
     bool TrialAvailable, bool PurchasedByMe, LimitsBody Limits, UsageBody Usage, bool SellingEnabled,
-    string? PurchasedByName = null, bool PurchasedByInFamily = false, bool CanPurchase = false);
+    string? PurchasedByName = null, bool PurchasedByInFamily = false, bool CanPurchase = false, DateTimeOffset? GiftUntil = null,
+    string? StoreAccountToken = null);
 
 [Collection(ApiCollection.Name)]
 public class BillingTests(HallyApiFactory api)
@@ -239,6 +240,45 @@ public class BillingTests(HallyApiFactory api)
             .Should().Be(HttpStatusCode.OK, "unknown purchases are acknowledged and ignored");
     }
 
+    [Fact]
+    public async Task A_purchase_made_for_one_account_cannot_be_claimed_by_another()
+    {
+        var (ayse, ayseFamily) = await Family();
+        var (stranger, strangerFamily) = await Family();
+        var account = (await Entitlement(ayse, ayseFamily)).StoreAccountToken;
+        account.Should().MatchRegex("^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$");
+        (await Entitlement(ayse, ayseFamily)).StoreAccountToken.Should().Be(account, "the same account always gets the same id");
+        (await Entitlement(stranger, strangerFamily)).StoreAccountToken.Should().NotBe(account);
+
+        var token = $"sandbox:hally_plus_monthly:{Guid.NewGuid():N}:{account}";
+        var res = await Buy(stranger, strangerFamily, token);
+        res.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await res.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString().Should().Be("billing.purchase_in_use");
+        (await Buy(ayse, ayseFamily, token)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task A_refunded_google_purchase_ends_plus_at_once()
+    {
+        var (ayse, familyId) = await Family();
+        var token = $"sandbox:hally_plus_monthly:{Guid.NewGuid():N}";
+        (await Buy(ayse, familyId, token)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await Entitlement(ayse, familyId)).Plan.Should().Be("Plus");
+
+        // The voided token is no longer known to the store API (the sandbox reads an "-expired" prefix as gone).
+        using (var scope = api.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<HallyDbContext>();
+            await db.Subscriptions.Where(s => s.FamilyId == familyId).ExecuteUpdateAsync(u => u.SetProperty(s => s.StoreReference, "sandbox-gone:hally_plus_monthly"));
+        }
+
+        var options = api.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<BillingOptions>>().Value;
+        var data = Convert.ToBase64String(JsonSerializer.SerializeToUtf8Bytes(new { voidedPurchaseNotification = new { purchaseToken = "sandbox-gone:hally_plus_monthly", refundType = 1 } }));
+        (await api.CreateClient().PostAsJsonAsync($"/api/v1/billing/notifications/google?token={options.Google.NotificationToken}", new { message = new { data } }))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+        (await Entitlement(ayse, familyId)).Plan.Should().Be("Free");
+    }
+
     private async Task<HttpClient> Join(HttpClient owner, Guid familyId, string name, string? role = null)
     {
         var invite = (await (await owner.PostIdempotentAsync($"/api/v1/families/{familyId}/invitations", role is null ? null : new { role }))
@@ -422,7 +462,10 @@ public class SubscriptionDomainTests
         var p = GooglePlayVerifier.ParseSubscription(active, "tok", products, out var ack)!;
         p.ExpiresAt.Should().Be(new DateTimeOffset(2026, 12, 13, 9, 0, 0, 123, TimeSpan.Zero));
         p.WillRenew.Should().BeTrue();
+        p.AccountToken.Should().BeNull();
         ack.Should().BeTrue();
+        GooglePlayVerifier.ParseSubscription(active.Replace("{\"subscriptionState\"", "{\"externalAccountIdentifiers\":{\"obfuscatedExternalAccountId\":\"acc-1\"},\"subscriptionState\""), "tok", products, out _)!
+            .AccountToken.Should().Be("acc-1");
 
         var onHold = active.Replace("SUBSCRIPTION_STATE_ACTIVE", "SUBSCRIPTION_STATE_ON_HOLD");
         GooglePlayVerifier.ParseSubscription(onHold, "tok", products, out _)!.ExpiresAt.Should().Be(DateTimeOffset.UnixEpoch);

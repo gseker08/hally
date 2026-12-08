@@ -84,7 +84,8 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
         final messenger = ScaffoldMessenger.of(context);
         ref.read(analyticsProvider).track(AnalyticsEvent.purchaseStarted, {'product': product.id});
         try {
-          final purchase = await ref.read(storeGatewayProvider).buy(product.id, withTrial: withTrial);
+          final purchase = await ref.read(storeGatewayProvider).buy(product.id,
+              withTrial: withTrial, accountToken: ref.read(entitlementProvider).valueOrNull?.storeAccountToken);
           if (purchase == null) return; // cancelled in the store sheet
           await ref.read(billingRepositoryProvider)
               .registerPurchase(familyId, store: purchase.store, productId: purchase.productId, token: purchase.token);

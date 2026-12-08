@@ -71,7 +71,14 @@ void main() {
     iap.onBuy = (p) => scheduleMicrotask(() => iap.updates.add([_purchase(p.productDetails.id, PurchaseStatus.purchased, token: 'tok-42')]));
     final gateway = InAppPurchaseStoreGateway(iap: iap, store: 'GooglePlay');
 
-    final result = await gateway.buy('hally_plus_monthly');
+    String? sentAccount;
+    final previous = iap.onBuy!;
+    iap.onBuy = (p) {
+      sentAccount = p.applicationUserName;
+      previous(p);
+    };
+    final result = await gateway.buy('hally_plus_monthly', accountToken: '0b6e3c1d-2f4a-5b6c-8d7e-9f0a1b2c3d4e');
+    expect(sentAccount, '0b6e3c1d-2f4a-5b6c-8d7e-9f0a1b2c3d4e', reason: 'only this account can claim the purchase on the server');
     expect(result!.store, 'GooglePlay');
     expect(result.token, 'tok-42');
     await pumpEventQueue();

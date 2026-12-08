@@ -7,11 +7,13 @@ import 'package:home_widget/home_widget.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'app.dart';
+import 'core/api/api_client.dart';
 import 'core/config/app_config.dart';
 import 'core/locale/app_language.dart';
 import 'core/monitoring/error_scrubber.dart';
 import 'core/session/app_session.dart';
 import 'features/notifications/ios_background.dart';
+import 'features/privacy/consents.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -82,7 +84,10 @@ class _SessionRootState extends State<_SessionRoot> {
   @override
   Widget build(BuildContext context) => ProviderScope(
         key: ValueKey(_generation),
-        overrides: [initialLanguageProvider.overrideWithValue(_language)],
+        overrides: [
+          initialLanguageProvider.overrideWithValue(_language),
+          consentPromptProvider.overrideWith((ref) => (ask, bare) => promptConsent(ref, ask, bare)),
+        ],
         child: const HallyApp(),
       );
 }

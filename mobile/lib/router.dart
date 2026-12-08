@@ -24,6 +24,7 @@ import 'features/profile/profile_screen.dart';
 import 'features/auth/sign_in_screen.dart';
 import 'features/billing/paywall_screen.dart';
 import 'features/points/points_screen.dart';
+import 'features/privacy/consents.dart';
 import 'features/privacy/privacy_screen.dart';
 import 'features/capture/capture_text_screen.dart';
 import 'features/capture/intake_screen.dart';
@@ -252,6 +253,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           path: '/calendar-sync/:provider',
           builder: (_, s) => CalendarConnectScreen(provider: CalendarProvider.values.firstWhere((p) => p.name == s.pathParameters['provider'], orElse: () => CalendarProvider.other))),
       GoRoute(path: '/privacy', builder: (_, __) => const PrivacyScreen()),
+      GoRoute(path: '/privacy/consents', builder: (_, __) => const ConsentsScreen()),
       StatefulShellRoute.indexedStack(
         builder: (_, __, shell) => HomeShell(shell: shell),
         branches: [

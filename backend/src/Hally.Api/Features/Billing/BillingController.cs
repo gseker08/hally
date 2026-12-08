@@ -36,7 +36,8 @@ public record EntitlementDto(
     string? PurchasedByName = null,
     bool PurchasedByInFamily = false,
     bool CanPurchase = false,
-    DateTimeOffset? GiftUntil = null);
+    DateTimeOffset? GiftUntil = null,
+    string? StoreAccountToken = null);
 
 public record PurchaseRequest(SubscriptionSource Store, string ProductId, string Token);
 
@@ -129,6 +130,11 @@ public class BillingController(
 
         var userId = User.UserId();
         var now = clock.GetUtcNow();
+        if (!StoreAccount.Allows(purchase, userId))
+        {
+            // Bought by another Hally account: its transaction id or token alone does not unlock Plus here.
+            throw new ConflictException("billing.purchase_in_use", "This purchase belongs to another account.");
+        }
 
         // One plan per family: while a parent's renewing subscription covers the family, nobody else pays again.
         // The same purchase coming back (restore, renewal) is fine, and so is a new one once the payer left or cancelled.
@@ -203,7 +209,8 @@ public class BillingController(
             holderName,
             holderInFamily,
             selling && isParent && !covered,
-            sub?.GiftUntil > clock.GetUtcNow() ? sub.GiftUntil : null);
+            sub?.GiftUntil > clock.GetUtcNow() ? sub.GiftUntil : null,
+            isParent ? StoreAccount.TokenFor(userId) : null);
     }
 
     private static PlanLimitsDto ToDto(PlanLimits l) => new(l.MaxAdults, l.ScansPerWeek, l.ScansPerMonth, l.ActiveShareLinks, l.RemindersPerItem,
@@ -265,9 +272,11 @@ public class StoreNotificationsController(
     public async Task<IActionResult> Apple([FromBody] JsonElement body, CancellationToken ct)
     {
         string? originalTransactionId = null;
+        var revoked = false;
         try
         {
             var payload = AppStoreVerifier.JwsPayload(body.GetProperty("signedPayload").GetString()!);
+            revoked = payload.TryGetProperty("notificationType", out var type) && type.GetString() is "REFUND" or "REVOKE";
             var tx = AppStoreVerifier.JwsPayload(payload.GetProperty("data").GetProperty("signedTransactionInfo").GetString()!);
             originalTransactionId = tx.GetProperty("originalTransactionId").GetString();
         }
@@ -276,7 +285,7 @@ public class StoreNotificationsController(
             return BadRequest();
         }
 
-        await Refresh(SubscriptionSource.AppStore, originalTransactionId, ct);
+        await Refresh(SubscriptionSource.AppStore, originalTransactionId, ct, revoked);
         return Ok();
     }
 
@@ -293,6 +302,7 @@ public class StoreNotificationsController(
         }
 
         string? purchaseToken = null;
+        var voidedPurchase = false;
         try
         {
             var data = Convert.FromBase64String(body.GetProperty("message").GetProperty("data").GetString()!);
@@ -301,17 +311,26 @@ public class StoreNotificationsController(
             {
                 purchaseToken = n.GetProperty("purchaseToken").GetString();
             }
+            else if (doc.RootElement.TryGetProperty("voidedPurchaseNotification", out var voided))
+            {
+                // Refunded or charged back: Play revokes the subscription, and the re-check below ends Plus.
+                purchaseToken = voided.GetProperty("purchaseToken").GetString();
+                voidedPurchase = true;
+                logger.LogInformation("Google Play voided purchase notification");
+            }
         }
         catch (Exception ex) when (ex is FormatException or KeyNotFoundException or InvalidOperationException or JsonException)
         {
             return BadRequest();
         }
 
-        await Refresh(SubscriptionSource.GooglePlay, purchaseToken, ct);
+        await Refresh(SubscriptionSource.GooglePlay, purchaseToken, ct, voidedPurchase);
         return Ok(); // ack so Pub/Sub does not redeliver
     }
 
-    private async Task Refresh(SubscriptionSource store, string? reference, CancellationToken ct)
+    /// <param name="refunded">The store said the purchase was refunded or revoked. When the store API no longer
+    /// knows it, Plus ends now instead of running to the paid-up date.</param>
+    private async Task Refresh(SubscriptionSource store, string? reference, CancellationToken ct, bool refunded = false)
     {
         if (string.IsNullOrEmpty(reference))
         {
@@ -328,6 +347,11 @@ public class StoreNotificationsController(
         var purchase = await verification.VerifyAsync(store, reference, ct);
         if (purchase is null)
         {
+            if (refunded && sub.ProductId is { } productId)
+            {
+                await updater.ApplyAsync(sub.FamilyId, store, new StorePurchase(productId, reference, DateTimeOffset.UnixEpoch, false), null, ct);
+            }
+
             return;
         }
 

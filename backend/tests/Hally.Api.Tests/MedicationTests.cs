@@ -22,6 +22,7 @@ public class MedicationTests(HallyApiFactory api)
         var partner = await api.SignInAsync($"{Guid.NewGuid():N}@example.com", "Mehmet Kaya", "en");
         await partner.PostIdempotentAsync($"/api/v1/invitations/{invite.Token}/accept", null);
         var child = (await (await owner.PostIdempotentAsync($"/api/v1/families/{family.Id}/children", new { firstName = "Ela" })).Content.ReadFromJsonAsync<ChildBody>())!;
+        await owner.GiveHealthConsentAsync(family.Id, child.Id);
         return (owner, partner, family.Id, child.Id);
     }
 

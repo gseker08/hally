@@ -126,7 +126,8 @@ class ChildProfile {
       this.kind = 'Child',
       this.relation,
       this.relationOf,
-      this.relationMine = true});
+      this.relationMine = true,
+      this.healthConsent = 'none'});
 
   factory ChildProfile.fromJson(Map<String, dynamic> j) => ChildProfile(
         id: j['id'] as String,
@@ -137,6 +138,7 @@ class ChildProfile {
         kind: j['kind'] as String? ?? 'Child',
         relation: j['relation'] as String?,
         relationOf: j['relationOf'] as String?,
+        healthConsent: j['healthConsent'] as String? ?? 'none',
       );
 
   /// The same profile as [viewerId] sees it: "Annem" is only that member's mother (see [relationMine]).
@@ -151,6 +153,7 @@ class ChildProfile {
         relationOf: relationOf,
         // Profiles from before the server kept it: the family's founder most likely added them.
         relationMine: relationOf != null ? relationOf == viewerId : viewerIsOwner,
+        healthConsent: healthConsent,
       );
 
   final String id;
@@ -172,6 +175,9 @@ class ChildProfile {
   final bool relationMine;
 
   bool get isElder => kind == 'Elder';
+
+  /// Health consent: given, pending (a relative has not answered on their Kolay mod phone yet), declined or none.
+  final String healthConsent;
 
   /// Relative API path of the profile photo; it changes whenever the photo does. Null shows the initial.
   final String? photoUrl;

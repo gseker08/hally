@@ -39,9 +39,10 @@ String elderName(AppLocalizations l10n, ChildProfile p) =>
 String personName(AppLocalizations l10n, ChildProfile p) => p.isElder ? elderName(l10n, p) : p.firstName;
 
 abstract interface class ElderRepository {
-  /// Adds a "Yakınım" profile. [consent]: the relative knows and agreed to their health data being kept (required).
+  /// Adds a "Yakınım" profile. [consentMode]: "self" (they answer on their own Kolay mod phone) or "attested" (the
+  /// parent got their agreement in writing or in words; kept with the parent's name).
   Future<ChildProfile> addElder(String familyId,
-      {required String firstName, required String relation, int? birthYear, String? color, required bool consent});
+      {required String firstName, required String relation, int? birthYear, String? color, required String consentMode});
 
   Future<ChildProfile> updateElder(String familyId, String id,
       {required String firstName, required String relation, int? birthYear, required String color});
@@ -65,7 +66,7 @@ class ApiElderRepository implements ElderRepository {
 
   @override
   Future<ChildProfile> addElder(String familyId,
-          {required String firstName, required String relation, int? birthYear, String? color, required bool consent}) =>
+          {required String firstName, required String relation, int? birthYear, String? color, required String consentMode}) =>
       _call(() async {
         final res = await _api.dio.post<Map<String, dynamic>>('/api/v1/families/$familyId/children', data: {
           'firstName': firstName,
@@ -73,7 +74,8 @@ class ApiElderRepository implements ElderRepository {
           'color': color,
           'kind': 'Elder',
           'relation': relation,
-          'consent': consent,
+          'consent': consentMode == 'attested',
+          'consentMode': consentMode,
         });
         return ChildProfile.fromJson(res.data!);
       });
