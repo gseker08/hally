@@ -67,3 +67,48 @@ class EasyCallChoice extends StatelessWidget {
     );
   }
 }
+
+/// A big square call button, as on the child phone: [video] false calls with sound only.
+class EasyCallButton extends ConsumerWidget {
+  const EasyCallButton({super.key, required this.to, required this.video, this.size = 58, this.labelled = false});
+
+  final String to;
+  final bool video;
+  final double size;
+
+  /// With its words beside the icon, filling the width it is given.
+  final bool labelled;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final label = video ? l10n.easyCallVideo : l10n.easyCallVoice;
+    final style = FilledButton.styleFrom(
+      backgroundColor: video ? theme.colorScheme.primary : HallyColors.accent(HallyColors.sage, theme.brightness),
+      foregroundColor: Colors.white,
+      minimumSize: Size(size, size),
+      maximumSize: labelled ? Size.fromHeight(size) : Size(size, size),
+      padding: labelled ? const EdgeInsets.symmetric(horizontal: 12) : EdgeInsets.zero,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+    );
+    void call() => ref.read(callControllerProvider.notifier).start(to, video: video);
+    final icon = video ? HallyIcons.videoCamera : HallyIcons.phone;
+    if (labelled) {
+      // Icon above the words, so "Görüntülü ara" fits at full size on a narrow phone.
+      return FilledButton(
+        style: style,
+        onPressed: call,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 28),
+          const SizedBox(height: 4),
+          FittedBox(fit: BoxFit.scaleDown, child: Text(label, style: _easyText.copyWith(fontSize: 18))),
+        ]),
+      );
+    }
+    return Tooltip(
+      message: label,
+      child: FilledButton(style: style, onPressed: call, child: Icon(icon, size: size * 0.5, semanticLabel: label)),
+    );
+  }
+}

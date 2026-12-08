@@ -315,9 +315,13 @@ void main() {
 
   testWidgets('the message list puts new messages first', (tester) async {
     _phone(tester);
-    await tester.pumpWidget(_app(const EasyInboxScreen(), _Chats()));
+    final calls = _Calls();
+    await tester.pumpWidget(_app(const EasyInboxScreen(), _Chats(), calls: calls));
     await tester.pumpAndSettle();
     await _shot(tester, '2-mesajlar');
+    await tester.tap(find.byKey(const Key('easy.inbox.u2.call')));
+    await tester.pumpAndSettle();
+    expect(calls.started, [('u2', false)]);
     expect(find.text('2 yeni'), findsOneWidget);
     expect(tester.getTopLeft(find.byKey(const Key('easy.inbox.u1'))).dy, lessThan(tester.getTopLeft(find.byKey(const Key('easy.inbox.u2'))).dy));
   });
@@ -341,11 +345,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('easy.messages.new')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('easy.chat.call')));
-    await tester.pumpAndSettle();
     await _shot(tester, '6-sohbetten-ara');
-    expect(find.text('Güler nasıl aransın?'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('easy.callVideo')));
+    // In the chat, as on the child phone, both buttons call straight away.
+    await tester.tap(find.byKey(const Key('easy.chat.video')));
     await tester.pumpAndSettle();
     expect(calls.started, [('u1', true)]);
   });
