@@ -2598,5 +2598,11 @@
   "studyNoticeChannel": "作业和阅读确认",
   "studyNoticeChannelDescription": "计时进行中会问“还在读吗？”。",
   "studyNoticeContinue": "还在继续",
-  "studyNoticeFinish": "结束"
+  "studyNoticeFinish": "结束",
+  "easyCallWho": "怎么给{name}打电话?",
+  "easyCallVoice": "语音通话",
+  "easyCallVideo": "视频通话",
+  "easyCallCancel": "取消",
+  "easyVoiceAskVideoCall": "要和{name}视频通话吗?",
+  "easyVoiceVideoCallYes": "好，视频通话"
 }

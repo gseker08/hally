@@ -8,7 +8,7 @@ import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../bedtime/bedtime.dart' show StorySpeaker, TtsStorySpeaker;
-import '../calls/call_controller.dart';
+import 'easy_call.dart';
 import '../messages/chat_voice.dart';
 import '../messages/chats_screen.dart' show chatPollInterval, chatTime;
 import '../messages/kid_chats.dart' show KidChatsApi, kidChatsApiProvider, kidChatListProvider;
@@ -207,29 +207,37 @@ class _EasyChatRow extends ConsumerWidget {
           onTap: () => openEasyChat(context, ref, userId, name),
           child: Padding(
             padding: const EdgeInsets.all(HallySpace.md),
-            child: Row(children: [
-              HallyAvatar(name: name, size: 64),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(name.split(' ').first, style: _easyText.copyWith(fontSize: 24, color: theme.colorScheme.onSurface)),
-                  Text(
-                    last == null ? l10n.easyNoMessagesYet : chatPreview(last, photo: l10n.chatPhoto, voice: l10n.chatVoice),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                        color: fresh ? theme.colorScheme.onSurface : theme.colorScheme.onSurfaceVariant, fontWeight: fresh ? FontWeight.w700 : null),
-                  ),
-                ]),
-              ),
-              if (fresh)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(color: HallyColors.cherryStrong, borderRadius: BorderRadius.circular(14)),
-                  child: Text(l10n.easyNewCount(chat.unread), style: _easyText.copyWith(fontSize: 17, color: Colors.white)),
-                )
-              else
-                const Icon(HallyIcons.caretRight, size: 32),
+            child: Column(children: [
+              Row(children: [
+                HallyAvatar(name: name, size: 64),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(name.split(' ').first, style: _easyText.copyWith(fontSize: 24, color: theme.colorScheme.onSurface)),
+                    Text(
+                      last == null ? l10n.easyNoMessagesYet : chatPreview(last, photo: l10n.chatPhoto, voice: l10n.chatVoice),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                          color: fresh ? theme.colorScheme.onSurface : theme.colorScheme.onSurfaceVariant, fontWeight: fresh ? FontWeight.w700 : null),
+                    ),
+                  ]),
+                ),
+                if (fresh)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(color: HallyColors.cherryStrong, borderRadius: BorderRadius.circular(14)),
+                    child: Text(l10n.easyNewCount(chat.unread), style: _easyText.copyWith(fontSize: 17, color: Colors.white)),
+                  )
+                else
+                  const Icon(HallyIcons.caretRight, size: 32),
+              ]),
+              const SizedBox(height: HallySpace.md),
+              Row(children: [
+                Expanded(child: EasyCallButton(key: Key('easy.inbox.$userId.call'), to: userId, video: false, size: 80, labelled: true)),
+                const SizedBox(width: 10),
+                Expanded(child: EasyCallButton(key: Key('easy.inbox.$userId.video'), to: userId, video: true, size: 80, labelled: true)),
+              ]),
             ]),
           ),
         ),
@@ -401,21 +409,10 @@ class _EasyChatScreenState extends ConsumerState<EasyChatScreen> {
           Flexible(child: Text(first, overflow: TextOverflow.ellipsis, style: _easyText.copyWith(fontSize: 26, color: theme.colorScheme.onSurface))),
         ]),
         actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: HallySpace.sm),
-            child: FilledButton.icon(
-              key: const Key('easy.chat.call'),
-              style: FilledButton.styleFrom(
-                backgroundColor: HallyColors.sage,
-                minimumSize: const Size(0, 54),
-                padding: const EdgeInsets.symmetric(horizontal: 18),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-              ),
-              onPressed: () => ref.read(callControllerProvider.notifier).start(widget.userId, video: false),
-              icon: const Icon(HallyIcons.phone, size: 26),
-              label: Text(l10n.easyCall, style: _easyText.copyWith(fontSize: 20)),
-            ),
-          ),
+          EasyCallButton(key: const Key('easy.chat.call'), to: widget.userId, video: false),
+          const SizedBox(width: HallySpace.sm),
+          EasyCallButton(key: const Key('easy.chat.video'), to: widget.userId, video: true),
+          const SizedBox(width: HallySpace.sm),
         ],
       ),
       body: Column(children: [

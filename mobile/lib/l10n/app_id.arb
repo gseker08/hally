@@ -2534,5 +2534,11 @@
   "studyNoticeChannel": "Pertanyaan PR dan membaca",
   "studyNoticeChannelDescription": "Menanyakan \"Masih membaca?\" saat pengatur waktu berjalan.",
   "studyNoticeContinue": "Masih lanjut",
-  "studyNoticeFinish": "Selesai"
+  "studyNoticeFinish": "Selesai",
+  "easyCallWho": "Telepon {name} dengan apa?",
+  "easyCallVoice": "Telepon suara",
+  "easyCallVideo": "Video call",
+  "easyCallCancel": "Batal",
+  "easyVoiceAskVideoCall": "Video call {name}?",
+  "easyVoiceVideoCallYes": "Ya, video call"
 }

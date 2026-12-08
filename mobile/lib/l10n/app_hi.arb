@@ -2534,5 +2534,11 @@
   "studyNoticeChannel": "होमवर्क और पढ़ाई के सवाल",
   "studyNoticeChannelDescription": "टाइमर चलते समय पूछता है \"अभी भी पढ़ रहे हैं?\"।",
   "studyNoticeContinue": "जारी है",
-  "studyNoticeFinish": "खत्म करें"
+  "studyNoticeFinish": "खत्म करें",
+  "easyCallWho": "{name} को कैसे कॉल करें?",
+  "easyCallVoice": "आवाज़ कॉल",
+  "easyCallVideo": "वीडियो कॉल",
+  "easyCallCancel": "रहने दें",
+  "easyVoiceAskVideoCall": "{name} को वीडियो कॉल करें?",
+  "easyVoiceVideoCallYes": "हाँ, वीडियो कॉल"
 }

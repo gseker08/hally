@@ -2534,5 +2534,11 @@
   "studyNoticeChannel": "Perguntas de lição e leitura",
   "studyNoticeChannelDescription": "Pergunta \"Ainda está lendo?\" enquanto o cronômetro corre.",
   "studyNoticeContinue": "Continua",
-  "studyNoticeFinish": "Terminar"
+  "studyNoticeFinish": "Terminar",
+  "easyCallWho": "Como ligar para {name}?",
+  "easyCallVoice": "Ligação de voz",
+  "easyCallVideo": "Chamada de vídeo",
+  "easyCallCancel": "Cancelar",
+  "easyVoiceAskVideoCall": "Fazer chamada de vídeo para {name}?",
+  "easyVoiceVideoCallYes": "Sim, chamada de vídeo"
 }
