@@ -66,7 +66,8 @@ public record ChildPlaceDto(Guid Id, string Name, string Emoji, bool Here, bool 
 
 /// <param name="Ask">Kolay mod: the family asked to see this relative on the map and they have not answered yet.</param>
 /// <param name="CanStop">Kolay mod: the relative shares because they said yes, so they can turn it off themselves.</param>
-public record ChildLocationDto(bool Sharing, IReadOnlyList<ChildPlaceDto> Places, bool Ask = false, bool CanStop = false);
+/// <param name="CanStart">Kolay mod: not sharing and not asked; the relative can start sharing themselves.</param>
+public record ChildLocationDto(bool Sharing, IReadOnlyList<ChildPlaceDto> Places, bool Ask = false, bool CanStop = false, bool CanStart = false);
 
 /// <summary>A relative's own answer on their Kolay mod phone.</summary>
 public record LocationConsentRequest(bool Share);
@@ -204,20 +205,30 @@ public class LocationService(HallyDbContext db, NotificationPublisher publisher,
     {
         var share = await db.LocationShares.AsNoTracking().FirstOrDefaultAsync(s => s.FamilyId == familyId && s.Kind == LocationSubject.Child && s.SubjectId == childId, ct);
         var sharing = share?.IsActive(clock.GetUtcNow()) == true;
+        var ask = share is { Enabled: true, NeedsConsent: true, Consent: null };
+        var elder = await IsElderAsync(familyId, childId, ct);
         var places = await db.Places.AsNoTracking().Where(p => p.FamilyId == familyId).OrderBy(p => p.CreatedAt).ToListAsync(ct);
         return new ChildLocationDto(sharing, sharing
             ? places.Select(p => new ChildPlaceDto(p.Id, p.Name, p.Emoji, share!.PlaceId == p.Id, p.WatchIds.Contains(childId) && (p.NotifyArrive || p.NotifyLeave))).ToList()
             : [],
-            Ask: share is { Enabled: true, NeedsConsent: true, Consent: null },
-            CanStop: sharing && share!.NeedsConsent);
+            Ask: ask,
+            CanStop: sharing && share!.NeedsConsent,
+            CanStart: elder && !sharing && !ask);
     }
 
-    /// <summary>The relative answers on their Kolay mod phone: yes starts sharing, no (now or later) stops it.</summary>
+    private Task<bool> IsElderAsync(Guid familyId, Guid childId, CancellationToken ct) =>
+        db.Children.AsNoTracking().AnyAsync(c => c.Id == childId && c.FamilyId == familyId && c.Kind == CareKind.Elder, ct);
+
+    /// <summary>The relative answers on their Kolay mod phone: yes starts sharing (also unasked), no (now or later) stops it.</summary>
     public async Task<ChildLocationDto> AnswerAsync(Guid familyId, Guid childId, bool share, CancellationToken ct)
     {
-        var s = await db.LocationShares.FirstOrDefaultAsync(x => x.FamilyId == familyId && x.Kind == LocationSubject.Child && x.SubjectId == childId, ct)
-                ?? throw new DomainException("location.not_asked", "Nobody asked to share this location.");
+        if (!await IsElderAsync(familyId, childId, ct))
+        {
+            throw new ForbiddenException("elder.only", "Only a relative's Kolay mod phone decides on its own location.");
+        }
+
         var now = clock.GetUtcNow();
+        var s = await ShareAsync(familyId, LocationSubject.Child, childId, now, ct);
         var before = s.Consent;
         s.Answer(share, now);
         if (before != share)

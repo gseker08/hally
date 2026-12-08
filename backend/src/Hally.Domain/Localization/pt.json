@@ -242,7 +242,7 @@
   "invitePage.step.paste": "Cole o código abaixo.",
   "invitePage.title": "Convite",
   "list.and": " e ",
-  "location.consent.given.body": "{name} disse \"Sim\" no celular do Modo fácil. Você pode ver no mapa; dá para desligar a qualquer momento.",
+  "location.consent.given.body": "{name} começou a compartilhar a localização pelo celular do Modo fácil. Você pode ver no mapa; dá para desligar a qualquer momento.",
   "location.consent.given.title": "✅ {name} está compartilhando a localização com a família",
   "location.consent.stopped.body": "{name} desligou o compartilhamento de localização no celular do Modo fácil. Não aparece mais no mapa.",
   "location.consent.stopped.title": "📍 {name} parou de compartilhar a localização",

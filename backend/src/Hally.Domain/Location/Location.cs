@@ -92,12 +92,28 @@ public class LocationShare : Entity
         Forget();
     }
 
-    /// <summary>The relative's own yes or no (no also turns it off later). No forgets the position.</summary>
+    /// <summary>The relative's own answer on their Kolay mod phone. Yes also works when nobody asked: they start sharing
+    /// themselves (with the parents). No answers the family's question; once they shared, no stops it altogether.
+    /// Both forget the position when sharing ends.</summary>
     public void Answer(bool yes, DateTimeOffset now)
     {
-        if (!Enabled || !NeedsConsent)
+        if (yes)
+        {
+            if (!Enabled)
+            {
+                Enabled = true;
+                Until = null;
+            }
+
+            NeedsConsent = true;
+        }
+        else if (!Enabled || !NeedsConsent)
         {
             throw new DomainException("location.not_asked", "Nobody asked to share this location.");
+        }
+        else if (Consent == true)
+        {
+            Enabled = false; // stopped by the relative: the family has to ask again
         }
 
         Consent = yes;

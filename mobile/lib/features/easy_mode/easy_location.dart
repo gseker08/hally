@@ -31,11 +31,49 @@ class _EasyLocationCardState extends ConsumerState<EasyLocationCard> {
       ref.invalidate(childLocationProvider);
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).errorGeneric, style: const TextStyle(fontSize: 18))));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).errorGeneric, style: const TextStyle(fontSize: 18))));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _confirmStart() async {
+    final l10n = AppLocalizations.of(context);
+    final start = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(HallySpace.lg, 0, HallySpace.lg, HallySpace.lg),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(l10n.easyLocStartAsk, textAlign: TextAlign.center, style: _easyText.copyWith(fontSize: 24, color: Theme.of(context).colorScheme.onSurface)),
+              const SizedBox(height: HallySpace.sm),
+              Text(l10n.easyLocAskBody, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: HallySpace.lg),
+              SizedBox(
+                height: 72,
+                child: FilledButton(
+                  key: const Key('easy.location.startYes'),
+                  onPressed: () => Navigator.pop(context, true),
+                  child: Text(l10n.easyLocYes, style: _easyText.copyWith(fontSize: 22)),
+                ),
+              ),
+              const SizedBox(height: HallySpace.sm),
+              TextButton(
+                style: TextButton.styleFrom(minimumSize: const Size(0, 56)),
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(l10n.easyLocCancel, style: _easyText.copyWith(fontSize: 20, fontWeight: FontWeight.w700)),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+    if (start == true) await _answer(true);
   }
 
   Future<void> _confirmStop() async {
@@ -43,27 +81,30 @@ class _EasyLocationCardState extends ConsumerState<EasyLocationCard> {
     final stop = await showModalBottomSheet<bool>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
       builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(HallySpace.lg, 0, HallySpace.lg, HallySpace.lg),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(l10n.easyLocStopAsk, textAlign: TextAlign.center, style: _easyText.copyWith(fontSize: 24)),
-            const SizedBox(height: HallySpace.lg),
-            SizedBox(
-              height: 72,
-              child: FilledButton(
-                key: const Key('easy.location.stopYes'),
-                onPressed: () => Navigator.pop(context, true),
-                child: Text(l10n.easyLocStopYes, style: _easyText.copyWith(fontSize: 22)),
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(HallySpace.lg, 0, HallySpace.lg, HallySpace.lg),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(l10n.easyLocStopAsk, textAlign: TextAlign.center, style: _easyText.copyWith(fontSize: 24, color: Theme.of(context).colorScheme.onSurface)),
+              const SizedBox(height: HallySpace.lg),
+              SizedBox(
+                height: 72,
+                child: FilledButton(
+                  key: const Key('easy.location.stopYes'),
+                  onPressed: () => Navigator.pop(context, true),
+                  child: Text(l10n.easyLocStopYes, style: _easyText.copyWith(fontSize: 22)),
+                ),
               ),
-            ),
-            const SizedBox(height: HallySpace.sm),
-            TextButton(
-              style: TextButton.styleFrom(minimumSize: const Size(0, 56)),
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(l10n.easyLocKeep, style: _easyText.copyWith(fontSize: 20, fontWeight: FontWeight.w700)),
-            ),
-          ]),
+              const SizedBox(height: HallySpace.sm),
+              TextButton(
+                style: TextButton.styleFrom(minimumSize: const Size(0, 56)),
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(l10n.easyLocKeep, style: _easyText.copyWith(fontSize: 20, fontWeight: FontWeight.w700)),
+              ),
+            ]),
+          ),
         ),
       ),
     );
@@ -134,6 +175,28 @@ class _EasyLocationCardState extends ConsumerState<EasyLocationCard> {
       );
     }
 
+    if (view.canStart) {
+      // Never asked, or said no before: they can still start it themselves, quietly at the bottom.
+      return Material(
+        key: const Key('easy.location.start'),
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(HallyRadius.lg),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(HallyRadius.lg),
+          onTap: _busy ? null : _confirmStart,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm + 2, HallySpace.sm, HallySpace.sm + 2),
+            child: Row(children: [
+              Icon(HallyIcons.mapPin, size: 28, color: HallyColors.accent(HallyColors.powder, b)),
+              const SizedBox(width: HallySpace.sm),
+              Expanded(child: Text(l10n.easyLocStart, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+              Text(l10n.easyLocShare, style: _easyText.copyWith(fontSize: 18, color: theme.colorScheme.primary)),
+              const SizedBox(width: HallySpace.sm),
+            ]),
+          ),
+        ),
+      ).withTopGap();
+    }
     if (!view.sharing || !view.canStop) return const SizedBox.shrink();
     return Container(
       key: const Key('easy.location.sharing'),
@@ -156,4 +219,8 @@ class _EasyLocationCardState extends ConsumerState<EasyLocationCard> {
       ]),
     );
   }
+}
+
+extension on Widget {
+  Widget withTopGap() => Padding(padding: const EdgeInsets.only(top: HallySpace.md), child: this);
 }

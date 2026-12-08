@@ -242,7 +242,7 @@
   "invitePage.step.paste": "Paste the code below.",
   "invitePage.title": "Invitation",
   "list.and": " and ",
-  "location.consent.given.body": "{name} said \"Yes\" on their Easy mode phone. You can see them on the map; they can turn it off any time.",
+  "location.consent.given.body": "{name} started sharing their location from their Easy mode phone. You can see them on the map; they can turn it off any time.",
   "location.consent.given.title": "✅ {name} is sharing their location with the family",
   "location.consent.stopped.body": "{name} turned off location sharing on their Easy mode phone. They no longer appear on the map.",
   "location.consent.stopped.title": "📍 {name} stopped sharing their location",

@@ -2618,5 +2618,9 @@
   "locElderPending": "等待对方同意",
   "locElderDeclined": "选择不共享",
   "elderLocation": "位置",
-  "elderLocationHint": "在地图上查看 · 共享由本人同意"
+  "elderLocationHint": "在地图上查看 · 共享由本人同意",
+  "easyLocStart": "与家人共享位置",
+  "easyLocShare": "共享",
+  "easyLocStartAsk": "要与家人共享你的位置吗?",
+  "easyLocCancel": "取消"
 }

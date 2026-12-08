@@ -2618,5 +2618,9 @@
   "locElderPending": "本人の回答待ち",
   "locElderDeclined": "共有しないことを選びました",
   "elderLocation": "位置情報",
-  "elderLocationHint": "地図で見る · 共有は本人が承認します"
+  "elderLocationHint": "地図で見る · 共有は本人が承認します",
+  "easyLocStart": "位置を家族と共有する",
+  "easyLocShare": "共有",
+  "easyLocStartAsk": "位置を家族と共有しますか?",
+  "easyLocCancel": "やめる"
 }

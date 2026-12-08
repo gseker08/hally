@@ -2554,5 +2554,9 @@
   "locElderPending": "Aguardando a resposta",
   "locElderDeclined": "Preferiu não compartilhar",
   "elderLocation": "Localização",
-  "elderLocationHint": "Ver no mapa · a própria pessoa aprova o compartilhamento"
+  "elderLocationHint": "Ver no mapa · a própria pessoa aprova o compartilhamento",
+  "easyLocStart": "Compartilhar sua localização com a família",
+  "easyLocShare": "Compartilhar",
+  "easyLocStartAsk": "Compartilhar sua localização com a família?",
+  "easyLocCancel": "Cancelar"
 }

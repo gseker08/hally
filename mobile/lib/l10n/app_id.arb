@@ -2554,5 +2554,9 @@
   "locElderPending": "Menunggu jawabannya",
   "locElderDeclined": "Memilih tidak membagikan",
   "elderLocation": "Lokasi",
-  "elderLocationHint": "Lihat di peta · ia sendiri yang menyetujui berbagi"
+  "elderLocationHint": "Lihat di peta · ia sendiri yang menyetujui berbagi",
+  "easyLocStart": "Bagikan lokasimu dengan keluarga",
+  "easyLocShare": "Bagikan",
+  "easyLocStartAsk": "Bagikan lokasimu dengan keluarga?",
+  "easyLocCancel": "Batal"
 }

@@ -242,7 +242,7 @@
   "invitePage.step.paste": "Füge den Code unten ein.",
   "invitePage.title": "Einladung",
   "list.and": " und ",
-  "location.consent.given.body": "{name} hat auf dem Einfach-Modus-Handy „Ja“ gesagt. Du siehst {name} auf der Karte; das lässt sich jederzeit ausschalten.",
+  "location.consent.given.body": "{name} teilt den Standort jetzt vom Einfach-Modus-Handy aus. Du siehst {name} auf der Karte; das lässt sich jederzeit ausschalten.",
   "location.consent.given.title": "✅ {name} teilt den Standort mit der Familie",
   "location.consent.stopped.body": "{name} hat das Teilen des Standorts auf dem Einfach-Modus-Handy ausgeschaltet. {name} erscheint nicht mehr auf der Karte.",
   "location.consent.stopped.title": "📍 {name} teilt den Standort nicht mehr",

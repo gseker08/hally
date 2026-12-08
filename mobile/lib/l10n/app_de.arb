@@ -2618,5 +2618,9 @@
   "locElderPending": "Wartet auf Antwort",
   "locElderDeclined": "Möchte nicht teilen",
   "elderLocation": "Standort",
-  "elderLocationHint": "Auf der Karte sehen · die Person stimmt selbst zu"
+  "elderLocationHint": "Auf der Karte sehen · die Person stimmt selbst zu",
+  "easyLocStart": "Standort mit der Familie teilen",
+  "easyLocShare": "Teilen",
+  "easyLocStartAsk": "Standort mit deiner Familie teilen?",
+  "easyLocCancel": "Abbrechen"
 }

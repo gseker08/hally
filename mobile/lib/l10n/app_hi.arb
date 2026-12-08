@@ -2554,5 +2554,9 @@
   "locElderPending": "उनके जवाब का इंतज़ार",
   "locElderDeclined": "साझा न करना चुना",
   "elderLocation": "स्थान",
-  "elderLocationHint": "मानचित्र पर देखें · साझा करने की मंज़ूरी वे खुद देते हैं"
+  "elderLocationHint": "मानचित्र पर देखें · साझा करने की मंज़ूरी वे खुद देते हैं",
+  "easyLocStart": "अपना स्थान परिवार से साझा करें",
+  "easyLocShare": "साझा करें",
+  "easyLocStartAsk": "अपना स्थान परिवार से साझा करें?",
+  "easyLocCancel": "रहने दें"
 }

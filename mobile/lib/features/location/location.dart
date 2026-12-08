@@ -164,12 +164,13 @@ class FamilyLocations {
 
 /// What the child's phone shows: the always-visible sharing notice and the family's places.
 class ChildLocation {
-  const ChildLocation({this.sharing = false, this.places = const [], this.ask = false, this.canStop = false});
+  const ChildLocation({this.sharing = false, this.places = const [], this.ask = false, this.canStop = false, this.canStart = false});
 
   factory ChildLocation.fromJson(Map<String, dynamic> j) => ChildLocation(
         sharing: j['sharing'] as bool? ?? false,
         ask: j['ask'] as bool? ?? false,
         canStop: j['canStop'] as bool? ?? false,
+        canStart: j['canStart'] as bool? ?? false,
         places: [
           for (final p in (j['places'] as List? ?? const []))
             (
@@ -189,6 +190,9 @@ class ChildLocation {
 
   /// Kolay mod: shared because the relative said yes, so they can stop it themselves.
   final bool canStop;
+
+  /// Kolay mod: not shared and not asked; the relative can start sharing themselves.
+  final bool canStart;
 }
 
 /// A position fix from the phone.

@@ -242,7 +242,7 @@
   "invitePage.step.paste": "Tempel kode di bawah.",
   "invitePage.title": "Undangan",
   "list.and": " dan ",
-  "location.consent.given.body": "{name} memilih \"Ya\" di ponsel Mode mudah. Kamu bisa melihatnya di peta; ia bisa mematikannya kapan saja.",
+  "location.consent.given.body": "{name} mulai membagikan lokasinya dari ponsel Mode mudah. Kamu bisa melihatnya di peta; ia bisa mematikannya kapan saja.",
   "location.consent.given.title": "✅ {name} membagikan lokasinya dengan keluarga",
   "location.consent.stopped.body": "{name} mematikan berbagi lokasi di ponsel Mode mudah. Ia tidak lagi muncul di peta.",
   "location.consent.stopped.title": "📍 {name} berhenti membagikan lokasi",

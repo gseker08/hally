@@ -6039,5 +6039,9 @@
   "locElderPending": "Onayı bekleniyor",
   "locElderDeclined": "Paylaşmak istemedi",
   "elderLocation": "Konumu",
-  "elderLocationHint": "Haritada gör · paylaşmayı kendisi onaylar"
+  "elderLocationHint": "Haritada gör · paylaşmayı kendisi onaylar",
+  "easyLocStart": "Konumunu ailenle paylaş",
+  "easyLocShare": "Paylaş",
+  "easyLocStartAsk": "Konumunu ailenle paylaşalım mı?",
+  "easyLocCancel": "Vazgeç"
 }

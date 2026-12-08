@@ -2687,5 +2687,9 @@
   "locElderPending": "Waiting for their answer",
   "locElderDeclined": "Chose not to share",
   "elderLocation": "Location",
-  "elderLocationHint": "See them on the map · they approve sharing themselves"
+  "elderLocationHint": "See them on the map · they approve sharing themselves",
+  "easyLocStart": "Share your location with your family",
+  "easyLocShare": "Share",
+  "easyLocStartAsk": "Share your location with your family?",
+  "easyLocCancel": "Cancel"
 }

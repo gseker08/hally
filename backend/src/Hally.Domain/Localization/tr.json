@@ -242,7 +242,7 @@
   "invitePage.step.paste": "Aşağıdaki kodu yapıştır.",
   "invitePage.title": "Davet",
   "list.and": " ve ",
-  "location.consent.given.body": "{name} Kolay mod telefonunda \"Evet\" dedi. Haritada görebilirsin; istediği an kapatabilir.",
+  "location.consent.given.body": "{name} konumunu Kolay mod telefonundan paylaşmaya başladı. Haritada görebilirsin; istediği an kapatabilir.",
   "location.consent.given.title": "✅ {name} konumunu ailesiyle paylaşıyor",
   "location.consent.stopped.body": "{name} Kolay mod telefonunda konum paylaşımını kapattı. Haritada artık görünmez.",
   "location.consent.stopped.title": "📍 {name} konumunu paylaşmayı durdurdu",

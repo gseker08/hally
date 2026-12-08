@@ -137,7 +137,7 @@ class _Loc implements ChildLocationApi {
   bool sharing = false;
   final answers = <bool>[];
 
-  ChildLocation get _view => ChildLocation(sharing: sharing, ask: ask, canStop: sharing);
+  ChildLocation get _view => ChildLocation(sharing: sharing, ask: ask, canStop: sharing, canStart: !sharing && !ask);
 
   @override
   Future<ChildLocation> get() async => _view;
@@ -415,5 +415,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(location.answers, [true, false]);
     expect(find.byKey(const Key('easy.location.sharing')), findsNothing);
+
+    // Stopped (or never asked): they can start it again themselves.
+    await tester.scrollUntilVisible(find.byKey(const Key('easy.location.start')), 200, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await _shot(tester, '10-konumu-kendisi-ac');
+    await tester.tap(find.byKey(const Key('easy.location.start')));
+    await tester.pumpAndSettle();
+    await _shot(tester, '11-konumu-kendisi-ac-soru');
+    await tester.ensureVisible(find.byKey(const Key('easy.location.startYes')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('easy.location.startYes')));
+    await tester.pumpAndSettle();
+    expect(location.answers, [true, false, true]);
+    expect(find.byKey(const Key('easy.location.sharing')), findsOneWidget);
   });
 }
