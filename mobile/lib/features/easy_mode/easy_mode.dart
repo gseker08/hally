@@ -24,7 +24,9 @@ import '../elder/elder_care_repository.dart';
 import '../measurements/measurements_repository.dart' show MeasurementKind;
 import '../measurements/reading_input.dart';
 import '../medications/medications_repository.dart' show DoseSlot;
+import '../messages/kid_chats.dart' show kidChatListProvider;
 import '../notifications/push.dart';
+import 'easy_messages.dart';
 import 'easy_voice.dart';
 import 'package:hally/core/design/icons.dart';
 
@@ -246,6 +248,7 @@ class EasyShell extends ConsumerStatefulWidget {
 
 class _EasyShellState extends ConsumerState<EasyShell> with WidgetsBindingObserver {
   Timer? _poll;
+  int _ticks = 0;
   bool _foreground = true;
   StreamSubscription<PushEvent>? _pushes;
 
@@ -261,6 +264,8 @@ class _EasyShellState extends ConsumerState<EasyShell> with WidgetsBindingObserv
       if (!_foreground) return;
       ref.read(callControllerProvider.notifier).poll();
       if (_sent != null && !_sent!.handled) ref.invalidate(easyHomeProvider);
+      // New messages show on the home even when a push did not arrive.
+      if (++_ticks % 6 == 0) ref.invalidate(kidChatListProvider);
     });
     unawaited(_setUp());
   }
@@ -269,8 +274,14 @@ class _EasyShellState extends ConsumerState<EasyShell> with WidgetsBindingObserv
     final push = ref.read(pushMessagingProvider);
     try {
       if (await push.init() && await push.requestPermission()) {
-        _pushes ??= push.foreground.listen((_) {
-          if (mounted) ref.invalidate(easyHomeProvider);
+        _pushes ??= push.foreground.listen((e) {
+          if (!mounted) return;
+          // A family message: the home's message card turns cherry and counts it.
+          if (e.data['kind'] == 'ChildMessage') {
+            ref.invalidate(kidChatListProvider);
+            return;
+          }
+          ref.invalidate(easyHomeProvider);
         });
         final token = await push.token();
         if (token != null) await ref.read(childCallsApiProvider).registerPushToken(token);
@@ -295,7 +306,10 @@ class _EasyShellState extends ConsumerState<EasyShell> with WidgetsBindingObserv
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _foreground = state == AppLifecycleState.resumed;
-    if (_foreground) ref.invalidate(easyHomeProvider);
+    if (_foreground) {
+      ref.invalidate(easyHomeProvider);
+      ref.invalidate(kidChatListProvider);
+    }
   }
 
   Future<void> _sendHelp() async {
@@ -381,6 +395,8 @@ class EasyHomeView extends ConsumerWidget {
               const SizedBox(height: HallySpace.md),
               EasyVoiceButton(home: home, onHelp: onHelp),
               const SizedBox(height: HallySpace.md),
+              // New messages sit right under "İyiyim"; without any, "Mesajlar" waits below "Tansiyon yaz".
+              const EasyMessagesSlot(top: true),
               for (final m in meds) Padding(padding: const EdgeInsets.only(bottom: HallySpace.sm + 2), child: _MedCard(med: m, now: now)),
               if (healthOff)
                 _BigRow(
@@ -400,6 +416,7 @@ class EasyHomeView extends ConsumerWidget {
                   subtitle: l10n.easyMeasureBody,
                   onTap: () => showEasyMeasureSheet(context),
                 ),
+              const EasyMessagesSlot(top: false),
               if (contacts.isNotEmpty) ...[
                 const SizedBox(height: HallySpace.md),
                 Row(children: [

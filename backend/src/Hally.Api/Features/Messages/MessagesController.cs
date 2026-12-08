@@ -279,6 +279,12 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
             throw new ForbiddenException("message.transcribe_not_allowed", "Only the sender or a parent can turn this voice message into text.");
         }
 
+        // A relative's Kolay mod recording is a grown-up's own voice: nobody else's AI consent covers sending it out.
+        if (message.SenderChildId is { } senderChild && await db.Children.AnyAsync(c => c.Id == senderChild && c.FamilyId == familyId && c.Kind == CareKind.Elder, ct))
+        {
+            throw new ForbiddenException("message.transcribe_elder", "A relative's own voice message can't be sent to the AI service.");
+        }
+
         await entitlements.EnsureCanAskAsync(familyId, ct);
 
         if (message.VoiceKey is null || await store.ReadAsync(message.VoiceKey, ct) is not { } bytes)
@@ -362,8 +368,11 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
         await push.SendAsync(familyId, thread, names.GetValueOrDefault(me, ""), saved, recipients, me, ct);
         if (thread.ChildId is { } childId)
         {
-            var family = await db.Families.AsNoTracking().FirstAsync(f => f.Id == familyId, ct);
-            await ChildChatPush.SendAsync(childPush, familyId, childId, me, names.GetValueOrDefault(me, ""), saved, family.InChildQuietHours(clock.GetUtcNow()), ct);
+            var family = await db.Families.AsNoTracking().Include(f => f.Children).FirstAsync(f => f.Id == familyId, ct);
+            // A relative's Kolay mod phone is a grown-up's phone: the children's night hours don't silence it.
+            var elder = family.Children.Any(c => c.Id == childId && c.IsElder);
+            await ChildChatPush.SendAsync(childPush, familyId, childId, me, names.GetValueOrDefault(me, ""), saved,
+                !elder && family.InChildQuietHours(clock.GetUtcNow()), ct);
         }
 
         return StatusCode(201, dto);

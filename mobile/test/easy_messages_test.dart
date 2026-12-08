@@ -1,0 +1,305 @@
+import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hally/core/auth/auth_repository.dart';
+import 'package:hally/core/design/theme.dart';
+import 'package:hally/features/bedtime/bedtime.dart' show StorySpeaker;
+import 'package:hally/features/calls/calls_repository.dart';
+import 'package:hally/features/calls/kid_call.dart';
+import 'package:hally/features/easy_mode/easy_messages.dart';
+import 'package:hally/features/easy_mode/easy_mode.dart';
+import 'package:hally/features/elder/elder.dart';
+import 'package:hally/features/family/family_repository.dart';
+import 'package:hally/features/medications/medications_repository.dart';
+import 'package:hally/features/messages/chat_voice.dart';
+import 'package:hally/features/messages/kid_chats.dart';
+import 'package:hally/features/messages/messages_repository.dart';
+import 'package:hally/l10n/gen/app_localizations.dart';
+
+const _me = Me(id: 'u1', displayName: 'Güler', locale: 'tr', families: [FamilyRef(id: 'f1', name: 'Şeker')]);
+
+class _Easy implements EasyApi {
+  @override
+  Future<EasyHome> home() async => EasyHome(
+          personId: 'e1',
+          firstName: 'Ahmet',
+          checkInBy: '10:00',
+          checkedIn: true,
+          consent: 'given',
+          medications: [
+            EasyMedication(id: 'm1', name: 'Beloc', dose: '50 mg', today: [DoseSlot(time: '20:00', at: DateTime.now().add(const Duration(hours: 3)))]),
+          ]);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+final _t0 = DateTime.now().toUtc().subtract(const Duration(minutes: 40));
+
+class _Chats implements KidChatsApi {
+  _Chats({this.unread = true});
+
+  final bool unread;
+  final sent = <(String, String)>[];
+  final voices = <(String, Duration)>[];
+  final read = <String>[];
+
+  List<FamilyChatMessage> get _guler => [
+        FamilyChatMessage(id: 'g0', senderUserId: '', senderChildId: 'e1', body: 'Günaydın kızım', createdAt: _t0.subtract(const Duration(hours: 20))),
+        FamilyChatMessage(
+            id: 'g1',
+            senderUserId: 'u1',
+            senderName: 'Güler Şeker',
+            body: '',
+            createdAt: _t0,
+            voiceDurationMs: 14000,
+            voiceWaveform: '1357986421357986421357986421'),
+        FamilyChatMessage(
+            id: 'g2',
+            senderUserId: 'u1',
+            senderName: 'Güler Şeker',
+            body: 'Babacığım akşam 7 gibi uğrayacağım, bir şey lazım mı?',
+            createdAt: _t0.add(const Duration(minutes: 2))),
+      ];
+
+  @override
+  Future<ChatList> chats() async => ChatList(totalUnread: unread ? 2 : 0, chats: [
+        ChatSummary(key: 'u1', isFamily: false, isChild: true, otherUserId: 'u1', otherName: 'Güler Şeker', unread: unread ? 2 : 0, lastMessage: _guler.last),
+        ChatSummary(
+            key: 'u2',
+            isFamily: false,
+            isChild: true,
+            otherUserId: 'u2',
+            otherName: 'Mert Şeker',
+            unread: 0,
+            lastMessage: FamilyChatMessage(id: 'x', senderUserId: 'u2', body: 'Dede pazar maça gidiyoruz', createdAt: _t0.subtract(const Duration(days: 1)))),
+      ]);
+
+  @override
+  Future<List<FamilyChatMessage>> messages(String userId, {DateTime? after}) async => after != null || userId != 'u1' ? const [] : _guler;
+
+  @override
+  Future<FamilyChatMessage> send(String userId, String body) async {
+    sent.add((userId, body));
+    return FamilyChatMessage(id: 's${sent.length}', senderUserId: '', senderChildId: 'e1', body: body, createdAt: DateTime.now().toUtc());
+  }
+
+  @override
+  Future<FamilyChatMessage> sendVoice(String userId, List<int> bytes, Duration duration, String waveform) async {
+    voices.add((userId, duration));
+    return FamilyChatMessage(
+        id: 'v${voices.length}', senderUserId: '', senderChildId: 'e1', body: '', createdAt: DateTime.now().toUtc(), voiceDurationMs: duration.inMilliseconds);
+  }
+
+  @override
+  Future<void> markRead(String userId) async => read.add(userId);
+
+  @override
+  Future<Uint8List> voice(String userId, String messageId) async => Uint8List(0);
+
+  @override
+  Future<Uint8List> photo(String userId, String messageId) async => Uint8List(0);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Reader implements StorySpeaker {
+  final said = <String>[];
+
+  @override
+  Future<void> speak(String text, {required String language, required void Function() onDone}) async => said.add('$language $text');
+
+  @override
+  Future<void> stop() async {}
+}
+
+class _Recorder implements VoiceRecorder {
+  @override
+  Future<bool> start() async => true;
+  @override
+  Stream<double> get levels => const Stream.empty();
+  @override
+  Future<Uint8List?> stop() async => Uint8List.fromList(List.filled(1200, 7));
+  @override
+  Future<void> cancel() async {}
+  @override
+  Future<void> dispose() async {}
+}
+
+class _Watch implements Stopwatch {
+  Duration now = const Duration(seconds: 6);
+  @override
+  Duration get elapsed => now;
+  @override
+  void start() {}
+  @override
+  void stop() {}
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Host extends ConsumerWidget {
+  const _Host();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final home = ref.watch(easyHomeProvider).valueOrNull;
+    return home == null ? const SizedBox() : EasyHomeView(home: home, onHelp: () async {});
+  }
+}
+
+Widget _app(Widget home, _Chats chats, {_Reader? reader}) {
+  final theme = buildHallyTheme(Brightness.light);
+  return ProviderScope(
+    overrides: [
+      meProvider.overrideWith((ref) async => _me),
+      careProfileStoreProvider.overrideWithValue(MemoryCareProfileStore()),
+      easyApiProvider.overrideWithValue(_Easy()),
+      kidChatsApiProvider.overrideWithValue(chats),
+      easyReaderProvider.overrideWithValue(reader ?? _Reader()),
+      voiceRecorderProvider.overrideWithValue(_Recorder.new),
+      voiceStopwatchProvider.overrideWithValue(_Watch.new),
+      kidCallContactsProvider.overrideWith((ref) async => const [
+            CallContact(to: 'u1', party: CallParty(identity: 'u1', name: 'Güler Şeker', kind: 'User')),
+            CallContact(to: 'u2', party: CallParty(identity: 'u2', name: 'Mert Şeker', kind: 'User')),
+          ]),
+      familyProvider.overrideWith((ref, id) async => const FamilyDetails(id: 'f1', name: 'Şeker', timeZoneId: 'Europe/Istanbul', members: [])),
+    ],
+    child: MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: theme,
+      locale: const Locale('tr'),
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: AppLocalizations.supportedLocales,
+      // Kolay mod reads 15% larger (EasyShell does the same).
+      builder: (context, child) =>
+          MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.15)), child: RepaintBoundary(child: child!)),
+      home: home,
+    ),
+  );
+}
+
+void _phone(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1080, 2340);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+}
+
+/// With SHOTS=dir, saves a PNG of the screen for review.
+Future<void> _shot(WidgetTester tester, String name) async {
+  final dir = Platform.environment['SHOTS'];
+  if (dir == null) return;
+  await tester.runAsync(() async {
+    final render = tester.renderObject<RenderRepaintBoundary>(find.byType(RepaintBoundary).first);
+    final image = await render.toImage(pixelRatio: 2);
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    File('$dir/$name.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+  });
+}
+
+Future<void> _loadFonts() async {
+  if (Platform.environment['SHOTS'] == null) return;
+  Future<void> family(String name, List<String> files) async {
+    final loader = FontLoader(name);
+    for (final f in files) {
+      loader.addFont(Future.value(ByteData.sublistView(File(f).readAsBytesSync())));
+    }
+    await loader.load();
+  }
+
+  await family('Plus Jakarta Sans', [for (final w in [400, 500, 600, 700, 800]) 'assets/fonts/PlusJakartaSans-$w.ttf']);
+  await family('PhosphorLight', ['assets/fonts/PhosphorLight.ttf']);
+  final flutterRoot = Platform.environment['FLUTTER_ROOT'];
+  if (flutterRoot != null) await family('MaterialIcons', ['$flutterRoot/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);
+}
+
+void main() {
+  setUpAll(_loadFonts);
+
+  testWidgets('new messages show under İyiyim; the chat reads aloud, answers with a ready reply, writing and voice', (tester) async {
+    _phone(tester);
+    final chats = _Chats();
+    final reader = _Reader();
+    await tester.pumpWidget(_app(const _Host(), chats, reader: reader));
+    await tester.pumpAndSettle();
+    await _shot(tester, '1-ana-ekran-yeni-mesaj');
+
+    expect(find.text('2 yeni mesaj'), findsOneWidget);
+    expect(find.text('Güler yazdı'), findsOneWidget);
+    expect(find.byKey(const Key('easy.messages')), findsNothing);
+
+    // Only Güler wrote: the card opens her chat straight away.
+    await tester.tap(find.byKey(const Key('easy.messages.new')));
+    await tester.pumpAndSettle();
+    await _shot(tester, '3-sohbet');
+    expect(find.text('Babacığım akşam 7 gibi uğrayacağım, bir şey lazım mı?'), findsOneWidget);
+    expect(find.textContaining('Dinle · 0:14'), findsOneWidget);
+    expect(chats.read, contains('u1'));
+
+    await tester.tap(find.byKey(const Key('easy.chat.read.g2')));
+    await tester.pumpAndSettle();
+    expect(reader.said, ['tr Güler: Babacığım akşam 7 gibi uğrayacağım, bir şey lazım mı?']);
+
+    await tester.tap(find.byKey(const Key('easy.chat.quick.2')));
+    await tester.pumpAndSettle();
+    expect(chats.sent, [('u1', 'Beni ara')]);
+    expect(find.byKey(const Key('easy.chat.sent')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('easy.chat.type')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('easy.chat.input')), 'Ekmek al yeter');
+    await tester.tap(find.byKey(const Key('easy.chat.send')));
+    await tester.pumpAndSettle();
+    expect(chats.sent.last, ('u1', 'Ekmek al yeter'));
+    expect(find.byKey(const Key('easy.chat.voice')), findsOneWidget, reason: 'after sending, the big voice button is back');
+
+    await tester.tap(find.byKey(const Key('easy.chat.voice')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    await _shot(tester, '4-sesli-mesaj-kaydi');
+    expect(find.text('Konuş. Bitince sağdaki düğmeye bas.'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('voice.send')));
+    await tester.pumpAndSettle();
+    expect(chats.voices, [('u1', const Duration(seconds: 6))]);
+  });
+
+  testWidgets('without new messages "Mesajlar" waits below; with two people it opens the list', (tester) async {
+    _phone(tester);
+    final chats = _Chats(unread: false);
+    await tester.pumpWidget(_app(const _Host(), chats));
+    await tester.pumpAndSettle();
+    await _shot(tester, '0-ana-ekran-mesaj-yok');
+    expect(find.byKey(const Key('easy.messages.new')), findsNothing);
+
+    // Below the "Söyle" button, so the list may not have built it yet.
+    await tester.scrollUntilVisible(find.byKey(const Key('easy.messages')), 200, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('easy.messages')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('easy.inbox')), findsOneWidget);
+    expect(find.text('Güler'), findsOneWidget);
+    expect(find.text('Dede pazar maça gidiyoruz'), findsOneWidget);
+  });
+
+  testWidgets('the message list puts new messages first', (tester) async {
+    _phone(tester);
+    await tester.pumpWidget(_app(const EasyInboxScreen(), _Chats()));
+    await tester.pumpAndSettle();
+    await _shot(tester, '2-mesajlar');
+    expect(find.text('2 yeni'), findsOneWidget);
+    expect(tester.getTopLeft(find.byKey(const Key('easy.inbox.u1'))).dy, lessThan(tester.getTopLeft(find.byKey(const Key('easy.inbox.u2'))).dy));
+  });
+}
