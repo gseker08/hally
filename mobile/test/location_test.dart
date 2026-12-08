@@ -126,6 +126,9 @@ class _KidLocation implements ChildLocationApi {
 
   @override
   Future<ChildLocation> report(Fix fix) => get();
+
+  @override
+  Future<ChildLocation> answer({required bool share}) => get();
 }
 
 Widget _app(Widget home, _Repo repo, {String role = 'Owner', _Source? source, bool realMap = false}) => ProviderScope(
@@ -235,6 +238,25 @@ void main() {
     await tester.tap(find.byKey(const Key('loc.audience.u3')));
     await tester.pumpAndSettle();
     expect(repo.calls, ['child c1 true u3']);
+  });
+
+  testWidgets('a relative waits for their own yes; the sheet says they decide on their phone', (tester) async {
+    _phone(tester);
+    final map = _map();
+    final repo = _Repo(FamilyLocations(people: [
+      ...map.people,
+      const LocationPerson(id: 'e1', isChild: true, elder: true, name: 'Ayten', sharing: false, consent: 'pending', visibleTo: []),
+      const LocationPerson(id: 'e2', isChild: true, elder: true, name: 'Ahmet', sharing: false, consent: 'no', visibleTo: []),
+    ], places: map.places));
+    await tester.pumpWidget(_app(const FamilyMapScreen(), repo));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byKey(const Key('map.person.u1')), const Offset(0, -600));
+    await tester.pumpAndSettle();
+    expect(find.text('Onayı bekleniyor'), findsOneWidget);
+    expect(find.text('Paylaşmak istemedi'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('map.child.e1')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Yakınının Kolay mod telefonunda'), findsOneWidget);
   });
 
   testWidgets('turning my sharing on asks for permission first, then saves with the chosen people', (tester) async {

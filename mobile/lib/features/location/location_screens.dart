@@ -264,6 +264,8 @@ String agoText(AppLocalizations l10n, DateTime at, DateTime now) {
 
 /// The second line of a person on the map list.
 String personLine(AppLocalizations l10n, String locale, LocationPerson p, FamilyLocations map, DateTime now) {
+  if (p.elder && p.consent == 'pending') return l10n.locElderPending;
+  if (p.elder && p.consent == 'no') return l10n.locElderDeclined;
   if (!p.sharing) return l10n.locSharingOff;
   if (!p.hasPosition) return l10n.locNoPosition;
   final parts = <String>[];
@@ -850,7 +852,7 @@ class _ChildShareSheetState extends ConsumerState<ChildShareSheet> {
                   _save();
                 },
                 title: Text(l10n.locChildShare, style: const TextStyle(fontWeight: FontWeight.w600)),
-                subtitle: Text(l10n.locChildShareBody),
+                subtitle: Text(widget.child.elder ? l10n.locElderShareBody : l10n.locChildShareBody),
               ),
             ),
             const SizedBox(height: HallySpace.md),

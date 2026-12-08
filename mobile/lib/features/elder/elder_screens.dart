@@ -523,6 +523,14 @@ class ElderProfileScreen extends ConsumerWidget {
                 onTap: () => context.push('/visits?person=${elder.id}'),
               ),
               ListTile(
+                key: const Key('elder.location'),
+                leading: const Icon(HallyIcons.mapPin),
+                title: Text(l10n.elderLocation),
+                subtitle: Text(l10n.elderLocationHint),
+                trailing: const Icon(HallyIcons.caretRight),
+                onTap: () => context.push('/map'),
+              ),
+              ListTile(
                 key: const Key('elder.emergency'),
                 leading: const Icon(HallyIcons.siren, color: HallyColors.error),
                 title: Text(l10n.emergencyTitle),

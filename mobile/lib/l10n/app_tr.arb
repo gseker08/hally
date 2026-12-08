@@ -4982,7 +4982,7 @@
   "emergencyShareWhatsApp": "WhatsApp ile gönder",
   "emergencyShareOther": "Başka uygulamayla paylaş",
   "emergencyShareNote": "Link 24 saat açık kalır, sonra kendiliğinden kapanır. Uygulama gerekmez.",
-  "privacyPointElder": "Yakınının bilgilerini onun bilgisi ve rızasıyla sen girersin. İlaç, ölçüm ve sağlık bilgileri sadece ailende görünür; çocuğun telefonu görmez. Kolay mod telefonu konumu yalnızca \"Yardım\"a basıldığı anda bir kez gönderir, sürekli izlemez; yardım çağrıları 30 gün, \"İyiyim\" kayıtları 90 gün sonra silinir. Acil durum kartı linki 24 saat sonra kendiliğinden kapanır.",
+  "privacyPointElder": "Yakınının bilgilerini onun bilgisi ve rızasıyla sen girersin. İlaç, ölçüm ve sağlık bilgileri sadece ailende görünür; çocuğun telefonu görmez. Kolay mod telefonu konumu \"Yardım\"a basıldığında bir kez gönderir; aile haritasında ise yalnızca yakının kendi telefonunda \"Evet\" derse görünür ve istediği an kapatabilir; yardım çağrıları 30 gün, \"İyiyim\" kayıtları 90 gün sonra silinir. Acil durum kartı linki 24 saat sonra kendiliğinden kapanır.",
   "assistantLimitReached": "Bu haftaki ücretsiz mesajların bitti. Pazartesi yenilenir; Hally Plus ile sınırsız sorabilirsin.",
   "plusLockedReportTitle": "Haftalık aile raporu Hally Plus'ta",
   "plusLockedReportBody": "Haftanın yük dengesi, sınavlar ve öneriler her pazar bildirimle gelsin.",
@@ -6025,5 +6025,19 @@
       }
     }
   },
-  "easyVoiceVideoCallYes": "Evet, görüntülü ara"
+  "easyVoiceVideoCallYes": "Evet, görüntülü ara",
+  "easyLocAskTitle": "Ailen seni haritada görmek istiyor",
+  "easyLocAskBody": "\"Evet\" dersen, Hally açıkken konumun ailenin haritasında görünür. İstediğin an kapatabilirsin.",
+  "easyLocYes": "Evet, paylaş",
+  "easyLocNo": "Hayır",
+  "easyLocSharing": "Konumun ailenle paylaşılıyor",
+  "easyLocStop": "Durdur",
+  "easyLocStopAsk": "Konumunu paylaşmayı durduralım mı?",
+  "easyLocStopYes": "Evet, durdur",
+  "easyLocKeep": "Paylaşmaya devam et",
+  "locElderShareBody": "Yakınının Kolay mod telefonunda \"Ailen seni haritada görmek istiyor\" sorusu çıkar. \"Evet\" derse haritada görünür, istediği an kapatabilir. Konum, Hally o telefonda açıkken gelir.",
+  "locElderPending": "Onayı bekleniyor",
+  "locElderDeclined": "Paylaşmak istemedi",
+  "elderLocation": "Konumu",
+  "elderLocationHint": "Haritada gör · paylaşmayı kendisi onaylar"
 }

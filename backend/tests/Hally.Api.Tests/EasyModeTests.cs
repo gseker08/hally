@@ -12,6 +12,10 @@ public record ElderStatusBody(Guid PersonId, string FirstName, string? CheckInBy
     bool HasEasyPhone, HelpBody? ActiveHelp);
 public record EasyMedBody(Guid Id, string Name, List<SlotBody> Today);
 public record CodeBody(string Code);
+public record ElderLocationBody(bool Sharing, bool Ask, bool CanStop);
+public record ElderPinBody(Guid Id, bool Sharing, bool Elder, string? Consent, double? Latitude);
+public record ElderMapBody(List<ElderPinBody> People);
+
 public record EasyHomeBody(Guid PersonId, string FirstName, string? CheckInBy, bool CheckedIn, List<EasyMedBody> Medications, HelpBody? Help);
 
 /// <summary>Kolay mod: a relative's own phone with "İyiyim", "Aldım" and "Yardım". The test clock starts at noon in Istanbul.</summary>
@@ -244,5 +248,47 @@ public class EasyModeTests(HallyApiFactory api)
         }
 
         (await owner.GetAsync($"/api/v1/families/{familyId}/help-calls/{help.Id}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task A_relative_shows_on_the_map_only_after_saying_yes_on_their_own_phone_and_can_stop()
+    {
+        var (owner, partner, familyId, ayten, phone, _) = await SetUpAsync();
+        var f = $"/api/v1/families/{familyId}";
+        async Task<ElderPinBody> Pin() => (await owner.GetFromJsonAsync<ElderMapBody>($"{f}/locations"))!.People.Single(p => p.Id == ayten.Id);
+
+        (await Pin()).Should().Match<ElderPinBody>(p => p.Elder && !p.Sharing && p.Consent == null);
+        (await phone.PostAsJsonAsync("/api/v1/child/location/consent", new { share = true })).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+
+        // The family asks: nothing is shared until Ayten answers, and her reports are dropped.
+        await owner.PutAsJsonAsync($"{f}/children/{ayten.Id}/location", new { enabled = true });
+        (await Pin()).Should().Match<ElderPinBody>(p => !p.Sharing && p.Consent == "pending");
+        (await phone.GetFromJsonAsync<ElderLocationBody>("/api/v1/child/location"))!.Should().Be(new ElderLocationBody(false, true, false));
+        (await (await phone.PostAsJsonAsync("/api/v1/child/location", new { latitude = 41.01, longitude = 28.97 })).Content.ReadFromJsonAsync<ElderLocationBody>())!
+            .Sharing.Should().BeFalse();
+        (await Pin()).Latitude.Should().BeNull();
+
+        // "Evet": she is on the map, and the parents hear about it.
+        (await (await phone.PostAsJsonAsync("/api/v1/child/location/consent", new { share = true })).Content.ReadFromJsonAsync<ElderLocationBody>())!
+            .Should().Be(new ElderLocationBody(true, false, true));
+        await phone.PostAsJsonAsync("/api/v1/child/location", new { latitude = 41.01, longitude = 28.97 });
+        (await Pin()).Should().Match<ElderPinBody>(p => p.Sharing && p.Consent == "yes" && p.Latitude == 41.01);
+        (await owner.GetFromJsonAsync<InboxBody>("/api/v1/me/notifications"))!.Items.Should().Contain(n => n.Title == "✅ Ayten konumunu ailesiyle paylaşıyor");
+        (await partner.GetFromJsonAsync<InboxBody>("/api/v1/me/notifications"))!.Items.Should()
+            .Contain(n => n.Title == "✅ Ayten is sharing their location with the family");
+
+        // Changing who sees her does not ask again.
+        await owner.PutAsJsonAsync($"{f}/children/{ayten.Id}/location", new { enabled = true, visibleTo = Array.Empty<Guid>() });
+        (await Pin()).Should().Match<ElderPinBody>(p => p.Sharing && p.Consent == "yes");
+
+        // She stops it herself: the pin and its position are gone.
+        (await (await phone.PostAsJsonAsync("/api/v1/child/location/consent", new { share = false })).Content.ReadFromJsonAsync<ElderLocationBody>())!
+            .Should().Be(new ElderLocationBody(false, false, false));
+        (await Pin()).Should().Match<ElderPinBody>(p => !p.Sharing && p.Consent == "no" && p.Latitude == null);
+
+        // Turning it off and on again asks her again.
+        await owner.PutAsJsonAsync($"{f}/children/{ayten.Id}/location", new { enabled = false });
+        await owner.PutAsJsonAsync($"{f}/children/{ayten.Id}/location", new { enabled = true });
+        (await phone.GetFromJsonAsync<ElderLocationBody>("/api/v1/child/location"))!.Ask.Should().BeTrue();
     }
 }
