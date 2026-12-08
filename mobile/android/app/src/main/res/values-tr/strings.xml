@@ -10,8 +10,8 @@
     <string name="child_lock_title">Süren doldu</string>
     <string name="child_lock_used">Bugün %1$s kullandın.\nYarın tekrar açılır.</string>
     <string name="child_lock_hint">Hally\'de kirazla süre alabilir ya da annenden/babandan isteyebilirsin.</string>
-    <string name="child_lock_open">Kirazla süre al ya da süre iste</string>
-    <string name="child_lock_emergency">Ailemi ara / acil arama</string>
+    <string name="child_lock_open">Süre iste ya da ailemi ara</string>
+    <string name="child_lock_emergency">Acil arama (112)</string>
     <string name="child_lock_hours_minutes">%1$d saat %2$d dakika</string>
     <string name="child_lock_minutes">%1$d dakika</string>
     <string name="child_lock_notice_title">Ekran süresi takip ediliyor</string>

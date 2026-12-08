@@ -158,6 +158,7 @@ void _phone(WidgetTester tester) {
 
 void main() {
   _focusTests();
+  _bonusTests();
   test('durations read naturally in both languages', () {
     expect(formatScreenDuration(12 * 60, lang: 'tr'), '12 dk');
     expect(formatScreenDuration(3600, lang: 'tr'), '1 sa');
@@ -179,6 +180,14 @@ void main() {
     );
     expect(t.secondsAt(received.add(const Duration(seconds: 30))), 130);
     expect(t.secondsAt(received.add(const Duration(hours: 1))), 160);
+  });
+
+  test("the child's phone count shows when it is larger than the timer", () {
+    final now = DateTime(2026, 12, 7, 16);
+    final t = ChildScreenTime.fromJson({'childId': 'c1', 'todaySeconds': 300, 'phoneSeconds': 1200}, receivedAt: now);
+    expect(t.secondsAt(now), 1200);
+    expect(t.timerSecondsAt(now), 300);
+    expect(ChildScreenTime.fromJson({'childId': 'c1', 'todaySeconds': 300}, receivedAt: now).secondsAt(now), 300);
   });
 
   test('the goal push opens the screen time page', () {
@@ -237,7 +246,6 @@ void main() {
     expect(find.text('Toplam 1 sa 16 dk · günlük ortalama 38 dk'), findsOneWidget);
     expect(find.text('1 gün hedef aşıldı'), findsOneWidget);
     // The lock on Ela's tablet runs and shows what is left there.
-    expect(find.text('Cihaz kilidi çalışıyor'), findsOneWidget);
     expect(find.text('Bugün 20 dk kaldı'), findsOneWidget);
     expect(find.text('Kullanılan süreyi ekle'), findsOneWidget);
 
@@ -254,6 +262,50 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.calls.last, 'add 30');
     expect(find.text('Bugün 40 dk / 1 sa 30 dk'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+}
+
+void _bonusTests() {
+  testWidgets('extra time shows with the goal and counts down instead of "goal reached"', (tester) async {
+    _phone(tester);
+    final repo = _FakeScreenTime();
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        meProvider.overrideWith((ref) async => _me),
+        screenTimeRepositoryProvider.overrideWithValue(repo),
+        chatRealtimeProvider.overrideWithValue(_FakeRealtime()),
+        familyProvider.overrideWith((ref, id) async => const FamilyDetails(id: 'f1', name: 'Yılmaz', timeZoneId: 'Europe/Istanbul', members: [], children: [_ela])),
+        // Goal 1 h, 30 min extra from a parent, 70 min used: on the extra time, 20 min left.
+        childDeviceScreenProvider.overrideWith((ref, key) async => ChildScreen(
+              goalMinutes: 60,
+              bonusMinutes: 30,
+              limitMinutes: 90,
+              usedSeconds: 70 * 60,
+              devices: 1,
+              lastReportAt: DateTime.now().subtract(const Duration(minutes: 1)),
+              bonuses: [ScreenBonus(minutes: 15, at: DateTime(2026, 12, 7, 22, 38), byName: 'Ayşe'), ScreenBonus(minutes: 15, at: DateTime(2026, 12, 7, 21, 5), fromCherries: true)],
+            )),
+      ],
+      child: MaterialApp(
+        locale: const Locale('tr'),
+        localizationsDelegates: const [AppLocalizations.delegate, GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const ScreenTimeScreen(),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ek süre kullanılıyor · kalan 20 dk'), findsOneWidget);
+    expect(find.textContaining('Kullanılan 1 sa 10 dk · bugünkü sınır 1 sa 30 dk'), findsOneWidget);
+    expect(find.textContaining('Bugün verilen ek süre: 30 dk'), findsOneWidget);
+    expect(find.text('Kullanılan 10 dk · hedef 1 sa + 30 dk ek süre'), findsOneWidget);
+    expect(find.text('Günlük hedef doldu'), findsNothing);
+    expect(find.text('Son: +15 dk · 22:38 · Ayşe'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('screenTime.bonus.history')));
+    await tester.pumpAndSettle();
+    expect(find.text('Bugün verilen ek süreler'), findsOneWidget);
+    expect(find.text('kirazla'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 }

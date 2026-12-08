@@ -80,7 +80,8 @@ List<LiveTimer> liveTimers({
           title: l10n.screenNoticeTitle(name(id)),
           body: s.dailyGoalMinutes == null ? l10n.screenNoticeBody : l10n.screenNoticeGoal(s.dailyGoalMinutes!),
           emoji: '📱',
-          countingSince: now.subtract(Duration(seconds: s.secondsAt(now))),
+          // The running timer's own count (a phone count can't tick on in the notification).
+          countingSince: now.subtract(Duration(seconds: s.timerSecondsAt(now))),
           until: cap(s.runningUntil, s.asOf),
           startedByUserId: s.startedByUserId,
         ),

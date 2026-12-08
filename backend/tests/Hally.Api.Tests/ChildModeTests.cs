@@ -344,6 +344,30 @@ public class ChildModeTests(HallyApiFactory api)
     }
 
     [Fact]
+    public async Task Parents_see_the_time_the_childs_phone_counted()
+    {
+        var (parent, familyId, childId, kid, _) = await PairedAsync();
+        var c = $"/api/v1/families/{familyId}/children/{childId}";
+        await parent.PostAsJsonAsync($"{c}/screen-time/entries", new { minutes = 5 });
+        await kid.PostAsJsonAsync("/api/v1/child/screen", new { usedSeconds = 20 * 60 });
+
+        // The child's card, the screen time page and the week show the phone's 20 minutes, not the timer's 5.
+        var insights = (await (await parent.GetAsync($"{c}/insights")).Content.ReadFromJsonAsync<ChildInsightsBody>())!;
+        insights.Days[^1].ScreenMinutes.Should().Be(20);
+        var today = (await (await parent.GetAsync($"/api/v1/families/{familyId}/screen-time")).Content.ReadFromJsonAsync<ScreenTodayBody>())!;
+        var status = today.Children.Should().ContainSingle().Subject;
+        status.TodaySeconds.Should().Be(5 * 60);
+        status.PhoneSeconds.Should().Be(20 * 60);
+        var week = (await (await parent.GetAsync($"/api/v1/families/{familyId}/screen-time/week")).Content.ReadFromJsonAsync<ScreenWeekBody>())!;
+        week.Children.Single().TotalSeconds.Should().Be(20 * 60);
+
+        // When the timer counted more (a TV the phone doesn't see), the timer wins.
+        await parent.PostAsJsonAsync($"{c}/screen-time/entries", new { minutes = 30 });
+        insights = (await (await parent.GetAsync($"{c}/insights")).Content.ReadFromJsonAsync<ChildInsightsBody>())!;
+        insights.Days[^1].ScreenMinutes.Should().Be(35);
+    }
+
+    [Fact]
     public async Task Screen_time_locks_and_extra_minutes_open_it_again()
     {
         var (parent, familyId, childId, kid, _) = await PairedAsync();

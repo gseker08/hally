@@ -146,7 +146,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                           title: Text(n.title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: n.read ? FontWeight.w500 : FontWeight.w700)),
                           subtitle: Text('${n.body}\n${DateFormat.MMMd(locale).add_Hm().format(n.createdAt)}'),
                           isThreeLine: true,
-                          onTap: n.kind == 'ReferralJoined'
+                          onTap: n.kind == 'ChildAsk' || n.kind == 'ChildAskAnswered'
+                              // A child's request opens the requests page with Evet / Hayır.
+                              ? () => context.push('/asks')
+                              : n.kind == 'ReferralJoined'
                               ? () => context.push('/invite-family')
                               : n.kind == 'ExamResult' && n.targetId != null
                                   ? () => context.push('/exams/${n.targetId}/result')

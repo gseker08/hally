@@ -914,6 +914,13 @@ class _KidLockViewState extends ConsumerState<KidLockView> {
     final b = theme.brightness;
     final h = widget.home;
     final buy = h.affordableScreenReward;
+    // Without a time reward to buy, say why, so "kirazla süre al" on the phone's lock page doesn't lead nowhere.
+    final cheapest = (h.rewards.where((r) => r.screenMinutes != null).toList()..sort((a, b) => a.cost.compareTo(b.cost))).firstOrNull;
+    final cherryNote = buy != null
+        ? null
+        : cheapest == null
+            ? l10n.kidLockNoTimeReward
+            : l10n.kidLockNeedCherries(cheapest.cost - h.balance, cheapest.screenMinutes!);
     final used = h.screen.usedSeconds ~/ 60;
     return Scaffold(
       key: const Key('kid.lock'),
@@ -972,6 +979,10 @@ class _KidLockViewState extends ConsumerState<KidLockView> {
                         onPressed: () => _act(context, ref, (api) => api.redeem(buy.id), (_) => l10n.kidBoughtScreen(buy.screenMinutes!)),
                         child: Text(l10n.kidLockBuy(buy.cost, buy.screenMinutes!)),
                       ),
+                      const SizedBox(height: HallySpace.sm),
+                    ],
+                    if (cherryNote != null) ...[
+                      Text(cherryNote, key: const Key('kid.lock.cherryNote'), textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
                       const SizedBox(height: HallySpace.sm),
                     ],
                     OutlinedButton(

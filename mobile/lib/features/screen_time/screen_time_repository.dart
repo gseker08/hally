@@ -1,5 +1,6 @@
 import '../../core/app_resume.dart';
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -23,6 +24,7 @@ class ChildScreenTime {
     this.asOf,
     this.startedByUserId,
     this.startedByName,
+    this.phoneSeconds = 0,
   });
 
   factory ChildScreenTime.fromJson(Map<String, dynamic> j, {DateTime? receivedAt}) => ChildScreenTime(
@@ -34,6 +36,7 @@ class ChildScreenTime {
         asOf: _date(j['asOf']),
         startedByUserId: j['startedByUserId'] as String?,
         startedByName: j['startedByName'] as String?,
+        phoneSeconds: j['phoneSeconds'] as int? ?? 0,
         receivedAt: receivedAt ?? DateTime.now(),
       );
 
@@ -47,11 +50,18 @@ class ChildScreenTime {
   final DateTime? asOf;
   final String? startedByUserId;
   final String? startedByName;
+
+  /// What the child's own phone counted today (child mode); 0 without one.
+  final int phoneSeconds;
   final DateTime receivedAt;
 
   bool get isRunning => runningSince != null;
 
-  int secondsAt(DateTime now) {
+  /// Today's screen time: the larger of the parents' timer and the child's phone, as for the lock.
+  int secondsAt(DateTime now) => math.max(timerSecondsAt(now), phoneSeconds);
+
+  /// The parents' timer alone, counting on while it runs.
+  int timerSecondsAt(DateTime now) {
     if (!isRunning) return todaySeconds;
     var extra = now.difference(receivedAt).inSeconds;
     // Server times are compared with server times only, so a phone clock that is off does not matter.

@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../child_mode/child_mode_repository.dart';
 import '../family/children.dart';
 import '../screen_time/screen_time_repository.dart';
 import '../sleep/sleep_repository.dart';
@@ -89,6 +90,19 @@ class _LiveNowStripState extends ConsumerState<LiveNowStrip> {
             progress: s.progressAt(now),
             route: '/screen-time?child=${c.id}',
           ),
+        // The child's own phone (child mode): time left today, extra time included, refreshed every 30 seconds.
+        if (!(screen[c.id]?.isRunning ?? false))
+          if (ref.watch(childDeviceScreenProvider((widget.familyId, c.id))).valueOrNull case final d?
+              when d.devices > 0 && d.limitMinutes != null && d.lockRunningAt(now))
+            LiveItem(
+              key: 'phone.${c.id}',
+              icon: HallyIcons.deviceMobile,
+              color: HallyModule.screenTime,
+              label: l10n.liveScreen(c.firstName),
+              value: d.locked ? l10n.liveLocked : l10n.liveLeft(dur((d.minutesLeft ?? 0) * 60)),
+              progress: d.limitMinutes == 0 ? null : d.usedSeconds / (d.limitMinutes! * 60),
+              route: '/screen-time?child=${c.id}',
+            ),
         if (study[c.id] case final s? when s.isRunning)
           LiveItem(
             key: 'study.${c.id}',
@@ -155,10 +169,15 @@ class _LiveCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 4),
-            Text(
-              item.value,
-              maxLines: 1,
-              style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, height: 1.1, color: over ? HallyColors.error : null),
+            // "1 sa 53 dk kaldı" is wider than a timer: shrink to fit rather than cut it.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                item.value,
+                maxLines: 1,
+                style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, height: 1.1, color: over ? HallyColors.error : null),
+              ),
             ),
             if (item.progress != null)
               Padding(

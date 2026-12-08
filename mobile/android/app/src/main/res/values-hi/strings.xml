@@ -3,8 +3,8 @@
     <string name="child_lock_title">समय पूरा हुआ</string>
     <string name="child_lock_used">आज तुमने %1$s इस्तेमाल किया।\nकल फिर से खुलेगा।</string>
     <string name="child_lock_hint">Hally में तुम चेरी से समय ले सकते हो या मम्मी-पापा से माँग सकते हो।</string>
-    <string name="child_lock_open">चेरी से समय लो या माँगो</string>
-    <string name="child_lock_emergency">परिवार को कॉल / आपातकालीन कॉल</string>
+    <string name="child_lock_open">समय माँगो या परिवार को कॉल करो</string>
+    <string name="child_lock_emergency">आपातकालीन कॉल (112)</string>
     <string name="child_lock_hours_minutes">%1$d घं %2$d मि</string>
     <string name="child_lock_minutes">%1$d मि</string>
     <string name="child_lock_notice_title">स्क्रीन टाइम गिना जा रहा है</string>

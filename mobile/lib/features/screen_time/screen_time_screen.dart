@@ -131,16 +131,25 @@ class _ScreenTimeRowState extends ConsumerState<ScreenTimeRow> {
     final running = status?.isRunning ?? false;
     final color = childColor(widget.child.color);
     final me = ref.watch(meProvider).valueOrNull?.id;
+    // With a paired phone and extra time today, the bar runs to goal + extra, and "goal reached" only shows once
+    // the phone really locked.
+    final device = ref.watch(childDeviceScreenProvider((widget.familyId, widget.child.id))).valueOrNull;
+    final bonus = device != null && device.devices > 0 ? device.bonusMinutes : 0;
     return _Ticker(
       running: running,
       builder: (context, now) {
         final seconds = status?.secondsAt(now) ?? 0;
-        final progress = status?.progressAt(now);
-        final over = progress != null && progress >= 1;
+        final goal = status?.dailyGoalMinutes;
+        final limit = goal == null ? null : goal + bonus;
+        final progress = limit == null || limit == 0 ? status?.progressAt(now) : seconds / (limit * 60);
+        final over = progress != null && progress >= 1 && (bonus == 0 || (device?.locked ?? true));
         final lang = langOf(context);
         final time = formatScreenDuration(seconds, lang: lang, withSeconds: running);
-        final goal = status?.dailyGoalMinutes;
-        final line = goal == null ? l10n.screenTimeToday(time) : l10n.screenTimeOfGoal(time, formatScreenDuration(goal * 60, lang: lang));
+        final line = goal == null
+            ? l10n.screenTimeToday(time)
+            : bonus > 0
+                ? l10n.screenTimeOfGoalBonus(time, formatScreenDuration(goal * 60, lang: lang), formatScreenDuration(bonus * 60, lang: lang))
+                : l10n.screenTimeOfGoal(time, formatScreenDuration(goal * 60, lang: lang));
         final by = running && status?.startedByName != null && status?.startedByUserId != me ? l10n.screenTimeStartedBy(status!.startedByName!) : null;
         return Padding(
           padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.xs, HallySpace.md, HallySpace.xs),
@@ -322,18 +331,25 @@ class _DeviceStatus extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final lang = langOf(context);
     final running = screen.lockRunningAt(DateTime.now());
     final left = screen.minutesLeft;
+    final leftText = left == null ? null : formatScreenDuration(left * 60, lang: lang);
+    // Past the goal and still open: the child is using the extra time a parent gave.
+    final onBonus = screen.bonusMinutes > 0 && screen.goalMinutes != null && screen.usedSeconds >= screen.goalMinutes! * 60;
     final (Color dot, String title) = !running
         ? (HallyColors.apricot, l10n.screenDeviceNotRunning)
         : screen.locked
             ? (HallyColors.apricot, l10n.screenDeviceLocked)
-            : (HallyColors.sage, l10n.screenDeviceRunning);
-    final detail = !running
-        ? l10n.screenDeviceNotRunningBody
-        : left != null && !screen.locked
-            ? l10n.screenDeviceLeft(formatScreenDuration(left * 60, lang: langOf(context)))
-            : null;
+            : onBonus && leftText != null
+                ? (HallyColors.sage, l10n.screenBonusInUse(leftText))
+                : (HallyColors.sage, leftText != null ? l10n.screenDeviceLeft(leftText) : l10n.screenDeviceRunning);
+    final bonusLine = screen.bonusMinutes > 0 ? l10n.screenBonusToday(formatScreenDuration(screen.bonusMinutes * 60, lang: lang)) : null;
+    // Used and the day's limit side by side, so "kalan" is never read as the time used.
+    final usedLine = screen.limitMinutes == null
+        ? null
+        : l10n.screenUsedOfLimit(formatScreenDuration(screen.usedSeconds, lang: lang), formatScreenDuration(screen.limitMinutes! * 60, lang: lang));
+    final detail = !running ? l10n.screenDeviceNotRunningBody : [usedLine, bonusLine].whereType<String>().join('\n');
     return Container(
       key: const Key('screenTime.device'),
       margin: const EdgeInsets.fromLTRB(HallySpace.sm, HallySpace.xs, HallySpace.sm, 0),
@@ -348,7 +364,25 @@ class _DeviceStatus extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title, style: theme.textTheme.labelLarge),
-                if (detail != null) Text(detail, style: theme.textTheme.bodySmall),
+                if (detail.isNotEmpty) Text(detail, style: theme.textTheme.bodySmall),
+                // The latest grant, and every grant today one tap away.
+                if (screen.bonuses.firstOrNull case final last?) ...[
+                  Text(
+                    l10n.screenBonusLast(formatScreenDuration(last.minutes * 60, lang: lang), _clock(context, last.at), _by(l10n, last)),
+                    key: const Key('screenTime.bonus.last'),
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  if (screen.bonuses.length > 1)
+                    InkWell(
+                      key: const Key('screenTime.bonus.history'),
+                      onTap: () => _showBonusHistory(context, screen.bonuses),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Text(l10n.screenBonusHistory('${screen.bonuses.length}'),
+                            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.w700)),
+                      ),
+                    ),
+                ],
               ],
             ),
           ),
@@ -356,6 +390,49 @@ class _DeviceStatus extends StatelessWidget {
       ),
     );
   }
+}
+
+String _clock(BuildContext context, DateTime at) => MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(at), alwaysUse24HourFormat: true);
+
+String _by(AppLocalizations l10n, ScreenBonus b) => b.fromCherries ? l10n.screenBonusCherries : (b.byName ?? '');
+
+Future<void> _showBonusHistory(BuildContext context, List<ScreenBonus> bonuses) {
+  final l10n = AppLocalizations.of(context);
+  final lang = langOf(context);
+  return showModalBottomSheet<void>(
+    context: context,
+    useRootNavigator: true,
+    showDragHandle: true,
+    builder: (context) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(HallySpace.lg, 0, HallySpace.lg, HallySpace.lg),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.screenBonusHistoryTitle, style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: HallySpace.sm),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final b in bonuses)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      leading: const Icon(HallyIcons.plusCircle),
+                      title: Text('+${formatScreenDuration(b.minutes * 60, lang: lang)}'),
+                      subtitle: Text(_by(l10n, b)),
+                      trailing: Text(_clock(context, b.at)),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 const _goalChoices = [30, 60, 90, 120, 180];
@@ -560,6 +637,8 @@ Future<void> _showBonusSheet(BuildContext context, WidgetRef ref, String familyI
   try {
     await ref.read(childModeRepositoryProvider).grant(familyId, child.id, picked);
     ref.invalidate(childDeviceScreenProvider((familyId, child.id)));
+    // Say it worked: the extra minutes need nothing else (no timer to start), the child's phone opens on its own.
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.childPhoneGiven(picked))));
   } catch (e) {
     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
   }

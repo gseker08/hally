@@ -279,6 +279,16 @@ void main() {
     expect(find.text('İsteğin gitti'), findsWidgets);
   });
 
+  testWidgets('without enough cherries the lock page says how many more are needed', (tester) async {
+    _phone(tester);
+    final api = _KidApi(_home(balance: 11, screen: const ChildScreen(goalMinutes: 90, limitMinutes: 90, usedSeconds: 5400, locked: true)));
+    await tester.pumpWidget(_app(const KidShell(), kid: api));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('kid.lock.buy')), findsNothing);
+    expect(find.text('9 kiraz daha toplarsan 15 dk alabilirsin.'), findsOneWidget);
+  });
+
   testWidgets('holding the greeting asks for the parent PIN and leaves child mode', (tester) async {
     _phone(tester);
     final api = _KidApi(_home());

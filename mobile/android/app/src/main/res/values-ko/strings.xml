@@ -3,8 +3,8 @@
     <string name="child_lock_title">시간이 다 됐어요</string>
     <string name="child_lock_used">오늘 %1$s 사용했어.\n내일 다시 열려.</string>
     <string name="child_lock_hint">Hally에서 체리로 시간을 사거나 엄마 아빠에게 부탁할 수 있어.</string>
-    <string name="child_lock_open">체리로 시간 사기 또는 요청하기</string>
-    <string name="child_lock_emergency">가족에게 전화 / 긴급 전화</string>
+    <string name="child_lock_open">시간 요청하기 또는 가족에게 전화</string>
+    <string name="child_lock_emergency">긴급 전화 (112)</string>
     <string name="child_lock_hours_minutes">%1$d시간 %2$d분</string>
     <string name="child_lock_minutes">%1$d분</string>
     <string name="child_lock_notice_title">스크린 타임 기록 중</string>

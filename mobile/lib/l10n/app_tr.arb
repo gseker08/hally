@@ -1828,6 +1828,21 @@
   },
   "kidLockTomorrow": "Yarın tekrar açılır.",
   "kidLockBuy": "{cost} kiraz ile {minutes} dk daha",
+  "kidLockNoTimeReward": "Kirazla alınacak ekran süresi henüz yok. Annenden ya da babandan iste.",
+  "@kidLockNoTimeReward": {
+    "description": "Child lock page: the family has no screen time reward to buy with cherries."
+  },
+  "kidLockNeedCherries": "{missing} kiraz daha toplarsan {minutes} dk alabilirsin.",
+  "@kidLockNeedCherries": {
+    "placeholders": {
+      "missing": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "@kidLockBuy": {
     "placeholders": {
       "cost": {
@@ -4176,6 +4191,80 @@
   "screenDeviceLocked": "Cihaz kilitli: süre doldu",
   "screenDeviceNotRunning": "Cihazdan haber yok",
   "screenDeviceNotRunningBody": "Çocuğun cihazında Hally'yi açın, iki izni verin ve internete bağlı tutun.",
+  "screenBonusInUse": "Ek süre kullanılıyor · kalan {left}",
+  "@screenBonusInUse": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      }
+    }
+  },
+  "screenBonusToday": "Bugün verilen ek süre: {minutes}",
+  "@screenBonusToday": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "screenTimeOfGoalBonus": "Kullanılan {time} · hedef {goal} + {bonus} ek süre",
+  "@screenTimeOfGoalBonus": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "goal": {
+        "type": "String"
+      },
+      "bonus": {
+        "type": "String"
+      }
+    }
+  },
+  "liveLeft": "{left} kaldı",
+  "@liveLeft": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      }
+    }
+  },
+  "liveLocked": "Kilitli",
+  "screenBonusLast": "Son: +{minutes} · {time} · {by}",
+  "@screenBonusLast": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      },
+      "by": {
+        "type": "String"
+      }
+    }
+  },
+  "screenBonusCherries": "kirazla",
+  "screenBonusHistory": "Ek süre geçmişi ({count})",
+  "@screenBonusHistory": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "screenBonusHistoryTitle": "Bugün verilen ek süreler",
+  "screenUsedOfLimit": "Kullanılan {used} · bugünkü sınır {limit}",
+  "@screenUsedOfLimit": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
   "screenDeviceLeft": "Bugün {left} kaldı",
   "@screenDeviceLeft": {
     "placeholders": {

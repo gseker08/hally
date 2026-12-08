@@ -25,6 +25,9 @@ public record ChildItemDto(Guid Id, string Kind, string Title, int Cherries, str
 
 public record ChildRewardDto(Guid Id, string Title, int Cost, int? ScreenMinutes);
 
+/// <summary>One grant of extra time today: by a parent (with their first name) or bought with cherries.</summary>
+public record ScreenBonusDto(int Minutes, string Source, string? ByName, DateTimeOffset At);
+
 /// <summary>Today's screen time on the child's phone.</summary>
 /// <param name="GoalMinutes">The parents' daily limit; null means no limit (never locks).</param>
 /// <param name="LimitMinutes">Goal plus today's extra minutes; null without a goal.</param>
@@ -35,8 +38,10 @@ public record ChildRewardDto(Guid Id, string Title, int Cost, int? ScreenMinutes
 /// <param name="LastReportAt">When a paired device last reported its use (only a device whose lock runs reports).</param>
 /// <param name="LockPaused">Time is up but the lock stays open today: the free plan's lock days for this week are used
 /// (the device must not close on its own count either).</param>
+/// <param name="Bonuses">Today's extra time grants, newest first.</param>
 public record ChildScreenDto(DateOnly Day, int? GoalMinutes, int BonusMinutes, int? LimitMinutes, int UsedSeconds, bool Locked,
-    bool Bedtime = false, int Devices = 0, DateTimeOffset? LastReportAt = null, bool LockPaused = false)
+    bool Bedtime = false, int Devices = 0, DateTimeOffset? LastReportAt = null, bool LockPaused = false,
+    IReadOnlyList<ScreenBonusDto>? Bonuses = null)
 {
     /// <summary>Minutes left today; null without a limit.</summary>
     public int? LeftMinutes => LimitMinutes is { } l ? Math.Max(0, (l * 60 - UsedSeconds + 59) / 60) : null;
@@ -396,6 +401,10 @@ public class ChildModeService(
         var today = FamilyTimeZone.LocalDate(now, tz);
         db.ScreenBonuses.Add(new ScreenBonus(familyId, childId, today, minutes, BonusSource.Parent, userId, now));
         await db.SaveChangesAsync(ct);
+        // Extra time answers the child's waiting "more time" request, so the next "Süre iste" is a new request.
+        await db.ChildAsks.Where(a => a.ChildId == childId && a.Day == today && a.Status == Hally.Domain.Asks.AskStatus.Pending && a.ScreenMinutes != null)
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, Hally.Domain.Asks.AskStatus.Yes).SetProperty(a => a.AnsweredByUserId, userId)
+                .SetProperty(a => a.AnsweredAt, now), ct);
         await devicePush.BonusGivenAsync(familyId, childId, userId, minutes, ct);
         return await ScreenAsync(child, today, ct);
     }
@@ -417,7 +426,15 @@ public class ChildModeService(
         var timer = (await screenTime.StatusAsync(child.FamilyId, child.Id, ct)).TodaySeconds;
         var used = Math.Max(usage?.Seconds ?? 0, timer);
         var devices = await db.ChildDevices.AsNoTracking().CountAsync(d => d.ChildId == child.Id && d.RevokedAt == null, ct);
-        var bonus = await db.ScreenBonuses.AsNoTracking().Where(b => b.ChildId == child.Id && b.Day == today).SumAsync(b => b.Minutes, ct);
+        // Today's grants, newest first, so the parents see each one (when, how much, who).
+        var grants = await db.ScreenBonuses.AsNoTracking().Where(b => b.ChildId == child.Id && b.Day == today)
+            .GroupJoin(db.Users.AsNoTracking(), b => b.ByUserId, u => u.Id, (b, us) => new { b, us })
+            .SelectMany(x => x.us.DefaultIfEmpty(), (x, u) => new { x.b.Minutes, x.b.Source, x.b.CreatedAt, Name = u == null ? null : u.DisplayName })
+            .ToListAsync(ct);
+        var bonus = grants.Sum(g => g.Minutes);
+        var bonuses = grants.OrderByDescending(g => g.CreatedAt)
+            .Select(g => new ScreenBonusDto(g.Minutes, g.Source.ToString(), g.Name?.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault(), g.CreatedAt))
+            .ToList();
         int? limit = child.DailyScreenMinutes is { } goal ? goal + bonus : null;
         var tz = await db.Families.AsNoTracking().Where(f => f.Id == child.FamilyId).Select(f => f.TimeZoneId).FirstAsync(ct);
         var night = await bedtime.NightLockedAsync(child.Id, tz, ct);
@@ -425,7 +442,7 @@ public class ChildModeService(
         // The free plan locks on a few days a week; on the others time still counts and the parents still hear.
         var paused = timeUp && !night && !await entitlements.LockAllowedAsync(child.FamilyId, child.Id, today, ct);
         return new ChildScreenDto(today, child.DailyScreenMinutes, bonus, limit, used, night || (timeUp && !paused), night,
-            devices, usage?.UpdatedAt, paused);
+            devices, usage?.UpdatedAt, paused, bonuses);
     }
 
     /// <summary>Adds the claim's cherries (and the habit tick) unless a parent already ticked it, then the streak bonus
