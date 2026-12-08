@@ -9,6 +9,7 @@ import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../billing/billing_repository.dart' show planLimitsProvider;
 import '../exams/exams.dart' show examsRepositoryProvider;
+import '../study/study_repository.dart' show studyCheckInProvider;
 import '../../core/api/api_error_text.dart';
 import '../../core/design/time_picker.dart';
 import 'package:hally/core/design/icons.dart';
@@ -212,7 +213,9 @@ class _TodayTipCardState extends ConsumerState<TodayTipCard> {
           await _dismiss(tip, forever: true);
           messenger.showSnackBar(SnackBar(content: Text(l10n.tipBedtimeDone(tip.minutes ?? 20))));
         case 'startStudy':
-          await ref.read(examsRepositoryProvider).startStudy(widget.familyId, tip.childId!, tip.examId!);
+          await ref
+              .read(examsRepositoryProvider)
+              .startStudy(widget.familyId, tip.childId!, tip.examId!, checkInMinutes: await ref.read(studyCheckInProvider(tip.childId!).future));
           if (mounted) context.push('/study');
         default:
           if (tip.route case final route?) context.push(route);

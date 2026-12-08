@@ -2572,5 +2572,19 @@
   "easyVoiceNoMic": "无法打开麦克风。请在手机设置中允许 Hally 使用麦克风，或点按按钮。",
   "easyVoiceHealthOff": "健康记录已关闭，因此不会记录药物和血压。",
   "easyVoiceDictate": "语音填写",
-  "easyVoiceFailed": "没有成功。请检查网络连接后重试。"
+  "easyVoiceFailed": "没有成功。请检查网络连接后重试。",
+  "studyCheckInChip": "每{minutes}分钟确认",
+  "studyCheckInOffChip": "不确认",
+  "studyCheckInTitle": "要不时确认一下吗？",
+  "studyCheckInHint": "会问启动计时的人“还在读吗？”。若无回应，计时器会自动停止。",
+  "studyCheckInEvery": "每{minutes}分钟",
+  "studyCheckInShortHint": "适合小孩子阅读",
+  "studyCheckInRecommended": "推荐",
+  "studyCheckInNever": "不询问",
+  "studyCheckInNext": "下次确认 {time}",
+  "studyAutoStopped": "已自动停止",
+  "studyNoticeChannel": "作业和阅读确认",
+  "studyNoticeChannelDescription": "计时进行中会问“还在读吗？”。",
+  "studyNoticeContinue": "还在继续",
+  "studyNoticeFinish": "结束"
 }

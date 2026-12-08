@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hally/core/api/api_client.dart';
 import 'package:hally/core/auth/token_storage.dart';
 import 'package:hally/features/notifications/device_notifications.dart';
+import 'package:hally/features/notifications/push.dart' show pushRoute;
 import 'package:hally/features/home/live_timers.dart';
 import 'package:hally/features/home/now_widget.dart';
 import 'package:hally/features/screen_time/screen_time_repository.dart';
@@ -185,6 +186,30 @@ void main() {
     expect(const NotificationTarget(type: 'ask', familyId: 'f1', id: 'a1').route, '/asks');
   });
 
+  test('"Hâlâ okuyor mu?" gets Devam ediyor / Bitir; "durdu" clears it and the running timer', () async {
+    final tray = _Tray();
+    final ask = {'kind': 'StudyCheckIn', 'familyId': 'f1', 'studyChildId': 'c1', 'title': 'Ela hâlâ okuyor mu?', 'body': 'Okuma 30 dk önce başladı.'};
+    expect(await handleNotificationPush(ask, tray, tr), isTrue);
+    expect(tray.log, ['study studyask:c1 Ela hâlâ okuyor mu? / Okuma 30 dk önce başladı.']);
+
+    expect(await handleNotificationPush({'kind': 'StudyAutoStopped', 'familyId': 'f1', 'studyChildId': 'c1', 'title': 'Sayaç durdu: Ela'}, tray, tr), isTrue);
+    expect(tray.log.skip(1), ['cancel studyask:c1', 'cancel study:c1', 'push /study?child=c1 Sayaç durdu: Ela']);
+    expect(pushRoute({'kind': 'StudyCheckIn', 'studyChildId': 'c1'}), '/study?child=c1');
+  });
+
+  test('Devam ediyor and Bitir from the lock screen; a timer stopped meanwhile is not an error', () async {
+    const target = NotificationTarget(type: 'studyask', familyId: 'f1', id: 'c1');
+    final ok = _Api(200, '{"childId":"c1","todaySeconds":1800}');
+    final client = ApiClient(_Tokens(), dio: Dio(BaseOptions(baseUrl: 'http://x'))..httpClientAdapter = ok);
+    expect(await runNotificationAction(client, continueStudyAction, target), isA<ActionDone>());
+    expect(await runNotificationAction(client, finishStudyAction, target), isA<ActionDone>());
+    expect(ok.calls, ['POST /api/v1/families/f1/children/c1/study/continue {}', 'POST /api/v1/families/f1/children/c1/study/stop {"note":null}']);
+
+    final gone = _Api(422, '{"code":"study.not_running","title":"This timer is already stopped."}');
+    final client2 = ApiClient(_Tokens(), dio: Dio(BaseOptions(baseUrl: 'http://x'))..httpClientAdapter = gone);
+    expect(await runNotificationAction(client2, continueStudyAction, target), isA<ActionDone>());
+  });
+
   test('Evet from the lock screen answers; second to answer gets a notice', () async {
     const ask = NotificationTarget(type: 'ask', familyId: 'f1', id: 'a1');
     final ok = _Api(200, '{"id":"a1","childId":"c1","childName":"Ela","emoji":"🏠","title":"x","status":"Yes","createdAt":"2026-11-25T12:00:00Z"}');
@@ -238,6 +263,14 @@ class _Tray extends NoDeviceNotifications {
   @override
   Future<void> showChildAsk(NotificationTarget target, String title, String body, AppLocalizations l10n) async =>
       log.add('ask ${target.type}:${target.id} $title / $body');
+
+  @override
+  Future<void> showStudyCheckIn(NotificationTarget target, String title, String body, AppLocalizations l10n) async =>
+      log.add('study ${target.type}:${target.id} $title / $body');
+
+  @override
+  Future<void> showPush(String route, String title, String body, AppLocalizations l10n, {bool message = false}) async =>
+      log.add('push $route $title');
 
   @override
   Future<void> cancel(NotificationTarget target) async => log.add('cancel ${target.type}:${target.id}');

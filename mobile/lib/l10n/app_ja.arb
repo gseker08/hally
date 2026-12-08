@@ -2572,5 +2572,19 @@
   "easyVoiceNoMic": "マイクを使えませんでした。スマホの設定でHallyにマイクを許可するか、ボタンをタップしてください。",
   "easyVoiceHealthOff": "健康記録がオフのため、薬と血圧は記録されません。",
   "easyVoiceDictate": "声で入力",
-  "easyVoiceFailed": "うまくいきませんでした。インターネット接続を確認して、もう一度お試しください。"
+  "easyVoiceFailed": "うまくいきませんでした。インターネット接続を確認して、もう一度お試しください。",
+  "studyCheckInChip": "{minutes}分ごとに確認",
+  "studyCheckInOffChip": "確認しない",
+  "studyCheckInTitle": "ときどき確認する？",
+  "studyCheckInHint": "タイマーを始めた人に「まだ読んでる？」と聞きます。応答がなければタイマーは自動で止まります。",
+  "studyCheckInEvery": "{minutes}分ごと",
+  "studyCheckInShortHint": "小さな子の読書向け",
+  "studyCheckInRecommended": "おすすめ",
+  "studyCheckInNever": "確認しない",
+  "studyCheckInNext": "次の確認 {time}",
+  "studyAutoStopped": "自動で停止",
+  "studyNoticeChannel": "宿題・読書の確認",
+  "studyNoticeChannelDescription": "タイマー中に「まだ読んでる？」と聞きます。",
+  "studyNoticeContinue": "続けている",
+  "studyNoticeFinish": "終わる"
 }

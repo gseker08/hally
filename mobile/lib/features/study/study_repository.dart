@@ -1,9 +1,14 @@
 import '../../core/app_resume.dart';
 import 'dart:async';
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/auth/token_storage.dart';
 import '../messages/chat_realtime.dart';
 
 DateTime? _date(Object? v) => v is String ? DateTime.parse(v).toLocal() : null;
@@ -22,6 +27,8 @@ class ChildStudyStatus {
     this.startedByName,
     this.startedByUserId,
     this.streak = 0,
+    this.checkInMinutes,
+    this.nextCheckInAt,
     DateTime? receivedAt,
   }) : receivedAt = receivedAt ?? DateTime.now();
 
@@ -37,6 +44,8 @@ class ChildStudyStatus {
         startedByName: j['startedByName'] as String?,
         startedByUserId: j['startedByUserId'] as String?,
         streak: j['streak'] as int? ?? 0,
+        checkInMinutes: j['checkInMinutes'] as int?,
+        nextCheckInAt: _date(j['nextCheckInAt']),
       );
 
   final String childId;
@@ -52,6 +61,12 @@ class ChildStudyStatus {
   final String? startedByName;
   final String? startedByUserId;
   final int streak;
+
+  /// "Hâlâ okuyor mu?" interval of the running timer (null = it does not ask).
+  final int? checkInMinutes;
+
+  /// When the running timer asks next.
+  final DateTime? nextCheckInAt;
   final DateTime receivedAt;
 
   bool get isRunning => runningSince != null;
@@ -93,7 +108,7 @@ class StudyDay {
 }
 
 class StudyEntry {
-  const StudyEntry({required this.id, required this.kind, required this.startedAt, required this.endedAt, this.seconds = 0, this.note, this.byName});
+  const StudyEntry({required this.id, required this.kind, required this.startedAt, required this.endedAt, this.seconds = 0, this.note, this.byName, this.autoStopped = false});
 
   factory StudyEntry.fromJson(Map<String, dynamic> j) => StudyEntry(
         id: j['id'] as String,
@@ -103,6 +118,7 @@ class StudyEntry {
         seconds: j['seconds'] as int? ?? 0,
         note: j['note'] as String?,
         byName: j['byName'] as String?,
+        autoStopped: j['autoStopped'] as bool? ?? false,
       );
 
   final String id;
@@ -112,6 +128,9 @@ class StudyEntry {
   final int seconds;
   final String? note;
   final String? byName;
+
+  /// Stopped by itself: nobody answered "Hâlâ okuyor mu?".
+  final bool autoStopped;
 }
 
 class StudyHistory {
@@ -131,7 +150,11 @@ class StudyHistory {
 abstract interface class StudyRepository {
   Future<List<ChildStudyStatus>> today(String familyId);
   Future<StudyHistory> history(String familyId, String childId);
-  Future<ChildStudyStatus> start(String familyId, String childId, String kind);
+  /// [checkInMinutes]: "Hâlâ okuyor mu?" every 20, 30 or 45 minutes; null or 0 = never.
+  Future<ChildStudyStatus> start(String familyId, String childId, String kind, {int? checkInMinutes});
+
+  /// "Devam ediyor" on "Hâlâ okuyor mu?".
+  Future<ChildStudyStatus> keepGoing(String familyId, String childId);
   Future<ChildStudyStatus> stop(String familyId, String childId, {String? note});
   Future<ChildStudyStatus> add(String familyId, String childId, {required String kind, required int minutes, String? note});
   Future<ChildStudyStatus> delete(String familyId, String childId, String entryId);
@@ -174,8 +197,12 @@ class ApiStudyRepository implements StudyRepository {
   }
 
   @override
-  Future<ChildStudyStatus> start(String familyId, String childId, String kind) =>
-      _status(() async => (await _api.dio.post<Map<String, dynamic>>('${_child(familyId, childId)}/start', data: {'kind': kind})).data);
+  Future<ChildStudyStatus> start(String familyId, String childId, String kind, {int? checkInMinutes}) => _status(() async =>
+      (await _api.dio.post<Map<String, dynamic>>('${_child(familyId, childId)}/start', data: {'kind': kind, 'checkInMinutes': checkInMinutes})).data);
+
+  @override
+  Future<ChildStudyStatus> keepGoing(String familyId, String childId) =>
+      _status(() async => (await _api.dio.post<Map<String, dynamic>>('${_child(familyId, childId)}/continue', data: const <String, Object?>{})).data);
 
   @override
   Future<ChildStudyStatus> stop(String familyId, String childId, {String? note}) =>
@@ -217,3 +244,62 @@ final studyHistoryProvider = FutureProvider.autoDispose.family<StudyHistory, (St
   ref.onDispose(live.cancel);
   return ref.watch(studyRepositoryProvider).history(key.$1, key.$2);
 });
+
+/// Intervals for "Hâlâ okuyor mu?" (minutes); 0 = "Sorma".
+const studyCheckInChoices = [20, 30, 45, 0];
+const defaultStudyCheckIn = 30;
+
+/// The interval chosen per child, kept on this phone.
+abstract interface class StudyCheckInStorage {
+  Future<int?> read(String childId);
+  Future<void> write(String childId, int minutes);
+}
+
+class SecureStudyCheckInStorage implements StudyCheckInStorage {
+  SecureStudyCheckInStorage([FlutterSecureStorage? storage]) : _storage = storage ?? hallySecureStorage;
+
+  final FlutterSecureStorage _storage;
+
+  String _key(String childId) => 'hally.study_checkin.$childId';
+
+  @override
+  Future<int?> read(String childId) async {
+    try {
+      return int.tryParse(await _storage.read(key: _key(childId)) ?? '');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> write(String childId, int minutes) async {
+    try {
+      await _storage.write(key: _key(childId), value: '$minutes');
+    } catch (_) {}
+  }
+}
+
+class MemoryStudyCheckInStorage implements StudyCheckInStorage {
+  final _saved = <String, int>{};
+
+  @override
+  Future<int?> read(String childId) async => _saved[childId];
+
+  @override
+  Future<void> write(String childId, int minutes) async => _saved[childId] = minutes;
+}
+
+/// On the phone's secure storage; in memory in widget tests (no plugins there).
+final studyCheckInStorageProvider = Provider<StudyCheckInStorage>((ref) =>
+    !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST') ? MemoryStudyCheckInStorage() : SecureStudyCheckInStorage());
+
+/// The child's "Hâlâ okuyor mu?" interval in minutes (0 = Sorma), default 30.
+final studyCheckInProvider = FutureProvider.family<int, String>((ref, childId) async {
+  final saved = await ref.watch(studyCheckInStorageProvider).read(childId);
+  return saved != null && studyCheckInChoices.contains(saved) ? saved : defaultStudyCheckIn;
+});
+
+Future<void> setStudyCheckIn(WidgetRef ref, String childId, int minutes) async {
+  await ref.read(studyCheckInStorageProvider).write(childId, minutes);
+  ref.invalidate(studyCheckInProvider(childId));
+}

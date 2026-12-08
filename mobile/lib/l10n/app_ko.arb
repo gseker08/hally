@@ -2572,5 +2572,19 @@
   "easyVoiceNoMic": "마이크를 켤 수 없어요. 휴대폰 설정에서 Hally에 마이크를 허용하거나 버튼을 눌러 주세요.",
   "easyVoiceHealthOff": "건강 기록이 꺼져 있어 약과 혈압은 저장되지 않아요.",
   "easyVoiceDictate": "음성으로 입력",
-  "easyVoiceFailed": "잘 안 됐어요. 인터넷 연결을 확인하고 다시 시도해 주세요."
+  "easyVoiceFailed": "잘 안 됐어요. 인터넷 연결을 확인하고 다시 시도해 주세요.",
+  "studyCheckInChip": "{minutes}분마다 확인",
+  "studyCheckInOffChip": "확인 안 함",
+  "studyCheckInTitle": "가끔 확인할까요?",
+  "studyCheckInHint": "타이머를 시작한 사람에게 \"아직 읽고 있나요?\"라고 물어요. 응답이 없으면 타이머가 자동으로 멈춰요.",
+  "studyCheckInEvery": "{minutes}분마다",
+  "studyCheckInShortHint": "어린아이 독서용",
+  "studyCheckInRecommended": "추천",
+  "studyCheckInNever": "묻지 않기",
+  "studyCheckInNext": "다음 확인 {time}",
+  "studyAutoStopped": "자동으로 멈춤",
+  "studyNoticeChannel": "숙제·독서 확인",
+  "studyNoticeChannelDescription": "타이머가 켜져 있는 동안 \"아직 읽고 있나요?\"라고 물어요.",
+  "studyNoticeContinue": "계속 중",
+  "studyNoticeFinish": "끝내기"
 }

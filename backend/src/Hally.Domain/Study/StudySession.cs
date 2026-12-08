@@ -8,6 +8,13 @@ public enum StudyKind
     Reading,
 }
 
+public enum StudyCheckInStep
+{
+    None,
+    Ask,
+    Stop,
+}
+
 /// <summary>
 /// One stretch of homework or reading for a child, started and stopped by hand. A running session has no
 /// <see cref="EndedAt"/>; a child has at most one running session (a partial unique index enforces it).
@@ -48,6 +55,100 @@ public class StudySession : Entity
 
     public bool IsRunning => EndedAt is null;
 
+    /// <summary>Intervals the app offers for "Hâlâ okuyor mu?" (minutes).</summary>
+    public static readonly int[] CheckInChoices = [20, 30, 45];
+
+    /// <summary>After an unanswered "Hâlâ okuyor mu?", the next ask (and after the second one, the stop) comes this much later.</summary>
+    public static readonly TimeSpan CheckInGrace = TimeSpan.FromMinutes(10);
+
+    /// <summary>Unanswered asks before the timer stops by itself.</summary>
+    public const int MaxUnansweredCheckIns = 2;
+
+    /// <summary>"Hâlâ okuyor mu?" every this many minutes to whoever started the timer; null = never asks.</summary>
+    public int? CheckInMinutes { get; private set; }
+
+    /// <summary>The last "Devam ediyor" (null = not yet answered since the start).</summary>
+    public DateTimeOffset? LastConfirmedAt { get; private set; }
+
+    /// <summary>When the next ask (or, after <see cref="MaxUnansweredCheckIns"/> unanswered asks, the stop) is due.</summary>
+    public DateTimeOffset? NextCheckInAt { get; private set; }
+
+    /// <summary>Asks sent since the last answer.</summary>
+    public int UnansweredCheckIns { get; private set; }
+
+    /// <summary>Stopped by itself after unanswered asks ("Kendisi durdu").</summary>
+    public bool AutoStopped { get; private set; }
+
+    /// <summary>Turns on "Hâlâ okuyor mu?" for a running timer; null or 0 turns it off.</summary>
+    public void AskEvery(int? minutes, DateTimeOffset now)
+    {
+        if (minutes is null or 0)
+        {
+            CheckInMinutes = null;
+            NextCheckInAt = null;
+            UnansweredCheckIns = 0;
+            return;
+        }
+
+        if (!CheckInChoices.Contains(minutes.Value))
+        {
+            throw new DomainException("study.checkin_invalid", "Check-in interval must be 20, 30 or 45 minutes.");
+        }
+
+        CheckInMinutes = minutes;
+        UnansweredCheckIns = 0;
+        NextCheckInAt = (LastConfirmedAt ?? (StartedAt > now ? StartedAt : now)) + TimeSpan.FromMinutes(minutes.Value);
+    }
+
+    /// <summary>"Devam ediyor": counts on and asks again one interval later.</summary>
+    public void Confirm(DateTimeOffset now)
+    {
+        if (!IsRunning)
+        {
+            throw new DomainException("study.not_running", "This timer is already stopped.");
+        }
+
+        LastConfirmedAt = now;
+        UnansweredCheckIns = 0;
+        NextCheckInAt = CheckInMinutes is { } m ? now + TimeSpan.FromMinutes(m) : null;
+    }
+
+    /// <summary>What the check-in job does now: nothing, ask (again), or stop.</summary>
+    public StudyCheckInStep DueCheckIn(DateTimeOffset now) =>
+        !IsRunning || CheckInMinutes is null || NextCheckInAt is not { } due || due > now ? StudyCheckInStep.None
+        : UnansweredCheckIns >= MaxUnansweredCheckIns ? StudyCheckInStep.Stop
+        : StudyCheckInStep.Ask;
+
+    /// <summary>An ask went out; the next step comes after <see cref="CheckInGrace"/>.</summary>
+    public void Asked(DateTimeOffset now)
+    {
+        UnansweredCheckIns++;
+        NextCheckInAt = now + CheckInGrace;
+    }
+
+    /// <summary>The time the timer counts until when nobody answered: the first unanswered ask (last answer, or the
+    /// start, plus one interval), never past <see cref="MaxLength"/>.</summary>
+    public DateTimeOffset UnansweredEnd()
+    {
+        var end = (LastConfirmedAt ?? StartedAt) + TimeSpan.FromMinutes(CheckInMinutes ?? 0);
+        var cap = StartedAt + MaxLength;
+        return end < cap ? end : cap;
+    }
+
+    /// <summary>Nobody answered: stops at <see cref="UnansweredEnd"/>.</summary>
+    public void StopUnanswered(DateTimeOffset now)
+    {
+        if (!IsRunning)
+        {
+            return;
+        }
+
+        var end = UnansweredEnd();
+        EndedAt = end > now ? now : end;
+        AutoStopped = true;
+        NextCheckInAt = null;
+    }
+
     public DateTimeOffset CountsUntil(DateTimeOffset now)
     {
         var end = EndedAt ?? now;
@@ -67,6 +168,7 @@ public class StudySession : Entity
 
         EndedAt = CountsUntil(now < StartedAt ? StartedAt : now);
         EndedByUserId = userId;
+        NextCheckInAt = null;
         SetNote(note);
     }
 

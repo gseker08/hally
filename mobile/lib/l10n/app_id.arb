@@ -2508,5 +2508,19 @@
   "easyVoiceNoMic": "Mikrofon tidak bisa dibuka. Izinkan mikrofon untuk Hally di pengaturan ponsel, atau ketuk tombolnya.",
   "easyVoiceHealthOff": "Catatan kesehatan dimatikan, jadi obat dan tensi tidak disimpan.",
   "easyVoiceDictate": "Isi dengan suara",
-  "easyVoiceFailed": "Tidak berhasil. Periksa koneksi internet lalu coba lagi."
+  "easyVoiceFailed": "Tidak berhasil. Periksa koneksi internet lalu coba lagi.",
+  "studyCheckInChip": "Tanya tiap {minutes} mnt",
+  "studyCheckInOffChip": "Tanpa tanya",
+  "studyCheckInTitle": "Tanya sesekali?",
+  "studyCheckInHint": "Menanyai orang yang memulai pengatur waktu \"Masih membaca?\". Tanpa jawaban, pengatur waktu berhenti sendiri.",
+  "studyCheckInEvery": "Tiap {minutes} menit",
+  "studyCheckInShortHint": "Untuk anak kecil membaca",
+  "studyCheckInRecommended": "Disarankan",
+  "studyCheckInNever": "Jangan tanya",
+  "studyCheckInNext": "Pertanyaan berikutnya {time}",
+  "studyAutoStopped": "Berhenti sendiri",
+  "studyNoticeChannel": "Pertanyaan PR dan membaca",
+  "studyNoticeChannelDescription": "Menanyakan \"Masih membaca?\" saat pengatur waktu berjalan.",
+  "studyNoticeContinue": "Masih lanjut",
+  "studyNoticeFinish": "Selesai"
 }

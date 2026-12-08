@@ -2641,5 +2641,19 @@
   "easyVoiceNoMic": "The microphone couldn't start. Allow Hally to use the microphone in the phone's settings, or tap the buttons.",
   "easyVoiceHealthOff": "Health records are turned off, so medicines and blood pressure aren't saved.",
   "easyVoiceDictate": "Fill in by voice",
-  "easyVoiceFailed": "That didn't work. Check your internet connection and try again."
+  "easyVoiceFailed": "That didn't work. Check your internet connection and try again.",
+  "studyCheckInChip": "Check in every {minutes} min",
+  "studyCheckInOffChip": "No check-ins",
+  "studyCheckInTitle": "Check in now and then?",
+  "studyCheckInHint": "Asks whoever started the timer \"Still reading?\". With no answer, the timer stops by itself.",
+  "studyCheckInEvery": "Every {minutes} minutes",
+  "studyCheckInShortHint": "For young children's reading",
+  "studyCheckInRecommended": "Recommended",
+  "studyCheckInNever": "Don't ask",
+  "studyCheckInNext": "Next check-in {time}",
+  "studyAutoStopped": "Stopped by itself",
+  "studyNoticeChannel": "Homework and reading check-ins",
+  "studyNoticeChannelDescription": "Asks \"Still reading?\" while the timer runs.",
+  "studyNoticeContinue": "Still going",
+  "studyNoticeFinish": "Finish"
 }

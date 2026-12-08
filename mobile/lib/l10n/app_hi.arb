@@ -2508,5 +2508,19 @@
   "easyVoiceNoMic": "माइक्रोफ़ोन शुरू नहीं हो सका। फ़ोन की सेटिंग में Hally को माइक्रोफ़ोन की अनुमति दें या बटन दबाएँ।",
   "easyVoiceHealthOff": "स्वास्थ्य रिकॉर्ड बंद है, इसलिए दवा और बीपी सेव नहीं होते।",
   "easyVoiceDictate": "बोलकर भरें",
-  "easyVoiceFailed": "नहीं हो पाया। इंटरनेट कनेक्शन देखकर फिर से कोशिश करें।"
+  "easyVoiceFailed": "नहीं हो पाया। इंटरनेट कनेक्शन देखकर फिर से कोशिश करें।",
+  "studyCheckInChip": "हर {minutes} मिनट पूछें",
+  "studyCheckInOffChip": "न पूछें",
+  "studyCheckInTitle": "बीच-बीच में पूछें?",
+  "studyCheckInHint": "टाइमर शुरू करने वाले से पूछता है \"अभी भी पढ़ रहे हैं?\"। जवाब न मिले तो टाइमर अपने आप रुक जाता है।",
+  "studyCheckInEvery": "हर {minutes} मिनट",
+  "studyCheckInShortHint": "छोटे बच्चों के पढ़ने के लिए",
+  "studyCheckInRecommended": "सुझाया गया",
+  "studyCheckInNever": "न पूछें",
+  "studyCheckInNext": "अगला सवाल {time}",
+  "studyAutoStopped": "अपने आप रुका",
+  "studyNoticeChannel": "होमवर्क और पढ़ाई के सवाल",
+  "studyNoticeChannelDescription": "टाइमर चलते समय पूछता है \"अभी भी पढ़ रहे हैं?\"।",
+  "studyNoticeContinue": "जारी है",
+  "studyNoticeFinish": "खत्म करें"
 }

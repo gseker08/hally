@@ -2572,5 +2572,19 @@
   "easyVoiceNoMic": "Das Mikrofon konnte nicht starten. Erlauben Sie Hally das Mikrofon in den Einstellungen des Handys oder tippen Sie auf die Knöpfe.",
   "easyVoiceHealthOff": "Gesundheitsdaten sind ausgeschaltet, daher werden Medikamente und Blutdruck nicht gespeichert.",
   "easyVoiceDictate": "Per Sprache ausfüllen",
-  "easyVoiceFailed": "Das hat nicht geklappt. Prüfen Sie die Internetverbindung und versuchen Sie es erneut."
+  "easyVoiceFailed": "Das hat nicht geklappt. Prüfen Sie die Internetverbindung und versuchen Sie es erneut.",
+  "studyCheckInChip": "Nachfragen alle {minutes} Min.",
+  "studyCheckInOffChip": "Nicht nachfragen",
+  "studyCheckInTitle": "Ab und zu nachfragen?",
+  "studyCheckInHint": "Fragt die Person, die den Timer gestartet hat: \"Liest noch?\". Ohne Antwort stoppt der Timer von selbst.",
+  "studyCheckInEvery": "Alle {minutes} Minuten",
+  "studyCheckInShortHint": "Für das Lesen kleiner Kinder",
+  "studyCheckInRecommended": "Empfohlen",
+  "studyCheckInNever": "Nicht fragen",
+  "studyCheckInNext": "Nächste Frage {time}",
+  "studyAutoStopped": "Von selbst gestoppt",
+  "studyNoticeChannel": "Nachfragen zu Hausaufgaben und Lesen",
+  "studyNoticeChannelDescription": "Fragt \"Liest noch?\", solange der Timer läuft.",
+  "studyNoticeContinue": "Läuft noch",
+  "studyNoticeFinish": "Beenden"
 }

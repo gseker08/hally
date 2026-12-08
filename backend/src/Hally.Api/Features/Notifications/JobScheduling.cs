@@ -41,6 +41,7 @@ public static class JobScheduling
         services.AddScoped<Medications.MedicationService>();
         services.AddScoped<Health.EmergencyCardService>();
         services.AddScoped<Medications.MedicationDueJob>();
+        services.AddScoped<Study.StudyCheckInJob>();
         services.AddScoped<Medications.MedicationScheduleJob>();
         services.AddScoped<Elder.ElderCareService>();
         services.AddScoped<Elder.ElderCheckInJob>();
@@ -76,6 +77,7 @@ public static class JobScheduling
         jobs.AddOrUpdate<RetentionJob>("retention", j => j.RunAsync(CancellationToken.None), "30 3 * * *");
         jobs.AddOrUpdate<ScreenTime.ScreenTimeGoalJob>("screen-time-goals", j => j.RunAsync(CancellationToken.None), Cron.Minutely());
         jobs.AddOrUpdate<Medications.MedicationDueJob>("medication-due", j => j.RunAsync(CancellationToken.None), Cron.Minutely());
+        jobs.AddOrUpdate<Study.StudyCheckInJob>("study-checkins", j => j.RunAsync(CancellationToken.None), Cron.Minutely());
         jobs.AddOrUpdate<Medications.MedicationScheduleJob>("medication-schedule", j => j.RunAsync(CancellationToken.None), Cron.Minutely());
         jobs.AddOrUpdate<Elder.ElderCheckInJob>("elder-checkin", j => j.RunAsync(CancellationToken.None), Cron.Minutely());
         jobs.AddOrUpdate<Elder.CareVisitJob>("care-visits", j => j.RunAsync(CancellationToken.None), Cron.Minutely());

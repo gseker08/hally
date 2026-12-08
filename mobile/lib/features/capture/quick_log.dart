@@ -102,7 +102,9 @@ class _QuickLogState extends ConsumerState<QuickLog> {
           busy: _busy == 'study',
           onTap: () => _run('study', () async {
             final repo = ref.read(studyRepositoryProvider);
-            studyOn ? await repo.stop(f, child.id) : await repo.start(f, child.id, 'Homework');
+            studyOn
+                ? await repo.stop(f, child.id)
+                : await repo.start(f, child.id, 'Homework', checkInMinutes: await ref.read(studyCheckInProvider(child.id).future));
             ref.invalidate(studyStatusProvider(f));
           }, studyOn ? l10n.quickStudyStopped(name) : l10n.quickStudyStarted(name)),
         ),

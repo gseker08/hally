@@ -46,6 +46,10 @@ import flutter_local_notifications
       handleAskAction(center, response: response, withCompletionHandler: completionHandler)
       return
     }
+    if response.actionIdentifier == "study.continue" || response.actionIdentifier == "study.finish" {
+      handleStudyAction(center, response: response, withCompletionHandler: completionHandler)
+      return
+    }
     guard response.actionIdentifier == "med.given", let family = info["familyId"] as? String,
       let medication = info["medicationId"] as? String
     else {
@@ -100,6 +104,38 @@ import flutter_local_notifications
         content.title = notice["title"] ?? ""
         content.body = notice["body"] ?? ""
         try? await center.add(UNNotificationRequest(identifier: "ask-notice-\(ask)", content: content, trigger: nil))
+      }
+      completionHandler()
+    }
+  }
+
+  /// Devam ediyor / Bitir on "Hâlâ okuyor mu?" (category `hally.study`, see PushSender.cs): Dart answers in the
+  /// background; if it did not go through, a notice says why.
+  private func handleStudyAction(
+    _ center: UNUserNotificationCenter,
+    response: UNNotificationResponse,
+    withCompletionHandler completionHandler: @escaping () -> Void
+  ) {
+    let info = response.notification.request.content.userInfo
+    guard let family = info["familyId"] as? String, let child = info["studyChildId"] as? String else {
+      completionHandler()
+      return
+    }
+    var c = URLComponents()
+    c.scheme = "hally"
+    c.host = "study"
+    c.path = response.actionIdentifier == "study.finish" ? "/finish" : "/continue"
+    c.queryItems = [URLQueryItem(name: "family", value: family), URLQueryItem(name: "child", value: child)]
+    let identifier = response.notification.request.identifier
+    Task { @MainActor in
+      let notice = await BackgroundDart.shared.run(c.url!)
+      center.removeDeliveredNotifications(withIdentifiers: [identifier])
+      await LiveActivities.syncWithWidgetData()
+      if let notice {
+        let content = UNMutableNotificationContent()
+        content.title = notice["title"] ?? ""
+        content.body = notice["body"] ?? ""
+        try? await center.add(UNNotificationRequest(identifier: "study-notice-\(child)", content: content, trigger: nil))
       }
       completionHandler()
     }

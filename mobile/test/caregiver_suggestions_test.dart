@@ -93,7 +93,7 @@ class _Exams implements ExamsRepository {
   }
 
   @override
-  Future<void> startStudy(String familyId, String childId, String examId) async {}
+  Future<void> startStudy(String familyId, String childId, String examId, {int? checkInMinutes}) async {}
 }
 
 class _FamilyRepo implements FamilyRepository {

@@ -2508,5 +2508,19 @@
   "easyVoiceNoMic": "Não foi possível abrir o microfone. Permita o microfone para o Hally nas configurações do celular ou toque nos botões.",
   "easyVoiceHealthOff": "Os registros de saúde estão desligados, então remédios e pressão não são salvos.",
   "easyVoiceDictate": "Preencher falando",
-  "easyVoiceFailed": "Não deu certo. Verifique a internet e tente de novo."
+  "easyVoiceFailed": "Não deu certo. Verifique a internet e tente de novo.",
+  "studyCheckInChip": "Perguntar a cada {minutes} min",
+  "studyCheckInOffChip": "Sem perguntas",
+  "studyCheckInTitle": "Perguntar de vez em quando?",
+  "studyCheckInHint": "Pergunta a quem iniciou o cronômetro \"Ainda está lendo?\". Sem resposta, o cronômetro para sozinho.",
+  "studyCheckInEvery": "A cada {minutes} minutos",
+  "studyCheckInShortHint": "Para a leitura de crianças pequenas",
+  "studyCheckInRecommended": "Recomendado",
+  "studyCheckInNever": "Não perguntar",
+  "studyCheckInNext": "Próxima pergunta {time}",
+  "studyAutoStopped": "Parou sozinho",
+  "studyNoticeChannel": "Perguntas de lição e leitura",
+  "studyNoticeChannelDescription": "Pergunta \"Ainda está lendo?\" enquanto o cronômetro corre.",
+  "studyNoticeContinue": "Continua",
+  "studyNoticeFinish": "Terminar"
 }

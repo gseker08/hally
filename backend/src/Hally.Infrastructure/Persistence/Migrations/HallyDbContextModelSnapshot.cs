@@ -5505,6 +5505,14 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<bool>("AutoStopped")
+                        .HasColumnType("boolean")
+                        .HasColumnName("auto_stopped");
+
+                    b.Property<int?>("CheckInMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("check_in_minutes");
+
                     b.Property<Guid>("ChildId")
                         .HasColumnType("uuid")
                         .HasColumnName("child_id");
@@ -5535,6 +5543,14 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(10)")
                         .HasColumnName("kind");
 
+                    b.Property<DateTimeOffset?>("LastConfirmedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_confirmed_at");
+
+                    b.Property<DateTimeOffset?>("NextCheckInAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_check_in_at");
+
                     b.Property<string>("Note")
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)")
@@ -5547,6 +5563,10 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("StartedByUserId")
                         .HasColumnType("uuid")
                         .HasColumnName("started_by_user_id");
+
+                    b.Property<int>("UnansweredCheckIns")
+                        .HasColumnType("integer")
+                        .HasColumnName("unanswered_check_ins");
 
                     b.HasKey("Id")
                         .HasName("pk_study_sessions");

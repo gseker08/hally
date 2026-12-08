@@ -161,7 +161,7 @@ abstract interface class ExamsRepository {
   Future<Exam> result(String familyId, String examId, {required String outcome, int? score, int cherries = 0});
 
   /// Starts the child's homework timer for this exam (its minutes add up on the exam).
-  Future<void> startStudy(String familyId, String childId, String examId);
+  Future<void> startStudy(String familyId, String childId, String examId, {int? checkInMinutes});
 }
 
 class ApiExamsRepository implements ExamsRepository {
@@ -205,8 +205,9 @@ class ApiExamsRepository implements ExamsRepository {
       (await _api.dio.put<Map<String, dynamic>>('${_base(familyId)}/$examId/result', data: {'outcome': outcome, 'score': score, 'cherries': cherries})).data!));
 
   @override
-  Future<void> startStudy(String familyId, String childId, String examId) => _call(() =>
-      _api.dio.post<dynamic>('/api/v1/families/$familyId/children/$childId/study/start', data: {'kind': 'Homework', 'examId': examId}));
+  Future<void> startStudy(String familyId, String childId, String examId, {int? checkInMinutes}) => _call(() => _api.dio.post<dynamic>(
+      '/api/v1/families/$familyId/children/$childId/study/start',
+      data: {'kind': 'Homework', 'examId': examId, 'checkInMinutes': checkInMinutes}));
 }
 
 final examsRepositoryProvider = Provider<ExamsRepository>((ref) => ApiExamsRepository(ref.watch(apiClientProvider)));

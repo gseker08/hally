@@ -1,14 +1,18 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using Hally.Api.Features.Notifications;
+using Hally.Api.Features.Study;
 using Hally.Domain.Study;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Hally.Api.Tests;
 
 public record ChildStudyBody(Guid ChildId, int? DailyGoalMinutes, int TodaySeconds, int HomeworkSeconds, int ReadingSeconds, string? RunningKind,
-    DateTimeOffset? RunningSince, DateTimeOffset? RunningUntil, string? StartedByName, int Streak, DateTimeOffset AsOf, Guid? StartedByUserId);
+    DateTimeOffset? RunningSince, DateTimeOffset? RunningUntil, string? StartedByName, int Streak, DateTimeOffset AsOf, Guid? StartedByUserId,
+    Guid? RunningExamId = null, int? CheckInMinutes = null, DateTimeOffset? NextCheckInAt = null);
 public record StudyDayBody(DateOnly Date, int HomeworkSeconds, int ReadingSeconds, bool GoalMet);
-public record StudyEntryBody(Guid Id, string Kind, DateTimeOffset StartedAt, DateTimeOffset EndedAt, int Seconds, string? Note, string? ByName);
+public record StudyEntryBody(Guid Id, string Kind, DateTimeOffset StartedAt, DateTimeOffset EndedAt, int Seconds, string? Note, string? ByName, bool AutoStopped = false);
 public record ChildStudyHistoryBody(Guid ChildId, int? DailyGoalMinutes, List<StudyDayBody> Days, List<StudyEntryBody> Entries);
 
 [Collection(ApiCollection.Name)]
@@ -82,5 +86,84 @@ public class StudyTests(HallyApiFactory api)
         history.Days[^1].GoalMet.Should().BeTrue();
         var deleted = (await (await owner.DeleteAsync($"{url}/{history.Entries[0].Id}")).Content.ReadFromJsonAsync<ChildStudyBody>())!;
         deleted.TodaySeconds.Should().Be(2100);
+    }
+
+    private async Task<int> RunCheckIns()
+    {
+        using var scope = api.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<StudyCheckInJob>().RunAsync(default);
+    }
+
+    [Fact]
+    public async Task Check_ins_ask_the_starter_and_an_unanswered_timer_stops_at_the_first_unanswered_ask()
+    {
+        var (owner, partner, familyId, childId) = await FamilyWithChild();
+        var url = $"/api/v1/families/{familyId}/children/{childId}/study";
+        var ownerToken = $"tok-{Guid.NewGuid():N}";
+        var partnerToken = $"tok-{Guid.NewGuid():N}";
+        await owner.PutAsJsonAsync("/api/v1/me/devices", new { platform = "android", token = ownerToken });
+        await partner.PutAsJsonAsync("/api/v1/me/devices", new { platform = "android", token = partnerToken });
+        List<PushMessage> To(string token) => api.Push.Sent.Where(p => p.Token == token && p.Message.Data.GetValueOrDefault("studyChildId") == childId.ToString())
+            .Select(p => p.Message).ToList();
+
+        (await owner.PostAsJsonAsync($"{url}/start", new { kind = "Reading", checkInMinutes = 25 })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var started = (await (await owner.PostAsJsonAsync($"{url}/start", new { kind = "Reading", checkInMinutes = 30 })).Content.ReadFromJsonAsync<ChildStudyBody>())!;
+        started.CheckInMinutes.Should().Be(30);
+        started.NextCheckInAt.Should().BeCloseTo(started.RunningSince!.Value.AddMinutes(30), TimeSpan.FromSeconds(2));
+
+        api.Clock.Advance(TimeSpan.FromMinutes(29));
+        await RunCheckIns();
+        To(ownerToken).Should().BeEmpty("not due yet");
+
+        api.Clock.Advance(TimeSpan.FromMinutes(1));
+        await RunCheckIns();
+        await RunCheckIns();
+        var ask = To(ownerToken).Should().ContainSingle("once, even when the job runs twice").Subject;
+        ask.Title.Should().Be("Ela hâlâ okuyor mu?");
+        ask.Body.Should().Contain("30 dk").And.Contain("20 dk sonra");
+        ask.Data["kind"].Should().Be("StudyCheckIn");
+        ask.AppDrawsOnAndroid.Should().BeTrue("the app draws Devam ediyor / Bitir");
+        To(partnerToken).Should().BeEmpty("only whoever started the timer is asked");
+
+        // "Devam ediyor": the ask leaves the inbox, the next one comes an interval later.
+        var continued = (await (await owner.PostAsJsonAsync($"{url}/continue", new { })).Content.ReadFromJsonAsync<ChildStudyBody>())!;
+        continued.RunningKind.Should().Be("Reading");
+        (await owner.GetFromJsonAsync<InboxBody>("/api/v1/me/notifications"))!.Items.Should().NotContain(n => n.Kind == "StudyCheckIn");
+
+        api.Clock.Advance(TimeSpan.FromMinutes(30));
+        await RunCheckIns();
+        To(ownerToken).Should().HaveCount(2);
+        api.Clock.Advance(TimeSpan.FromMinutes(10));
+        await RunCheckIns();
+        To(ownerToken).Should().HaveCount(3);
+        To(ownerToken)[^1].Body.Should().Contain("10 dk sonra", "the last ask");
+        api.Clock.Advance(TimeSpan.FromMinutes(10));
+        await RunCheckIns();
+
+        var stopped = To(ownerToken)[^1];
+        stopped.Data["kind"].Should().Be("StudyAutoStopped");
+        stopped.Title.Should().Be("Sayaç durdu: Ela");
+        stopped.Body.Should().Contain("1 sa");
+        var history = (await owner.GetFromJsonAsync<ChildStudyHistoryBody>(url))!;
+        var entry = history.Entries.Should().ContainSingle().Subject;
+        entry.Seconds.Should().BeCloseTo(3600, 2, "counted until the first unanswered ask, not the 80 minutes the timer was open");
+        entry.AutoStopped.Should().BeTrue();
+        (await owner.GetFromJsonAsync<InboxBody>("/api/v1/me/notifications"))!.Items.Should().NotContain(n => n.Kind == "StudyCheckIn");
+        (await owner.PostAsJsonAsync($"{url}/continue", new { })).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+    }
+
+    [Fact]
+    public async Task Without_an_interval_the_timer_never_asks()
+    {
+        var (owner, _, familyId, childId) = await FamilyWithChild();
+        var url = $"/api/v1/families/{familyId}/children/{childId}/study";
+        var token = $"tok-{Guid.NewGuid():N}";
+        await owner.PutAsJsonAsync("/api/v1/me/devices", new { platform = "android", token });
+        var started = (await (await owner.PostAsJsonAsync($"{url}/start", new { kind = "Homework" })).Content.ReadFromJsonAsync<ChildStudyBody>())!;
+        started.CheckInMinutes.Should().BeNull("older apps send no interval and cannot draw the buttons");
+        api.Clock.Advance(TimeSpan.FromMinutes(90));
+        await RunCheckIns();
+        api.Push.Sent.Should().NotContain(p => p.Token == token && p.Message.Data["kind"] == "StudyCheckIn");
+        (await owner.PostAsJsonAsync($"{url}/stop", new { })).EnsureSuccessStatusCode();
     }
 }
