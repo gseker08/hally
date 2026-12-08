@@ -27,6 +27,7 @@ import '../medications/medications_repository.dart' show DoseSlot;
 import '../messages/kid_chats.dart' show kidChatListProvider;
 import '../notifications/push.dart';
 import 'easy_messages.dart';
+import 'easy_voice.dart';
 import 'package:hally/core/design/icons.dart';
 
 /// One planned medicine on the Kolay mod home.
@@ -391,6 +392,8 @@ class EasyHomeView extends ConsumerWidget {
               ]),
               const SizedBox(height: HallySpace.md),
               _FineButton(home: home),
+              const SizedBox(height: HallySpace.md),
+              EasyVoiceButton(home: home, onHelp: onHelp),
               const SizedBox(height: HallySpace.md),
               // New messages sit right under "İyiyim"; without any, "Mesajlar" waits below "Tansiyon yaz".
               const EasyMessagesSlot(top: true),
@@ -976,6 +979,15 @@ class _EasyMeasureSheetState extends ConsumerState<_EasyMeasureSheet> {
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(l10n.easyMeasure, style: _easyText.copyWith(fontSize: 26)),
         const SizedBox(height: HallySpace.md),
+        EasyDictateButton(
+          onReading: (big, small, pulse) => setState(() {
+            if (big != null) _big.text = big;
+            if (small != null) _small.text = small;
+            if (pulse != null) _pulse.text = pulse;
+            _error = null;
+          }),
+        ),
+        const SizedBox(height: HallySpace.md + 4),
         Row(children: [
           field(const Key('easy.measure.big'), _big, l10n.easyMeasureBig),
           const SizedBox(width: HallySpace.sm + 4),
