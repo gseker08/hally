@@ -12,6 +12,8 @@ import 'package:hally/features/elder/elder_alerts.dart';
 import 'package:hally/features/elder/elder_care_repository.dart';
 import 'package:hally/features/family/family_repository.dart';
 import 'package:hally/features/medications/medications_repository.dart';
+import 'package:hally/features/messages/kid_chats.dart';
+import 'package:hally/features/messages/messages_repository.dart';
 import 'package:hally/features/notifications/device_notifications.dart';
 import 'package:hally/features/notifications/push.dart';
 import 'package:hally/l10n/gen/app_localizations.dart';
@@ -111,6 +113,7 @@ Widget _app(Widget home, {EasyApi? easy, ElderCareRepository? care}) => Provider
         careProfileStoreProvider.overrideWithValue(MemoryCareProfileStore()),
         if (easy != null) easyApiProvider.overrideWithValue(easy),
         if (care != null) elderCareRepositoryProvider.overrideWithValue(care),
+        kidChatListProvider.overrideWith((ref) async => const ChatList(chats: [], totalUnread: 0)),
         kidCallContactsProvider.overrideWith((ref) async => const [
               CallContact(to: 'u1', party: CallParty(identity: 'u1', name: 'Güler Şeker', kind: 'User')),
               CallContact(to: 'u2', party: CallParty(identity: 'u2', name: 'Mert', kind: 'User')),

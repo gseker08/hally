@@ -5698,5 +5698,55 @@
       }
     }
   },
-  "consentsWithdrawAiBody": "Fotoğraf okuma, Hally'ye sor ve Metne çevir kapanır. Tekrar kullanmak istediğinde yeniden sorarız."
+  "consentsWithdrawAiBody": "Fotoğraf okuma, Hally'ye sor ve Metne çevir kapanır. Tekrar kullanmak istediğinde yeniden sorarız.",
+  "easyMessages": "Mesajlar",
+  "easyMessagesBody": "Ailene sesli mesaj gönder",
+  "easyNewMessages": "{count, plural, =1{1 yeni mesaj} other{{count} yeni mesaj}}",
+  "@easyNewMessages": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "easyNewMessagesFrom": "{names} yazdı",
+  "@easyNewMessagesFrom": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "easyOpen": "Aç",
+  "easyNoMessagesYet": "Henüz mesaj yok",
+  "easyNewCount": "{count} yeni",
+  "@easyNewCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "easyCall": "Ara",
+  "easyChatEmpty": "{name} ile henüz mesaj yok. Aşağıdaki büyük düğmeye basıp konuşabilirsin.",
+  "@easyChatEmpty": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "easyVoiceHint": "Konuş. Bitince sağdaki düğmeye bas.",
+  "easyTypeHint": "Mesajını yaz…",
+  "easyTypeClose": "Yazmaktan vazgeç",
+  "easyQuickOk": "Tamam",
+  "easyQuickThanks": "Teşekkürler",
+  "easyQuickCallMe": "Beni ara",
+  "easyVoiceSend": "Sesli mesaj gönder",
+  "easyType": "Yazarak cevap ver",
+  "easyReadAloud": "Sesli oku",
+  "easyReadStop": "Durdur",
+  "easyListen": "Dinle",
+  "easyListening": "Dinleniyor",
+  "easySent": "Gönderildi"
 }

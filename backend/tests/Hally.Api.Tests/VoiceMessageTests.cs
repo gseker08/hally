@@ -195,4 +195,53 @@ public class VoiceMessageTests(HallyApiFactory api)
         var stranger = await api.SignInAsync($"{Guid.NewGuid():N}@example.com", "Yabancı");
         (await stranger.PostAsync($"/api/v1/families/{familyId}/chats/family/messages/{sent.Id}/transcript", null)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
+
+    [Fact]
+    public async Task A_relatives_Kolay_mod_phone_hears_messages_at_night_and_its_voice_is_never_sent_to_the_AI_service()
+    {
+        // A family where it is night now, with the children's quiet hours on.
+        var now = api.Clock.GetUtcNow();
+        var h = Enumerable.Range(-12, 27).First(x => now.ToOffset(TimeSpan.FromHours(x)).Hour is >= 23 or < 6);
+        var zone = h == 0 ? "Etc/GMT" : $"Etc/GMT{(h > 0 ? "-" : "+")}{Math.Abs(h)}";
+        var owner = await api.SignInAsync($"{Guid.NewGuid():N}@example.com", "Güler Şeker");
+        var familyId = (await (await owner.PostIdempotentAsync("/api/v1/families", new { name = "Aile", timeZoneId = zone }))
+            .Content.ReadFromJsonAsync<FamilyBody>())!.Id;
+        await owner.PutAsJsonAsync($"/api/v1/families/{familyId}/call-settings", new { caregiverCanCallChildren = false, childQuietHours = true });
+        var ownerId = (await owner.GetFromJsonAsync<MeBody>("/api/v1/me"))!.Id;
+
+        var elderId = (await (await owner.PostIdempotentAsync($"/api/v1/families/{familyId}/children",
+            new { firstName = "Ahmet", birthYear = 1946, kind = "Elder", relation = "Father", consent = true })).Content.ReadFromJsonAsync<ChildBody>())!.Id;
+        var code = (await (await owner.PostAsync($"/api/v1/families/{familyId}/children/{elderId}/pairing-code", null))
+            .Content.ReadFromJsonAsync<PairingCodeBody>())!;
+        var paired = (await (await api.CreateClient().PostAsJsonAsync("/api/v1/child/pair", new { code = code.Code }))
+            .Content.ReadFromJsonAsync<PairResultBody>())!;
+        var easy = api.CreateClient();
+        easy.DefaultRequestHeaders.Add("X-Hally-Child", paired.Token);
+        var easyPush = $"easy-{Guid.NewGuid():N}";
+        await easy.PutAsJsonAsync("/api/v1/child/push-token", new { token = easyPush });
+
+        // A grown-up's phone: the children's night hours don't hold the message back.
+        (await SendVoice(owner, familyId, $"child:{elderId}", M4a, 5_000)).StatusCode.Should().Be(HttpStatusCode.Created);
+        lock (api.Push.Sent)
+        {
+            api.Push.Sent.Where(p => p.Token == easyPush).Should().ContainSingle().Which.Message.Data["kind"].Should().Be("ChildMessage");
+        }
+
+        // The Kolay mod phone lists the chat with one unread message and answers with its voice.
+        var list = (await easy.GetFromJsonAsync<ChildChatListBodyForVoice>("/api/v1/child/chats"))!;
+        list.TotalUnread.Should().Be(1);
+        api.Clock.Advance(TimeSpan.FromSeconds(1));
+        var res = await easy.PostAsync($"/api/v1/child/chats/{ownerId}/voice", Form(M4a, 4_000, "123"));
+        res.StatusCode.Should().Be(HttpStatusCode.Created);
+        var answer = (await res.Content.ReadFromJsonAsync<VoiceMessageBody>())!;
+
+        // The relative's own voice is never sent to the AI service, not even by a parent.
+        var before = api.Transcriber.Calls.Count;
+        var t = await owner.PostAsync($"/api/v1/families/{familyId}/chats/child:{elderId}/messages/{answer.Id}/transcript", null);
+        t.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await t.Content.ReadAsStringAsync()).Should().Contain("message.transcribe_elder");
+        api.Transcriber.Calls.Count.Should().Be(before);
+    }
+
+    private record ChildChatListBodyForVoice(int TotalUnread);
 }

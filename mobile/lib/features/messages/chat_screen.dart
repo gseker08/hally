@@ -99,6 +99,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     super.dispose();
   }
 
+  /// A voice message from a relative's Kolay mod phone (a grown-up's own voice).
+  bool _fromElder(FamilyChatMessage m) {
+    final id = m.senderChildId;
+    final familyId = _familyId;
+    if (id == null || familyId == null) return false;
+    final people = ref.watch(familyProvider(familyId)).valueOrNull?.people ?? const [];
+    return people.any((p) => p.id == id && p.isElder);
+  }
+
   Future<void> _load() async {
     setState(() {
       _loading = true;
@@ -386,8 +395,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                   familyId: _familyId ?? '',
                                   chatKey: widget.chatKey,
                                   loadVoice: () => _repo.voice(_familyId ?? '', widget.chatKey, m.id),
-                                  // Only the speaker or a parent may send a recording to the AI service (the server checks it too).
-                                  transcribe: mine || !ref.watch(isCaregiverProvider)
+                                  // Only the speaker or a parent may send a recording to the AI service (the server checks it too);
+                                  // a relative's own Kolay mod recording never goes there.
+                                  transcribe: (mine || !ref.watch(isCaregiverProvider)) && !_fromElder(m)
                                       ? () => _repo.transcribe(_familyId ?? '', widget.chatKey, m.id)
                                       : null,
                                 ),
