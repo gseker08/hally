@@ -24,8 +24,16 @@ const supportedTimeZones = [
   'America/Los_Angeles',
 ];
 
+/// The setup wizard right after creating a family: its first step goes back to the name screen.
+String setupAfterCreate(String familyId) =>
+    '/setup?familyId=$familyId&back=name&next=${Uri.encodeComponent('/family/$familyId/invite')}';
+
+/// Creates the family; with [familyId] it fixes the name of the family just created instead
+/// (the setup wizard's back arrow comes here), so going back never opens a second family.
 class FamilySetupScreen extends ConsumerStatefulWidget {
-  const FamilySetupScreen({super.key});
+  const FamilySetupScreen({super.key, this.familyId});
+
+  final String? familyId;
 
   @override
   ConsumerState<FamilySetupScreen> createState() => _FamilySetupScreenState();
@@ -38,6 +46,20 @@ class _FamilySetupScreenState extends ConsumerState<FamilySetupScreen> {
   bool _busy = false;
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.familyId case final id?) {
+      ref.read(familyRepositoryProvider).get(id).then((f) {
+        if (!mounted) return;
+        setState(() {
+          if (_name.text.isEmpty) _name.text = f.name;
+          _timeZone ??= supportedTimeZones.contains(f.timeZoneId) ? f.timeZoneId : null;
+        });
+      }, onError: (_) {});
+    }
+  }
+
+  @override
   void dispose() {
     _name.dispose();
     super.dispose();
@@ -47,13 +69,20 @@ class _FamilySetupScreenState extends ConsumerState<FamilySetupScreen> {
     if (!_form.currentState!.validate()) return;
     setState(() => _busy = true);
     try {
+      if (widget.familyId case final id?) {
+        await ref.read(familyRepositoryProvider).update(id, name: _name.text.trim(), timeZoneId: timeZone);
+        ref.invalidate(familyProvider(id));
+        final _ = await ref.refresh(meProvider.future);
+        if (mounted) context.go(setupAfterCreate(id));
+        return;
+      }
       final family = await ref.read(familyRepositoryProvider).create(_name.text.trim(), timeZone);
       ref.read(analyticsProvider).track(AnalyticsEvent.familyCreated, {'time_zone': timeZone});
       await _saveDemoItems(family.id);
       // Wait for the profile with the new family: navigating while it still says "no family" let the router send
       // the parent back to /family/new and on to Today, so the setup wizard never showed.
       final _ = await ref.refresh(meProvider.future);
-      if (mounted) context.go('/setup?familyId=${family.id}&next=${Uri.encodeComponent('/family/${family.id}/invite')}');
+      if (mounted) context.go(setupAfterCreate(family.id));
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is ApiException && e.code == 'family.limit_reached' ? AppLocalizations.of(context).familyLimitReached : apiErrorText(AppLocalizations.of(context), e))));
@@ -89,7 +118,9 @@ class _FamilySetupScreenState extends ConsumerState<FamilySetupScreen> {
           bottom: FilledButton(
             key: const Key('familySetup.create'),
             onPressed: _busy ? null : () => _submit(zone),
-            child: _busy ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(l10n.familySetupCreate),
+            child: _busy
+                ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                : Text(widget.familyId == null ? l10n.familySetupCreate : l10n.setupContinue),
           ),
           children: [
             TextFormField(

@@ -72,6 +72,29 @@ public class FamilyFlowTests(HallyApiFactory api)
     }
 
     [Fact]
+    public async Task A_parent_fixes_the_family_name_without_creating_a_second_family()
+    {
+        var owner = await api.SignInAsync(Email(), "Owner");
+        var family = (await (await owner.PostIdempotentAsync("/api/v1/families", new { name = "Yılmz", timeZoneId = "Europe/Istanbul" }))
+            .Content.ReadFromJsonAsync<FamilyBody>())!;
+
+        var res = await owner.PutAsJsonAsync($"/api/v1/families/{family.Id}", new { name = "  Yılmaz Ailesi ", timeZoneId = "Europe/Berlin" });
+        res.StatusCode.Should().Be(HttpStatusCode.OK);
+        var updated = (await res.Content.ReadFromJsonAsync<FamilyBody>())!;
+        (updated.Id, updated.Name, updated.TimeZoneId).Should().Be((family.Id, "Yılmaz Ailesi", "Europe/Berlin"));
+
+        (await owner.PutAsJsonAsync($"/api/v1/families/{family.Id}", new { name = "" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await owner.PutAsJsonAsync($"/api/v1/families/{family.Id}", new { name = "X", timeZoneId = "Mars/Base" }))
+            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var me = await owner.GetFromJsonAsync<MeBody>("/api/v1/me");
+        me!.Families.Should().ContainSingle().Which.Name.Should().Be("Yılmaz Ailesi");
+
+        var stranger = await api.SignInAsync(Email(), "Stranger");
+        (await stranger.PutAsJsonAsync($"/api/v1/families/{family.Id}", new { name = "Hack" })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
     public async Task Anonymous_requests_are_rejected()
     {
         var client = api.CreateClient();

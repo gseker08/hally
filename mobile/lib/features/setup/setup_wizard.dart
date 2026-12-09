@@ -39,10 +39,13 @@ enum _Step { who, people, focus, preview }
 /// 3 · focus areas grouped per person, 4 · Today preview + morning summary.
 /// [next] is where to go when done: the partner invite after a new family, else back.
 class SetupWizardScreen extends ConsumerStatefulWidget {
-  const SetupWizardScreen({super.key, required this.familyId, this.next});
+  const SetupWizardScreen({super.key, required this.familyId, this.next, this.backToName = false});
 
   final String familyId;
   final String? next;
+
+  /// Opened right after creating the family: the first step's back arrow returns to the family name screen.
+  final bool backToName;
 
   @override
   ConsumerState<SetupWizardScreen> createState() => _SetupWizardScreenState();
@@ -137,6 +140,8 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
     }
     ref.invalidate(familyProvider(widget.familyId));
   }
+
+  void _backToName() => context.go('/family/${widget.familyId}/name');
 
   void _go(List<_Step> steps, int by) => setState(() => _step = steps[(steps.indexOf(_step) + by).clamp(0, steps.length - 1)]);
 
@@ -239,18 +244,26 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
       _Step.preview => _PreviewStep(areas: areas, morning: _morning, onMorning: (v) => setState(() => _morning = v)),
     };
 
+    final toName = index == 0 && widget.backToName;
     return PopScope(
-      canPop: index == 0,
+      canPop: index == 0 && !toName,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _go(steps, -1);
+        if (didPop) return;
+        if (toName) {
+          _backToName();
+        } else {
+          _go(steps, -1);
+        }
       },
       child: Scaffold(
         appBar: AppBar(
           automaticallyImplyLeading: false,
-          // Every step goes back one step; the first one goes back to the screen that opened the wizard (Today's card).
-          // Right after creating or joining a family there is nothing to go back to, so the first step shows the mark.
+          // Every step goes back one step. The first one goes back to the family name (right after creating the family)
+          // or to the screen that opened the wizard (Today's card); after joining a family there is nothing to go back to.
           leading: index > 0
               ? IconButton(key: const Key('setup.back'), icon: const Icon(HallyIcons.caretLeft), onPressed: () => _go(steps, -1))
+              : toName
+              ? IconButton(key: const Key('setup.back'), icon: const Icon(HallyIcons.caretLeft), onPressed: _backToName)
               : Navigator.of(context).canPop()
                   ? IconButton(key: const Key('setup.back'), icon: const Icon(HallyIcons.caretLeft), onPressed: () => Navigator.of(context).maybePop())
                   : const Padding(padding: EdgeInsets.only(left: HallySpace.md), child: Center(child: HallyMark(size: 24))),

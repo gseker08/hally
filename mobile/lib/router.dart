@@ -146,7 +146,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/kid', builder: (_, __) => const ChildOrEasyShell()),
       GoRoute(path: '/i/:token', builder: (_, s) => JoinFamilyScreen(token: s.pathParameters['token']!)),
       GoRoute(path: '/family/new', builder: (_, __) => const FamilySetupScreen()),
-      GoRoute(path: '/setup', builder: (_, s) => SetupWizardScreen(familyId: s.uri.queryParameters['familyId'] ?? '', next: s.uri.queryParameters['next'])),
+      GoRoute(
+          path: '/setup',
+          builder: (_, s) => SetupWizardScreen(
+              familyId: s.uri.queryParameters['familyId'] ?? '',
+              next: s.uri.queryParameters['next'],
+              backToName: s.uri.queryParameters['back'] == 'name')),
+      // The wizard's back arrow right after creating a family: fix the name, never a second family.
+      GoRoute(path: '/family/:id/name', builder: (_, s) => FamilySetupScreen(familyId: s.pathParameters['id']!)),
       GoRoute(path: '/today-focus', builder: (_, __) => const TodayFocusScreen()),
       GoRoute(path: '/features', builder: (_, __) => const AllFeaturesScreen()),
       GoRoute(

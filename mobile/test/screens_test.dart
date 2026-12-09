@@ -37,6 +37,8 @@ class _RecordingFamilyRepository implements FamilyRepository {
   }
 
   @override
+  Future<FamilyDetails> update(String familyId, {required String name, required String timeZoneId}) => throw UnimplementedError();
+  @override
   Future<String> accept(String token) => throw UnimplementedError();
   @override
   Future<FamilyDetails> get(String familyId) => throw UnimplementedError();
