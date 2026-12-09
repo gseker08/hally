@@ -318,7 +318,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
 }
 
 /// The yearly offer against twelve monthly payments, worked out from the store's own price strings
-/// ("₺79,99", "$7.99", "1.234,56 €") so it follows the store's currency and format.
+/// ("₺99,99", "$7.99", "1.234,56 €") so it follows the store's currency and format.
 class PlusOffer {
   const PlusOffer({this.savePercent, this.saveAmount, this.perMonth});
 

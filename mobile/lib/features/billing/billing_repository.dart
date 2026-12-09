@@ -301,7 +301,7 @@ class StorePurchaseException implements Exception {
 abstract interface class StoreGateway {
   bool get available;
 
-  /// Localized price per product id, e.g. {'hally_plus_monthly': '₺79,99'}.
+  /// Localized price per product id, e.g. {'hally_plus_monthly': '₺99,99'}.
   Future<Map<String, String>> prices(List<String> productIds);
 
   /// Null when the user cancelled. Throws [StorePendingException] while the payment is still pending.
