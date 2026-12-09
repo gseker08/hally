@@ -6,7 +6,7 @@ import '../../core/design/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../calls/call_controller.dart';
 
-const _easyText = TextStyle(fontFamily: HallyFonts.display, fontWeight: FontWeight.w800);
+const _easyText = TextStyle(fontFamily: HallyFonts.body, fontWeight: FontWeight.w800);
 
 /// Kolay mod: "Ara" asks once, with two big buttons, whether to call with sound only or with video.
 Future<void> showEasyCallChoice(BuildContext context, WidgetRef ref, {required String to, required String name}) async {

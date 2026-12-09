@@ -25,7 +25,7 @@ const helpByVoiceYes = true;
 /// How long the help question waits before it closes without sending anything.
 const helpQuestionTimeout = Duration(seconds: 20);
 
-const _easyText = TextStyle(fontFamily: HallyFonts.display, fontWeight: FontWeight.w800);
+const _easyText = TextStyle(fontFamily: HallyFonts.body, fontWeight: FontWeight.w800);
 
 String _lang(BuildContext context) => Localizations.localeOf(context).languageCode;
 
@@ -558,7 +558,7 @@ class _EasyVoiceScreenState extends ConsumerState<EasyVoiceScreen> {
             Text('"$_words"',
                 key: const Key('easy.voice.words'),
                 textAlign: TextAlign.center,
-                style: theme.textTheme.headlineSmall?.copyWith(color: ink, fontWeight: FontWeight.w600, height: 1.35)),
+                style: theme.textTheme.headlineSmall?.copyWith(fontFamily: HallyFonts.body, color: ink, fontWeight: FontWeight.w600, height: 1.35)),
         ];
         bottom = [button(const Key('easy.voice.cancel'), l10n.easyVoiceCancel, _close, outline: true)];
       case _Stage.confirm:
@@ -669,7 +669,7 @@ class _EasyVoiceScreenState extends ConsumerState<EasyVoiceScreen> {
                     child: Row(children: [
                       Icon(icon, size: 26, color: HallyColors.accent(HallyColors.cherry, b)),
                       const SizedBox(width: HallySpace.sm + 4),
-                      Expanded(child: Text(label, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600))),
+                      Expanded(child: Text(label, style: theme.textTheme.titleLarge?.copyWith(fontFamily: HallyFonts.body, fontWeight: FontWeight.w600))),
                     ]),
                   ),
                 ),
@@ -701,7 +701,7 @@ class _EasyVoiceScreenState extends ConsumerState<EasyVoiceScreen> {
           const SizedBox(height: HallySpace.xl),
           Icon(HallyIcons.microphoneSlash, size: 64, color: sub),
           const SizedBox(height: HallySpace.md),
-          Text(l10n.easyVoiceNoMic, textAlign: TextAlign.center, style: theme.textTheme.titleLarge?.copyWith(height: 1.4)),
+          Text(l10n.easyVoiceNoMic, textAlign: TextAlign.center, style: theme.textTheme.titleLarge?.copyWith(fontFamily: HallyFonts.body, height: 1.4)),
         ];
         bottom = [button(const Key('easy.voice.cancel'), l10n.easyHelpBack, _close, outline: true)];
       case _Stage.busy:

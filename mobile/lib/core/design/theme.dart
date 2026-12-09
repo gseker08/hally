@@ -47,11 +47,12 @@ ThemeData buildHallyTheme(Brightness brightness) {
   final text = base.textTheme
       .apply(bodyColor: ink, displayColor: ink)
       .copyWith(
-        displayMedium: display(base.textTheme.displayMedium, FontWeight.w700, spacing: -1.2),
-        displaySmall: display(base.textTheme.displaySmall, FontWeight.w700, spacing: -0.8),
-        headlineMedium: display(base.textTheme.headlineMedium, FontWeight.w600, spacing: -0.5),
-        headlineSmall: display(base.textTheme.headlineSmall, FontWeight.w600, spacing: -0.3),
-        titleLarge: display(base.textTheme.titleLarge, FontWeight.w600, spacing: -0.2),
+        displayMedium: display(base.textTheme.displayMedium, FontWeight.w800, spacing: -1.2),
+        displaySmall: display(base.textTheme.displaySmall, FontWeight.w800, spacing: -0.8),
+        headlineLarge: display(base.textTheme.headlineLarge, FontWeight.w800, spacing: -0.6),
+        headlineMedium: display(base.textTheme.headlineMedium, FontWeight.w800, spacing: -0.5),
+        headlineSmall: display(base.textTheme.headlineSmall, FontWeight.w800, spacing: -0.3),
+        titleLarge: display(base.textTheme.titleLarge, FontWeight.w800, spacing: -0.2),
         titleMedium: base.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600, color: ink),
         titleSmall: base.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600, color: ink),
         bodyLarge: base.textTheme.bodyLarge?.copyWith(height: 1.45, color: ink),
