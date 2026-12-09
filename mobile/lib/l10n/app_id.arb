@@ -441,6 +441,8 @@
   "themeSystemBody": "Hally ikut gelap saat ponsel memakai mode gelap",
   "themeLight": "Terang",
   "themeDark": "Gelap",
+  "themeToggleToDark": "Ganti ke gelap",
+  "themeToggleToLight": "Ganti ke terang",
   "pushOpen": "Buka",
   "pushChannelReminders": "Pengingat",
   "pushChannelRemindersBody": "Pengingat acara dan tugas, ringkasan, dan kabar keluarga",

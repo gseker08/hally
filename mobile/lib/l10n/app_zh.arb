@@ -441,6 +441,8 @@
   "themeSystemBody": "手机为深色模式时，Hally 也变为深色",
   "themeLight": "浅色",
   "themeDark": "深色",
+  "themeToggleToDark": "切换到深色",
+  "themeToggleToLight": "切换到浅色",
   "pushOpen": "打开",
   "pushChannelReminders": "提醒",
   "pushChannelRemindersBody": "活动和任务提醒、摘要及家庭动态",

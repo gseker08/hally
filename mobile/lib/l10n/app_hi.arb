@@ -441,6 +441,8 @@
   "themeSystemBody": "फ़ोन डार्क मोड में हो तो Hally भी डार्क हो जाता है",
   "themeLight": "लाइट",
   "themeDark": "डार्क",
+  "themeToggleToDark": "डार्क पर जाएँ",
+  "themeToggleToLight": "लाइट पर जाएँ",
   "pushOpen": "खोलें",
   "pushChannelReminders": "रिमाइंडर",
   "pushChannelRemindersBody": "इवेंट और काम के रिमाइंडर, सारांश और परिवार की खबरें",

@@ -441,6 +441,8 @@
   "themeSystemBody": "O Hally fica escuro quando o celular está no modo escuro",
   "themeLight": "Claro",
   "themeDark": "Escuro",
+  "themeToggleToDark": "Mudar para escuro",
+  "themeToggleToLight": "Mudar para claro",
   "pushOpen": "Abrir",
   "pushChannelReminders": "Lembretes",
   "pushChannelRemindersBody": "Lembretes de eventos e tarefas, resumos e novidades da família",

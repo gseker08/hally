@@ -69,3 +69,28 @@ class _ThemeSheet extends ConsumerWidget {
     );
   }
 }
+
+/// One tap on Today's top bar: dark when the screen is light, light when it is dark. "Telefonla aynı" stays
+/// in Profile > Görünüm.
+class ThemeToggleButton extends ConsumerWidget {
+  const ThemeToggleButton({super.key, required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return IconButton(
+      key: const Key('today.theme'),
+      tooltip: dark ? l10n.themeToggleToLight : l10n.themeToggleToDark,
+      onPressed: () => ref.read(themeChoiceProvider.notifier).set(dark ? AppThemeChoice.light : AppThemeChoice.dark),
+      icon: AnimatedSwitcher(
+        duration: HallyMotion.fast,
+        transitionBuilder: (child, anim) => RotationTransition(
+            turns: Tween(begin: 0.75, end: 1.0).animate(anim), child: FadeTransition(opacity: anim, child: child)),
+        child: Icon(dark ? HallyIcons.sun : HallyIcons.moon, key: ValueKey(dark), color: color),
+      ),
+    );
+  }
+}

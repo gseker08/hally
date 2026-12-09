@@ -448,6 +448,8 @@
   "themeSystemBody": "Hally turns dark when your phone does",
   "themeLight": "Light",
   "themeDark": "Dark",
+  "themeToggleToDark": "Switch to dark",
+  "themeToggleToLight": "Switch to light",
   "pushOpen": "Open",
   "pushChannelReminders": "Reminders",
   "pushChannelRemindersBody": "Event and task reminders, summaries and family updates",

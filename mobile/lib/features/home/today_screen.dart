@@ -33,6 +33,7 @@ import 'next_up.dart';
 import 'today_bento.dart';
 import 'today_shelf.dart';
 import '../profile/profile_screen.dart';
+import '../profile/theme_sheet.dart' show ThemeToggleButton;
 import '../school/school_screens.dart' show TodayBagCards;
 import '../setup/focus.dart';
 import '../streak/streak.dart' show StreakCelebrationListener, StreakPill;
@@ -299,6 +300,14 @@ class TodayHero extends StatelessWidget {
     final locale = Localizations.localeOf(context);
     final date = DateFormat('d MMMM EEEE', locale.toLanguageTag()).format(now);
     final ink = theme.colorScheme.onSurface;
+    final dateLine = Row(
+      children: [
+        Flexible(
+          child: Text(date, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: theme.colorScheme.onSurfaceVariant)),
+        ),
+        if (streak case final pill?) ...[const SizedBox(width: HallySpace.sm), pill],
+      ],
+    );
 
     return SafeArea(
       bottom: false,
@@ -307,37 +316,54 @@ class TodayHero extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                if (leading case final l?) Expanded(child: Align(alignment: Alignment.centerLeft, child: l)) else ...[
-                  const HallyWordmark(height: 26),
-                  if (streak case final pill?) ...[const SizedBox(width: HallySpace.sm), pill],
-                  const Spacer(),
-                ],
-                IconButton(
-                  key: const Key('today.tasks'),
-                  tooltip: l10n.todayAllTasks,
-                  onPressed: () => context.push('/tasks'),
-                  icon: Icon(HallyIcons.listChecks, color: ink),
+            // Five 44 pt buttons and the avatar take most of a small phone's width: the wordmark shrinks a little
+            // there instead of overflowing, and the streak pill sits by the date.
+            IconButtonTheme(
+              data: IconButtonThemeData(
+                style: IconButton.styleFrom(
+                  minimumSize: const Size.square(44),
+                  padding: const EdgeInsets.all(10),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-                ChatsButton(color: ink),
-                NotificationBell(color: ink),
-                const SizedBox(width: HallySpace.xs),
-                const ProfileButton(),
-              ],
+              ),
+              child: Row(
+                children: [
+                  if (leading case final l?)
+                    Expanded(child: Align(alignment: Alignment.centerLeft, child: l))
+                  else
+                    const Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: HallyWordmark(height: 26)),
+                      ),
+                    ),
+                  ThemeToggleButton(color: ink),
+                  IconButton(
+                    key: const Key('today.tasks'),
+                    tooltip: l10n.todayAllTasks,
+                    onPressed: () => context.push('/tasks'),
+                    icon: Icon(HallyIcons.listChecks, color: ink),
+                  ),
+                  ChatsButton(color: ink),
+                  NotificationBell(color: ink),
+                  const SizedBox(width: HallySpace.xs),
+                  const ProfileButton(),
+                ],
+              ),
             ),
             const SizedBox(height: HallySpace.sm),
             if (compact) ...[
-              Text(date, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: theme.colorScheme.onSurfaceVariant)),
+              dateLine,
               const SizedBox(height: 2),
               Text(greeting, key: const Key('today.greeting'), style: theme.textTheme.headlineSmall?.copyWith(height: 1.1)),
               const SizedBox(height: HallySpace.md - 2),
               const AskHallyBar(),
               const SizedBox(height: HallySpace.sm),
             ] else if (bento) ...[
+              if (streak case final pill?) Align(alignment: Alignment.centerLeft, child: pill),
               TodayGreetingCard(greeting: greeting, data: data, line: caregiverFor),
             ] else ...[
-              Text(date, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: theme.colorScheme.onSurfaceVariant)),
+              dateLine,
               const SizedBox(height: 2),
               Text(greeting, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.1)),
               const SizedBox(height: HallySpace.md),

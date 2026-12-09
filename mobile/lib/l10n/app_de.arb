@@ -441,6 +441,8 @@
   "themeSystemBody": "Hally wird dunkel, wenn dein Handy es ist",
   "themeLight": "Hell",
   "themeDark": "Dunkel",
+  "themeToggleToDark": "Zu dunkel wechseln",
+  "themeToggleToLight": "Zu hell wechseln",
   "pushOpen": "Öffnen",
   "pushChannelReminders": "Erinnerungen",
   "pushChannelRemindersBody": "Termin- und Aufgabenerinnerungen, Zusammenfassungen und Neuigkeiten aus der Familie",

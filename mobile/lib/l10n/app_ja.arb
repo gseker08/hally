@@ -441,6 +441,8 @@
   "themeSystemBody": "スマホがダークモードのときはHallyもダークに",
   "themeLight": "ライト",
   "themeDark": "ダーク",
+  "themeToggleToDark": "ダークに切り替え",
+  "themeToggleToLight": "ライトに切り替え",
   "pushOpen": "開く",
   "pushChannelReminders": "リマインダー",
   "pushChannelRemindersBody": "予定とタスクのリマインダー、まとめ、家族からのお知らせ",

@@ -734,6 +734,8 @@
   "themeSystemBody": "Telefon koyu moddaysa Hally de koyu olur",
   "themeLight": "Açık",
   "themeDark": "Koyu",
+  "themeToggleToDark": "Koyu temaya geç",
+  "themeToggleToLight": "Açık temaya geç",
   "@themeTitle": {
     "description": "Profile row and sheet title for picking light or dark look"
   },

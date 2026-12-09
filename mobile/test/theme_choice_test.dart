@@ -9,8 +9,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hally/core/auth/auth_repository.dart';
 import 'package:hally/core/design/app_theme_mode.dart';
+import 'package:hally/core/design/icons.dart';
 import 'package:hally/core/design/theme.dart';
 import 'package:hally/features/billing/billing_repository.dart';
+import 'package:hally/features/home/today_screen.dart';
+import 'package:hally/features/messages/chat_realtime.dart';
+import 'package:hally/features/notifications/notifications_repository.dart';
 import 'package:hally/features/profile/profile_screen.dart';
 import 'package:hally/features/profile/theme_sheet.dart';
 import 'package:hally/l10n/gen/app_localizations.dart';
@@ -100,7 +104,9 @@ Future<void> _loadFonts() async {
     await loader.load();
   }
 
-  await family('Plus Jakarta Sans', [for (final w in [400, 500, 600, 700, 800]) 'assets/fonts/PlusJakartaSans-$w.ttf']);
+  await family('Plus Jakarta Sans', [
+    for (final w in [400, 500, 600, 700, 800]) 'assets/fonts/PlusJakartaSans-$w.ttf'
+  ]);
   await family('PhosphorLight', ['assets/fonts/PhosphorLight.ttf']);
   await family('Bricolage Grotesque', ['assets/fonts/BricolageGrotesque-800.ttf']);
 }
@@ -184,7 +190,8 @@ void main() {
     await tester.pumpWidget(ProviderScope(
       overrides: [
         themeChoiceStorageProvider.overrideWithValue(storage),
-        meProvider.overrideWith((ref) async => const Me(id: 'u1', displayName: 'Güler Şeker', locale: 'tr', families: [])),
+        meProvider
+            .overrideWith((ref) async => const Me(id: 'u1', displayName: 'Güler Şeker', locale: 'tr', families: [])),
         entitlementProvider.overrideWith((ref) async => Entitlement.fromJson(const {
               'plan': 'Free',
               'state': 'None',
@@ -216,5 +223,76 @@ void main() {
     await tester.tap(find.byKey(const Key('profile.theme')));
     await tester.pumpAndSettle();
     await _shot(tester, '4-secim-koyu');
+  });
+
+  testWidgets('the sun/moon on Today\'s top bar flips the look in one tap, even with a streak on a small phone',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340); // 360 dp wide
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    final storage = _MemoryTheme();
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        themeChoiceStorageProvider.overrideWithValue(storage),
+        meProvider
+            .overrideWith((ref) async => const Me(id: 'u1', displayName: 'Güler Şeker', locale: 'tr', families: [])),
+        inboxProvider.overrideWith((ref) async => const Inbox(unread: 3, items: [])),
+        chatRealtimeProvider.overrideWithValue(NoChatRealtime()),
+      ],
+      child: Consumer(
+        builder: (context, ref, _) => MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: buildHallyTheme(Brightness.light),
+          darkTheme: buildHallyTheme(Brightness.dark),
+          themeMode: ref.watch(themeChoiceProvider).mode,
+          locale: const Locale('tr'),
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => RepaintBoundary(child: child!),
+          home: Scaffold(
+            body: TodayHero(
+              name: 'Güler Şeker',
+              data: null,
+              compact: true,
+              streak: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(color: const Color(0xFFF4E6C4), borderRadius: BorderRadius.circular(20)),
+                child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(HallyIcons.fire, size: 16),
+                  SizedBox(width: 3),
+                  Text('12 gün', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(tester.takeException(), isNull); // nothing overflows on a 360 dp phone
+    expect(find.byTooltip('Koyu temaya geç'), findsOneWidget);
+    await _shot(tester, '5-bugun-acik');
+
+    await tester.tap(find.byKey(const Key('today.theme')));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(storage.stored, AppThemeChoice.dark);
+    expect(find.byTooltip('Açık temaya geç'), findsOneWidget);
+    await _shot(tester, '6-bugun-koyu');
+
+    await tester.tap(find.byKey(const Key('today.theme')));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(storage.stored, AppThemeChoice.light);
+    await tester.pumpWidget(const SizedBox()); // stops the chat badge timer
   });
 }
