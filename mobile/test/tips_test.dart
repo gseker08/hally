@@ -121,7 +121,7 @@ WeeklyReport _report() => WeeklyReport.fromJson({
 
 void main() {
   test('the weekly report notification opens the report', () {
-    expect(pushRoute({'kind': 'WeeklyReport', 'familyId': 'f1'}), '/weekly-report');
+    expect(pushRoute({'kind': 'WeeklyReport', 'familyId': 'f1'}), startsWith('/weekly-card?celebrate=1&offset='));
   });
 
   testWidgets('a tip: the limit sheet applies 60 min until the exams are over, Sonra hides the next one', (tester) async {

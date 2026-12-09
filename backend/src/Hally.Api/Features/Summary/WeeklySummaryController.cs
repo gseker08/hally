@@ -17,8 +17,10 @@ public record AdultShareDto(string FirstName, int Completed);
 public record ChildCountDto(string FirstName, int Items);
 
 /// <param name="Children">Only filled when <c>includeChildNames=true</c>; child names never appear otherwise.</param>
+/// <param name="BestDay">The day (yyyy-MM-dd, family time) with the most finished tasks; null when none were finished.</param>
+/// <param name="TopKind">What the family did most this week: Tasks, Shopping (items bought) or Events; null on an empty week.</param>
 public record WeeklySummaryDto(string WeekStart, string WeekEnd, int TasksCompleted, int EventsCount, int AiActionsApproved,
-    int HelperCompleted, IReadOnlyList<AdultShareDto> Adults, IReadOnlyList<ChildCountDto> Children);
+    int HelperCompleted, IReadOnlyList<AdultShareDto> Adults, IReadOnlyList<ChildCountDto> Children, string? BestDay = null, string? TopKind = null);
 
 [ApiController]
 [Authorize(Policy = Policies.FamilyMember)]
@@ -56,7 +58,7 @@ public class WeeklySummaryController(HallyDbContext db, TimeProvider clock) : Co
         var access = HttpContext.Access();
         var done = (await db.Tasks.AsNoTracking()
             .Where(t => t.FamilyId == familyId && t.State == TaskState.Done && t.CompletedAt >= start && t.CompletedAt < end)
-            .Select(t => new { t.CompletedByUserId, t.CompletedByHelper, t.ChildIds, t.AssigneeUserId }).ToListAsync(ct))
+            .Select(t => new { t.CompletedByUserId, t.CompletedByHelper, t.ChildIds, t.AssigneeUserId, t.CompletedAt }).ToListAsync(ct))
             .Where(t => access.SeesTask(t.ChildIds, t.AssigneeUserId, User.UserId())).ToList();
         var events = (await db.EventsInRangeAsync(familyId, start, end, family.TimeZoneId, ct))
             .Where(e => e.StartsAt >= start && access.SeesTagged(e.ChildIds)).Select(e => e.ChildIds).ToList();
@@ -73,8 +75,20 @@ public class WeeklySummaryController(HallyDbContext db, TimeProvider clock) : Co
                 .Where(c => c.Items > 0).OrderByDescending(c => c.Items).ToList()
             : [];
 
+        // The celebration's micro stats: only what the week really holds, never a comparison.
+        var bestDay = done.Count == 0
+            ? null
+            : done.GroupBy(t => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(t.CompletedAt!.Value, zone).DateTime))
+                .OrderByDescending(g => g.Count()).ThenBy(g => g.Key).First().Key.ToString("yyyy-MM-dd");
+        // The shopping list is the parents' and the family's; a caregiver's card leaves it out.
+        var bought = access.ChildScope is null
+            ? await db.ShoppingItems.AsNoTracking().CountAsync(i => i.FamilyId == familyId && i.CheckedAt >= start && i.CheckedAt < end, ct)
+            : 0;
+        var topKind = new[] { ("Tasks", done.Count), ("Shopping", bought), ("Events", events.Count) }
+            .Where(k => k.Item2 > 0).OrderByDescending(k => k.Item2).Select(k => k.Item1).FirstOrDefault();
+
         return new WeeklySummaryDto(monday.ToString("yyyy-MM-dd"), monday.AddDays(6).ToString("yyyy-MM-dd"), done.Count, events.Count, approved,
-            done.Count(t => t.CompletedByHelper), adults, children);
+            done.Count(t => t.CompletedByHelper), adults, children, bestDay, topKind);
     }
 
     private static string FirstName(string displayName) => displayName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";

@@ -241,7 +241,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/asks', builder: (_, s) => AsksScreen(familyId: s.uri.queryParameters['familyId'])),
       GoRoute(path: '/ask-presets', builder: (_, s) => AskPresetsScreen(familyId: s.uri.queryParameters['familyId'] ?? '')),
       GoRoute(path: '/activities', builder: (_, s) => FamilyActivitiesScreen(familyId: s.uri.queryParameters['familyId'] ?? '')),
-      GoRoute(path: '/weekly-card', builder: (_, s) => WeeklyCardScreen(initialOffset: int.tryParse(s.uri.queryParameters['offset'] ?? '') ?? 0)),
+      GoRoute(
+          path: '/weekly-card',
+          builder: (_, s) => WeeklyCardScreen(
+                initialOffset: int.tryParse(s.uri.queryParameters['offset'] ?? '') ?? 0,
+                celebrate: s.uri.queryParameters['celebrate'] == '1',
+              )),
       GoRoute(path: '/weekly-report', builder: (_, s) => WeeklyReportScreen(offset: int.tryParse(s.uri.queryParameters['offset'] ?? ''))),
       GoRoute(path: '/tips-settings', builder: (_, __) => const TipsSettingsScreen()),
       GoRoute(path: '/call-settings', builder: (_, __) => const CallSettingsScreen()),

@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/design/brand.dart';
+import '../../core/text/locale_case.dart';
 import '../../core/design/tokens.dart';
+import '../../core/design/widgets.dart' show HallyScene;
 import '../../l10n/gen/app_localizations.dart';
 import 'package:hally/core/design/icons.dart';
 
@@ -19,6 +21,8 @@ class WeeklySummary {
     required this.helperCompleted,
     required this.adults,
     required this.children,
+    this.bestDay,
+    this.topKind,
   });
 
   factory WeeklySummary.fromJson(Map<String, dynamic> j) => WeeklySummary(
@@ -30,6 +34,8 @@ class WeeklySummary {
         helperCompleted: j['helperCompleted'] as int? ?? 0,
         adults: [for (final a in j['adults'] as List) ((a as Map)['firstName'] as String, a['completed'] as int)],
         children: [for (final c in j['children'] as List? ?? const []) ((c as Map)['firstName'] as String, c['items'] as int)],
+        bestDay: j['bestDay'] == null ? null : DateTime.parse(j['bestDay'] as String),
+        topKind: j['topKind'] as String?,
       );
 
   final DateTime weekStart;
@@ -40,7 +46,40 @@ class WeeklySummary {
   final int helperCompleted;
   final List<(String, int)> adults;
   final List<(String, int)> children;
+
+  /// The day with the most finished tasks; null on an empty week.
+  final DateTime? bestDay;
+
+  /// What the family did most: Tasks, Shopping or Events; null on an empty week.
+  final String? topKind;
 }
+
+/// One of the celebration's micro stats: an icon, a big word and a small label.
+typedef WeeklyStat = ({IconData icon, String value, String label, String key});
+
+/// Up to three facts the week really holds (no comparisons, no per-person ranking): the best day, what was done
+/// most, and what Hally wrote down (or the events when Hally wrote nothing).
+List<WeeklyStat> weeklyStats(AppLocalizations l10n, String locale, WeeklySummary s) => [
+      if (s.bestDay case final d?) (icon: HallyIcons.star, value: DateFormat('EEEE', locale).format(d), label: l10n.weeklyBestDay, key: 'bestDay'),
+      if (s.topKind case final k?)
+        (
+          icon: switch (k) { 'Shopping' => HallyIcons.shoppingCart, 'Events' => HallyIcons.calendarBlank, _ => HallyIcons.listChecks },
+          value: switch (k) { 'Shopping' => l10n.weeklyKindShopping, 'Events' => l10n.weeklyKindEvents, _ => l10n.weeklyKindTasks },
+          label: l10n.weeklyTopKind,
+          key: 'topKind',
+        ),
+      if (s.aiApproved > 0)
+        (icon: HallyIcons.sparkle, value: l10n.weeklyHallyCount(s.aiApproved), label: l10n.weeklyHallyWrote, key: 'hally')
+      else if (s.eventsCount > 0)
+        (icon: HallyIcons.calendarBlank, value: l10n.weeklyEventsCount(s.eventsCount), label: l10n.weeklyInCalendar, key: 'events'),
+    ];
+
+/// "Ayşe, Mert ve Ela".
+String weeklyNames(AppLocalizations l10n, List<String> names) => switch (names.length) {
+      0 => '',
+      1 => names.first,
+      _ => '${names.sublist(0, names.length - 1).join(', ')} ${l10n.weeklyAnd} ${names.last}',
+    };
 
 /// Colours of the story card. [StoryPalette.current] is the one the app uses.
 class StoryPalette {
@@ -53,7 +92,11 @@ class StoryPalette {
     required this.mark,
     required this.ring,
     this.body,
+    this.number = HallyColors.cherryStrong,
   });
+
+  /// The big number.
+  final Color number;
 
   final List<Color> background;
   final Color fg;
@@ -113,7 +156,7 @@ class StoryPalette {
     ring: HallyColors.canvas,
   );
 
-  static StoryPalette current = powder;
+  static StoryPalette current = cream;
 }
 
 enum StoryFormat {
@@ -129,8 +172,9 @@ enum StoryFormat {
   final Size size;
 }
 
-/// The shareable "Ailemizin haftası" card: cherry gradient, the week's big number, who was in it and a few tiles,
-/// signed "hally ile halledildi". Drawn by the app (not the server) so every language and script renders.
+/// The shareable week, drawn by the app so every language renders (and the same picture lands in WhatsApp): cream
+/// paper with a few confetti dots, the cherry pair, the big number, up to three micro stats and the signature.
+/// Never a comparison or a ranking: only what the family did together.
 class WeeklyStoryCard extends StatelessWidget {
   const WeeklyStoryCard({super.key, required this.summary, required this.familyName, this.format = StoryFormat.story, this.streakDays, this.palette});
 
@@ -141,7 +185,7 @@ class WeeklyStoryCard extends StatelessWidget {
   final String familyName;
   final StoryFormat format;
 
-  /// "🔥 12 gün aile serisi!" badge; null (or under 3) hides it.
+  /// "12 gün aile serisi!" badge; null (or under 3) hides it.
   final int? streakDays;
 
   @override
@@ -151,174 +195,142 @@ class WeeklyStoryCard extends StatelessWidget {
     final s = summary;
     final story = format == StoryFormat.story;
     final range = '${DateFormat('d MMM', locale).format(s.weekStart)} – ${DateFormat('d MMM', locale).format(s.weekEnd)}';
-
-    // Two busiest adults: "%52 / %48". Only when both did something, so it never shames anyone with 0.
-    final sharing = [
-      for (final a in s.adults)
-        if (a.$2 > 0) a
-    ];
-    String? balance;
-    if (sharing.length >= 2) {
-      final total = sharing[0].$2 + sharing[1].$2;
-      final first = (sharing[0].$2 * 100 / total).round();
-      balance = '%$first / %${100 - first}';
-    }
-    final tiles = <(String, String)>[
-      if (balance != null) (balance, l10n.storyBalance),
-      if (s.eventsCount > 0) ('${s.eventsCount}', l10n.storyEvents),
-      if (s.aiApproved > 0) ('${s.aiApproved}', l10n.storyHally),
-      if (s.helperCompleted > 0) ('${s.helperCompleted}', l10n.storyHelper),
-      for (final c in s.children.take(2)) ('${c.$2}', l10n.storyChildItems(c.$1)),
-    ].take(4).toList();
-    final people = [for (final a in s.adults) a.$1, for (final c in s.children) c.$1].where((n) => n.isNotEmpty).take(6).toList();
     final pal = palette ?? StoryPalette.current;
-    final white = pal.fg;
+    final ink = pal.fg;
+    final accent = pal.number;
+    final quiet = s.tasksCompleted == 0;
+    final stats = weeklyStats(l10n, locale, s);
+    final people = [for (final a in s.adults) a.$1, for (final c in s.children) c.$1].where((n) => n.isNotEmpty).take(5).toList();
 
-    // The card is an image: the phone's text size setting must not change its layout.
+    // The card is an image: the phone's text size and theme must not change it.
     return MediaQuery.withNoTextScaling(
-      child: SizedBox.fromSize(
-        size: format.size,
-        child: ClipRect(
-                    child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: pal.background,
-                stops: const [0, 0.45, 1],
-              ),
-            ),
-            child: Stack(
-              children: [
-                Positioned(
-                  right: -40,
-                  bottom: story ? 50 : 30,
-                  child: Opacity(
-                    opacity: 0.18,
-                    child: Transform.rotate(angle: -math.pi / 14, child: HallyMark(size: 220, colors: pal.mark)),
-                  ),
+      child: Theme(
+        data: Theme.of(context).copyWith(brightness: Brightness.light),
+        child: DefaultTextStyle(
+          style: TextStyle(fontFamily: HallyFonts.body, color: pal.fg, decoration: TextDecoration.none),
+          child: SizedBox.fromSize(
+            size: format.size,
+            child: ClipRect(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: pal.background, stops: const [0, 0.5, 1]),
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 26, 24, 22),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+                child: Stack(
+                  children: [
+                    if (!quiet) Positioned.fill(child: CustomPaint(painter: _ConfettiDots(seed: s.weekStart.day))),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
+                      child: Column(
                         children: [
-                          HallyMark(size: 22, colors: pal.mark),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              l10n.storyFamilyWeek(familyName),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: white, fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 0.6),
-                            ),
-                          ),
-                        ],
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.only(left: 30, top: 2),
-                        child: Text(range, style: TextStyle(color: white.withValues(alpha: 0.8), fontSize: 12.5, fontWeight: FontWeight.w600)),
-                      ),
-                      if (streakDays case final n? when n >= 3) ...[
-                        SizedBox(height: story ? 20 : 12),
-                        Container(
-                          key: const Key('story.streak'),
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                          decoration: BoxDecoration(color: const Color(0xFFFFD66B), borderRadius: BorderRadius.circular(16)),
-                          child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            const Icon(HallyIcons.fire, size: 18, color: Color(0xFFC2410C)),
-                            const SizedBox(width: 5),
-                            Flexible(
-                              child: Text(l10n.storyStreak(n),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(color: Color(0xFF6B3A00), fontWeight: FontWeight.w700, fontSize: 14)),
-                            ),
+                          Row(children: [
+                            const HallyWordmark(height: 20),
+                            const Spacer(),
+                            Text(range, style: TextStyle(color: ink.withValues(alpha: 0.75), fontSize: 12.5, fontWeight: FontWeight.w600)),
                           ]),
-                        ),
-                        SizedBox(height: story ? 16 : 10),
-                      ] else
-                        SizedBox(height: story ? 34 : 18),
-                      // Long languages or big numbers shrink the middle instead of overflowing the card.
-                      Expanded(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.topLeft,
-                          child: SizedBox(
-                            width: format.size.width - 48,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  s.tasksCompleted == 0 ? l10n.storyQuietTitle : l10n.storyTitle(s.tasksCompleted),
-                                  style: TextStyle(
-                                    fontFamily: HallyFonts.display,
-                                    color: white,
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: story ? 46 : 38,
-                                    height: 1.02,
-                                    letterSpacing: -0.6,
-                                  ),
-                                ),
-                                if (people.isNotEmpty) ...[
-                                  SizedBox(height: story ? 22 : 14),
-                                  _Initials(names: people, ring: pal.ring),
-                                ],
-                                SizedBox(height: story ? 24 : 16),
-                                if (tiles.isNotEmpty)
-                                  Wrap(
-                                    spacing: 10,
-                                    runSpacing: 10,
-                                    children: [
-                                      for (final (value, label) in tiles)
-                                        Container(
-                                          width: (format.size.width - 48 - 10) / 2,
-                                          padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-                                          decoration: BoxDecoration(color: pal.tile, borderRadius: BorderRadius.circular(18)),
-                                          child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            children: [
-                                              Text(value,
-                                                  maxLines: 1,
-                                                  style: TextStyle(
-                                                      fontFamily: HallyFonts.display, color: white, fontWeight: FontWeight.w700, fontSize: 22)),
-                                              Text(label,
-                                                  maxLines: 2,
-                                                  overflow: TextOverflow.ellipsis,
-                                                  style: TextStyle(color: white.withValues(alpha: 0.9), fontSize: 12.5, height: 1.2)),
-                                            ],
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(l10n.storySignature,
+                          const SizedBox(height: 4),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(l10n.storyFamilyWeek(familyName),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(color: white, fontSize: 13, fontWeight: FontWeight.w700)),
+                                style: TextStyle(color: ink.withValues(alpha: 0.7), fontSize: 11.5, fontWeight: FontWeight.w600)),
                           ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                            decoration: BoxDecoration(color: pal.pillBg, borderRadius: BorderRadius.circular(12)),
-                            child: Text(l10n.storyDownload,
-                                style: TextStyle(color: pal.pillFg, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                          if (streakDays case final n? when n >= 3) ...[
+                            const SizedBox(height: 10),
+                            Container(
+                              key: const Key('story.streak'),
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                              decoration: BoxDecoration(color: const Color(0xFFFFE7A8), borderRadius: BorderRadius.circular(16)),
+                              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                const Icon(HallyIcons.fire, size: 16, color: Color(0xFFC2410C)),
+                                const SizedBox(width: 5),
+                                Flexible(
+                                  child: Text(l10n.storyStreak(n),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(color: Color(0xFF6B3A00), fontWeight: FontWeight.w700, fontSize: 13)),
+                                ),
+                              ]),
+                            ),
+                          ],
+                          // Long languages or big numbers shrink the middle instead of overflowing the card.
+                          Expanded(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: SizedBox(
+                                width: format.size.width - 44,
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Image.asset((quiet ? HallyScene.rest : HallyScene.party).asset, height: story ? 170 : 128, fit: BoxFit.contain),
+                                    const SizedBox(height: 6),
+                                    if (quiet) ...[
+                                      Text(l10n.weeklyQuiet,
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                              fontFamily: HallyFonts.display, fontWeight: FontWeight.w800, fontSize: 30, height: 1.1, color: ink)),
+                                      const SizedBox(height: 6),
+                                      Text(l10n.weeklyQuietBody,
+                                          textAlign: TextAlign.center, style: TextStyle(color: ink.withValues(alpha: 0.8), fontSize: 14)),
+                                    ] else ...[
+                                      Text(upperCaseFor(l10n.weeklyTogether, Localizations.localeOf(context)),
+                                          style: TextStyle(
+                                              color: ink.withValues(alpha: 0.75), fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.6)),
+                                      Text('${s.tasksCompleted}',
+                                          key: const Key('story.number'),
+                                          style: TextStyle(
+                                              fontFamily: HallyFonts.display,
+                                              fontWeight: FontWeight.w800,
+                                              fontSize: story ? 92 : 78,
+                                              height: 1.0,
+                                              color: accent)),
+                                      Text(l10n.weeklyDoneWe(s.tasksCompleted),
+                                          style: TextStyle(fontFamily: HallyFonts.display, fontWeight: FontWeight.w800, fontSize: 22, color: ink)),
+                                      if (people.isNotEmpty) ...[
+                                        const SizedBox(height: 4),
+                                        Text(weeklyNames(l10n, people),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(color: ink.withValues(alpha: 0.75), fontSize: 13)),
+                                      ],
+                                    ],
+                                    if (stats.isNotEmpty) ...[
+                                      SizedBox(height: story ? 18 : 12),
+                                      Row(children: [
+                                        for (final (i, st) in stats.indexed) ...[
+                                          if (i > 0) const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Container(
+                                              padding: const EdgeInsets.fromLTRB(10, 9, 8, 9),
+                                              decoration: BoxDecoration(color: pal.tile, borderRadius: BorderRadius.circular(14)),
+                                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                                Text(st.value,
+                                                    maxLines: 1,
+                                                    overflow: TextOverflow.ellipsis,
+                                                    style: TextStyle(
+                                                        fontFamily: HallyFonts.display, fontWeight: FontWeight.w800, fontSize: 14, color: ink)),
+                                                Text(st.label,
+                                                    maxLines: 2, style: TextStyle(color: ink.withValues(alpha: 0.7), fontSize: 10.5, height: 1.2)),
+                                              ]),
+                                            ),
+                                          ),
+                                        ],
+                                      ]),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ),
                           ),
+                          const SizedBox(height: 8),
+                          Text(l10n.weeklyCardSignature,
+                              style: TextStyle(color: ink.withValues(alpha: 0.75), fontSize: 12.5, fontWeight: FontWeight.w700)),
                         ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
@@ -327,39 +339,33 @@ class WeeklyStoryCard extends StatelessWidget {
   }
 }
 
-class _Initials extends StatelessWidget {
-  const _Initials({required this.names, required this.ring});
+/// A few still confetti dashes for the shared card (the screen has the moving ones). Same pattern for the same week.
+class _ConfettiDots extends CustomPainter {
+  _ConfettiDots({required this.seed});
 
-  final List<String> names;
-  final Color ring;
+  final int seed;
 
-  static const _colors = [HallyColors.cherryStrong, HallyColors.mist, HallyColors.sage, HallyColors.peach, HallyColors.lavender, HallyColors.butter];
+  static const _colors = [HallyColors.cherry, HallyColors.sage, HallyColors.butter, HallyColors.lavender, HallyColors.apricot];
 
   @override
-  Widget build(BuildContext context) {
-    const size = 40.0;
-    return SizedBox(
-      height: size,
-      width: size + (names.length - 1) * (size - 10),
-      child: Stack(
-        children: [
-          for (final (i, n) in names.indexed)
-            Positioned(
-              left: i * (size - 10),
-              child: Container(
-                width: size,
-                height: size,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: _colors[i % _colors.length],
-                  shape: BoxShape.circle,
-                  border: Border.all(color: ring, width: 3),
-                ),
-                child: Text(n.characters.first.toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16)),
-              ),
-            ),
-        ],
-      ),
-    );
+  void paint(Canvas canvas, Size size) {
+    final r = math.Random(seed);
+    final paint = Paint()
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 3;
+    for (var i = 0; i < 26; i++) {
+      // Keep the middle (number and stats) clear: dashes live near the edges and the top.
+      final x = r.nextDouble() * size.width;
+      final y = r.nextDouble() * size.height * 0.55;
+      if (x > size.width * 0.18 && x < size.width * 0.82 && y > size.height * 0.2) continue;
+      if (y < size.height * 0.1 && x < size.width * 0.62) continue; // the wordmark and the family line
+      paint.color = _colors[i % _colors.length].withValues(alpha: 0.75);
+      final a = r.nextDouble() * math.pi;
+      final d = Offset(math.cos(a), math.sin(a)) * 4.5;
+      canvas.drawLine(Offset(x, y) - d, Offset(x, y) + d, paint);
+    }
   }
+
+  @override
+  bool shouldRepaint(_ConfettiDots old) => old.seed != seed;
 }

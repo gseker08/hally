@@ -68,7 +68,9 @@ String pushRoute(Map<String, dynamic> data) {
   if (data['kind'] == 'FamilyGoalReached') return '/family-goal';
   if (data['kind'] == 'ChildAsk' || data['kind'] == 'ChildAskAnswered') return '/asks';
   if (data['kind'] == 'MorningBriefing') return '/assistant?briefing=1';
-  if (data['kind'] == 'WeeklyReport') return '/weekly-report';
+  // The weekly notification opens the celebration (confetti once per week); Plus families
+  // reach the detailed report from there.
+  if (data['kind'] == 'WeeklyReport') return '/weekly-card?celebrate=1&offset=${weeklyOffsetFor(DateTime.now())}';
   if (data['kind'] == 'CaregiverLeft') return '/family';
   if (data['kind'] == 'SpecialDay') return '/special-days';
   if (data['kind'] == 'RideMissing' || data['kind'] == 'RideClaimed') return '/today';
@@ -370,3 +372,6 @@ final pushControllerProvider = Provider<PushController?>((ref) {
   ref.onDispose(controller.dispose);
   return controller;
 });
+
+/// The week the Sunday notification is about: this week, or last week when it is read on Monday morning.
+int weeklyOffsetFor(DateTime now) => now.weekday == DateTime.monday && now.hour < 12 ? -1 : 0;

@@ -183,3 +183,53 @@ class HallyBumpState extends State<HallyBump> with SingleTickerProviderStateMixi
         child: widget.child,
       );
 }
+
+/// Confetti falling over the whole screen once (about 2.4 s): the weekly celebration opened from its notification.
+/// Skipped with reduced motion; returns false then.
+bool showConfetti(BuildContext context) {
+  final b = Theme.of(context).brightness;
+  final colors = [
+    for (final c in [HallyColors.cherry, HallyColors.sage, HallyColors.butter, HallyColors.lavender, HallyColors.apricot]) HallyColors.accent(c, b),
+  ];
+  final r = math.Random();
+  final pieces = [
+    for (var i = 0; i < 48; i++)
+      (x: r.nextDouble(), delay: r.nextDouble() * 0.35, spin: (r.nextDouble() - 0.5) * 8, drift: (r.nextDouble() - 0.5) * 0.12, color: colors[i % colors.length], wide: r.nextBool()),
+  ];
+  return _play(context, const Duration(milliseconds: 2400), (t) => _Confetti(t: t, pieces: pieces));
+}
+
+class _Confetti extends AnimatedWidget {
+  const _Confetti({required Animation<double> t, required this.pieces}) : super(listenable: t);
+
+  final List<({double x, double delay, double spin, double drift, Color color, bool wide})> pieces;
+
+  @override
+  Widget build(BuildContext context) {
+    final v = (listenable as Animation<double>).value;
+    final size = MediaQuery.sizeOf(context);
+    return Stack(children: [
+      for (final p in pieces)
+        () {
+          final local = ((v - p.delay) / (1 - p.delay)).clamp(0.0, 1.0);
+          final y = -20 + Curves.easeIn.transform(local) * (size.height + 40);
+          final x = (p.x + p.drift * local) * size.width;
+          return Positioned(
+            left: x,
+            top: y,
+            child: Opacity(
+              opacity: local == 0 ? 0 : (1 - Curves.easeIn.transform(local) * 0.6),
+              child: Transform.rotate(
+                angle: p.spin * local,
+                child: Container(
+                  width: p.wide ? 12 : 7,
+                  height: p.wide ? 5 : 7,
+                  decoration: BoxDecoration(color: p.color, borderRadius: BorderRadius.circular(2)),
+                ),
+              ),
+            ),
+          );
+        }(),
+    ]);
+  }
+}
