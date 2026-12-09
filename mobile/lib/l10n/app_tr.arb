@@ -5855,6 +5855,30 @@
   "easyListen": "Dinle",
   "easyListening": "Dinleniyor",
   "easySent": "Gönderildi",
+  "easyPhotoSend": "Fotoğraf gönder",
+  "easyPhotoWhere": "Fotoğrafı nereden alalım?",
+  "easyPhotoPreviewTitle": "Bu fotoğrafı gönderelim mi?",
+  "easyPhotoTo": "Kime: {name}",
+  "@easyPhotoTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "easyPhotoTapToZoom": "Büyütmek için dokun",
+  "easyNewMed": "Yeni ilacım var",
+  "easyNewMedBody": "Kutusunun fotoğrafını çek, ailen planına eklesin",
+  "easyNewMedWho": "Kime gönderelim?",
+  "easyNewMedCaption": "💊 Yeni ilacım var. Planıma ekler misin?",
+  "easyNewMedSent": "{name} fotoğrafı görünce ilacı senin planına ekleyecek.",
+  "@easyNewMedSent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "easyVoiceButton": "Söyle",
   "easyVoiceButtonHint": "\"İyiyim\", \"İlacımı aldım\", \"Tansiyonum 12'ye 8\", \"Kızımı ara\", \"Mesaj yaz\"",
   "easyVoiceListening": "Dinliyorum…",

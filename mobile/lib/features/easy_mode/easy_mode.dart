@@ -428,6 +428,17 @@ class EasyHomeView extends ConsumerWidget {
                   subtitle: l10n.easyMeasureBody,
                   onTap: () => showEasyMeasureSheet(context),
                 ),
+              if (!healthOff) ...[
+                const SizedBox(height: HallySpace.sm + 2),
+                _BigRow(
+                  key: const Key('easy.newMed'),
+                  icon: HallyIcons.pill,
+                  color: HallyColors.powder,
+                  title: l10n.easyNewMed,
+                  subtitle: l10n.easyNewMedBody,
+                  onTap: () => sendNewMedicinePhoto(context, ref),
+                ),
+              ],
               const EasyMessagesSlot(top: false),
               if (contacts.isNotEmpty) ...[
                 const SizedBox(height: HallySpace.md),
