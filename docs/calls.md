@@ -47,7 +47,7 @@ Signals:
 ## Server setup (production)
 
 1. DNS: add an A record `rtc` → the server IP (e.g. `rtc.lusnikaapps.com`).
-2. Hetzner firewall: allow **7881/tcp** and **7882/udp** in addition to 22/80/443.
+2. Server provider's firewall (Natro panel): allow **7881/tcp** and **7882/udp** in addition to 22/80/443.
 3. In `deploy/.env`:
 
    ```
@@ -60,7 +60,7 @@ Signals:
 
 4. `git pull && docker compose -f docker-compose.prod.yml up -d --build`. Check `https://rtc.lusnikaapps.com` answers `OK`.
 
-Sizing: a CX22 (2 vCPU) carries roughly 10–15 simultaneous small family calls. Watch CPU in the Hetzner console.
+Sizing: a CX22 (2 vCPU) carries roughly 10–15 simultaneous small family calls. Watch CPU in the server provider's panel.
 
 ## Development
 
