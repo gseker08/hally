@@ -73,8 +73,9 @@ class _ElderAlertsCardState extends ConsumerState<ElderAlertsCard> {
         if (s.late) Padding(padding: const EdgeInsets.only(top: HallySpace.sm), child: CheckInLateCard(familyId: widget.familyId, status: s, name: name(s))),
       for (final s in list)
         if (unwell(s)) Padding(padding: const EdgeInsets.only(top: HallySpace.sm), child: ElderUnwellCard(status: s, name: name(s))),
+      // On Today the relative's strip shows the calm answers; their own page shows them here.
       for (final s in list)
-        if (s.mood != null && !unwell(s)) Padding(padding: const EdgeInsets.only(top: HallySpace.sm), child: ElderMoodRow(status: s, name: name(s))),
+        if (widget.personId != null && s.mood != null && !unwell(s)) Padding(padding: const EdgeInsets.only(top: HallySpace.sm), child: ElderMoodRow(status: s, name: name(s))),
     ]);
   }
 }

@@ -418,7 +418,7 @@ void main() {
     expect(find.byKey(const Key('easy.fine')), findsOneWidget);
   });
 
-  testWidgets('Today: "iyi hissetmiyor" is orange with call, video and Konuştum; other answers are a quiet row', (tester) async {
+  testWidgets('Today: "iyi hissetmiyor" is orange with call, video and Konuştum; other answers are a quiet row on the profile', (tester) async {
     _phone(tester);
     final care = _Care()
       ..late = false
@@ -435,6 +435,10 @@ void main() {
     await tester.tap(find.byKey(const Key('elderUnwell.talked')));
     await tester.pumpAndSettle();
     expect(find.text('Annem bugün iyi hissetmiyor'), findsNothing);
+    // On Today the relative's strip carries the calm answer; their own page shows the quiet row.
+    expect(find.text('Annem · İyi değil'), findsNothing);
+    await tester.pumpWidget(_app(const Scaffold(body: SingleChildScrollView(child: ElderAlertsCard(familyId: 'f1', personId: 'e1'))), care: care));
+    await tester.pumpAndSettle();
     expect(find.text('Annem · İyi değil'), findsOneWidget);
   });
 }

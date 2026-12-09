@@ -20,7 +20,9 @@ import '../profile/profile_screen.dart' show ProfileButton;
 import '../setup/focus.dart';
 import '../setup/setup_wizard.dart' show FocusShortcutRow;
 import 'elder.dart';
+import '../easy_mode/easy_mood.dart' show easyMoodEmoji, easyMoodLabel;
 import 'elder_alerts.dart';
+import 'elder_care_repository.dart';
 import 'package:hally/core/design/icons.dart';
 
 /// "Çocuklar ▾" / "Annem ▾" at the top of Today: opens "Kimin gününe bakıyorsun?". Hidden when there is nothing to
@@ -187,6 +189,19 @@ class ElderStatusStrip extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final meds = ref.watch(medicationsProvider(familyId)).valueOrNull ?? const <Medication>[];
+    // Today's "Bugün nasılsın?" answer, for adults allowed to see it (the server leaves it out otherwise).
+    final moods = {
+      for (final st in ref.watch(elderStatusProvider(familyId)).valueOrNull ?? const <ElderStatus>[])
+        if (st.mood != null) st.personId: st,
+    };
+    String line(ChildProfile e) {
+      final medsLine = _medsLine(context, l10n, meds.where((m) => m.childId == e.id && m.active).toList());
+      final st = moods[e.id];
+      if (st == null) return medsLine;
+      final label = st.mood == 'Unwell' ? l10n.moodUnwell : easyMoodLabel(l10n, st.mood!);
+      return '${easyMoodEmoji(st.mood!)} $label · $medsLine';
+    }
+
     return Column(
       children: [
         for (final e in family.elders)
@@ -197,7 +212,7 @@ class ElderStatusStrip extends ConsumerWidget {
               dense: true,
               leading: ChildBadge(child: e, size: 30),
               title: Text(elderName(l10n, e), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-              subtitle: Text(_medsLine(context, l10n, meds.where((m) => m.childId == e.id && m.active).toList())),
+              subtitle: Text(line(e)),
               trailing: Text(l10n.careProfileSwitch, style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary)),
               onTap: () => ref.read(careProfileProvider.notifier).select(e.id),
             ),
