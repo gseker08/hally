@@ -28,7 +28,7 @@ class _FakeIap implements InAppPurchase {
   Future<ProductDetailsResponse> queryProductDetails(Set<String> identifiers) async => ProductDetailsResponse(
         productDetails: details ?? [
           for (final id in identifiers)
-            ProductDetails(id: id, title: id, description: '', price: id.contains('yearly') ? '₺599,99' : '₺79,99', rawPrice: 0, currencyCode: 'TRY'),
+            ProductDetails(id: id, title: id, description: '', price: id.contains('yearly') ? '₺699,99' : '₺99,99', rawPrice: 0, currencyCode: 'TRY'),
         ],
         notFoundIDs: const [],
       );
@@ -62,7 +62,7 @@ void main() {
   test('prices come from the store, localized', () async {
     final gateway = InAppPurchaseStoreGateway(iap: _FakeIap(), store: 'GooglePlay');
     expect(await gateway.prices(['hally_plus_monthly', 'hally_plus_yearly']),
-        {'hally_plus_monthly': '₺79,99', 'hally_plus_yearly': '₺599,99'});
+        {'hally_plus_monthly': '₺99,99', 'hally_plus_yearly': '₺699,99'});
     expect(gateway.available, isTrue);
   });
 
@@ -141,9 +141,9 @@ void main() {
         // Play lists the trial offer first: its price must not end up on the paywall.
         SubscriptionOfferDetailsWrapper(
             basePlanId: 'yearly', offerId: 'ucretsiz-7-gun', offerTags: const ['free-trial'], offerIdToken: 'trial-token',
-            pricingPhases: [phase(0, 'Ücretsiz'), phase(599990000, '₺599,99')]),
+            pricingPhases: [phase(0, 'Ücretsiz'), phase(699990000, '₺699,99')]),
         SubscriptionOfferDetailsWrapper(
-            basePlanId: 'yearly', offerTags: const [], offerIdToken: 'base-token', pricingPhases: [phase(599990000, '₺599,99')]),
+            basePlanId: 'yearly', offerTags: const [], offerIdToken: 'base-token', pricingPhases: [phase(699990000, '₺699,99')]),
       ],
     );
     final iap = _FakeIap()..details = GooglePlayProductDetails.fromProductDetails(wrapper);
@@ -154,7 +154,7 @@ void main() {
     };
     final gateway = InAppPurchaseStoreGateway(iap: iap, store: 'GooglePlay');
 
-    expect(await gateway.prices(['hally_plus_yearly']), {'hally_plus_yearly': '₺599,99'});
+    expect(await gateway.prices(['hally_plus_yearly']), {'hally_plus_yearly': '₺699,99'});
     await gateway.buy('hally_plus_yearly', withTrial: true);
     await gateway.buy('hally_plus_yearly');
     expect(tokens, ['trial-token', 'base-token']);

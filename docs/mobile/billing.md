@@ -20,10 +20,11 @@ Create the same two auto-renewing subscriptions in App Store Connect and Google 
 | Product id | Period | Note |
 |---|---|---|
 | `hally_plus_monthly` | 1 month | |
-| `hally_plus_yearly` | 1 year | about 2 months free compared to monthly |
+| `hally_plus_yearly` | 1 year | about 41% less than 12 monthly payments (5 months free) |
 
 Ids are configurable with `Billing:Products` (each `{ Id, Period, FallbackPrices }`). Prices are set in the stores, per country;
-the paywall shows the store's localized price. **Türkiye prices (decided 2026-11-24): ₺79,99 a month, ₺599,99 a year.**
+the paywall shows the store's localized price. **Türkiye prices (decided 2026-12-09, was ₺79,99 / ₺599,99): ₺99,99 a month, ₺699,99 a year.**
+The paywall's "save %" badge is computed from the two store prices (floor), so it shows 41% with these prices.
 `FallbackPrices` (default TRY values above) is only for display before the store answers.
 
 In Play Console each subscription needs one auto-renewing **base plan** (monthly: `monthly`, yearly: `yearly`).
