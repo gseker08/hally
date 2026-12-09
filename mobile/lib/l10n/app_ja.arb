@@ -325,6 +325,8 @@
   "childDeleteTitle": "{name}を削除しますか？",
   "childDeleteBody": "タスクや予定は残り、この子のタグだけが外れます。",
   "childFilterAll": "全員",
+  "childFilterShowAll": "全員を表示",
+  "childFilterFor": "{name}で絞り込む",
   "childPickerLabel": "誰のため？",
   "childPickerWholeFamily": "家族全員の場合は空欄のままに。",
   "chatsTitle": "メッセージ",

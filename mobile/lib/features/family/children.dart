@@ -160,8 +160,10 @@ class ChildBadges extends ConsumerWidget {
   }
 }
 
-/// "Everyone · Ela · Can" chips. Hidden until the family has at least two children: with one child there is
-/// nothing to tell apart.
+/// Avatar filter (v4): "Hepsi", one 32px avatar per child and, for parents, a dashed "add child" circle. The
+/// active item gets a 2px ink ring and its name underneath; the rest a 1px line ring, so nothing changes size.
+/// One shared selection ([childFilterProvider]) filters Today, Tasks, Calendar, Exams and Medicines together.
+/// Hidden until the family has at least two children: with one child there is nothing to tell apart.
 class ChildFilterBar extends ConsumerWidget {
   const ChildFilterBar(
       {super.key, required this.familyId, this.padding = const EdgeInsets.symmetric(horizontal: HallySpace.md), this.includeElders = false, this.nameOf});
@@ -172,7 +174,7 @@ class ChildFilterBar extends ConsumerWidget {
   /// Shared screens (medicines) also list "Yakınım" profiles.
   final bool includeElders;
 
-  /// How a person is named on the chip (a relative's relation); defaults to the first name.
+  /// How a person is named under the avatar (a relative's relation); defaults to the first name.
   final String Function(ChildProfile)? nameOf;
 
   @override
@@ -183,35 +185,149 @@ class ChildFilterBar extends ConsumerWidget {
     var selected = ref.watch(childFilterProvider);
     if (selected != null && !children.any((c) => c.id == selected)) selected = null;
     void select(String? id) => ref.read(childFilterProvider.notifier).state = id;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final ink = dark ? HallyColors.inkDark : HallyColors.ink;
+    final canAdd = !includeElders && !ref.watch(isCaregiverProvider);
 
     return SizedBox(
-      height: 48,
+      height: 60,
       child: ListView(
         key: const Key('childFilter'),
         scrollDirection: Axis.horizontal,
         padding: padding,
         children: [
-          ChoiceChip(
+          _FilterAvatar(
             key: const Key('childFilter.all'),
-            label: Text(l10n.childFilterAll),
+            semantics: l10n.childFilterShowAll,
+            label: l10n.childFilterAll,
             selected: selected == null,
-            onSelected: (_) => select(null),
+            onTap: () => select(null),
+            child: Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: selected == null ? ink : (dark ? HallyColors.surfaceAltDark : HallyColors.selected)),
+              child: Icon(HallyIcons.usersThree, size: 18, color: selected == null ? (dark ? HallyColors.canvasDark : HallyColors.canvas) : ink),
+            ),
           ),
           for (final c in children) ...[
-            const SizedBox(width: HallySpace.sm),
-            ChoiceChip(
+            const SizedBox(width: HallySpace.xs),
+            _FilterAvatar(
               key: Key('childFilter.${c.id}'),
-              avatar: ChildBadge(child: c, size: 20),
-              label: Text(nameOf?.call(c) ?? c.firstName),
+              semantics: l10n.childFilterFor(nameOf?.call(c) ?? c.firstName),
+              label: nameOf?.call(c) ?? c.firstName,
               selected: selected == c.id,
-              selectedColor: HallyColors.softOf(childColor(c.color), Theme.of(context).brightness),
-              onSelected: (on) => select(on ? c.id : null),
+              // Tapping the active child again goes back to everyone.
+              onTap: () => select(selected == c.id ? null : c.id),
+              child: ChildBadge(child: c, size: 32),
+            ),
+          ],
+          if (canAdd) ...[
+            const SizedBox(width: HallySpace.xs),
+            _FilterAvatar(
+              key: const Key('childFilter.add'),
+              semantics: l10n.childAdd,
+              label: '',
+              selected: false,
+              ring: false,
+              onTap: () => showChildSheet(context, ref, familyId: familyId, siblings: children),
+              child: CustomPaint(
+                painter: _DashedCircle(color: dark ? HallyColors.lineDark : HallyColors.line),
+                child: SizedBox(
+                  width: 32,
+                  height: 32,
+                  child: Icon(HallyIcons.plus, size: 16, color: dark ? HallyColors.inkMutedDark : HallyColors.inkMuted),
+                ),
+              ),
             ),
           ],
         ],
       ),
     );
   }
+}
+
+class _FilterAvatar extends StatelessWidget {
+  const _FilterAvatar(
+      {super.key, required this.semantics, required this.label, required this.selected, required this.onTap, required this.child, this.ring = true});
+
+  final String semantics;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final Widget child;
+  final bool ring;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final ink = dark ? HallyColors.inkDark : HallyColors.ink;
+    final line = dark ? HallyColors.lineDark : HallyColors.line;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: semantics,
+      excludeSemantics: true,
+      child: InkResponse(
+        onTap: onTap,
+        radius: 24,
+        child: SizedBox(
+          width: 48,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 44,
+                height: 44,
+                child: Center(
+                  child: Container(
+                    width: 38,
+                    height: 38,
+                    alignment: Alignment.center,
+                    decoration: ring
+                        ? BoxDecoration(shape: BoxShape.circle, border: Border.all(color: selected ? ink : line, width: selected ? 2 : 1))
+                        : null,
+                    child: child,
+                  ),
+                ),
+              ),
+              SizedBox(
+                height: 14,
+                child: selected
+                    ? Text(label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: ink, height: 1.2))
+                    : null,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DashedCircle extends CustomPainter {
+  const _DashedCircle({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    final rect = Offset.zero & size;
+    const dashes = 14;
+    const sweep = 2 * 3.141592653589793 / dashes;
+    for (var i = 0; i < dashes; i++) {
+      canvas.drawArc(rect.deflate(0.75), i * sweep, sweep * 0.55, false, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedCircle old) => old.color != color;
 }
 
 /// Multi-select chips for tagging a task or event with children. Nothing selected means the whole family.

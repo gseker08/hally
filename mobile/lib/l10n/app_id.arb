@@ -325,6 +325,8 @@
   "childDeleteTitle": "Hapus {name}?",
   "childDeleteBody": "Tugas dan acara tetap ada; hanya tanda anak ini yang dihapus.",
   "childFilterAll": "Semua",
+  "childFilterShowAll": "Tampilkan semua",
+  "childFilterFor": "Saring untuk {name}",
   "childPickerLabel": "Untuk siapa?",
   "childPickerWholeFamily": "Kosongkan untuk seluruh keluarga.",
   "chatsTitle": "Pesan",

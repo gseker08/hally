@@ -332,6 +332,8 @@
   "childDeleteTitle": "Remove {name}?",
   "childDeleteBody": "Tasks and events stay; only this child's tag is removed.",
   "childFilterAll": "Everyone",
+  "childFilterShowAll": "Show everyone",
+  "childFilterFor": "Filter to {name}",
   "childPickerLabel": "Who is it for?",
   "childPickerWholeFamily": "Leave empty for the whole family.",
   "chatsTitle": "Messages",

@@ -174,6 +174,16 @@ void main() {
     await tester.tap(find.byKey(const Key('childFilter.all')));
     await tester.pumpAndSettle();
     expect(find.text('Can yüzme'), findsOneWidget);
+
+    // Avatar filter: a semantic label per child, and tapping the active child again goes back to everyone.
+    expect(find.bySemanticsLabel('Ela için filtrele'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('childFilter.c1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Can yüzme'), findsNothing);
+    await tester.tap(find.byKey(const Key('childFilter.c1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Can yüzme'), findsOneWidget);
+    expect(tester.getSize(find.byKey(const Key('childFilter.c1'))).height, greaterThanOrEqualTo(44));
   });
 
   testWidgets('tasks: a new task can be tagged with several children', (tester) async {
