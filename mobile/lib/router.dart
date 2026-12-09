@@ -26,6 +26,7 @@ import 'features/billing/paywall_screen.dart';
 import 'features/points/points_screen.dart';
 import 'features/privacy/consents.dart';
 import 'features/privacy/privacy_screen.dart';
+import 'features/capture/capture_studio.dart';
 import 'features/capture/capture_text_screen.dart';
 import 'features/capture/intake_screen.dart';
 import 'features/capture/review_screen.dart';
@@ -173,6 +174,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/family/:id/caregiver/:userId',
         builder: (_, s) => CaregiverScreen(familyId: s.pathParameters['id']!, userId: s.pathParameters['userId']!),
+      ),
+      GoRoute(
+        path: '/capture',
+        pageBuilder: (_, s) => MaterialPage(
+          fullscreenDialog: true,
+          child: CaptureStudioScreen(
+            initialMode: CaptureMode.values.asNameMap()[s.uri.queryParameters['mode']] ?? CaptureMode.voice,
+          ),
+        ),
       ),
       GoRoute(path: '/capture/text', builder: (_, __) => const CaptureTextScreen()),
       GoRoute(path: '/capture/intake', builder: (_, __) => const IntakeScreen()),
