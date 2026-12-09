@@ -58,6 +58,12 @@ public class CapturesController(
             return Problem(statusCode: 400, title: "WhatsApp chat import is no longer supported.", type: "https://hally.app/problems/capture.source_unsupported");
         }
 
+        if (source == CaptureSource.Voice)
+        {
+            // Spoken to Hally: counts as a message to Hally (the weekly assistant allowance), not as a photo scan.
+            await entitlements.EnsureCanAskAsync(familyId, ct);
+        }
+
         if (uploads.Count == 0 && string.IsNullOrWhiteSpace(text))
         {
             return Problem(statusCode: 400, title: "Send a file or text.", type: "https://hally.app/problems/capture.empty");

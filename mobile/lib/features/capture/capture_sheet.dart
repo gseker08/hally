@@ -13,104 +13,12 @@ import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../billing/paywall_screen.dart';
 import '../privacy/ai_consent.dart';
-import '../share/share_intake.dart';
 import 'capture_models.dart';
 import 'capture_repository.dart';
-import 'intake_screen.dart';
-import 'quick_log.dart';
 import 'package:hally/core/design/icons.dart';
 
-/// Bottom sheet opened by the central "Ekle" button: let Hally capture a photo or message, or log something for a
-/// child in one tap.
-Future<void> showCaptureSheet(BuildContext context, WidgetRef ref) {
-  final l10n = AppLocalizations.of(context);
-  final familyId = ref.read(meProvider).valueOrNull?.primaryFamily?.id;
-  final messenger = ScaffoldMessenger.of(context);
-  return showModalBottomSheet<void>(
-    context: context,
-    useRootNavigator: true,
-    isScrollControlled: true,
-    builder: (sheetContext) {
-      final theme = Theme.of(sheetContext);
-      return SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(HallySpace.lg, 0, HallySpace.lg, HallySpace.lg),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(l10n.addTitle, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
-              const SizedBox(height: HallySpace.md),
-              Row(
-                children: [
-                  Icon(HallyIcons.sparkle, color: HallyColors.readableOn(HallyModule.assistant, theme.brightness), size: 18),
-                  const SizedBox(width: 6),
-                  Text(l10n.addCaptureSection, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(l10n.captureSubtitle, style: theme.textTheme.bodySmall),
-              const SizedBox(height: HallySpace.sm + 2),
-              Row(
-                children: [
-                  Expanded(
-                    child: CaptureOption(
-                      key: const Key('capture.camera'),
-                      icon: HallyIcons.camera,
-                      color: HallyColors.powder,
-                      label: l10n.captureCameraShort,
-                      onTap: () => _pick(sheetContext, context, ref, ImageSource.camera, 'Camera'),
-                    ),
-                  ),
-                  const SizedBox(width: HallySpace.sm),
-                  Expanded(
-                    child: CaptureOption(
-                      key: const Key('capture.gallery'),
-                      icon: HallyIcons.images,
-                      color: HallyColors.mist,
-                      label: l10n.captureGalleryShort,
-                      onTap: () => _pick(sheetContext, context, ref, ImageSource.gallery, 'Gallery'),
-                    ),
-                  ),
-                  const SizedBox(width: HallySpace.sm),
-                  Expanded(
-                    child: CaptureOption(
-                      key: const Key('capture.text'),
-                      icon: HallyIcons.chatText,
-                      color: HallyModule.assistant,
-                      label: l10n.captureTextShort2,
-                      onTap: () {
-                        Navigator.of(sheetContext).pop();
-                        context.push('/capture/text');
-                      },
-                    ),
-                  ),
-                ],
-              ),
-              ClipboardCaptureTile(
-                onText: (text) {
-                  Navigator.of(sheetContext).pop();
-                  openIntake(context, ref, [SharedText(text)], source: 'Clipboard');
-                },
-              ),
-              if (familyId != null) ...[
-                const SizedBox(height: HallySpace.lg),
-                QuickLog(
-                  familyId: familyId,
-                  onDone: ({message, route}) {
-                    Navigator.of(sheetContext).pop();
-                    if (route != null) context.push(route);
-                    if (message != null) messenger.showSnackBar(SnackBar(content: Text(message)));
-                  },
-                ),
-              ],
-            ],
-          ),
-        ),
-      );
-    },
-  );
-}
+/// The central "+" button: opens the full-screen capture studio (/capture). Kept under its old name for callers.
+Future<void> showCaptureSheet(BuildContext context, WidgetRef ref) => context.push('/capture');
 
 /// Starts a photo capture without the sheet (used by the quick actions on Today).
 Future<void> startPhotoCapture(BuildContext context, WidgetRef ref, {required bool camera}) => _pick(
@@ -156,43 +64,6 @@ Future<void> runCapture(BuildContext context, WidgetRef ref, Future<CaptureResul
     if (context.mounted && !openPaywallIfLimited(context, e)) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.captureFailed)));
     }
-  }
-}
-
-/// Compact capture tile in the add sheet.
-class CaptureOption extends StatelessWidget {
-  const CaptureOption({super.key, required this.icon, required this.color, required this.label, required this.onTap});
-
-  final IconData icon;
-  final Color color;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return HallyPressable(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: HallySpace.md - 2, horizontal: 6),
-        decoration: BoxDecoration(
-          color: HallyColors.softOf(color, theme.brightness),
-          borderRadius: BorderRadius.circular(HallyRadius.md + 2),
-        ),
-        child: Column(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(HallyRadius.sm)),
-              child: Icon(icon, color: HallyColors.readableOn(color, theme.brightness), size: 22),
-            ),
-            const SizedBox(height: HallySpace.sm),
-            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
-          ],
-        ),
-      ),
-    );
   }
 }
 
@@ -279,9 +150,12 @@ class _CaptureProgressDialogState extends State<CaptureProgressDialog> with Sing
 /// "Kopyaladığın mesajı oku": shown only when the clipboard holds text. Checking uses the OS's has-text call,
 /// which doesn't read the content (no paste banner); the text itself is read only on tap.
 class ClipboardCaptureTile extends StatefulWidget {
-  const ClipboardCaptureTile({super.key, required this.onText});
+  const ClipboardCaptureTile({super.key, required this.onText, this.glass = false});
 
   final ValueChanged<String> onText;
+
+  /// On the capture studio's gradient: a glass row with a white "Kullan" button.
+  final bool glass;
 
   @override
   State<ClipboardCaptureTile> createState() => _ClipboardCaptureTileState();
@@ -303,6 +177,7 @@ class _ClipboardCaptureTileState extends State<ClipboardCaptureTile> {
     if (!_hasText) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    if (widget.glass) return _glassTile(context, l10n, theme);
     return Padding(
       padding: const EdgeInsets.only(top: HallySpace.sm + 2),
       child: HallyPressable(
@@ -337,6 +212,49 @@ class _ClipboardCaptureTileState extends State<ClipboardCaptureTile> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Future<void> _use() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final text = data?.text?.trim() ?? '';
+    if (text.isNotEmpty) widget.onText(text);
+  }
+
+  Widget _glassTile(BuildContext context, AppLocalizations l10n, ThemeData theme) {
+    const white = Colors.white;
+    return Padding(
+      padding: const EdgeInsets.only(top: HallySpace.md),
+      child: Container(
+        key: const Key('capture.clipboard'),
+        padding: const EdgeInsets.fromLTRB(HallySpace.md - 2, HallySpace.sm, HallySpace.sm, HallySpace.sm),
+        decoration: BoxDecoration(
+          color: white.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(HallyRadius.md),
+          border: Border.all(color: white.withValues(alpha: 0.2)),
+        ),
+        child: Row(children: [
+          const Icon(HallyIcons.clipboard, color: white, size: 20),
+          const SizedBox(width: HallySpace.sm + 2),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(l10n.captureClipboardTitle, style: theme.textTheme.titleSmall?.copyWith(color: white, fontWeight: FontWeight.w700)),
+              Text(l10n.clipboardReadHint, style: theme.textTheme.bodySmall?.copyWith(color: white.withValues(alpha: 0.8))),
+            ]),
+          ),
+          FilledButton(
+            key: const Key('capture.clipboard.use'),
+            style: FilledButton.styleFrom(
+              backgroundColor: white,
+              foregroundColor: HallyColors.cherryStrong,
+              minimumSize: const Size(0, 44),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+            ),
+            onPressed: _use,
+            child: Text(l10n.captureClipboardUse),
+          ),
+        ]),
       ),
     );
   }

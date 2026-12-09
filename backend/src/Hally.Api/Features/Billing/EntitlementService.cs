@@ -178,7 +178,8 @@ public class EntitlementService(HallyDbContext db, IOptions<BillingOptions> opti
     /// <summary>Messages to Hally plus voice messages turned into text ("Metne çevir"): both go to the AI service.</summary>
     private async Task<int> AssistantSinceAsync(Guid familyId, DateTimeOffset since, CancellationToken ct) =>
         await db.ChatMessages.CountAsync(m => m.FamilyId == familyId && m.Role == Hally.Domain.Assistant.ChatRole.User && m.CreatedAt >= since, ct) +
-        await db.FamilyMessages.CountAsync(m => m.FamilyId == familyId && m.TranscribedAt >= since, ct);
+        await db.FamilyMessages.CountAsync(m => m.FamilyId == familyId && m.TranscribedAt >= since, ct) +
+        await db.Captures.CountAsync(c => c.FamilyId == familyId && c.Source == Hally.Domain.Capture.CaptureSource.Voice && c.CreatedAt >= since, ct);
 
     private Task<int> AlbumCountAsync(Guid familyId, CancellationToken ct) =>
         db.AlbumPhotos.CountAsync(p => p.FamilyId == familyId && !p.Removed, ct);
