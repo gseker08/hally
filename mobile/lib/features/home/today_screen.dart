@@ -599,7 +599,7 @@ class _TaskTileState extends ConsumerState<TaskTile> {
         ),
       ),
       child: AnimatedOpacity(
-        opacity: done ? 0.55 : 1,
+        opacity: done ? 0.7 : 1,
         duration: HallyMotion.medium,
         child: Card(
           child: InkWell(

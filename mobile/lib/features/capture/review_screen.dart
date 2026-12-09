@@ -436,15 +436,16 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                                 icon: p.payload.confidence == 'high' ? HallyIcons.checkCircle : null)),
               ],
             ),
-            const SizedBox(height: HallySpace.sm + 2),
+            const SizedBox(height: 3),
             Semantics(
               button: true,
               hint: l10n.reviewEditTitle,
               child: InkWell(
                 borderRadius: BorderRadius.circular(HallyRadius.sm),
                 onTap: () => _rename(p),
+                // 9pt above and below keep the tap area at 44pt for a one-line title.
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  padding: const EdgeInsets.symmetric(vertical: 9),
                   child: Text(e.title ?? p.payload.title, style: theme.textTheme.headlineSmall?.copyWith(fontSize: 22, height: 1.2)),
                 ),
               ),
@@ -453,7 +454,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
               const SizedBox(height: 4),
               Text(p.payload.notes!, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
             ],
-            const SizedBox(height: HallySpace.sm + 2),
+            SizedBox(height: p.payload.notes != null ? HallySpace.sm + 2 : 3),
             Wrap(
               spacing: HallySpace.sm,
               runSpacing: HallySpace.sm,
@@ -584,7 +585,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
             child: Text(text,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: d.approve ? theme.textTheme.titleSmall : theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                style: d.approve ? theme.textTheme.titleSmall : theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurface)),
           ),
           if (!d.sent)
             TextButton(
