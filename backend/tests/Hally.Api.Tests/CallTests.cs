@@ -321,4 +321,67 @@ public class CallTests(HallyApiFactory api)
 
         (await s.Owner.GetFromJsonAsync<CallBody>($"/api/v1/families/{s.FamilyId}/calls/{start.Call.Id}"))!.Status.Should().Be("Ended");
     }
+
+    [Fact]
+    public async Task An_iphone_rings_through_voip_and_hears_the_end_through_the_normal_push()
+    {
+        var s = await FamilyAsync();
+        var fcm = $"ios-{Guid.NewGuid():N}";
+        var voip = $"voip-{Guid.NewGuid():N}";
+        (await s.Owner.PutAsJsonAsync("/api/v1/me/devices", new { platform = "ios", token = fcm, voipToken = voip }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var call = (await (await s.Partner.PostAsJsonAsync($"/api/v1/families/{s.FamilyId}/calls", new { to = s.OwnerId.ToString(), video = true }))
+            .Content.ReadFromJsonAsync<CallJoinBody>())!.Call;
+
+        // Rings once, through CallKit: the VoIP push carries what the call screen shows, the normal push stays quiet.
+        List<(string Token, Hally.Api.Features.Notifications.VoipCall Call)> rung;
+        lock (api.Voip.Sent)
+        {
+            rung = api.Voip.Sent.Where(v => v.Token == voip).ToList();
+        }
+
+        var ring = rung.Should().ContainSingle().Subject.Call;
+        ring.CallId.Should().Be(call.Id);
+        ring.FamilyId.Should().Be(s.FamilyId);
+        ring.CallerName.Should().Be("Murat Yılmaz");
+        ring.Video.Should().BeTrue();
+        PushesTo(fcm).Should().BeEmpty();
+
+        // The end goes through the normal push (iOS makes every VoIP push show a new call).
+        await s.Partner.PostAsync($"/api/v1/families/{s.FamilyId}/calls/{call.Id}/leave", null);
+        PushesTo(fcm).Select(p => p.Data["kind"]).Should().ContainSingle().Which.Should().BeOneOf("CallEnded", "CallMissed");
+        lock (api.Voip.Sent)
+        {
+            api.Voip.Sent.Count(v => v.Token == voip).Should().Be(1);
+        }
+
+        // Android ignores a VoIP token; an iPhone that stops sending one goes back to normal pushes.
+        (await s.Owner.PutAsJsonAsync("/api/v1/me/devices", new { platform = "ios", token = fcm }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await s.Partner.PostAsJsonAsync($"/api/v1/families/{s.FamilyId}/calls", new { to = s.OwnerId.ToString() });
+        PushesTo(fcm).Last().Data["kind"].Should().Be("CallIncoming");
+    }
+
+    [Fact]
+    public async Task A_child_iphone_rings_through_voip_and_a_dead_voip_token_is_forgotten()
+    {
+        var s = await FamilyAsync();
+        var (kid, childId, push) = await ChildPhoneAsync(s);
+        var voip = $"dead-voip-{Guid.NewGuid():N}";
+        (await kid.PutAsJsonAsync("/api/v1/child/push-token", new { token = push, voipToken = voip })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var call = (await (await s.Owner.PostAsJsonAsync($"/api/v1/families/{s.FamilyId}/calls", new { to = $"child:{childId}" }))
+            .Content.ReadFromJsonAsync<CallJoinBody>())!.Call;
+        lock (api.Voip.Sent)
+        {
+            api.Voip.Sent.Should().ContainSingle(v => v.Token == voip && v.Call.CallId == call.Id);
+        }
+
+        PushesTo(push).Should().NotContain(p => p.Data["kind"] == "CallIncoming");
+
+        using var scope = api.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<Hally.Infrastructure.Persistence.HallyDbContext>();
+        (await db.ChildDevices.AsNoTracking().SingleAsync(d => d.ChildId == childId)).VoipToken.Should().BeNull();
+    }
 }

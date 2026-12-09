@@ -106,11 +106,18 @@ public class Device : Entity
     public string Token { get; private set; } = default!;
     public DateTimeOffset LastSeenAt { get; private set; }
 
+    /// <summary>iPhone only: the PushKit VoIP token of the same phone. A call rings through it with CallKit, also when
+    /// the app is closed. Null on Android and on app versions without CallKit.</summary>
+    public string? VoipToken { get; private set; }
+
     public void Touch(Guid userId, DateTimeOffset now)
     {
         UserId = userId; // a token moves with the device when another user signs in
         LastSeenAt = now;
     }
+
+    public void SetVoipToken(string? token) =>
+        VoipToken = Platform == "ios" && !string.IsNullOrWhiteSpace(token) && token.Trim().Length <= 200 ? token.Trim() : null;
 }
 
 public enum NotificationKind

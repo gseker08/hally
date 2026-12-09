@@ -71,6 +71,16 @@ else
     builder.Services.AddHttpClient<IPushSender, FcmPushSender>();
 }
 
+builder.Services.Configure<ApnsOptions>(builder.Configuration.GetSection(ApnsOptions.Section));
+if (builder.Configuration.GetSection(ApnsOptions.Section).Get<ApnsOptions>()?.Configured == true)
+{
+    builder.Services.AddHttpClient<IVoipPushSender, ApnsVoipPushSender>();
+}
+else
+{
+    builder.Services.AddSingleton<IVoipPushSender, LoggingVoipPushSender>();
+}
+
 builder.Services.Configure<BillingOptions>(builder.Configuration.GetSection(BillingOptions.Section));
 builder.Services.AddScoped<EntitlementService>();
 builder.Services.AddScoped<SubscriptionUpdater>();

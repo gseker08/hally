@@ -19,6 +19,9 @@ import flutter_local_notifications
       _ = await BackgroundDart.shared.run(url)
       await LiveActivities.syncWithWidgetData()
     }
+    // Calls ring on the iPhone's call screen (CallKit) through VoIP pushes, also when Hally is closed.
+    CallKitBridge.shared.start()
+    addApplicationLifeCycleDelegate(CallKitBridge.shared)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
@@ -30,6 +33,9 @@ import flutter_local_notifications
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "HallyLiveActivities") {
       LiveActivities.register(with: registrar.messenger())
+    }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "HallyCallKit") {
+      CallKitBridge.shared.register(with: registrar.messenger())
     }
   }
 

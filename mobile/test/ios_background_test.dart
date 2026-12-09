@@ -14,6 +14,15 @@ void main() {
     expect(medGivenTarget(Uri.parse('hally://timer/stop?type=screen&family=f&child=c')), isNull);
   });
 
+  test('Reddet on the iPhone call screen becomes a call target for the background engine', () {
+    final t = callDeclineTarget(Uri.parse('hally://call/decline?family=f1&call=c1'))!;
+    expect(t.type, 'call');
+    expect(t.familyId, 'f1');
+    expect(t.id, 'c1');
+    expect(callDeclineTarget(Uri.parse('hally://call/decline?family=f1')), isNull);
+    expect(callDeclineTarget(Uri.parse('hally://med/given?family=f1&med=m1')), isNull);
+  });
+
   test('a button that worked says nothing; one that failed says why', () {
     final l10n = lookupAppLocalizations(const Locale('tr'));
     expect(actionNotice(const ActionDone(), l10n), isNull);

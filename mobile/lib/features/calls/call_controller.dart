@@ -10,7 +10,9 @@ import '../../core/api/api_client.dart';
 import '../../core/auth/auth_repository.dart';
 import '../child_mode/child_mode_repository.dart';
 import '../messages/chat_realtime.dart';
-import 'call_notifications.dart' show callToAcceptOnOpen, onCallAcceptRequested;
+import '../notifications/device_notifications.dart' show NotificationTarget;
+import 'call_notifications.dart' show callToAcceptOnOpen, declineCallFromNotification, onCallAcceptRequested;
+import 'callkit.dart';
 import 'calls_repository.dart';
 
 enum CallPhase {
@@ -156,7 +158,12 @@ class CallController extends Notifier<CallState> {
   Timer? _ringTimeout;
   Timer? _endedTimer;
   StreamSubscription<Map<String, dynamic>>? _live;
+  StreamSubscription<CallKitEvent>? _callKit;
   final _declined = <String>{};
+
+  /// iPhone: calls answered on the phone's call screen (CallKit). They stay there while they last (iOS keeps the
+  /// microphone running in the background for them); a call answered in Hally is taken off it.
+  final _callKitAnswered = <String>{};
 
   AppLifecycleListener? _lifecycle;
 
@@ -167,7 +174,9 @@ class CallController extends Notifier<CallState> {
     _lifecycle = AppLifecycleListener(onResume: () => unawaited(poll()));
     Future.microtask(poll);
     onCallAcceptRequested = _acceptFromNotification;
+    if (IosCallKit.supported) _callKit = IosCallKit.events.listen(_onCallKit);
     ref.onDispose(() {
+      _callKit?.cancel();
       if (onCallAcceptRequested == _acceptFromNotification) onCallAcceptRequested = null;
       _lifecycle?.dispose();
       _live?.cancel();
@@ -188,6 +197,34 @@ class CallController extends Notifier<CallState> {
     } else {
       unawaited(poll());
     }
+  }
+
+  /// Kabul et, Reddet or the red button on the iPhone call screen (CallKitBridge.swift).
+  void _onCallKit(CallKitEvent e) {
+    switch (e.action) {
+      case 'incoming':
+        unawaited(poll());
+      case 'accept':
+        _callKitAnswered.add(e.callId);
+        callToAcceptOnOpen = e.callId;
+        _acceptFromNotification();
+      case 'decline':
+        if (state.phase == CallPhase.incoming && state.call?.id == e.callId) {
+          unawaited(decline());
+        } else if (e.familyId != null) {
+          _declined.add(e.callId);
+          unawaited(declineCallFromNotification(NotificationTarget(type: 'call', familyId: e.familyId!, id: e.callId)));
+        }
+      case 'hangup':
+        if (state.call?.id == e.callId) unawaited(hangUp());
+    }
+  }
+
+  /// Takes a call off the iPhone call screen (no-op elsewhere, and for calls it does not show).
+  void _endCallKit(String? callId) {
+    if (callId == null) return;
+    _callKitAnswered.remove(callId);
+    unawaited(IosCallKit.end(callId));
   }
 
   CallsApi? get _api => ref.read(activeCallsApiProvider);
@@ -283,6 +320,8 @@ class CallController extends Notifier<CallState> {
     final api = _api;
     if (call == null || api == null || state.phase != CallPhase.incoming) return;
     _ringTimeout?.cancel();
+    // Answered here, not on the iPhone call screen: take it off there.
+    if (!_callKitAnswered.contains(call.id)) _endCallKit(call.id);
     state = state.copyWith(phase: CallPhase.connecting, speakerOn: call.video);
     try {
       final join = await api.accept(call.id);
@@ -298,6 +337,7 @@ class CallController extends Notifier<CallState> {
     if (call == null) return;
     _ringTimeout?.cancel();
     _declined.add(call.id);
+    _endCallKit(call.id);
     state = const CallState();
     try {
       await _api?.decline(call.id);
@@ -341,6 +381,7 @@ class CallController extends Notifier<CallState> {
       state = const CallState();
       return;
     }
+    _endCallKit(call.id);
     CallInfo? ended;
     try {
       ended = await _api?.leave(call.id);
@@ -377,6 +418,7 @@ class CallController extends Notifier<CallState> {
 
   void _finish(CallInfo call, {bool missed = false}) {
     _ringTimeout?.cancel();
+    _endCallKit(call.id);
     final room = state.room;
     room?.removeListener(_onRoomChanged);
     if (state.phase == CallPhase.incoming) {
@@ -398,6 +440,7 @@ class CallController extends Notifier<CallState> {
 
   void _fail(String code) {
     _ringTimeout?.cancel();
+    _endCallKit(state.call?.id);
     state = CallState(phase: CallPhase.ended, call: state.call, identity: state.identity, error: code);
     _endedTimer?.cancel();
     _endedTimer = Timer(const Duration(seconds: 3), () {

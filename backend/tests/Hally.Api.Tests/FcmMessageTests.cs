@@ -21,6 +21,17 @@ public class FcmMessageTests
     }
 
     [Fact]
+    public void A_missed_call_also_wakes_an_iphone_so_its_call_screen_stops_ringing()
+    {
+        var m = JsonSerializer.SerializeToElement(FcmPushSender.BuildMessage("tok",
+            new PushMessage("Murat", "Cevapsız görüntülü arama", new Dictionary<string, string> { ["kind"] = "CallMissed", ["callId"] = "c1" })));
+        var aps = m.GetProperty("apns").GetProperty("payload").GetProperty("aps");
+        aps.GetProperty("content-available").GetInt32().Should().Be(1);
+        aps.GetProperty("alert").GetProperty("title").GetString().Should().Be("Murat");
+        m.GetProperty("data").GetProperty("callId").GetString().Should().Be("c1");
+    }
+
+    [Fact]
     public void Chat_messages_ring_on_the_messages_channel()
     {
         var m = JsonSerializer.SerializeToElement(FcmPushSender.BuildMessage("tok",

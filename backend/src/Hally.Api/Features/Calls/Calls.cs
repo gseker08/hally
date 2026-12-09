@@ -38,7 +38,7 @@ public record CallContactDto(string To, CallPartyDto Party, string? Reason);
 
 public record CallSettingsDto(bool CaregiverCanCallChildren, bool ChildQuietHours);
 
-public record ChildPushTokenRequest(string? Token);
+public record ChildPushTokenRequest(string? Token, string? VoipToken = null);
 
 /// <summary>Sent on the live channel to every adult in the call when it starts, someone joins or leaves, or it ends.</summary>
 public record CallEvent(Guid FamilyId, CallDto Call);
@@ -50,7 +50,11 @@ public class StartCallRequestValidator : AbstractValidator<StartCallRequest>
 
 public class ChildPushTokenRequestValidator : AbstractValidator<ChildPushTokenRequest>
 {
-    public ChildPushTokenRequestValidator() => RuleFor(x => x.Token).MaximumLength(4096);
+    public ChildPushTokenRequestValidator()
+    {
+        RuleFor(x => x.Token).MaximumLength(4096);
+        RuleFor(x => x.VoipToken).MaximumLength(200);
+    }
 }
 
 /// <summary>
@@ -59,7 +63,7 @@ public class ChildPushTokenRequestValidator : AbstractValidator<ChildPushTokenRe
 /// a child's phone (child mode) calls and is called by its parents. Children's phones do not ring in quiet hours.
 /// Only parents start a family call; it rings the other parents and the children's phones.
 /// </summary>
-public class CallService(HallyDbContext db, LiveKitTokens tokens, IPushSender push, IHubContext<ChatHub, IChatClient> hub,
+public class CallService(HallyDbContext db, LiveKitTokens tokens, IPushSender push, IVoipPushSender voip, IHubContext<ChatHub, IChatClient> hub,
     TimeProvider clock, ILogger<CallService> logger)
 {
     public const string FamilyTarget = "family";
@@ -486,6 +490,34 @@ public class CallService(HallyDbContext db, LiveKitTokens tokens, IPushSender pu
         ["callerIdentity"] = call.CallerIdentity,
     };
 
+    /// <summary>A ringing call goes to an iPhone's VoIP token (CallKit rings even when the app is closed) instead of its
+    /// normal push, so it does not ring twice. Everything else (ended, missed) uses the normal push: iOS requires every
+    /// VoIP push to show a new call.</summary>
+    private (List<string> Fcm, List<string> Voip) Split(IEnumerable<(string? Token, string? Voip)> phones, PushMessage message)
+    {
+        // Until the APNs key is set, iPhones get the call through the normal push as before.
+        var ring = voip.Configured && message.Data.GetValueOrDefault("kind") == "CallIncoming";
+        var fcm = new List<string>();
+        var viaVoip = new List<string>();
+        foreach (var (token, voipToken) in phones)
+        {
+            if (ring && voipToken is not null)
+            {
+                viaVoip.Add(voipToken);
+            }
+            else if (token is not null)
+            {
+                fcm.Add(token);
+            }
+        }
+
+        return (fcm, viaVoip);
+    }
+
+    private static VoipCall Ringing(PushMessage m) => new(
+        Guid.Parse(m.Data["callId"]), Guid.Parse(m.Data["familyId"]), m.Title, m.Data.GetValueOrDefault("callerName") ?? "",
+        m.Data.GetValueOrDefault("video") == "1", m.Data.GetValueOrDefault("callKind") ?? "", m.Data.GetValueOrDefault("callerIdentity") ?? "");
+
     private async Task PushAsync(Call call, Roster roster, IReadOnlyCollection<string> identities, Func<string?, PushMessage> build, CancellationToken ct)
     {
         if (identities.Count == 0)
@@ -510,9 +542,21 @@ public class CallService(HallyDbContext db, LiveKitTokens tokens, IPushSender pu
             {
                 var locales = await db.Users.AsNoTracking().Where(u => userIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Locale, ct);
                 var devices = await db.Devices.AsNoTracking().Where(d => userIds.Contains(d.UserId)).ToListAsync(ct);
+                var deadVoip = new List<string>();
                 foreach (var group in devices.GroupBy(d => d.UserId))
                 {
-                    invalid.AddRange(await push.SendAsync(group.Select(d => d.Token).ToList(), build(locales.GetValueOrDefault(group.Key)), ct));
+                    var message = build(locales.GetValueOrDefault(group.Key));
+                    var (fcm, voipTokens) = Split(group.Select(d => (d.Token, d.VoipToken)), message);
+                    invalid.AddRange(await push.SendAsync(fcm, message, ct));
+                    if (voipTokens.Count > 0)
+                    {
+                        deadVoip.AddRange(await voip.SendAsync(voipTokens, Ringing(message), ct));
+                    }
+                }
+
+                if (deadVoip.Count > 0)
+                {
+                    await db.Devices.Where(d => deadVoip.Contains(d.VoipToken!)).ExecuteUpdateAsync(x => x.SetProperty(d => d.VoipToken, (string?)null), ct);
                 }
             }
 
@@ -521,15 +565,23 @@ public class CallService(HallyDbContext db, LiveKitTokens tokens, IPushSender pu
                 // A child's phone speaks the family's language: use the first parent's.
                 var parent = roster.People.Values.FirstOrDefault(p => p.Role is FamilyRole.Owner)?.UserId;
                 var locale = parent is { } pid ? await db.Users.AsNoTracking().Where(u => u.Id == pid).Select(u => u.Locale).FirstOrDefaultAsync(ct) : null;
-                var tokens = await db.ChildDevices.AsNoTracking()
-                    .Where(d => childIds.Contains(d.ChildId) && d.FamilyId == call.FamilyId && d.RevokedAt == null && d.PushToken != null)
-                    .Select(d => d.PushToken!).ToListAsync(ct);
-                if (tokens.Count > 0)
+                var phones = await db.ChildDevices.AsNoTracking()
+                    .Where(d => childIds.Contains(d.ChildId) && d.FamilyId == call.FamilyId && d.RevokedAt == null && (d.PushToken != null || d.VoipToken != null))
+                    .Select(d => new { d.PushToken, d.VoipToken }).ToListAsync(ct);
+                if (phones.Count > 0)
                 {
-                    var bad = await push.SendAsync(tokens, build(locale), ct);
+                    var message = build(locale);
+                    var (fcm, voipTokens) = Split(phones.Select(p => (p.PushToken, p.VoipToken)), message);
+                    IReadOnlyList<string> bad = fcm.Count > 0 ? await push.SendAsync(fcm, message, ct) : [];
                     if (bad.Count > 0)
                     {
                         await db.ChildDevices.Where(d => bad.Contains(d.PushToken!)).ExecuteUpdateAsync(s => s.SetProperty(d => d.PushToken, (string?)null), ct);
+                    }
+
+                    IReadOnlyList<string> badVoip = voipTokens.Count > 0 ? await voip.SendAsync(voipTokens, Ringing(message), ct) : [];
+                    if (badVoip.Count > 0)
+                    {
+                        await db.ChildDevices.Where(d => badVoip.Contains(d.VoipToken!)).ExecuteUpdateAsync(s => s.SetProperty(d => d.VoipToken, (string?)null), ct);
                     }
                 }
             }
@@ -640,6 +692,7 @@ public class ChildPushTokenController(HallyDbContext db) : ControllerBase
         var deviceId = Guid.Parse(User.FindFirst(ChildDeviceAuth.DeviceIdClaim)!.Value);
         var device = await db.ChildDevices.FirstAsync(d => d.Id == deviceId, ct);
         device.SetPushToken(request.Token);
+        device.SetVoipToken(request.VoipToken);
         await db.SaveChangesAsync(ct);
         return NoContent();
     }

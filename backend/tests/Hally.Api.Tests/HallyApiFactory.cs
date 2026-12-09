@@ -31,6 +31,7 @@ public sealed class HallyApiFactory : WebApplicationFactory<Program>, IAsyncLife
     public TestClock Clock { get; } = new();
     public FakeVisionModel Ai { get; } = new();
     public RecordingPushSender Push { get; } = new();
+    public RecordingVoipPushSender Voip { get; } = new();
     public FakeChatModel Chat { get; } = new();
     public FakeTranscriber Transcriber { get; } = new();
     public FakeWeather Weather { get; } = new();
@@ -84,6 +85,8 @@ public sealed class HallyApiFactory : WebApplicationFactory<Program>, IAsyncLife
             s.AddSingleton<IVisionModel>(Ai);
             s.RemoveAll<IPushSender>();
             s.AddSingleton<IPushSender>(Push);
+            s.RemoveAll<IVoipPushSender>();
+            s.AddSingleton<IVoipPushSender>(Voip);
             s.RemoveAll<IChatModel>();
             s.AddSingleton<IChatModel>(Chat);
             s.RemoveAll<ITranscriber>();
@@ -211,6 +214,24 @@ public sealed class RecordingPushSender : IPushSender
         lock (Sent)
         {
             Sent.AddRange(tokens.Select(t => (t, message)));
+        }
+
+        return Task.FromResult<IReadOnlyList<string>>(tokens.Where(t => t.StartsWith("dead", StringComparison.Ordinal)).ToList());
+    }
+}
+
+/// <summary>Captures iPhone VoIP pushes; tokens starting with "dead" are reported invalid, like APNs 410.</summary>
+public sealed class RecordingVoipPushSender : IVoipPushSender
+{
+    public List<(string Token, VoipCall Call)> Sent { get; } = [];
+
+    public bool Configured => true;
+
+    public Task<IReadOnlyList<string>> SendAsync(IReadOnlyList<string> tokens, VoipCall call, CancellationToken ct)
+    {
+        lock (Sent)
+        {
+            Sent.AddRange(tokens.Select(t => (t, call)));
         }
 
         return Task.FromResult<IReadOnlyList<string>>(tokens.Where(t => t.StartsWith("dead", StringComparison.Ordinal)).ToList());
