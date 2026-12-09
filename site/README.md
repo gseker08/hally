@@ -22,7 +22,7 @@ In Visual Studio / VS Code: Find in Files (`Ctrl+Shift+F`) for `class="todo"` in
 | `[ADRES]`, `[ADDRESS]` | A postal address for KVKK requests. |
 | `[E-POSTA]`, `[EMAIL]` | A support address you read. |
 | `[AI SAĞLAYICISI]`, `[AI PROVIDER]` | The AI company in `AI_BASE_URL`, e.g. "OpenAI (ABD)". |
-| `[BARINDIRMA SAĞLAYICISI, ÜLKE]` | Where the API runs, e.g. "Hetzner (Almanya)". |
+| `[BARINDIRMA SAĞLAYICISI, ÜLKE]` | Where the API runs, e.g. "Natro (Türkiye)". |
 | `[YEDEK SAKLAMA SÜRESİ]`, `[BACKUP DAYS]` | How long database backups are kept, e.g. 30. |
 | `[YAYIN TARİHİ]`, `[RELEASE DATE]` | Today's date when you publish. |
 

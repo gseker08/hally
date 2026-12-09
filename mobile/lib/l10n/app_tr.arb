@@ -5722,7 +5722,7 @@
   },
   "healthConsentIntro": "İlaç, ölçüm, alerji ve aşı gibi bilgiler özel nitelikli kişisel veridir. Hally bunları yalnızca senin açık onayınla tutar.",
   "healthConsentWho": "Şifreli saklanır, yalnızca ebeveynler ve sağlık izni verdiğin kişiler görür.",
-  "healthConsentWhere": "Sunucumuz Almanya'dadır (Hetzner). Reklam için kullanılmaz.",
+  "healthConsentWhere": "Sunucumuz Türkiye'dedir (Natro). Reklam için kullanılmaz.",
   "healthConsentWithdraw": "Onayını Profil → Gizlilik → Onaylarım'dan geri alabilirsin; o zaman sağlık kayıtları silinir.",
   "healthConsentCheckChild": "{name} için veli olarak sağlık bilgilerinin Hally'de tutulmasına açık onay veriyorum.",
   "@healthConsentCheckChild": {
@@ -5782,7 +5782,7 @@
   "easyConsentYes": "Evet, onaylıyorum",
   "easyConsentNo": "Hayır",
   "easyConsentMore": "Daha fazla bilgi",
-  "easyConsentMoreBody": "İlaç ve ölçümleriniz şifreli olarak Almanya'daki sunucumuzda saklanır ve reklam için kullanılmaz. \"Hayır\" derseniz yeni kayıt eklenmez, eski kayıtlar 7 gün sonra silinir. Kararınızı istediğiniz zaman bu telefondan değiştirebilirsiniz.",
+  "easyConsentMoreBody": "İlaç ve ölçümleriniz şifreli olarak Türkiye'deki sunucumuzda saklanır ve reklam için kullanılmaz. \"Hayır\" derseniz yeni kayıt eklenmez, eski kayıtlar 7 gün sonra silinir. Kararınızı istediğiniz zaman bu telefondan değiştirebilirsiniz.",
   "easyConsentOff": "Sağlık takibi kapalı",
   "easyConsentTurnOn": "Açmak istiyorum",
   "elderConsentHow": "Sağlık bilgileri için onayı nasıl alınacak?",
