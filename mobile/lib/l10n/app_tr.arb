@@ -2378,6 +2378,7 @@
   "actCitySearch": "Şehir ara",
   "actCityClear": "Şehri kaldır",
   "actCityNoResults": "Şehir bulunamadı.",
+  "actWeatherCredit": "Hava durumu MET Norway verisine dayanır; şehir listesi GeoNames'ten (CC BY 4.0).",
   "actOwnTitle": "Kendi fikirleriniz",
   "actOwnEmpty": "Henüz eklemediniz. Hally'nin {count} hazır fikri yaşa göre gösterilir.",
   "@actOwnEmpty": {

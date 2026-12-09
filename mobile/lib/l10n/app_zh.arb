@@ -1056,6 +1056,7 @@
   "actCitySearch": "搜索城市",
   "actCityClear": "移除城市",
   "actCityNoResults": "没有找到城市。",
+  "actWeatherCredit": "天气基于 MET Norway 的数据；城市列表来自 GeoNames（CC BY 4.0）。",
   "actOwnTitle": "你的点子",
   "actOwnEmpty": "还没有。会按年龄显示 Hally 的 {count} 个内置点子。",
   "actBuiltIn": "也会按年龄显示 Hally 的 {count} 个内置点子。",

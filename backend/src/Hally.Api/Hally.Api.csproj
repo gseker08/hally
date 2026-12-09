@@ -27,6 +27,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- GeoNames towns for the weather city search (CC BY 4.0); rebuild with backend/tools/build_places.py. -->
+    <EmbeddedResource Include="Features/Activities/Data/places.tsv.gz" LogicalName="Hally.Api.places.tsv.gz" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Hally.Infrastructure\Hally.Infrastructure.csproj" />
   </ItemGroup>
 

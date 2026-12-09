@@ -1056,6 +1056,7 @@
   "actCitySearch": "Buscar uma cidade",
   "actCityClear": "Remover cidade",
   "actCityNoResults": "Nenhuma cidade encontrada.",
+  "actWeatherCredit": "Clima com base em dados do MET Norway; lista de cidades do GeoNames (CC BY 4.0).",
   "actOwnTitle": "Suas ideias",
   "actOwnEmpty": "Nenhuma ainda. As {count} ideias do Hally aparecem por idade.",
   "actBuiltIn": "As {count} ideias do Hally também aparecem por idade.",

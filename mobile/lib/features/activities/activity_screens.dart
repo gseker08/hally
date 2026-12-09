@@ -12,6 +12,7 @@ import 'activities.dart';
 import '../../core/locale/units.dart';
 import '../../core/api/api_error_text.dart';
 import 'package:hally/core/design/icons.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 String _lang(BuildContext context) => langOf(context);
 
@@ -335,6 +336,7 @@ class FamilyActivitiesScreen extends ConsumerWidget {
                 onTap: () => _pickCity(context, ref, d.place != null),
               ),
             ),
+            const _WeatherCredit(),
             HallySectionHeader(title: l10n.actOwnTitle),
             if (d.own.isEmpty)
               Text(l10n.actOwnEmpty(d.builtIn), style: theme.textTheme.bodyMedium)
@@ -470,6 +472,7 @@ class _CityDialogState extends ConsumerState<_CityDialog> {
                   subtitle: p.detail.isEmpty ? null : Text(p.detail),
                   onTap: () => Navigator.pop(context, (p,)),
                 ),
+            const _WeatherCredit(),
           ]),
         ),
       ),
@@ -477,6 +480,32 @@ class _CityDialogState extends ConsumerState<_CityDialog> {
         if (widget.canClear) TextButton(onPressed: () => Navigator.pop(context, (null,)), child: Text(l10n.actCityClear)),
         TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
       ],
+    );
+  }
+}
+
+/// Credit for the weather (MET Norway) and the city list (GeoNames), both CC BY 4.0; tapping opens the licence.
+class _WeatherCredit extends StatelessWidget {
+  const _WeatherCredit();
+
+  static final _licence = Uri.parse('https://creativecommons.org/licenses/by/4.0/');
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return InkWell(
+      key: const Key('act.weatherCredit'),
+      onTap: () => launchUrl(_licence, mode: LaunchMode.externalApplication),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: HallySpace.xs),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(AppLocalizations.of(context).actWeatherCredit, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          ),
+        ),
+      ),
     );
   }
 }

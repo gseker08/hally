@@ -1056,6 +1056,7 @@
   "actCitySearch": "도시 검색",
   "actCityClear": "도시 삭제",
   "actCityNoResults": "도시를 찾지 못했어요.",
+  "actWeatherCredit": "날씨는 MET Norway 데이터를 기반으로 해요. 도시 목록은 GeoNames 제공 (CC BY 4.0).",
   "actOwnTitle": "우리 가족 아이디어",
   "actOwnEmpty": "아직 없어요. Hally의 기본 아이디어 {count}개가 나이에 맞게 보여요.",
   "actBuiltIn": "Hally의 기본 아이디어 {count}개도 나이에 맞게 보여요.",
