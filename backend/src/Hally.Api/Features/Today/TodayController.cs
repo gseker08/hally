@@ -56,13 +56,14 @@ public class TodayController(HallyDbContext db, TimeProvider clock) : Controller
             pending.Clear();
         }
 
+        var sources = await ProposalsController.SourcesAsync(db, pending, ct);
         return new TodayDto(
             localToday.ToString("yyyy-MM-dd"),
             family.TimeZoneId,
             open.Where(t => t.DueAt < dayStart).Select(t => TasksController.ToDto(t, now)).ToList(),
             open.Where(t => t.DueAt >= dayStart).Select(t => TasksController.ToDto(t, now)).ToList(),
             events.Select(EventsController.ToDto).ToList(),
-            pending.Select(p => ProposalsController.ToDto(p, now)).ToList(),
+            pending.Select(p => ProposalsController.ToDto(p, now, sources)).ToList(),
             done.Select(t => TasksController.ToDto(t, now)).ToList());
     }
 }

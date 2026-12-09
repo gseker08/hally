@@ -44,19 +44,25 @@ class ProposalPayload {
 }
 
 class Proposal {
-  const Proposal({required this.id, required this.kind, required this.status, required this.payload});
+  const Proposal({required this.id, required this.kind, required this.status, required this.payload, this.source, this.createdAt});
 
   factory Proposal.fromJson(Map<String, dynamic> j) => Proposal(
         id: j['id'] as String,
         kind: j['kind'] as String,
         status: j['status'] as String,
         payload: ProposalPayload.fromJson(j['payload'] as Map<String, dynamic>),
+        source: j['source'] as String?,
+        createdAt: j['createdAt'] == null ? null : DateTime.parse(j['createdAt'] as String).toLocal(),
       );
 
   final String id;
   final String kind;
   final String status;
   final ProposalPayload payload;
+
+  /// Where it came from: Camera, Gallery, Screenshot, Share, Text, Clipboard, Voice or Assistant; null when unknown.
+  final String? source;
+  final DateTime? createdAt;
 
   bool get isEvent => kind == 'CreateEvent';
 }

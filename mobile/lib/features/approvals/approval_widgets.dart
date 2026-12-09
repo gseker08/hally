@@ -33,7 +33,8 @@ class AddedByPill extends StatelessWidget {
   final String name;
 
   @override
-  Widget build(BuildContext context) => HallyPill(label: AppLocalizations.of(context).changeAddedBy(name), color: HallyColors.mist, icon: HallyIcons.user);
+  Widget build(BuildContext context) =>
+      HallyPill(label: AppLocalizations.of(context).changeAddedBy(name), color: HallyColors.mist, icon: HallyIcons.user);
 }
 
 /// The kind of a suggestion in words: "Yeni sınav", "Dersi kaldırma".
@@ -51,7 +52,8 @@ String changeKindLabel(AppLocalizations l10n, PendingChange c) => switch (c.kind
     };
 
 /// Sends a caregiver's suggestion and says "Onaya gönderildi". Returns false (after a snackbar) when it failed.
-Future<bool> sendSuggestion(BuildContext context, WidgetRef ref, String familyId, String kind, {String? targetId, Map<String, dynamic> body = const {}}) async {
+Future<bool> sendSuggestion(BuildContext context, WidgetRef ref, String familyId, String kind,
+    {String? targetId, Map<String, dynamic> body = const {}}) async {
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   try {
@@ -112,6 +114,69 @@ class ParentApprovalsCard extends ConsumerWidget {
   }
 }
 
+/// Approves or rejects a caregiver's change: asks for the cherries first where the change gives some, shows the
+/// result as a snack bar and refreshes what depends on it. Used by the approvals card and Today's suggestion shelf.
+Future<void> decidePendingChange(BuildContext context, WidgetRef ref, String familyId, PendingChange c, bool approve) async {
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  int? cherries;
+  if (approve && c.givesCherries) {
+    cherries = await _pickCherries(context, c);
+    if (cherries == null) return;
+  }
+
+  try {
+    final repo = ref.read(approvalsRepositoryProvider);
+    approve ? await repo.approve(familyId, c.id, cherries: cherries) : await repo.reject(familyId, c.id);
+    messenger.showSnackBar(SnackBar(content: Text(approve ? l10n.changeApprovedSnack : l10n.changeRejectedSnack)));
+  } catch (e) {
+    final code = e is ApiException ? e.code : null;
+    messenger.showSnackBar(SnackBar(
+        content: Text(code == 'change.decided'
+            ? l10n.changeAlreadyDecided
+            : code == 'change.target_gone'
+                ? l10n.changeTargetGone
+                : apiErrorText(l10n, e))));
+  } finally {
+    refreshAfterDecision(ref, familyId);
+  }
+}
+
+/// Exam result: 0 by default; cherry chore: what the caregiver suggested.
+Future<int?> _pickCherries(BuildContext context, PendingChange c) async {
+  final l10n = AppLocalizations.of(context);
+  final suggested = c.kind == ChangeKind.choreCreate ? (c.payload['points'] as num?)?.toInt() ?? 1 : 0;
+  final choices = c.kind == ChangeKind.choreCreate ? const [1, 2, 3, 5, 10] : const [0, 1, 2, 3, 5];
+  var picked = choices.contains(suggested) ? suggested : choices.first;
+  return showDialog<int>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setLocal) => AlertDialog(
+        title: Text(l10n.changeCherriesTitle),
+        content: Wrap(
+          spacing: HallySpace.sm,
+          runSpacing: HallySpace.sm,
+          children: [
+            for (final n in choices)
+              ChoiceChip(
+                key: Key('change.cherries.$n'),
+                label: Row(mainAxisSize: MainAxisSize.min, children: [
+                  if (n == 0) Text(l10n.changeCherriesNone) else ...[Text('$n '), const CherryIcon(size: 14)],
+                ]),
+                selected: picked == n,
+                onSelected: (_) => setLocal(() => picked = n),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l10n.cancel)),
+          FilledButton(key: const Key('change.cherries.ok'), onPressed: () => Navigator.pop(ctx, picked), child: Text(l10n.changeApprove)),
+        ],
+      ),
+    ),
+  );
+}
+
 class _ApprovalRow extends ConsumerStatefulWidget {
   const _ApprovalRow({required this.familyId, required this.change});
 
@@ -126,67 +191,12 @@ class _ApprovalRowState extends ConsumerState<_ApprovalRow> {
   bool _busy = false;
 
   Future<void> _decide(bool approve) async {
-    final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final c = widget.change;
-    int? cherries;
-    if (approve && c.givesCherries) {
-      cherries = await _pickCherries(c);
-      if (cherries == null) return;
-    }
-
     setState(() => _busy = true);
     try {
-      final repo = ref.read(approvalsRepositoryProvider);
-      approve ? await repo.approve(widget.familyId, c.id, cherries: cherries) : await repo.reject(widget.familyId, c.id);
-      messenger.showSnackBar(SnackBar(content: Text(approve ? l10n.changeApprovedSnack : l10n.changeRejectedSnack)));
-    } catch (e) {
-      final code = e is ApiException ? e.code : null;
-      messenger.showSnackBar(SnackBar(
-          content: Text(code == 'change.decided'
-              ? l10n.changeAlreadyDecided
-              : code == 'change.target_gone'
-                  ? l10n.changeTargetGone
-                  : apiErrorText(l10n, e))));
+      await decidePendingChange(context, ref, widget.familyId, widget.change, approve);
     } finally {
       if (mounted) setState(() => _busy = false);
-      refreshAfterDecision(ref, widget.familyId);
     }
-  }
-
-  /// Exam result: 0 by default; cherry chore: what the caregiver suggested.
-  Future<int?> _pickCherries(PendingChange c) async {
-    final l10n = AppLocalizations.of(context);
-    final suggested = c.kind == ChangeKind.choreCreate ? (c.payload['points'] as num?)?.toInt() ?? 1 : 0;
-    final choices = c.kind == ChangeKind.choreCreate ? const [1, 2, 3, 5, 10] : const [0, 1, 2, 3, 5];
-    var picked = choices.contains(suggested) ? suggested : choices.first;
-    return showDialog<int>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setLocal) => AlertDialog(
-          title: Text(l10n.changeCherriesTitle),
-          content: Wrap(
-            spacing: HallySpace.sm,
-            runSpacing: HallySpace.sm,
-            children: [
-              for (final n in choices)
-                ChoiceChip(
-                  key: Key('change.cherries.$n'),
-                  label: Row(mainAxisSize: MainAxisSize.min, children: [
-                    if (n == 0) Text(l10n.changeCherriesNone) else ...[Text('$n '), const CherryIcon(size: 14)],
-                  ]),
-                  selected: picked == n,
-                  onSelected: (_) => setLocal(() => picked = n),
-                ),
-            ],
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l10n.cancel)),
-            FilledButton(key: const Key('change.cherries.ok'), onPressed: () => Navigator.pop(ctx, picked), child: Text(l10n.changeApprove)),
-          ],
-        ),
-      ),
-    );
   }
 
   @override
@@ -220,11 +230,13 @@ class _ApprovalRowState extends ConsumerState<_ApprovalRow> {
             const SizedBox(height: HallySpace.sm),
             Row(children: [
               Expanded(
-                child: FilledButton(key: Key('change.approve.${c.id}'), onPressed: _busy ? null : () => _decide(true), child: Text(l10n.changeApprove)),
+                child:
+                    FilledButton(key: Key('change.approve.${c.id}'), onPressed: _busy ? null : () => _decide(true), child: Text(l10n.changeApprove)),
               ),
               const SizedBox(width: HallySpace.sm),
               Expanded(
-                child: OutlinedButton(key: Key('change.reject.${c.id}'), onPressed: _busy ? null : () => _decide(false), child: Text(l10n.changeReject)),
+                child:
+                    OutlinedButton(key: Key('change.reject.${c.id}'), onPressed: _busy ? null : () => _decide(false), child: Text(l10n.changeReject)),
               ),
             ]),
           ],

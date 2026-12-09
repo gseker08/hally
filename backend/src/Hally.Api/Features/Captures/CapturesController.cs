@@ -226,6 +226,6 @@ public class CapturesController(
         var now = clock.GetUtcNow();
         var proposals = await db.Proposals.AsNoTracking().Where(p => p.CaptureId == capture.Id).OrderBy(p => p.CreatedAt).ToListAsync(ct);
         return new CaptureDto(capture.Id, capture.Source.ToString(), capture.Status.ToString(), capture.FailureCode, capture.Summary,
-            proposals.Select(p => ProposalsController.ToDto(p, now)).ToList(), skipped.Count, skipped);
+            proposals.Select(p => ProposalsController.ToDto(p, now, new Dictionary<Guid, CaptureSource> { [capture.Id] = capture.Source })).ToList(), skipped.Count, skipped);
     }
 }
