@@ -88,7 +88,7 @@ class WelcomeScreen extends ConsumerWidget {
                             key: const Key('welcome.start'),
                             onPressed: () {
                               ref.read(analyticsProvider).track(AnalyticsEvent.onboardingStarted);
-                              context.go('/trust');
+                              context.push('/trust');
                             },
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,

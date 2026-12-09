@@ -50,14 +50,14 @@ class _DemoScanScreenState extends ConsumerState<DemoScanScreen> {
     return Scaffold(
       appBar: AppBar(
         actions: [
-          TextButton(key: const Key('demo.skip'), onPressed: () => context.go('/sign-in'), child: Text(l10n.demoSkip)),
+          TextButton(key: const Key('demo.skip'), onPressed: () => context.push('/sign-in'), child: Text(l10n.demoSkip)),
         ],
       ),
       body: HallyPage(
         bottom: switch (_phase) {
           _Phase.done => FilledButton(
               key: const Key('demo.save'),
-              onPressed: () => context.go('/sign-in'),
+              onPressed: () => context.push('/sign-in'),
               child: Text(l10n.demoSave),
             ),
           _Phase.scanning => const FilledButton(onPressed: null, child: SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2))),

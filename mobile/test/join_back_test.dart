@@ -8,10 +8,14 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hally/core/analytics/analytics.dart';
 import 'package:hally/core/auth/auth_repository.dart';
 import 'package:hally/core/design/theme.dart';
+import 'package:hally/features/demo/demo_scan_screen.dart';
 import 'package:hally/features/family/family_repository.dart';
 import 'package:hally/features/family/join_family_screen.dart';
+import 'package:hally/features/onboarding/trust_screen.dart';
+import 'package:hally/features/onboarding/welcome_screen.dart';
 import 'package:hally/l10n/gen/app_localizations.dart';
 
 class _Families implements FamilyRepository {
@@ -27,6 +31,7 @@ Widget _app(GoRouter router, {Brightness brightness = Brightness.light}) => Prov
       overrides: [
         meProvider.overrideWith((ref) async => null),
         familyRepositoryProvider.overrideWithValue(_Families()),
+        analyticsProvider.overrideWithValue(DebugAnalytics()),
       ],
       child: MaterialApp.router(
         debugShowCheckedModeBanner: false,
@@ -50,6 +55,10 @@ GoRouter _router(String initial) => GoRouter(initialLocation: initial, routes: [
               child: TextButton(key: const Key('welcome.join'), onPressed: () => context.push('/join'), child: const Text('Davet linkim var')),
             ),
           )),
+      GoRoute(path: '/start', builder: (_, __) => const WelcomeScreen()),
+      GoRoute(path: '/trust', builder: (_, __) => const TrustScreen()),
+      GoRoute(path: '/demo', builder: (_, __) => const DemoScanScreen()),
+      GoRoute(path: '/sign-in', builder: (_, __) => Scaffold(appBar: AppBar(), body: const Text('SIGN-IN'))),
       GoRoute(path: '/join', builder: (_, __) => const EnterInviteScreen()),
       GoRoute(path: '/i/:token', builder: (_, s) => JoinFamilyScreen(token: s.pathParameters['token']!)),
     ]);
@@ -143,5 +152,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('join.back')), findsOneWidget);
     await _shot(tester, '3-kod-ekrani-koyu');
+  });
+
+  testWidgets('the intro steps (Başla → güven → örnek → giriş) each go back one step', (tester) async {
+    // Wider than a phone: the test font is much wider than the app's, and Welcome's sample cards do not wrap.
+    tester.view.physicalSize = const Size(1800, 2600);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_app(_router('/start')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('welcome.start')));
+
+    await tester.tap(find.byKey(const Key('welcome.start')));
+    await tester.pumpAndSettle();
+    expect(find.byType(TrustScreen), findsOneWidget);
+    expect(find.byType(BackButton), findsOneWidget);
+    await _shot(tester, '4-guven');
+    await tester.tap(find.byKey(const Key('trust.continue')));
+    await tester.pumpAndSettle();
+    expect(find.byType(DemoScanScreen), findsOneWidget);
+    await _shot(tester, '5-ornek');
+    await tester.tap(find.byKey(const Key('demo.skip')));
+    await tester.pumpAndSettle();
+    expect(find.text('SIGN-IN'), findsOneWidget);
+
+    for (final screen in [DemoScanScreen, TrustScreen, WelcomeScreen]) {
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(screen), findsOneWidget);
+    }
   });
 }

@@ -247,9 +247,13 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
       child: Scaffold(
         appBar: AppBar(
           automaticallyImplyLeading: false,
+          // Every step goes back one step; the first one goes back to the screen that opened the wizard (Today's card).
+          // Right after creating or joining a family there is nothing to go back to, so the first step shows the mark.
           leading: index > 0
               ? IconButton(key: const Key('setup.back'), icon: const Icon(HallyIcons.caretLeft), onPressed: () => _go(steps, -1))
-              : const Padding(padding: EdgeInsets.only(left: HallySpace.md), child: Center(child: HallyMark(size: 24))),
+              : Navigator.of(context).canPop()
+                  ? IconButton(key: const Key('setup.back'), icon: const Icon(HallyIcons.caretLeft), onPressed: () => Navigator.of(context).maybePop())
+                  : const Padding(padding: EdgeInsets.only(left: HallySpace.md), child: Center(child: HallyMark(size: 24))),
           actions: [
             if (_step != _Step.preview) TextButton(key: const Key('setup.skip'), onPressed: _busy ? null : _skip, child: Text(l10n.setupSkip)),
           ],
