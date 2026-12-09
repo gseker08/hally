@@ -122,7 +122,7 @@ by the deletion URL). Sold: no. Used for ads: no. Service providers (Hetzner, Op
 | Audio | Other audio files | Voice calls (sound of the call) | Processed ephemerally, never stored. Voice commands are turned into text on the phone, so no audio from them reaches us |
 | Files and docs | Files and docs | PDFs you share to Hally | Stored encrypted, deleted after 30 days |
 | Calendar | Calendar events | Phone calendars shared as "Ailem" | |
-| Location | Precise location, Approximate location | Family map (last position only, arrive/leave for 30 days); weather city (~10 km); Easy mode "Help" (one position when pressed, kept 30 days) | Only while the app is open |
+| Location | Precise location, Approximate location | Family map (last position only, arrive/leave for 30 days); weather city (~10 km); Easy mode "Help" (one position when pressed, kept 30 days); a relative on the family map only after their own "Yes" on the Easy mode phone | Only while the app is open |
 | App activity | App interactions, Other user-generated content | Usage metrics without names; tasks, events, lists | |
 | App activity | Installed apps | Child mode: launcher apps on the child's device with today's time in each, so parents allow or close them | Child devices only |
 | App info and performance | Crash logs, Diagnostics | Sentry, if `SENTRY_DSN` is set | |

@@ -9,6 +9,9 @@ public enum ConsentKind
 
     /// <summary>Keeping a child's or relative's health data.</summary>
     Health,
+
+    /// <summary>A relative sharing their location on the family map, answered on their Kolay mod phone.</summary>
+    Location,
 }
 
 public enum ConsentAction

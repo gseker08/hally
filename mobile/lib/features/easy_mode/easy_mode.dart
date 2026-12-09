@@ -26,7 +26,10 @@ import '../measurements/reading_input.dart';
 import '../medications/medications_repository.dart' show DoseSlot;
 import '../messages/kid_chats.dart' show kidChatListProvider;
 import '../notifications/push.dart';
+import '../location/location.dart' show childLocationProvider;
+import '../location/location_screens.dart' show LocationReporterScope;
 import 'easy_call.dart';
+import 'easy_location.dart';
 import 'easy_messages.dart';
 import 'easy_voice.dart';
 import 'package:hally/core/design/icons.dart';
@@ -265,8 +268,11 @@ class _EasyShellState extends ConsumerState<EasyShell> with WidgetsBindingObserv
       if (!_foreground) return;
       ref.read(callControllerProvider.notifier).poll();
       if (_sent != null && !_sent!.handled) ref.invalidate(easyHomeProvider);
-      // New messages show on the home even when a push did not arrive.
-      if (++_ticks % 6 == 0) ref.invalidate(kidChatListProvider);
+      // New messages, and the family asking to see the map, show on the home even when a push did not arrive.
+      if (++_ticks % 6 == 0) {
+        ref.invalidate(kidChatListProvider);
+        ref.invalidate(childLocationProvider);
+      }
     });
     unawaited(_setUp());
   }
@@ -335,21 +341,25 @@ class _EasyShellState extends ConsumerState<EasyShell> with WidgetsBindingObserv
   @override
   Widget build(BuildContext context) {
     final home = ref.watch(easyHomeProvider);
-    return MediaQuery(
-      // Kolay mod reads large, but the phone's own larger text setting still counts on top.
-      data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear((MediaQuery.textScalerOf(context).scale(1) * 1.15).clamp(1.15, 1.6))),
-      child: home.when(
-        loading: () => const Scaffold(body: HallyLoading()),
-        error: (e, _) => Scaffold(body: HallyErrorState(onRetry: () => ref.invalidate(easyHomeProvider))),
-        data: (h) {
-          final sent = _sent;
-          if (sent != null) {
-            final live = h.help?.id == sent.id ? h.help! : sent;
-            return EasyHelpSentView(help: live, onClose: () => setState(() => _sent = null));
-          }
-          if (h.consent == 'pending') return EasyConsentView(home: h);
-          return EasyHomeView(home: h, onHelp: _sendHelp);
-        },
+    // Sends the position while the relative agreed to share it (and stops on pause, like the child phone).
+    return LocationReporterScope(
+      kid: true,
+      child: MediaQuery(
+        // Kolay mod reads large, but the phone's own larger text setting still counts on top.
+        data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear((MediaQuery.textScalerOf(context).scale(1) * 1.15).clamp(1.15, 1.6))),
+        child: home.when(
+          loading: () => const Scaffold(body: HallyLoading()),
+          error: (e, _) => Scaffold(body: HallyErrorState(onRetry: () => ref.invalidate(easyHomeProvider))),
+          data: (h) {
+            final sent = _sent;
+            if (sent != null) {
+              final live = h.help?.id == sent.id ? h.help! : sent;
+              return EasyHelpSentView(help: live, onClose: () => setState(() => _sent = null));
+            }
+            if (h.consent == 'pending') return EasyConsentView(home: h);
+            return EasyHomeView(home: h, onHelp: _sendHelp);
+          },
+        ),
       ),
     );
   }
@@ -396,6 +406,7 @@ class EasyHomeView extends ConsumerWidget {
               const SizedBox(height: HallySpace.md),
               EasyVoiceButton(home: home, onHelp: onHelp),
               const SizedBox(height: HallySpace.md),
+              const EasyLocationCard(ask: true),
               // New messages sit right under "İyiyim"; without any, "Mesajlar" waits below "Tansiyon yaz".
               const EasyMessagesSlot(top: true),
               for (final m in meds) Padding(padding: const EdgeInsets.only(bottom: HallySpace.sm + 2), child: _MedCard(med: m, now: now)),
@@ -446,6 +457,7 @@ class EasyHomeView extends ConsumerWidget {
                   ],
                 ]),
               ],
+              const EasyLocationCard(ask: false),
               const SizedBox(height: HallySpace.lg),
               HelpHoldButton(onHelp: onHelp),
               const SizedBox(height: HallySpace.sm),
@@ -1002,7 +1014,8 @@ class _EasyMeasureSheetState extends ConsumerState<_EasyMeasureSheet> {
               ? Text(_error!, key: const Key('easy.measure.error'), style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 17))
               : Text(helper,
                   key: const Key('easy.measure.helper'),
-                  style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 17, fontWeight: check.ok ? FontWeight.w700 : null)),
+                  style:
+                      TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 17, fontWeight: check.ok ? FontWeight.w700 : null)),
         ),
         const SizedBox(height: HallySpace.lg),
         FilledButton(

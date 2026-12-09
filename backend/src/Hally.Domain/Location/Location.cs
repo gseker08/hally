@@ -73,7 +73,57 @@ public class LocationShare : Entity
 
     public DateTimeOffset UpdatedAt { get; private set; }
 
-    public bool IsActive(DateTimeOffset now) => Enabled && (Until is not { } until || until > now);
+    /// <summary>A relative ("Yakınım") with a Kolay mod phone: sharing starts only after they say yes on their own phone.</summary>
+    public bool NeedsConsent { get; private set; }
+
+    /// <summary>The relative's answer on their phone: null while not answered, false once they said no or turned it off.</summary>
+    public bool? Consent { get; private set; }
+
+    public DateTimeOffset? ConsentAt { get; private set; }
+
+    public bool IsActive(DateTimeOffset now) => Enabled && (Until is not { } until || until > now) && (!NeedsConsent || Consent == true);
+
+    /// <summary>The family asked to see a relative on the map: their phone asks again, whatever they said before.</summary>
+    public void AskConsent()
+    {
+        NeedsConsent = true;
+        Consent = null;
+        ConsentAt = null;
+        Forget();
+    }
+
+    /// <summary>The relative's own answer on their Kolay mod phone. Yes also works when nobody asked: they start sharing
+    /// themselves (with the parents). No answers the family's question; once they shared, no stops it altogether.
+    /// Both forget the position when sharing ends.</summary>
+    public void Answer(bool yes, DateTimeOffset now)
+    {
+        if (yes)
+        {
+            if (!Enabled)
+            {
+                Enabled = true;
+                Until = null;
+            }
+
+            NeedsConsent = true;
+        }
+        else if (!Enabled || !NeedsConsent)
+        {
+            throw new DomainException("location.not_asked", "Nobody asked to share this location.");
+        }
+        else if (Consent == true)
+        {
+            Enabled = false; // stopped by the relative: the family has to ask again
+        }
+
+        Consent = yes;
+        ConsentAt = now;
+        UpdatedAt = now;
+        if (!yes)
+        {
+            Forget();
+        }
+    }
 
     public bool HasPosition => Latitude is not null && Longitude is not null;
 

@@ -19,6 +19,7 @@ import 'package:hally/features/easy_mode/easy_messages.dart';
 import 'package:hally/features/easy_mode/easy_mode.dart';
 import 'package:hally/features/elder/elder.dart';
 import 'package:hally/features/family/family_repository.dart';
+import 'package:hally/features/location/location.dart';
 import 'package:hally/features/medications/medications_repository.dart';
 import 'package:hally/features/messages/chat_voice.dart';
 import 'package:hally/features/messages/kid_chats.dart';
@@ -129,6 +130,41 @@ class _Calls implements CallsApi {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _Loc implements ChildLocationApi {
+  _Loc({this.ask = false});
+
+  bool ask;
+  bool sharing = false;
+  final answers = <bool>[];
+
+  ChildLocation get _view => ChildLocation(sharing: sharing, ask: ask, canStop: sharing, canStart: !sharing && !ask);
+
+  @override
+  Future<ChildLocation> get() async => _view;
+
+  @override
+  Future<ChildLocation> report(Fix fix) async => _view;
+
+  @override
+  Future<ChildLocation> answer({required bool share}) async {
+    answers.add(share);
+    ask = false;
+    sharing = share;
+    return _view;
+  }
+}
+
+class _NoPosition implements PositionSource {
+  @override
+  Future<bool> ensurePermission() async => false;
+
+  @override
+  Future<Fix?> current() async => null;
+
+  @override
+  Stream<Fix> watch({int distanceMeters = 50, Duration minGap = const Duration(seconds: 30)}) => const Stream.empty();
+}
+
 class _Reader implements StorySpeaker {
   final said = <String>[];
 
@@ -174,7 +210,7 @@ class _Host extends ConsumerWidget {
   }
 }
 
-Widget _app(Widget home, _Chats chats, {_Reader? reader, _Calls? calls}) {
+Widget _app(Widget home, _Chats chats, {_Reader? reader, _Calls? calls, _Loc? location}) {
   final theme = buildHallyTheme(Brightness.light);
   return ProviderScope(
     overrides: [
@@ -182,6 +218,8 @@ Widget _app(Widget home, _Chats chats, {_Reader? reader, _Calls? calls}) {
       careProfileStoreProvider.overrideWithValue(MemoryCareProfileStore()),
       easyApiProvider.overrideWithValue(_Easy()),
       activeCallsApiProvider.overrideWithValue(calls ?? _Calls()),
+      childLocationApiProvider.overrideWithValue(location ?? _Loc()),
+      positionSourceProvider.overrideWithValue(_NoPosition()),
       kidChatsApiProvider.overrideWithValue(chats),
       easyReaderProvider.overrideWithValue(reader ?? _Reader()),
       voiceRecorderProvider.overrideWithValue(_Recorder.new),
@@ -350,5 +388,46 @@ void main() {
     await tester.tap(find.byKey(const Key('easy.chat.video')));
     await tester.pumpAndSettle();
     expect(calls.started, [('u1', true)]);
+  });
+
+  testWidgets('the family asks to see the map: the relative says yes on their own phone, and can stop it', (tester) async {
+    _phone(tester);
+    final location = _Loc(ask: true);
+    await tester.pumpWidget(_app(const _Host(), _Chats(unread: false), location: location));
+    await tester.pumpAndSettle();
+    await _shot(tester, '7-konum-sorusu');
+    expect(find.text('Ailen seni haritada görmek istiyor'), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const Key('easy.location.yes')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('easy.location.yes')));
+    await tester.pumpAndSettle();
+    expect(location.answers, [true]);
+    expect(find.byKey(const Key('easy.location.ask')), findsNothing);
+
+    await tester.scrollUntilVisible(find.byKey(const Key('easy.location.stop')), 200, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await _shot(tester, '8-konum-paylasiliyor');
+    await tester.tap(find.byKey(const Key('easy.location.stop')));
+    await tester.pumpAndSettle();
+    await _shot(tester, '9-konum-durdur');
+    await tester.tap(find.byKey(const Key('easy.location.stopYes')));
+    await tester.pumpAndSettle();
+    expect(location.answers, [true, false]);
+    expect(find.byKey(const Key('easy.location.sharing')), findsNothing);
+
+    // Stopped (or never asked): they can start it again themselves.
+    await tester.scrollUntilVisible(find.byKey(const Key('easy.location.start')), 200, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await _shot(tester, '10-konumu-kendisi-ac');
+    await tester.tap(find.byKey(const Key('easy.location.start')));
+    await tester.pumpAndSettle();
+    await _shot(tester, '11-konumu-kendisi-ac-soru');
+    await tester.ensureVisible(find.byKey(const Key('easy.location.startYes')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('easy.location.startYes')));
+    await tester.pumpAndSettle();
+    expect(location.answers, [true, false, true]);
+    expect(find.byKey(const Key('easy.location.sharing')), findsOneWidget);
   });
 }

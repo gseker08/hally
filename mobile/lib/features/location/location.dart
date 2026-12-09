@@ -38,6 +38,8 @@ class LocationPerson {
     this.placeId,
     this.placeSince,
     this.visibleTo,
+    this.elder = false,
+    this.consent,
   });
 
   factory LocationPerson.fromJson(Map<String, dynamic> j) => LocationPerson(
@@ -57,6 +59,8 @@ class LocationPerson {
         placeId: j['placeId'] as String?,
         placeSince: _date(j['placeSince']),
         visibleTo: (j['visibleTo'] as List?)?.cast<String>(),
+        elder: j['elder'] as bool? ?? false,
+        consent: j['consent'] as String?,
       );
 
   final String id;
@@ -81,6 +85,12 @@ class LocationPerson {
 
   /// Caregivers and family members who may see this person; only parents and the person get it.
   final List<String>? visibleTo;
+
+  /// A relative ("Yakınım"), not a child: they decide on their own Kolay mod phone.
+  final bool elder;
+
+  /// A relative the family asked to see: 'pending', 'yes' or 'no', as they answered on their phone.
+  final String? consent;
 
   bool get hasPosition => latitude != null && longitude != null;
   bool get isParent => role == 'Owner' || role == 'Adult';
@@ -154,10 +164,13 @@ class FamilyLocations {
 
 /// What the child's phone shows: the always-visible sharing notice and the family's places.
 class ChildLocation {
-  const ChildLocation({this.sharing = false, this.places = const []});
+  const ChildLocation({this.sharing = false, this.places = const [], this.ask = false, this.canStop = false, this.canStart = false});
 
   factory ChildLocation.fromJson(Map<String, dynamic> j) => ChildLocation(
         sharing: j['sharing'] as bool? ?? false,
+        ask: j['ask'] as bool? ?? false,
+        canStop: j['canStop'] as bool? ?? false,
+        canStart: j['canStart'] as bool? ?? false,
         places: [
           for (final p in (j['places'] as List? ?? const []))
             (
@@ -171,6 +184,15 @@ class ChildLocation {
 
   final bool sharing;
   final List<({String name, String emoji, bool here, bool alerts})> places;
+
+  /// Kolay mod: the family asked to see this relative on the map; they have not answered yet.
+  final bool ask;
+
+  /// Kolay mod: shared because the relative said yes, so they can stop it themselves.
+  final bool canStop;
+
+  /// Kolay mod: not shared and not asked; the relative can start sharing themselves.
+  final bool canStart;
 }
 
 /// A position fix from the phone.
@@ -254,6 +276,9 @@ class ApiLocationRepository implements LocationRepository {
 abstract interface class ChildLocationApi {
   Future<ChildLocation> get();
   Future<ChildLocation> report(Fix fix);
+
+  /// Kolay mod: the relative's own yes (share) or no (don't, or stop).
+  Future<ChildLocation> answer({required bool share});
 }
 
 class DioChildLocationApi implements ChildLocationApi {
@@ -282,6 +307,15 @@ class DioChildLocationApi implements ChildLocationApi {
   Future<ChildLocation> report(Fix fix) async {
     try {
       return ChildLocation.fromJson((await _dio.post<Map<String, dynamic>>('/api/v1/child/location', data: fix.toJson())).data!);
+    } catch (e) {
+      throw ApiClient.toApiException(e);
+    }
+  }
+
+  @override
+  Future<ChildLocation> answer({required bool share}) async {
+    try {
+      return ChildLocation.fromJson((await _dio.post<Map<String, dynamic>>('/api/v1/child/location/consent', data: {'share': share})).data!);
     } catch (e) {
       throw ApiClient.toApiException(e);
     }

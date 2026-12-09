@@ -3400,6 +3400,14 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("battery_percent");
 
+                    b.Property<bool?>("Consent")
+                        .HasColumnType("boolean")
+                        .HasColumnName("consent");
+
+                    b.Property<DateTimeOffset?>("ConsentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("consent_at");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -3425,6 +3433,10 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.Property<double?>("Longitude")
                         .HasColumnType("double precision")
                         .HasColumnName("longitude");
+
+                    b.Property<bool>("NeedsConsent")
+                        .HasColumnType("boolean")
+                        .HasColumnName("needs_consent");
 
                     b.Property<Guid?>("PlaceId")
                         .HasColumnType("uuid")
