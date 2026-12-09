@@ -325,6 +325,8 @@
   "childDeleteTitle": "Remover {name}?",
   "childDeleteBody": "Tarefas e eventos continuam; só a etiqueta desta criança é removida.",
   "childFilterAll": "Todos",
+  "childFilterShowAll": "Mostrar todos",
+  "childFilterFor": "Filtrar por {name}",
   "childPickerLabel": "Para quem é?",
   "childPickerWholeFamily": "Deixe vazio para a família toda.",
   "chatsTitle": "Mensagens",

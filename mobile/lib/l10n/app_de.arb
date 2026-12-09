@@ -325,6 +325,8 @@
   "childDeleteTitle": "{name} entfernen?",
   "childDeleteBody": "Aufgaben und Termine bleiben; nur die Markierung dieses Kindes wird entfernt.",
   "childFilterAll": "Alle",
+  "childFilterShowAll": "Alle anzeigen",
+  "childFilterFor": "Nach {name} filtern",
   "childPickerLabel": "Für wen ist es?",
   "childPickerWholeFamily": "Leer lassen für die ganze Familie.",
   "chatsTitle": "Nachrichten",

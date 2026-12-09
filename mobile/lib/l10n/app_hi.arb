@@ -325,6 +325,8 @@
   "childDeleteTitle": "{name} को हटाएँ?",
   "childDeleteBody": "काम और इवेंट बने रहेंगे; सिर्फ़ इस बच्चे का टैग हटेगा।",
   "childFilterAll": "सभी",
+  "childFilterShowAll": "सभी दिखाएँ",
+  "childFilterFor": "{name} के लिए फ़िल्टर करें",
   "childPickerLabel": "यह किसके लिए है?",
   "childPickerWholeFamily": "पूरे परिवार के लिए खाली छोड़ें।",
   "chatsTitle": "मैसेज",

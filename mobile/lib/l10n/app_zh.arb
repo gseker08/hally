@@ -325,6 +325,8 @@
   "childDeleteTitle": "移除 {name}？",
   "childDeleteBody": "任务和日程会保留，只移除这个孩子的标签。",
   "childFilterAll": "所有人",
+  "childFilterShowAll": "显示全部",
+  "childFilterFor": "只看{name}",
   "childPickerLabel": "这是给谁的？",
   "childPickerWholeFamily": "全家都适用则留空。",
   "chatsTitle": "消息",

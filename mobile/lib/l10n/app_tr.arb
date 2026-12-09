@@ -611,6 +611,8 @@
   },
   "childDeleteBody": "Görevler ve etkinlikler silinmez, yalnızca bu çocuğun etiketi kalkar.",
   "childFilterAll": "Hepsi",
+  "childFilterShowAll": "Hepsini göster",
+  "childFilterFor": "{name} için filtrele",
   "childPickerLabel": "Kimin için?",
   "childPickerWholeFamily": "Seçilmezse tüm aile için.",
   "chatsTitle": "Mesajlar",

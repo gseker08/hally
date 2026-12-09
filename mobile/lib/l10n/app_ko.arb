@@ -325,6 +325,8 @@
   "childDeleteTitle": "{name}을(를) 삭제할까요?",
   "childDeleteBody": "할 일과 일정은 남고, 이 아이의 태그만 사라져요.",
   "childFilterAll": "모두",
+  "childFilterShowAll": "모두 보기",
+  "childFilterFor": "{name}(으)로 필터",
   "childPickerLabel": "누구를 위한 건가요?",
   "childPickerWholeFamily": "가족 전체라면 비워 두세요.",
   "chatsTitle": "메시지",
