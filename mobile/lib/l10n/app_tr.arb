@@ -729,6 +729,14 @@
   "languageTitle": "Dil",
   "languageSystem": "Telefonun dili",
   "languageSystemBody": "Telefon desteklenmeyen bir dildeyse İngilizce",
+  "themeTitle": "Görünüm",
+  "themeSystem": "Telefonla aynı",
+  "themeSystemBody": "Telefon koyu moddaysa Hally de koyu olur",
+  "themeLight": "Açık",
+  "themeDark": "Koyu",
+  "@themeTitle": {
+    "description": "Profile row and sheet title for picking light or dark look"
+  },
   "pushOpen": "Aç",
   "@pushOpen": {
     "description": "Snack bar action that opens what a notification is about"
