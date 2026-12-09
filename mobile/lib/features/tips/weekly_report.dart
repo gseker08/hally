@@ -71,6 +71,7 @@ class WeeklyReport {
     required this.busiestCount,
     this.tip,
     required this.quiet,
+    this.elderMoods = const [],
   });
 
   factory WeeklyReport.fromJson(Map<String, dynamic> j) {
@@ -106,6 +107,10 @@ class WeeklyReport {
       busiestCount: next['busiestCount'] as int? ?? 0,
       tip: j['tip'] as String?,
       quiet: j['quiet'] as bool? ?? false,
+      elderMoods: [
+        for (final e in (j['elderMoods'] as List? ?? const []))
+          (name: (e as Map)['firstName'] as String, good: e['good'] as int, okay: e['okay'] as int, unwell: e['unwell'] as int),
+      ],
     );
   }
 
@@ -125,6 +130,9 @@ class WeeklyReport {
   final int busiestCount;
   final String? tip;
   final bool quiet;
+
+  /// Relatives' "Bugün nasılsın?" answers this week (Kolay mod), for "Babam bu hafta".
+  final List<({String name, int good, int okay, int unwell})> elderMoods;
 }
 
 typedef _ReportArgs = (String familyId, int? offset);
@@ -319,6 +327,39 @@ class _ReportBody extends StatelessWidget {
                       ),
                   ],
                 ),
+              ),
+            ),
+          ],
+          for (final e in r.elderMoods) ...[
+            const SizedBox(height: HallySpace.sm),
+            Card(
+              key: Key('report.elderMood.${e.name}'),
+              margin: EdgeInsets.zero,
+              child: Padding(
+                padding: const EdgeInsets.all(HallySpace.md),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(l10n.reportElderMoodTitle(e.name), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: HallySpace.sm),
+                  Row(children: [
+                    for (final (i, (count, label, color)) in [
+                      (e.good, l10n.easyMoodGood, HallyColors.sage),
+                      (e.okay, l10n.easyMoodOkay, HallyColors.butter),
+                      (e.unwell, l10n.moodUnwell, HallyColors.peach),
+                    ].indexed) ...[
+                      if (i > 0) const SizedBox(width: HallySpace.sm),
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: HallySpace.sm),
+                          decoration: BoxDecoration(color: HallyColors.softOf(color, theme.brightness), borderRadius: BorderRadius.circular(HallyRadius.md)),
+                          child: Column(children: [
+                            Text('$count', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.labelSmall),
+                          ]),
+                        ),
+                      ),
+                    ],
+                  ]),
+                ]),
               ),
             ),
           ],

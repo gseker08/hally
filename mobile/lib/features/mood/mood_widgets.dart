@@ -6,6 +6,8 @@ import '../../core/auth/auth_repository.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../easy_mode/easy_mood.dart' show easyMoodLabel;
+import '../elder/elder.dart' show elderName;
 import '../child_mode/child_mode_repository.dart';
 import '../family/children.dart';
 import 'mood.dart';
@@ -148,13 +150,15 @@ class _MoodScreenState extends ConsumerState<MoodScreen> {
     final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final child = watchPeople(ref, familyId).where((c) => c.id == widget.childId).firstOrNull;
-    final name = child?.firstName ?? '';
+    final elder = child?.isElder ?? false;
+    final name = child == null ? '' : (elder ? elderName(l10n, child) : child.firstName);
+    // A relative's answers come from Kolay mod (İyiyim / Eh işte / İyi değilim) and are seen with the health permission.
     final key = (familyId, widget.childId, _days);
     final data = ref.watch(childMoodsProvider(key));
     final locale = Localizations.localeOf(context).toLanguageTag();
 
     return Scaffold(
-      appBar: AppBar(title: Text(child == null ? l10n.moodTitle : l10n.moodTitleFor(name))),
+      appBar: AppBar(title: Text(child == null ? l10n.moodTitle : (elder ? '$name · ${l10n.elderMood}' : l10n.moodTitleFor(name)))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.md, 48),
         children: [
@@ -179,7 +183,7 @@ class _MoodScreenState extends ConsumerState<MoodScreen> {
                     Text(l10n.moodWeekOf(name), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                     const SizedBox(height: HallySpace.sm),
                     if (w.isEmpty)
-                      Text(l10n.moodEmpty, key: const Key('mood.empty'), style: theme.textTheme.bodyMedium)
+                      Text(elder ? l10n.moodElderEmpty : l10n.moodEmpty, key: const Key('mood.empty'), style: theme.textTheme.bodyMedium)
                     else ...[
                       if (_days == 7)
                         Row(
@@ -224,13 +228,18 @@ class _MoodScreenState extends ConsumerState<MoodScreen> {
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(
-                          [
-                            l10n.moodNudgeTitle(DateFormat.EEEE(locale).format(n.date), name, moodLabel(l10n, n.mood)),
-                            if (n.reason != null) reasonLabel(l10n, n.reason!)
-                          ].join(' · '),
+                          elder
+                              ? l10n.moodElderNudgeTitle(n.hardDays)
+                              : [
+                                  l10n.moodNudgeTitle(DateFormat.EEEE(locale).format(n.date), name, moodLabel(l10n, n.mood)),
+                                  if (n.reason != null) reasonLabel(l10n, n.reason!)
+                                ].join(' · '),
                           style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                         ),
-                        Text(switch (n.reason) { 'School' => l10n.moodNudgeSchool, 'Friends' => l10n.moodNudgeFriends, _ => l10n.moodNudgeBody },
+                        Text(
+                            elder
+                                ? l10n.moodElderNudgeBody
+                                : switch (n.reason) { 'School' => l10n.moodNudgeSchool, 'Friends' => l10n.moodNudgeFriends, _ => l10n.moodNudgeBody },
                             style: theme.textTheme.bodyMedium),
                       ]),
                     ),
@@ -248,7 +257,7 @@ class _MoodScreenState extends ConsumerState<MoodScreen> {
                           Text(
                               w.mostCommon == null
                                   ? '–'
-                                  : '${moodEmoji(w.mostCommon!)} ${l10n.moodMostCommonValue(moodLabel(l10n, w.mostCommon!), w.mostCommonDays)}',
+                                  : '${moodEmoji(w.mostCommon!)} ${l10n.moodMostCommonValue(elder ? easyMoodLabel(l10n, w.mostCommon!) : moodLabel(l10n, w.mostCommon!), w.mostCommonDays)}',
                               key: const Key('mood.mostCommon'),
                               style: theme.textTheme.bodySmall),
                         ]),
@@ -263,7 +272,7 @@ class _MoodScreenState extends ConsumerState<MoodScreen> {
                   ),
                 ),
               const SizedBox(height: HallySpace.md),
-              Text(l10n.moodPrivacy, textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              Text(elder ? l10n.moodElderPrivacy : l10n.moodPrivacy, textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
             ],
           ),
         ],

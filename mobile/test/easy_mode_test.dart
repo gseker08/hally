@@ -33,12 +33,26 @@ class _EasyApi implements EasyApi {
           checkedIn: false,
           consent: consent,
           askedBy: 'Güler Şeker',
+          mood: today,
+          moodReasons: reasons,
+          moodAt: today == null ? null : DateTime(2026, 12, 9, 9, 13),
+          relationOfUserId: 'u2',
           medications: [
             EasyMedication(id: 'm1', name: 'Beloc', dose: '50 mg', today: [DoseSlot(time: '08:00', at: DateTime.now().subtract(const Duration(minutes: 10)))]),
           ]);
 
   @override
   Future<void> checkIn() async => calls.add('checkin');
+
+  String? today;
+  List<String> reasons = const [];
+
+  @override
+  Future<void> mood(String mood, List<String> reasons) async {
+    calls.add('mood $mood ${reasons.join(',')}'.trim());
+    today = mood;
+    this.reasons = reasons;
+  }
 
   @override
   Future<void> taken(String medicationId) async {
@@ -81,9 +95,22 @@ class _Care implements ElderCareRepository {
       handledByUserId: handled ? 'u2' : null,
       handledByName: handled ? 'Mert' : null);
 
+  var withHelp = true;
+  String? mood;
+
   @override
-  Future<List<ElderStatus>> status(String familyId) async =>
-      [ElderStatus(personId: 'e1', firstName: 'Ayten', checkInBy: '10:00', late: late, hasEasyPhone: true, activeHelp: _help)];
+  Future<List<ElderStatus>> status(String familyId) async => [
+        ElderStatus(
+            personId: 'e1',
+            firstName: 'Ayten',
+            checkInBy: '10:00',
+            late: late,
+            hasEasyPhone: true,
+            activeHelp: withHelp ? _help : null,
+            mood: mood,
+            moodReasons: mood == 'Unwell' ? const ['Pain'] : const [],
+            moodAt: mood == null ? null : DateTime(2026, 12, 9, 9, 13))
+      ];
 
   @override
   Future<HelpCall> help(String familyId, String helpId) async => _help;
@@ -229,16 +256,20 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Merhaba Ayten'), findsOneWidget);
-    expect(find.text('Bugün henüz basmadın · kontrol saati 10:00'), findsOneWidget);
+    expect(find.text('Bugün nasılsın?'), findsOneWidget);
+    expect(find.text('Birine dokun · kontrol saati 10:00'), findsOneWidget);
     expect(find.text('50 mg · Saat 08:00 ilacı'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Güler'), 300, scrollable: find.byType(Scrollable).first);
     expect(find.text('Güler'), findsOneWidget);
     expect(find.byKey(const Key('easy.newMed')), findsOneWidget);
-    await tester.scrollUntilVisible(find.byKey(const Key('easy.fine')), -300, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(find.byKey(const Key('easy.mood.Good')), -300, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('easy.fine')));
+    // One tap on a face is the day's "İyiyim"; the faces fold into one row with "Değiştir".
+    await tester.tap(find.byKey(const Key('easy.mood.Good')));
     await tester.pumpAndSettle();
+    expect(find.byKey(const Key('easy.mood.done')), findsOneWidget);
+    expect(find.text('Ailene iletildi · 09:13'), findsOneWidget);
     await tester.tap(find.byKey(const Key('easy.taken.m1')));
     await tester.pumpAndSettle();
     expect(find.text('Kaydedildi, ailen gördü'), findsOneWidget);
@@ -284,7 +315,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('easy.measure.small')), '8');
     await tester.tap(find.byKey(const Key('easy.measure.save')));
     await tester.pumpAndSettle();
-    expect(api.calls, ['checkin', 'taken m1', 'taken m1', 'bp 135/85 72', 'bp 120/80 99', 'bp 125/80 null']);
+    expect(api.calls, ['mood Good', 'taken m1', 'taken m1', 'bp 135/85 72', 'bp 120/80 99', 'bp 125/80 null']);
   });
 
   testWidgets('Yardım fires only after three seconds held', (tester) async {
@@ -342,5 +373,68 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Annem bugün "İyiyim" demedi'), findsNothing);
     expect(care.calls, ['handle h1', 'checkin e1']);
+  });
+
+  testWidgets('"İyi değilim": sent at once, a reason in one tap, a call to the closest family member', (tester) async {
+    _phone(tester);
+    final api = _EasyApi();
+    await tester.pumpWidget(_app(_EasyHomeHost(() async {}), easy: api));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('easy.mood.Unwell')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('easy.unwell')), findsOneWidget);
+    expect(find.text('Geçmiş olsun.\nAilene haber verdim.'), findsOneWidget);
+    expect(find.text('Ara: Mert'), findsOneWidget, reason: 'the person they are related to');
+    expect(find.text("Acil bir durumsa Yardım'a basılı tut"), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('easy.reason.Pain')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('easy.reason.Lonely')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('easy.reason.Pain')));
+    await tester.pumpAndSettle();
+    expect(api.calls, ['mood Unwell', 'mood Unwell Pain', 'mood Unwell Pain,Lonely', 'mood Unwell Lonely']);
+
+    await tester.tap(find.byKey(const Key('easy.unwell.ok')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('easy.mood.done')), findsOneWidget);
+    expect(find.text('İyi değilim'), findsOneWidget);
+
+    // "Değiştir" brings the faces back.
+    await tester.tap(find.byKey(const Key('easy.mood.change')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('easy.mood.Okay')));
+    await tester.pumpAndSettle();
+    expect(api.calls.last, 'mood Okay');
+  });
+
+  testWidgets('without health consent the plain İyiyim button stays', (tester) async {
+    _phone(tester);
+    final api = _EasyApi()..consent = 'declined';
+    await tester.pumpWidget(_app(_EasyHomeHost(() async {}), easy: api));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('easy.mood.Good')), findsNothing);
+    expect(find.byKey(const Key('easy.fine')), findsOneWidget);
+  });
+
+  testWidgets('Today: "iyi hissetmiyor" is orange with call, video and Konuştum; other answers are a quiet row', (tester) async {
+    _phone(tester);
+    final care = _Care()
+      ..late = false
+      ..withHelp = false
+      ..mood = 'Unwell';
+    await tester.pumpWidget(_app(const Scaffold(body: SingleChildScrollView(child: ElderAlertsCard(familyId: 'f1'))), care: care));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Annem bugün iyi hissetmiyor'), findsOneWidget);
+    expect(find.textContaining('"İyi değilim" dedi · Ağrım var'), findsOneWidget);
+    expect(find.byKey(const Key('elderUnwell.call')), findsOneWidget);
+    expect(find.byKey(const Key('elderUnwell.video')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('elderUnwell.talked')));
+    await tester.pumpAndSettle();
+    expect(find.text('Annem bugün iyi hissetmiyor'), findsNothing);
+    expect(find.text('Annem · İyi değil'), findsOneWidget);
   });
 }

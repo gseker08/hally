@@ -249,6 +249,10 @@ public enum NotificationKind
 
     /// <summary>"Elif'in sayacı durdu": nobody answered the check-ins, so the timer stopped by itself (target = the child).</summary>
     StudyAutoStopped,
+
+    /// <summary>"Babam bugün iyi hissetmiyor": a relative answered "İyi değilim" in Kolay mod; orange, never an alarm
+    /// (target = the person). Only to adults allowed to see health data.</summary>
+    ElderUnwell,
 }
 
 /// <summary>An in-app inbox entry; the same content is pushed to the user's devices.

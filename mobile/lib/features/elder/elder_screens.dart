@@ -105,15 +105,15 @@ class _CareProfileSheet extends ConsumerWidget {
       Navigator.of(context).pop();
     }
 
-    Widget option({required Key key, required Widget avatar, required String title, required String subtitle, required bool selected, required VoidCallback onTap}) =>
+    Widget option(
+            {required Key key, required Widget avatar, required String title, required String subtitle, required bool selected, required VoidCallback onTap}) =>
         ListTile(
           key: key,
           contentPadding: const EdgeInsets.symmetric(horizontal: HallySpace.xs),
           leading: avatar,
           title: Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
           subtitle: Text(subtitle),
-          trailing: Icon(selected ? HallyIcons.radioButton : HallyIcons.circle,
-              color: selected ? theme.colorScheme.primary : theme.colorScheme.outline),
+          trailing: Icon(selected ? HallyIcons.radioButton : HallyIcons.circle, color: selected ? theme.colorScheme.primary : theme.colorScheme.outline),
           onTap: onTap,
         );
 
@@ -226,9 +226,7 @@ class ElderTodayScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final ink = theme.colorScheme.onSurface;
     final today = ref.watch(todayProvider(familyId));
-    final meds = (ref.watch(medicationsProvider(familyId)).valueOrNull ?? const <Medication>[])
-        .where((m) => m.childId == elder.id && m.active)
-        .toList();
+    final meds = (ref.watch(medicationsProvider(familyId)).valueOrNull ?? const <Medication>[]).where((m) => m.childId == elder.id && m.active).toList();
     final caregiver = ref.watch(isCaregiverProvider);
     final focus = caregiver ? null : ref.watch(focusProvider(familyId)).valueOrNull;
     final chosen = focus?.areas.where((a) => a.isElder).toList() ?? const <FocusArea>[];
@@ -328,7 +326,8 @@ class ElderTodayScreen extends ConsumerWidget {
             if (d != null && tasks.isEmpty && events.isEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: HallySpace.lg),
-                child: Text(l10n.elderNothingToday, textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                child: Text(l10n.elderNothingToday,
+                    textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               ),
           ],
         ),
@@ -403,16 +402,12 @@ class ElderProfileScreen extends ConsumerWidget {
             action: caregiver
                 ? null
                 : FilledButton.icon(
-                    onPressed: () => showElderSheet(context, ref, familyId: familyId),
-                    icon: const Icon(HallyIcons.plus),
-                    label: Text(l10n.elderAdd)),
+                    onPressed: () => showElderSheet(context, ref, familyId: familyId), icon: const Icon(HallyIcons.plus), label: Text(l10n.elderAdd)),
           ),
         ),
       );
     }
-    final meds = (ref.watch(medicationsProvider(familyId)).valueOrNull ?? const <Medication>[])
-        .where((m) => m.childId == elder.id && m.active)
-        .toList();
+    final meds = (ref.watch(medicationsProvider(familyId)).valueOrNull ?? const <Medication>[]).where((m) => m.childId == elder.id && m.active).toList();
     final age = elder.birthYear == null ? null : DateTime.now().year - elder.birthYear!;
     void open(String route) {
       ref.read(childFilterProvider.notifier).state = elder.id;
@@ -538,12 +533,15 @@ class ElderProfileScreen extends ConsumerWidget {
                 trailing: const Icon(HallyIcons.caretRight),
                 onTap: () => context.push('/emergency?person=${elder.id}'),
               ),
-              ListTile(
-                leading: const Icon(HallyIcons.smiley),
-                title: Text(l10n.elderMood),
-                trailing: const Icon(HallyIcons.caretRight),
-                onTap: () => context.push('/child/${elder.id}/moods'),
-              ),
+              // A relative's mood is health data: hidden from caregivers without the health permission.
+              if (ref.watch(canSeeHealthProvider))
+                ListTile(
+                  key: const Key('elder.mood'),
+                  leading: const Icon(HallyIcons.smiley),
+                  title: Text(l10n.elderMood),
+                  trailing: const Icon(HallyIcons.caretRight),
+                  onTap: () => context.push('/child/${elder.id}/moods'),
+                ),
               ListTile(
                 leading: const Icon(HallyIcons.calendarBlank),
                 title: Text(l10n.elderCalendar),
@@ -806,6 +804,5 @@ Widget _medLine(BuildContext context, Medication m) {
     return Text(m.lastDose == null ? l10n.elderNoDoseYet : l10n.elderLastDose(TimeOfDay.fromDateTime(m.lastDose!.givenAt).format(context)));
   }
   final (text, attention) = medicationStatus(context, m);
-  return Text(text,
-      style: attention ? Theme.of(context).textTheme.bodyMedium?.copyWith(color: HallyColors.apricot, fontWeight: FontWeight.w700) : null);
+  return Text(text, style: attention ? Theme.of(context).textTheme.bodyMedium?.copyWith(color: HallyColors.apricot, fontWeight: FontWeight.w700) : null);
 }

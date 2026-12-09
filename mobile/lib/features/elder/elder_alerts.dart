@@ -12,6 +12,7 @@ import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../calls/call_screen.dart' show startCall;
+import '../easy_mode/easy_mood.dart' show easyMoodEmoji, easyMoodLabel, easyReasonLabel;
 import '../family/family_repository.dart';
 import '../location/location_screens.dart' show directionsLauncherProvider;
 import 'elder.dart';
@@ -20,8 +21,8 @@ import 'package:hally/core/design/icons.dart';
 
 const _callPrefix = 'child:';
 
-/// The family's side of Kolay mod on Today: an open help call (cherry, on top) and a missed daily "İyiyim"
-/// (orange). [personId] limits it to one relative (their own Today page).
+/// The family's side of Kolay mod on Today: an open help call (cherry, on top), a missed daily "İyiyim" (orange),
+/// "iyi hissetmiyor" (orange) and, quietly, today's other answers to "Bugün nasılsın?". [personId] limits it to one relative (their own Today page).
 class ElderAlertsCard extends ConsumerStatefulWidget {
   const ElderAlertsCard({super.key, required this.familyId, this.personId});
 
@@ -63,12 +64,137 @@ class _ElderAlertsCardState extends ConsumerState<ElderAlertsCard> {
       return p == null ? s.firstName : elderName(l10n, p);
     }
 
+    final talked = ref.watch(elderMoodTalkedProvider);
+    bool unwell(ElderStatus s) => s.mood == 'Unwell' && !talked.contains(elderMoodTalkedKey(s));
     return Column(children: [
       for (final s in list)
         if (s.activeHelp != null) Padding(padding: const EdgeInsets.only(top: HallySpace.sm), child: HelpCallCard(familyId: widget.familyId, help: s.activeHelp!, name: name(s), canCall: s.hasEasyPhone)),
       for (final s in list)
         if (s.late) Padding(padding: const EdgeInsets.only(top: HallySpace.sm), child: CheckInLateCard(familyId: widget.familyId, status: s, name: name(s))),
+      for (final s in list)
+        if (unwell(s)) Padding(padding: const EdgeInsets.only(top: HallySpace.sm), child: ElderUnwellCard(status: s, name: name(s))),
+      for (final s in list)
+        if (s.mood != null && !unwell(s)) Padding(padding: const EdgeInsets.only(top: HallySpace.sm), child: ElderMoodRow(status: s, name: name(s))),
     ]);
+  }
+}
+
+/// "Konuştum" on an "iyi hissetmiyor" card, for today, on this phone.
+final elderMoodTalkedProvider = StateProvider<Set<String>>((ref) => const {});
+
+String elderMoodTalkedKey(ElderStatus s) => '${s.personId}:${s.moodAt?.toIso8601String()}';
+
+/// "Babam bugün iyi hissetmiyor": orange, never red (red is Yardım). Call, video call, or "Konuştum" to fold it.
+class ElderUnwellCard extends ConsumerWidget {
+  const ElderUnwellCard({super.key, required this.status, required this.name});
+
+  final ElderStatus status;
+  final String name;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final b = theme.brightness;
+    final orange = HallyColors.accent(HallyColors.peach, b);
+    final ink = HallyColors.readableOn(HallyColors.peach, b);
+    final time = status.moodAt == null ? '' : TimeOfDay.fromDateTime(status.moodAt!).format(context);
+    final body = [l10n.elderUnwellBody(time), for (final r in status.moodReasons) easyReasonLabel(l10n, r)].join(' · ');
+    final call = '$_callPrefix${status.personId}';
+    return Container(
+      key: Key('elderUnwell.${status.personId}'),
+      padding: const EdgeInsets.all(HallySpace.md),
+      decoration: BoxDecoration(
+        color: HallyColors.softOf(HallyColors.peach, b),
+        borderRadius: BorderRadius.circular(HallyRadius.lg),
+        border: Border.all(color: orange.withValues(alpha: 0.5), width: 1.5),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('😟', style: TextStyle(fontSize: 26)),
+          const SizedBox(width: HallySpace.sm),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(l10n.elderUnwellTitle(name), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700, color: ink)),
+              Text(body, style: theme.textTheme.bodySmall),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: HallySpace.sm + 2),
+        Row(children: [
+          if (status.hasEasyPhone) ...[
+            Expanded(
+              child: FilledButton.icon(
+                key: const Key('elderUnwell.call'),
+                style: FilledButton.styleFrom(backgroundColor: orange, foregroundColor: b == Brightness.dark ? HallyColors.canvasDark : Colors.white, minimumSize: const Size(0, 44)),
+                onPressed: () => startCall(context, ref, call, video: false),
+                icon: const Icon(HallyIcons.phone, size: 18),
+                label: Text(l10n.checkInCall, maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
+            ),
+            const SizedBox(width: HallySpace.sm),
+            Expanded(
+              child: OutlinedButton.icon(
+                key: const Key('elderUnwell.video'),
+                style: OutlinedButton.styleFrom(foregroundColor: ink, minimumSize: const Size(0, 44), padding: const EdgeInsets.symmetric(horizontal: 8)),
+                onPressed: () => startCall(context, ref, call, video: true),
+                icon: const Icon(HallyIcons.videoCamera, size: 18),
+                label: Text(l10n.elderUnwellVideo, maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
+            ),
+          ],
+        ]),
+        Align(
+          alignment: Alignment.center,
+          child: TextButton(
+            key: const Key('elderUnwell.talked'),
+            style: TextButton.styleFrom(foregroundColor: ink, textStyle: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+            onPressed: () => ref.read(elderMoodTalkedProvider.notifier).update((s) => {...s, elderMoodTalkedKey(status)}),
+            child: Text(l10n.elderUnwellTalked),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+/// "Annem · Eh işte · 10:02": quiet, no notification; opens the person's mood page.
+class ElderMoodRow extends StatelessWidget {
+  const ElderMoodRow({super.key, required this.status, required this.name});
+
+  final ElderStatus status;
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final mood = status.mood!;
+    final time = status.moodAt == null ? null : TimeOfDay.fromDateTime(status.moodAt!).format(context);
+    return Material(
+      color: theme.colorScheme.surface,
+      borderRadius: BorderRadius.circular(HallyRadius.lg),
+      child: InkWell(
+        key: Key('elderMood.${status.personId}'),
+        borderRadius: BorderRadius.circular(HallyRadius.lg),
+        onTap: () => context.push('/child/${status.personId}/moods'),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: HallySpace.md, vertical: HallySpace.sm + 2),
+          child: Row(children: [
+            Text(easyMoodEmoji(mood), style: const TextStyle(fontSize: 28)),
+            const SizedBox(width: HallySpace.sm + 2),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(l10n.elderMoodRow(name, mood == 'Unwell' ? l10n.moodUnwell : easyMoodLabel(l10n, mood)),
+                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                if (time != null) Text(time, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              ]),
+            ),
+            const Icon(HallyIcons.caretRight, size: 18),
+          ]),
+        ),
+      ),
+    );
   }
 }
 

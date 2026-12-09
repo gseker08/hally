@@ -15,6 +15,7 @@ import '../calls/kid_call.dart' show kidCallContactsProvider;
 import '../child_mode/child_mode_repository.dart';
 import '../messages/kid_chats.dart' show kidChatsApiProvider;
 import 'easy_mode.dart';
+import 'easy_mood.dart' show easyReasonEmoji, easyReasonLabel;
 import 'easy_voice_parser.dart';
 import 'package:hally/core/design/icons.dart';
 
@@ -236,11 +237,9 @@ class _EasyVoiceScreenState extends ConsumerState<EasyVoiceScreen> {
       case VoiceHelp():
         _askHelp();
       case VoiceFine():
-        if (widget.home.checkedIn) {
-          _tell(l10n.easyFineDone);
-        } else {
-          _confirm(_Ask(question: l10n.easyVoiceAskFine, yesLabel: l10n.easyVoiceYes, run: _fine));
-        }
+        _askFine();
+      case VoiceMood(:final mood, :final reason):
+        _askMood(mood, reason);
       case VoiceTaken(:final meds, :final all):
         _meds(meds, all: all);
       case VoiceBloodPressure(:final check):
@@ -421,6 +420,40 @@ class _EasyVoiceScreenState extends ConsumerState<EasyVoiceScreen> {
     _tell(l10n.easyVoiceFailed);
   }
 
+  /// "İyiyim": with health consent it is the day's mood (Good), otherwise the plain check-in.
+  void _askFine() {
+    final l10n = AppLocalizations.of(context);
+    final home = widget.home;
+    if (home.consent == 'given') {
+      if (home.mood == 'Good') return _tell(l10n.easyFineDone);
+      return _askMood('Good', null);
+    }
+    home.checkedIn ? _tell(l10n.easyFineDone) : _confirm(_Ask(question: l10n.easyVoiceAskFine, yesLabel: l10n.easyVoiceYes, run: _fine));
+  }
+
+  /// "Eh işte" / "İyi değilim": read back, and only after "Evet" sent (like every other command).
+  void _askMood(String mood, String? reason) {
+    final l10n = AppLocalizations.of(context);
+    if (widget.home.consent != 'given') return _tell(l10n.easyVoiceHealthOff);
+    _confirm(_Ask(
+      question: switch (mood) { 'Good' => l10n.easyVoiceAskMoodGood, 'Okay' => l10n.easyVoiceAskMoodOkay, _ => l10n.easyVoiceAskMoodUnwell },
+      body: reason == null ? null : '${easyReasonEmoji(reason)} ${easyReasonLabel(l10n, reason)}',
+      yesLabel: l10n.easyVoiceYes,
+      run: () => _mood(mood, reason),
+    ));
+  }
+
+  Future<void> _mood(String mood, String? reason) async {
+    final l10n = AppLocalizations.of(context);
+    try {
+      final keep = mood == 'Unwell' && reason == null ? (widget.home.moodReasons ?? const <String>[]) : const <String>[];
+      await ref.read(easyApiProvider).mood(mood, reason == null ? keep : [reason]);
+      _done(mood == 'Unwell' ? l10n.easyVoiceMoodUnwellDone : l10n.easyFineThanks);
+    } catch (e) {
+      _failed(e);
+    }
+  }
+
   Future<void> _fine() async {
     final l10n = AppLocalizations.of(context);
     try {
@@ -474,10 +507,9 @@ class _EasyVoiceScreenState extends ConsumerState<EasyVoiceScreen> {
 
   /// A tapped example on "Tam anlayamadım" does the same as saying it.
   void _example(String what) {
-    final l10n = AppLocalizations.of(context);
     switch (what) {
       case 'fine':
-        widget.home.checkedIn ? _tell(l10n.easyFineDone) : _confirm(_Ask(question: l10n.easyVoiceAskFine, yesLabel: l10n.easyVoiceYes, run: _fine));
+        _askFine();
       case 'med':
         _meds(const []);
       case 'bp':

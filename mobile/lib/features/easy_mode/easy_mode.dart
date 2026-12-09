@@ -31,6 +31,7 @@ import '../location/location_screens.dart' show LocationReporterScope;
 import 'easy_call.dart';
 import 'easy_location.dart';
 import 'easy_messages.dart';
+import 'easy_mood.dart';
 import 'easy_voice.dart';
 import 'package:hally/core/design/icons.dart';
 
@@ -78,7 +79,11 @@ class EasyHome {
       required this.medications,
       this.help,
       this.consent = 'given',
-      this.askedBy});
+      this.askedBy,
+      this.mood,
+      this.moodReasons,
+      this.moodAt,
+      this.relationOfUserId});
 
   factory EasyHome.fromJson(Map<String, dynamic> j) => EasyHome(
         personId: j['personId'] as String,
@@ -89,6 +94,10 @@ class EasyHome {
         help: j['help'] == null ? null : HelpCall.fromJson(Map<String, dynamic>.from(j['help'] as Map)),
         consent: j['consent'] as String? ?? 'given',
         askedBy: j['askedBy'] as String?,
+        mood: j['mood'] as String?,
+        moodReasons: [for (final r in (j['moodReasons'] as List? ?? const [])) r as String],
+        moodAt: j['moodAt'] == null ? null : DateTime.parse(j['moodAt'] as String).toLocal(),
+        relationOfUserId: j['relationOfUserId'] as String?,
       );
 
   final String personId;
@@ -103,6 +112,14 @@ class EasyHome {
 
   /// The family member who added them ("Ayşe ... takip etmek istiyor").
   final String? askedBy;
+
+  /// Today's "Bugün nasılsın?": Good, Okay or Unwell; null before answering.
+  final String? mood;
+  final List<String>? moodReasons;
+  final DateTime? moodAt;
+
+  /// The family member they are related to: the first one "İyi değilim" offers to call.
+  final String? relationOfUserId;
 }
 
 /// "Aldım" was not recorded. [code]: `elder.already_taken` (that time is already marked), `elder.no_slot` (no planned
@@ -117,6 +134,9 @@ class AlreadyTakenException implements Exception {
 abstract interface class EasyApi {
   Future<EasyHome> home();
   Future<void> checkIn();
+
+  /// "Bugün nasılsın?" ([mood]: Good, Okay, Unwell; [reasons] after Unwell). Also today's check-in.
+  Future<void> mood(String mood, List<String> reasons);
 
   /// Throws [AlreadyTakenException] when that time is already marked.
   Future<void> taken(String medicationId);
@@ -164,6 +184,9 @@ class DioEasyApi implements EasyApi {
 
   @override
   Future<void> checkIn() => _call(() => _dio.post<void>('/api/v1/elder/checkin', data: const <String, Object?>{}));
+
+  @override
+  Future<void> mood(String mood, List<String> reasons) => _call(() => _dio.post<void>('/api/v1/elder/mood', data: {'mood': mood, 'reasons': reasons}));
 
   @override
   Future<void> taken(String medicationId) =>
@@ -402,7 +425,8 @@ class EasyHomeView extends ConsumerWidget {
                 Text(TimeOfDay.fromDateTime(now).format(context), style: theme.textTheme.titleLarge?.copyWith(fontFamily: HallyFonts.body, fontWeight: FontWeight.w700)),
               ]),
               const SizedBox(height: HallySpace.md),
-              _FineButton(home: home),
+              // With health consent the day's "İyiyim" is a mood ("Bugün nasılsın?"); without it, the plain button.
+              if (home.consent == 'given') EasyMoodCard(home: home) else _FineButton(home: home),
               const SizedBox(height: HallySpace.md),
               EasyVoiceButton(home: home, onHelp: onHelp),
               const SizedBox(height: HallySpace.md),
