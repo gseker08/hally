@@ -47,7 +47,9 @@ public class BillingOptions
         StrictDeviceControl = false,
     };
 
-    public PlanLimitOptions Plus { get; set; } = new() { MaxAdults = 6, ScansPerWeek = 0, ScansPerMonth = 100, ActiveShareLinks = 0, RemindersPerItem = 5 };
+    /// <summary>AssistantPerMonth = 300: fair use decided 2026-12-09 (AI cost plan), so one heavy family cannot cost more
+    /// than its subscription.</summary>
+    public PlanLimitOptions Plus { get; set; } = new() { MaxAdults = 6, ScansPerWeek = 0, ScansPerMonth = 100, ActiveShareLinks = 0, RemindersPerItem = 5, AssistantPerMonth = 300 };
 
     /// <summary>Store product ids. Empty = <see cref="DefaultProducts"/>.</summary>
     public List<ProductOptions> Products { get; set; } = [];
@@ -76,6 +78,7 @@ public class BillingOptions
         return new PlanLimits(o.MaxAdults, o.ScansPerWeek, o.ScansPerMonth, o.ActiveShareLinks, o.RemindersPerItem)
         {
             AssistantPerWeek = o.AssistantPerWeek,
+            AssistantPerMonth = o.AssistantPerMonth,
             LockDaysPerWeek = o.LockDaysPerWeek,
             BlockedApps = o.BlockedApps,
             BlockedSites = o.BlockedSites,
@@ -96,6 +99,7 @@ public class PlanLimitOptions
     public int ActiveShareLinks { get; set; }
     public int RemindersPerItem { get; set; }
     public int AssistantPerWeek { get; set; }
+    public int AssistantPerMonth { get; set; }
     public int LockDaysPerWeek { get; set; }
     public int BlockedApps { get; set; }
     public int BlockedSites { get; set; }

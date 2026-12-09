@@ -31,7 +31,7 @@ Future<void> startPhotoCapture(BuildContext context, WidgetRef ref, {required bo
 
 Future<void> _pick(BuildContext? sheetContext, BuildContext context, WidgetRef ref, ImageSource source, String sourceName) async {
   if (sheetContext != null) Navigator.of(sheetContext).pop();
-  final file = await ImagePicker().pickImage(source: source, maxWidth: 2400, imageQuality: 85);
+  final file = await ImagePicker().pickImage(source: source, maxWidth: 1600, maxHeight: 1600, imageQuality: 85);
   if (file == null || !context.mounted) return;
   final familyId = ref.read(meProvider).valueOrNull?.primaryFamily?.id;
   if (familyId == null) return;

@@ -141,9 +141,12 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      // The free plan's weekly messages are used: say so in the chat and offer Plus.
+      // The free plan's weekly messages are used: say so in the chat and offer Plus. Plus fair use (monthly): say
+      // when they renew, no paywall.
       final limited = e is ApiException && e.needsPlus;
-      setState(() => _entries.add(ChatEntry(id: 'err-${_entries.length}', fromUser: false, text: limited ? l10n.assistantLimitReached : l10n.assistantError)));
+      final monthly = e is ApiException && e.monthlyLimitReached;
+      final text = monthly ? assistantMonthlyLimitText(context, e) : limited ? l10n.assistantLimitReached : l10n.assistantError;
+      setState(() => _entries.add(ChatEntry(id: 'err-${_entries.length}', fromUser: false, text: text)));
       if (limited) openPaywallIfLimited(context, e);
     } finally {
       if (mounted) setState(() => _sending = false);

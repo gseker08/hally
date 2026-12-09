@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Live quality + cost check of AI models against the real provider. Not part of the solution or CI: it spends
+       real tokens and needs AI_API_KEY. See README.md. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Hally.Api\Hally.Api.csproj" />
+  </ItemGroup>
+
+</Project>

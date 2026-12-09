@@ -18,6 +18,7 @@ public class ProblemExceptionHandler(IProblemDetailsService problems, ILogger<Pr
             Features.Consents.HealthConsentException h => (StatusCodes.Status409Conflict, h.Code, h.Message),
             Features.Proposals.ConflictException c => (StatusCodes.Status409Conflict, c.Code, c.Message),
             Features.Billing.PlanLimitException l => (StatusCodes.Status402PaymentRequired, l.Code, l.Message),
+            Features.Billing.AssistantFairUseException a => (StatusCodes.Status429TooManyRequests, Features.Billing.AssistantFairUseException.Code, a.Message),
             Features.Billing.BillingUnavailableException b => (StatusCodes.Status503ServiceUnavailable, "billing.store_unavailable", b.Message),
             Infrastructure.Ai.AiUnavailableException => (StatusCodes.Status503ServiceUnavailable, "ai.unavailable", "The AI assistant is temporarily unavailable."),
             Features.Calls.CallsUnavailableException => (StatusCodes.Status503ServiceUnavailable, "call.unavailable", "Calls are not set up on this server."),
@@ -49,6 +50,13 @@ public class ProblemExceptionHandler(IProblemDetailsService problems, ILogger<Pr
             // The app opens the paywall with this trigger; the limit is shown in the copy.
             details.Extensions["trigger"] = limit.Trigger;
             details.Extensions["limit"] = limit.Limit;
+        }
+
+        if (ex is Features.Billing.AssistantFairUseException fairUse)
+        {
+            // Not a paywall: the app says the monthly allowance renews on resetsAt.
+            details.Extensions["limit"] = fairUse.Limit;
+            details.Extensions["resetsAt"] = fairUse.ResetsAt;
         }
 
         return await problems.TryWriteAsync(new() { HttpContext = ctx, ProblemDetails = details, Exception = ex });
