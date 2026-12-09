@@ -30,6 +30,9 @@ public record ReportExamDto(Guid Id, string Subject, DateOnly Date, string? Outc
 public record ReportChildDto(Guid ChildId, string FirstName, string Color, IReadOnlyList<ReportExamDto> Exams, int StudyMinutes,
     int? ScreenAvgMinutes, int? SleepAvgMinutes, int Cherries, int Activities);
 
+/// <summary>A relative's week of "Bugün nasılsın?" answers from Kolay mod (days without an answer are left out).</summary>
+public record ReportElderMoodDto(Guid PersonId, string FirstName, int Good, int Okay, int Unwell);
+
 public record ReportUpcomingExamDto(Guid ChildId, string ChildName, string Subject, DateOnly Date);
 
 /// <param name="BusiestDay">The day with the most events, when one has at least two.</param>
@@ -40,7 +43,8 @@ public record ReportNextWeekDto(DateOnly WeekStart, IReadOnlyList<ReportUpcoming
 /// <param name="Tip">One line for the coming week, or null.</param>
 /// <param name="Quiet">Nothing was logged at all (no report notification goes out for such a week).</param>
 public record WeeklyReportDto(int Offset, DateOnly WeekStart, DateOnly WeekEnd, int TasksDone, int TasksDonePrevious, int Events, int Exams,
-    IReadOnlyList<ReportAdultDto> Adults, int HelperCompleted, IReadOnlyList<ReportChildDto> Children, ReportNextWeekDto NextWeek, string? Tip, bool Quiet);
+    IReadOnlyList<ReportAdultDto> Adults, int HelperCompleted, IReadOnlyList<ReportChildDto> Children, ReportNextWeekDto NextWeek, string? Tip, bool Quiet,
+    IReadOnlyList<ReportElderMoodDto>? ElderMoods = null);
 
 /// <summary>
 /// "Haftanın özeti": the family's week (Monday-Sunday, family time zone) in one place, and the Sunday-evening (or
@@ -132,11 +136,21 @@ public class WeeklyReportService(HallyDbContext db, NotificationPublisher publis
             tip = Texts.Get(lang, "report.tip.busy", ("day", name), ("count", next.BusiestCount));
         }
 
+        var elders = children.Where(c => c.IsElder).ToList();
+        var elderIds = elders.Select(e => e.Id).ToList();
+        var elderMoods = await db.MoodChecks.AsNoTracking().Where(m => elderIds.Contains(m.ChildId) && m.Day >= monday && m.Day <= sunday).ToListAsync(ct);
+        var moodRows = elders.Where(e => elderMoods.Any(m => m.ChildId == e.Id))
+            .Select(e => new ReportElderMoodDto(e.Id, e.FirstName,
+                elderMoods.Count(m => m.ChildId == e.Id && m.Mood == Hally.Domain.Mood.Mood.Good),
+                elderMoods.Count(m => m.ChildId == e.Id && m.Mood == Hally.Domain.Mood.Mood.Okay),
+                elderMoods.Count(m => m.ChildId == e.Id && m.Mood == Hally.Domain.Mood.Mood.Unwell)))
+            .ToList();
+
         var weekExams = exams.Count(e => e.Date <= sunday);
         var quiet = thisWeek.Count == 0 && events.Count == 0 && weekExams == 0
                     && rows.All(r => r.StudyMinutes == 0 && r.ScreenAvgMinutes is null && r.SleepAvgMinutes is null && r.Cherries == 0);
         return new WeeklyReportDto(week, monday, sunday, thisWeek.Count, done.Count - thisWeek.Count, events.Count, weekExams,
-            adults, thisWeek.Count(t => t.CompletedByHelper), rows, next, tip, quiet);
+            adults, thisWeek.Count(t => t.CompletedByHelper), rows, next, tip, quiet && moodRows.Count == 0, moodRows);
     }
 
     /// <summary>The notification body: a few counts, most telling first.</summary>
@@ -157,6 +171,11 @@ public class WeeklyReportService(HallyDbContext db, NotificationPublisher publis
         if (cherries > 0)
         {
             parts.Add(Texts.Get(lang, "report.body.cherries", ("count", cherries)));
+        }
+
+        foreach (var e in (r.ElderMoods ?? []).Where(e => e.Unwell > 0).Take(1))
+        {
+            parts.Add(Texts.Plural(lang, "report.body.elderUnwell", e.Unwell, ("name", e.FirstName)));
         }
 
         if (r.NextWeek.Exams.Count > 0)

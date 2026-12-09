@@ -324,6 +324,8 @@ void main() {
     expect(find.byKey(const Key('easy.messages')), findsNothing);
 
     // Only Güler wrote: the card opens her chat straight away.
+    await tester.ensureVisible(find.byKey(const Key('easy.messages.new')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('easy.messages.new')));
     await tester.pumpAndSettle();
     await _shot(tester, '3-sohbet');

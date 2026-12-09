@@ -5029,7 +5029,7 @@
   "emergencyShareWhatsApp": "WhatsApp ile gönder",
   "emergencyShareOther": "Başka uygulamayla paylaş",
   "emergencyShareNote": "Link 24 saat açık kalır, sonra kendiliğinden kapanır. Uygulama gerekmez.",
-  "privacyPointElder": "Yakınının bilgilerini onun bilgisi ve rızasıyla sen girersin. İlaç, ölçüm ve sağlık bilgileri sadece ailende görünür; çocuğun telefonu görmez. Kolay mod telefonu konumu \"Yardım\"a basıldığında bir kez gönderir; aile haritasında ise yalnızca yakının kendi telefonunda \"Evet\" derse görünür ve istediği an kapatabilir; yardım çağrıları 30 gün, \"İyiyim\" kayıtları 90 gün sonra silinir. Acil durum kartı linki 24 saat sonra kendiliğinden kapanır.",
+  "privacyPointElder": "Yakınının bilgilerini onun bilgisi ve rızasıyla sen girersin. İlaç, ölçüm ve sağlık bilgileri sadece ailende görünür; çocuğun telefonu görmez. Kolay mod telefonu konumu \"Yardım\"a basıldığında bir kez gönderir; aile haritasında ise yalnızca yakının kendi telefonunda \"Evet\" derse görünür ve istediği an kapatabilir; yardım çağrıları 30 gün, \"İyiyim\" kayıtları 90 gün sonra silinir. Acil durum kartı linki 24 saat sonra kendiliğinden kapanır. Kolay mod'daki \"Bugün nasılsın?\" cevabı da sağlık bilgisi sayılır: ebeveynler ve sağlık izni olan aile üyeleri görür, 90 gün sonra silinir.",
   "assistantLimitReached": "Bu haftaki ücretsiz mesajların bitti. Pazartesi yenilenir; Hally Plus ile sınırsız sorabilirsin.",
   "plusLockedReportTitle": "Haftalık aile raporu Hally Plus'ta",
   "plusLockedReportBody": "Haftanın yük dengesi, sınavlar ve öneriler her pazar bildirimle gelsin.",
@@ -6114,5 +6114,97 @@
   "easyLocStart": "Konumunu ailenle paylaş",
   "easyLocShare": "Paylaş",
   "easyLocStartAsk": "Konumunu ailenle paylaşalım mı?",
-  "easyLocCancel": "Vazgeç"
+  "easyLocCancel": "Vazgeç",
+  "easyMoodQuestion": "Bugün nasılsın?",
+  "easyMoodGood": "İyiyim",
+  "easyMoodOkay": "Eh işte",
+  "easyMoodUnwell": "İyi değilim",
+  "easyMoodHint": "Birine dokun",
+  "easyMoodHintBy": "Birine dokun · kontrol saati {time}",
+  "@easyMoodHintBy": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "easyMoodSent": "Ailene iletildi · {time}",
+  "@easyMoodSent": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "easyMoodChange": "Değiştir",
+  "easyMoodChangeHint": "Gün içinde değişirse tekrar söyleyebilirsin",
+  "easyMoodUnwellTitle": "Geçmiş olsun.\nAilene haber verdim.",
+  "easyMoodWhy": "İstersen ne olduğunu da söyle:",
+  "easyMoodReasonPain": "Ağrım var",
+  "easyMoodReasonTired": "Yorgunum",
+  "easyMoodReasonDown": "Canım sıkkın",
+  "easyMoodReasonLonely": "Yalnızım",
+  "easyMoodCall": "Ara: {name}",
+  "@easyMoodCall": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "easyMoodOk": "Tamam",
+  "easyMoodSos": "Acil bir durumsa Yardım'a basılı tut",
+  "easyVoiceAskMoodGood": "Bugün iyisiniz. Ailenize söyleyeyim mi?",
+  "easyVoiceAskMoodOkay": "Bugün eh işte. Ailenize söyleyeyim mi?",
+  "easyVoiceAskMoodUnwell": "Bugün iyi hissetmiyorsunuz. Ailenize söyleyeyim mi?",
+  "easyVoiceMoodUnwellDone": "Geçmiş olsun, ailenize haber verdim.",
+  "elderUnwellTitle": "{name} bugün iyi hissetmiyor",
+  "@elderUnwellTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "elderUnwellBody": "{time} · \"İyi değilim\" dedi",
+  "@elderUnwellBody": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "elderUnwellVideo": "Görüntülü",
+  "elderUnwellTalked": "Konuştum",
+  "elderMoodRow": "{name} · {mood}",
+  "@elderMoodRow": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "mood": {
+        "type": "String"
+      }
+    }
+  },
+  "moodUnwell": "İyi değil",
+  "moodElderNudgeTitle": "Son 3 günde {count} kez iyi değildi",
+  "@moodElderNudgeTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "moodElderNudgeBody": "Bugün uğramak ya da görüntülü aramak iyi gelebilir. Ağrı sürüyorsa doktora soracaklarınıza ekleyebilirsin.",
+  "moodElderEmpty": "Henüz cevap yok. Kolay mod telefonunda her gün sorulur.",
+  "moodElderPrivacy": "Ebeveynler ve sağlık izni verdiğin aile üyeleri görür; çocukların telefonu görmez. Kayıtlar 90 gün sonra silinir. Tıbbi değerlendirme değildir.",
+  "reportElderMoodTitle": "{name} bu hafta",
+  "@reportElderMoodTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

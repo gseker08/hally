@@ -37,6 +37,9 @@ public record FamilyAccessInfo(FamilyRole Role, IReadOnlySet<Guid>? ChildScope, 
     /// with the health permission (user's decision, 2026-12-04).</summary>
     public bool SeesMedication(Guid childId) => SeesChild(childId) && (!Relative || CanSeeHealth);
 
+    /// <summary>Health data such as a relative's mood: parents, and caregivers or relatives with the health permission.</summary>
+    public bool SeesHealth(Guid childId) => SeesChild(childId) && (IsParent || CanSeeHealth);
+
     /// <summary>Items tagged with children (tasks, events). Untagged items belong to the whole family and stay visible.</summary>
     public bool SeesTagged(IReadOnlyCollection<Guid> childIds) => ChildScope is null || childIds.Count == 0 || childIds.Any(ChildScope.Contains);
 

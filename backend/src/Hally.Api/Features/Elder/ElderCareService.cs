@@ -3,10 +3,12 @@ using Hally.Api.Features.ChildMode;
 using Hally.Api.Features.Notifications;
 using Hally.Domain.Common;
 using Hally.Domain.Families;
+using Hally.Domain.Mood;
 using Hally.Domain.Notifications;
 using Hally.Domain.Users;
 using Hally.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using MoodValue = Hally.Domain.Mood.Mood;
 
 namespace Hally.Api.Features.Elder;
 
@@ -19,8 +21,12 @@ public record HelpCallDto(Guid Id, Guid PersonId, string PersonName, DateTimeOff
 /// <param name="CheckedInByName">Who wrote "Konuştum, iyi"; null when the person pressed it themselves.</param>
 /// <param name="Late">Past the check-in time (plus the grace period) and still no "İyiyim" today.</param>
 /// <param name="HasEasyPhone">A phone in Kolay mod is paired for this person.</param>
+/// <param name="Mood">Today's "Bugün nasılsın?" answer (Good, Okay or Unwell); null when not answered or when the caller may
+/// not see health data.</param>
+/// <param name="MoodReasons">Pain, Tired, Down, Lonely (after "İyi değilim").</param>
+/// <param name="MoodAt">When the answer was last given or changed.</param>
 public record ElderStatusDto(Guid PersonId, string FirstName, string? CheckInBy, DateTimeOffset? CheckedInAt, string? CheckedInByName, bool Late,
-    bool HasEasyPhone, HelpCallDto? ActiveHelp);
+    bool HasEasyPhone, HelpCallDto? ActiveHelp, string? Mood = null, IReadOnlyList<string>? MoodReasons = null, DateTimeOffset? MoodAt = null);
 
 public static class ElderTexts
 {
@@ -43,6 +49,79 @@ public class ElderCareService(HallyDbContext db, NotificationPublisher publisher
             .Select(m => m.UserId).ToList();
         var users = await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id)).Select(u => new { u.Id, u.Locale }).ToListAsync(ct);
         return users.Select(u => (u.Id, u.Locale)).ToList();
+    }
+
+    /// <summary>Adults who may see this person's health data (mood): parents, and caregivers or relatives with the health
+    /// permission whose access is current and whose list includes the person.</summary>
+    public async Task<List<(Guid Id, string Locale)>> HealthWatchersAsync(Guid familyId, Guid personId, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        var members = await db.FamilyMembers.AsNoTracking().Where(m => m.FamilyId == familyId).ToListAsync(ct);
+        var ids = members.Where(m => m.Role != FamilyRole.Caregiver
+                                     || (m.CanSeeHealth && m.HasAccess(now) && (m.ChildIds.Count == 0 || m.ChildIds.Contains(personId))))
+            .Select(m => m.UserId).ToList();
+        var users = await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id)).Select(u => new { u.Id, u.Locale }).ToListAsync(ct);
+        return users.Select(u => (u.Id, u.Locale)).ToList();
+    }
+
+    /// <summary>
+    /// "Bugün nasılsın?" from Kolay mod. Any answer is also today's "İyiyim" check-in, so nobody is told the person did not
+    /// check in. The first "İyi değilim" of the day sends an orange notice to adults who may see health data; "İyiyim" and
+    /// "Eh işte" stay quiet (they show on Today). Answering again changes the answer.
+    /// </summary>
+    public async Task<MoodCheck> SetMoodAsync(Child person, MoodValue mood, IReadOnlyCollection<MoodReason> reasons, CancellationToken ct)
+    {
+        if (!MoodCheck.ElderMoods.Contains(mood))
+        {
+            throw new DomainException("mood.invalid", $"Unknown value '{mood}'.");
+        }
+
+        if (reasons.Any(r => !MoodCheck.ElderReasons.Contains(r)))
+        {
+            throw new DomainException("mood.reason_invalid", "Unknown reason.");
+        }
+
+        var now = clock.GetUtcNow();
+        var tz = await db.Families.AsNoTracking().Where(f => f.Id == person.FamilyId).Select(f => f.TimeZoneId).FirstAsync(ct);
+        var day = FamilyTimeZone.LocalDate(now, tz);
+        var check = await db.MoodChecks.FirstOrDefaultAsync(m => m.ChildId == person.Id && m.Day == day, ct);
+        var wasUnwell = check?.Mood == MoodValue.Unwell;
+        if (check is null)
+        {
+            check = new MoodCheck(person.FamilyId, person.Id, day, now);
+            db.MoodChecks.Add(check);
+        }
+
+        check.Answer(mood, mood == MoodValue.Unwell ? reasons : [], now);
+        if (mood == MoodValue.Unwell && !wasUnwell)
+        {
+            var reason = check.Reasons.Count > 0 ? check.Reasons[0] : (MoodReason?)null;
+            foreach (var (id, locale) in await HealthWatchersAsync(person.FamilyId, person.Id, ct))
+            {
+                var body = reason is { } r
+                    ? Texts.Get(locale, "mood.unwell.body.reason", ("reason", Texts.Get(locale, $"mood.reason.{r}")), ("time", FamilyTimeZone.ToFamilyTime(now, tz).ToString("HH:mm")))
+                    : Texts.Get(locale, "mood.unwell.body", ("time", FamilyTimeZone.ToFamilyTime(now, tz).ToString("HH:mm")));
+                await publisher.AddAsync(id, person.FamilyId, NotificationKind.ElderUnwell, Texts.Get(locale, "mood.unwell.title", ("person", person.FirstName)),
+                    body, null, person.Id, $"mood:unwell:{person.Id:N}:{day:yyyyMMdd}:{id:N}", ct);
+            }
+        }
+
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            // Two taps at once: the other request saved today's answer first; this one changes it.
+            db.ChangeTracker.Clear();
+            check = await db.MoodChecks.FirstAsync(m => m.ChildId == person.Id && m.Day == day, ct);
+            check.Answer(mood, mood == MoodValue.Unwell ? reasons : [], now);
+            await db.SaveChangesAsync(ct);
+        }
+
+        await CheckInAsync(person, null, ct);
+        await publisher.FlushPushAsync(ct);
+        return check;
     }
 
     public async Task<ElderCheckIn> CheckInAsync(Child person, Guid? byUserId, CancellationToken ct)
@@ -122,7 +201,8 @@ public class ElderCareService(HallyDbContext db, NotificationPublisher publisher
             by is null ? null : ElderTexts.First(by), h.HandledAt);
     }
 
-    public async Task<List<ElderStatusDto>> StatusAsync(Guid familyId, Func<Guid, bool> sees, CancellationToken ct)
+    /// <param name="seesHealth">Whether the caller may see a person's mood; null = same as <paramref name="sees"/>.</param>
+    public async Task<List<ElderStatusDto>> StatusAsync(Guid familyId, Func<Guid, bool> sees, CancellationToken ct, Func<Guid, bool>? seesHealth = null)
     {
         var now = clock.GetUtcNow();
         var tz = await db.Families.AsNoTracking().Where(f => f.Id == familyId).Select(f => f.TimeZoneId).FirstAsync(ct);
@@ -135,6 +215,9 @@ public class ElderCareService(HallyDbContext db, NotificationPublisher publisher
         var calls = await db.HelpCalls.AsNoTracking().Where(h => ids.Contains(h.ChildId) && h.CreatedAt > since)
             .OrderByDescending(h => h.CreatedAt).ToListAsync(ct);
         var phones = await db.ChildDevices.AsNoTracking().Where(d => ids.Contains(d.ChildId) && d.RevokedAt == null).Select(d => d.ChildId).ToListAsync(ct);
+        var health = seesHealth ?? sees;
+        var healthIds = ids.Where(health).ToList();
+        var moods = await db.MoodChecks.AsNoTracking().Where(m => healthIds.Contains(m.ChildId) && m.Day == today).ToListAsync(ct);
         var result = new List<ElderStatusDto>();
         foreach (var e in elders)
         {
@@ -144,8 +227,10 @@ public class ElderCareService(HallyDbContext db, NotificationPublisher publisher
                 : null;
             var late = checkIn is null && e.CheckInBy is { } t && now >= FamilyTimeZone.FromFamilyTime(today.ToDateTime(t), tz) + Grace;
             var help = calls.FirstOrDefault(h => h.ChildId == e.Id);
+            var mood = moods.FirstOrDefault(m => m.ChildId == e.Id);
             result.Add(new ElderStatusDto(e.Id, e.FirstName, e.CheckInBy?.ToString("HH:mm"), checkIn?.At, by is null ? null : ElderTexts.First(by), late,
-                phones.Contains(e.Id), help is null ? null : await ToDtoAsync(help, ct)));
+                phones.Contains(e.Id), help is null ? null : await ToDtoAsync(help, ct), mood?.Mood.ToString(),
+                mood?.Reasons.Select(r => r.ToString()).ToList(), mood is null ? null : mood.AnsweredAt ?? mood.CreatedAt));
         }
 
         return result;

@@ -24,8 +24,17 @@ public record EasyMedicationDto(Guid Id, string Name, string? Dose, List<SlotDto
 /// <param name="CheckedIn">Already said "İyiyim" today (or a family member wrote "Konuştum, iyi").</param>
 /// <param name="Help">The last help call of the past two hours, so the screen can show "Güler ilgileniyor".</param>
 /// <param name="Consent">"given", "pending" (show the "Sağlık bilgilerin tutulsun mu?" screen), "declined" or "none".</param>
+/// <param name="Mood">Today's "Bugün nasılsın?" answer: Good, Okay or Unwell; null before answering.</param>
+/// <param name="RelationOfUserId">The family member the person is related to ("Kızım Güler"): the first one "İyi değilim" offers to call.</param>
 public record EasyHomeDto(Guid PersonId, string FirstName, string? CheckInBy, bool CheckedIn, List<EasyMedicationDto> Medications,
-    HelpCallDto? Help, string Consent = "given", string? AskedBy = null);
+    HelpCallDto? Help, string Consent = "given", string? AskedBy = null, string? Mood = null, IReadOnlyList<string>? MoodReasons = null,
+    DateTimeOffset? MoodAt = null, Guid? RelationOfUserId = null);
+
+/// <param name="Mood">Good ("İyiyim"), Okay ("Eh işte") or Unwell ("İyi değilim").</param>
+/// <param name="Reasons">After "İyi değilim", optional: Pain, Tired, Down, Lonely.</param>
+public record EasyMoodRequest(string Mood, IReadOnlyList<string>? Reasons = null);
+
+public record EasyMoodDto(string Mood, IReadOnlyList<string> Reasons, DateTimeOffset At);
 
 public class CheckInTimeRequestValidator : AbstractValidator<CheckInTimeRequest>
 {
@@ -71,7 +80,21 @@ public class EasyModeController(HallyDbContext db, ElderCareService care, Medica
         // Calling family members uses the child-mode call endpoints (api/v1/child/calls).
         return new EasyHomeDto(person.Id, person.FirstName, status.CheckInBy, status.CheckedInAt is not null, list, status.ActiveHelp,
             Consents.MyConsentsController.StateOf(person),
-            person.RelationOf is { } by ? await db.Users.AsNoTracking().Where(u => u.Id == by).Select(u => u.DisplayName).FirstOrDefaultAsync(ct) : null);
+            person.RelationOf is { } by ? await db.Users.AsNoTracking().Where(u => u.Id == by).Select(u => u.DisplayName).FirstOrDefaultAsync(ct) : null,
+            status.Mood, status.MoodReasons, status.MoodAt, person.RelationOf);
+    }
+
+    /// <summary>"Bugün nasılsın?": İyiyim / Eh işte / İyi değilim. Also today's "İyiyim" check-in. A mood is health data, so it
+    /// needs the person's consent like medicines and readings.</summary>
+    [HttpPost("mood")]
+    public async Task<EasyMoodDto> SetMood(EasyMoodRequest request, CancellationToken ct)
+    {
+        var person = await PersonAsync(ct);
+        Consents.HealthConsentGuard.Ensure(person);
+        var mood = Features.Mood.ChildMoodController.Parse<Hally.Domain.Mood.Mood>(request.Mood, "mood.invalid");
+        var reasons = (request.Reasons ?? []).Select(r => Features.Mood.ChildMoodController.Parse<Hally.Domain.Mood.MoodReason>(r, "mood.reason_invalid")).ToList();
+        var check = await care.SetMoodAsync(person, mood, reasons, ct);
+        return new EasyMoodDto(check.Mood.ToString(), check.Reasons.Select(r => r.ToString()).ToList(), check.AnsweredAt ?? check.CreatedAt);
     }
 
     /// <summary>"İyiyim". Pressing it again the same day changes nothing.</summary>
@@ -167,7 +190,7 @@ public class ElderCareController(HallyDbContext db, ElderCareService care) : Con
     [CaregiverAllowed]
     [HttpGet("elder-status")]
     public Task<List<ElderStatusDto>> Status(Guid familyId, CancellationToken ct) =>
-        care.StatusAsync(familyId, HttpContext.Access().SeesChild, ct);
+        care.StatusAsync(familyId, HttpContext.Access().SeesChild, ct, HttpContext.Access().SeesHealth);
 
     [HttpPut("children/{childId:guid}/check-in-time")]
     public async Task<IActionResult> SetTime(Guid familyId, Guid childId, CheckInTimeRequest request, CancellationToken ct)

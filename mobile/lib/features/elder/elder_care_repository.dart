@@ -59,6 +59,9 @@ class ElderStatus {
     required this.late,
     required this.hasEasyPhone,
     this.activeHelp,
+    this.mood,
+    this.moodReasons = const [],
+    this.moodAt,
   });
 
   factory ElderStatus.fromJson(Map<String, dynamic> j) => ElderStatus(
@@ -70,6 +73,9 @@ class ElderStatus {
         late: j['late'] as bool? ?? false,
         hasEasyPhone: j['hasEasyPhone'] as bool? ?? false,
         activeHelp: j['activeHelp'] == null ? null : HelpCall.fromJson(j['activeHelp'] as Map<String, dynamic>),
+        mood: j['mood'] as String?,
+        moodReasons: [for (final r in (j['moodReasons'] as List? ?? const [])) r as String],
+        moodAt: j['moodAt'] == null ? null : DateTime.parse(j['moodAt'] as String).toLocal(),
       );
 
   final String personId;
@@ -84,6 +90,11 @@ class ElderStatus {
   final bool late;
   final bool hasEasyPhone;
   final HelpCall? activeHelp;
+
+  /// Today's "Bugün nasılsın?" (Good, Okay, Unwell); null when not answered or when this adult may not see health data.
+  final String? mood;
+  final List<String> moodReasons;
+  final DateTime? moodAt;
 }
 
 abstract interface class ElderCareRepository {

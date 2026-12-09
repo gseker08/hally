@@ -66,6 +66,15 @@ class VoiceMessage extends EasyVoiceCommand {
   final String text;
 }
 
+/// "Bugün pek iyi değilim", "eh işte", "başım ağrıyor": [mood] is Okay or Unwell, [reason] (Pain, Tired, Down,
+/// Lonely) when one was heard. A plain "İyiyim" stays [VoiceFine].
+class VoiceMood extends EasyVoiceCommand {
+  const VoiceMood(super.heard, this.mood, {this.reason});
+
+  final String mood;
+  final String? reason;
+}
+
 class VoiceHelp extends EasyVoiceCommand {
   const VoiceHelp(super.heard);
 }
@@ -242,6 +251,118 @@ const _id = _Words(
   yes: ['ya', 'iya', 'betul', 'benar', 'oke', 'boleh'],
   no: ['tidak', 'nggak', 'enggak', 'batal', 'jangan', 'salah'],
 );
+
+/// "Bugün nasılsın?" answers other than "İyiyim", per language. [okay] is checked before [unwell] ("fena değil"), and
+/// both before "iyi" ("iyi değilim"). A reason alone ("yorgunum") also means not well.
+typedef _MoodWords = ({List<String> okay, List<String> unwell, Map<String, List<String>> reasons});
+
+const _moodWords = <String, _MoodWords>{
+  'tr': (
+    okay: ['eh işte', 'eh iste', 'idare eder', 'şöyle böyle', 'söyle böyle', 'fena değil', 'fena degil', 'orta halli'],
+    unwell: ['değil', 'degil', 'kötü', 'kotu', 'hasta', 'rahatsız', 'rahatsiz', 'berbat', 'halsiz', 'keyifsiz', 'iyi hissetmiyorum'],
+    reasons: {
+      'Pain': ['ağrı', 'agri', 'ağrıyor', 'sızl', 'sizl'],
+      'Tired': ['yorgun', 'bitkin', 'uykusuz', 'halsiz'],
+      'Down': ['sıkkın', 'sikkin', 'sıkıl', 'canım sıkı', 'moralim', 'üzgün', 'uzgun', 'keyifsiz'],
+      'Lonely': ['yalnız', 'yalniz'],
+    },
+  ),
+  'en': (
+    okay: ['so so', 'not bad', 'could be better', 'meh', 'okayish', 'okay ish'],
+    unwell: ['not well', 'not good', 'not great', 'not fine', 'unwell', 'sick', 'bad', 'poorly', 'ill', 'awful', 'terrible'],
+    reasons: {
+      'Pain': ['pain', 'hurt', 'ache', 'aching', 'sore'],
+      'Tired': ['tired', 'exhausted', 'sleepy', 'weary', 'worn out'],
+      'Down': ['sad', 'feel down', 'feeling down', 'low', 'blue', 'upset', 'depressed'],
+      'Lonely': ['lonely', 'alone'],
+    },
+  ),
+  'de': (
+    okay: ['geht so', 'so lala', 'einigermaßen', 'mittelmäßig', 'nicht schlecht'],
+    unwell: ['nicht gut', 'schlecht', 'krank', 'unwohl', 'mies'],
+    reasons: {
+      'Pain': ['schmerz', 'tut weh', 'weh'],
+      'Tired': ['müde', 'erschöpft', 'schlapp'],
+      'Down': ['traurig', 'bedrückt', 'niedergeschlagen'],
+      'Lonely': ['einsam', 'allein'],
+    },
+  ),
+  'ja': (
+    okay: ['まあまあ', 'ふつう', '普通', 'そこそこ'],
+    unwell: ['よくない', '良くない', '具合が悪', '調子が悪', '気分が悪', 'しんどい', 'つらい', '辛い', 'じゃない'],
+    reasons: {
+      'Pain': ['痛', 'いたい'],
+      'Tired': ['疲れ', 'つかれ', 'だるい'],
+      'Down': ['落ち込', '憂うつ', '気分が沈'],
+      'Lonely': ['さみしい', '寂しい', '淋しい'],
+    },
+  ),
+  'ko': (
+    okay: ['그저 그래', '그럭저럭', '보통'],
+    unwell: ['안 좋', '안좋', '나빠', '별로', '않아'],
+    reasons: {
+      'Pain': ['아파', '아프', '통증'],
+      'Tired': ['피곤', '지쳐', '힘들'],
+      'Down': ['우울', '슬퍼'],
+      'Lonely': ['외로', '쓸쓸'],
+    },
+  ),
+  'zh': (
+    okay: ['还行', '一般', '马马虎虎', '凑合'],
+    unwell: ['不好', '不舒服', '难受', '生病', '不太好'],
+    reasons: {
+      'Pain': ['疼', '痛'],
+      'Tired': ['累', '疲'],
+      'Down': ['难过', '心情不好', '郁闷', '伤心'],
+      'Lonely': ['孤单', '寂寞'],
+    },
+  ),
+  'pt': (
+    okay: ['mais ou menos', 'assim assim', 'razoável', 'razoavel'],
+    unwell: ['não estou bem', 'nao estou bem', 'não tô bem', 'mal', 'doente', 'péssimo', 'pessimo'],
+    reasons: {
+      'Pain': ['dor', 'doendo', 'dói', 'doi'],
+      'Tired': ['cansad', 'exaust'],
+      'Down': ['triste', 'desanimad', 'pra baixo'],
+      'Lonely': ['sozinh', 'solitári', 'solitari'],
+    },
+  ),
+  'hi': (
+    okay: ['ठीक ठाक', 'ठीक-ठाक', 'ऐसा वैसा', 'चल रहा'],
+    unwell: ['ठीक नहीं', 'अच्छा नहीं', 'बीमार', 'तबीयत खराब', 'खराब'],
+    reasons: {
+      'Pain': ['दर्द'],
+      'Tired': ['थक', 'थकान'],
+      'Down': ['उदास'],
+      'Lonely': ['अकेल'],
+    },
+  ),
+  'id': (
+    okay: ['lumayan', 'biasa saja', 'begitu begitu'],
+    unwell: ['tidak baik', 'kurang sehat', 'kurang baik', 'nggak enak', 'tidak enak', 'sakit', 'tidak sehat'],
+    reasons: {
+      'Pain': ['nyeri', 'pegal', 'sakit'],
+      'Tired': ['capek', 'capai', 'lelah', 'letih'],
+      'Down': ['sedih', 'murung'],
+      'Lonely': ['kesepian'],
+    },
+  ),
+};
+
+/// "Eh işte" / "iyi değilim" / "başım ağrıyor" as a mood, or null. Checked after medicines, calls and messages.
+VoiceMood? _moodIn(String heard, String text, List<String> tokens, String lang, bool ns) {
+  final m = _moodWords[lang] ?? _moodWords['en']!;
+  String? reason;
+  for (final e in m.reasons.entries) {
+    if (_hasAny(text, tokens, e.value, ns)) {
+      reason = e.key;
+      break;
+    }
+  }
+  if (_hasAny(text, tokens, m.okay, ns) && reason == null) return VoiceMood(heard, 'Okay');
+  if (reason != null || _hasAny(text, tokens, m.unwell, ns)) return VoiceMood(heard, 'Unwell', reason: reason);
+  return null;
+}
 
 _Words _wordsFor(String lang) => switch (lang) {
       'tr' => _tr,
@@ -484,7 +605,7 @@ CallContact? _contactIn(List<String> tokens, List<CallContact> contacts, String 
 }
 
 /// What was said, as a command. Order matters: "Yardım" first (it always asks again), then numbers (a reading), then
-/// medicines, messages, calls and "İyiyim".
+/// medicines, messages, calls, how they feel ("eh işte", "iyi değilim") and "İyiyim".
 EasyVoiceCommand parseEasyCommand(String heard, String lang, {List<EasyMedication> meds = const [], List<CallContact> contacts = const []}) {
   final w = _wordsFor(lang);
   final ns = _noSpaces(lang);
@@ -542,6 +663,7 @@ EasyVoiceCommand parseEasyCommand(String heard, String lang, {List<EasyMedicatio
   final video = _hasAny(text, tokens, _videoWords[lang] ?? _videoWords['en']!, ns);
   if (saysCall || video || (contact != null && tokens.length <= 2)) return VoiceCall(heard, contact, video: video);
 
+  if (_moodIn(heard, text, tokens, lang, ns) case final mood?) return mood;
   if (_hasAny(text, tokens, w.fine, ns)) return VoiceFine(heard);
   return VoiceUnknown(heard);
 }

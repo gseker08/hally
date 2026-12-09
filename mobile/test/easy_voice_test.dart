@@ -35,6 +35,9 @@ class _Api implements EasyApi {
   Future<void> checkIn() async => calls.add('checkin');
 
   @override
+  Future<void> mood(String mood, List<String> reasons) async => calls.add('mood $mood ${reasons.join(',')}'.trim());
+
+  @override
   Future<void> taken(String medicationId) async => calls.add('taken $medicationId');
 
   @override
@@ -110,6 +113,34 @@ void main() {
     test('İyiyim', () {
       expect(p('İyiyim'), isA<VoiceFine>());
       expect(p('iyiyim kızım'), isA<VoiceFine>());
+    });
+
+    test('how they feel: eh işte, iyi değilim, and a reason alone', () {
+      (String, String?) m(String s) {
+        final c = p(s);
+        return c is VoiceMood ? (c.mood, c.reason) : ('-', null);
+      }
+
+      expect(m('eh işte'), ('Okay', null));
+      expect(m('idare eder'), ('Okay', null));
+      expect(m('fena değil'), ('Okay', null));
+      expect(m('bugün pek iyi değilim'), ('Unwell', null));
+      expect(m('İyi hissetmiyorum'), ('Unwell', null));
+      expect(m('başım ağrıyor'), ('Unwell', 'Pain'));
+      expect(m('çok yorgunum'), ('Unwell', 'Tired'));
+      expect(m('canım sıkkın'), ('Unwell', 'Down'));
+      expect(m('kendimi yalnız hissediyorum'), ('Unwell', 'Lonely'));
+      expect(p('ilacımı aldım'), isA<VoiceTaken>(), reason: 'a medicine still wins');
+    });
+
+    test('other languages', () {
+      expect((parseEasyCommand("I'm not feeling well, my back hurts", 'en') as VoiceMood).reason, 'Pain');
+      expect((parseEasyCommand('so-so', 'en') as VoiceMood).mood, 'Okay');
+      expect((parseEasyCommand('mir geht es nicht gut', 'de') as VoiceMood).mood, 'Unwell');
+      expect((parseEasyCommand('今日は疲れた', 'ja') as VoiceMood).reason, 'Tired');
+      expect((parseEasyCommand('我不太好', 'zh') as VoiceMood).mood, 'Unwell');
+      expect((parseEasyCommand('estou me sentindo sozinha', 'pt') as VoiceMood).reason, 'Lonely');
+      expect((parseEasyCommand('saya lelah', 'id') as VoiceMood).reason, 'Tired');
     });
 
     test('Yardım always wins and only asks', () {
@@ -252,11 +283,24 @@ void main() {
       await open(tester);
       voice.say('iyiyim');
       await tester.pumpAndSettle();
-      expect(find.text('İyi olduğunuzu ailenize bildireyim mi?'), findsOneWidget);
+      expect(find.text('Bugün iyisiniz. Ailenize söyleyeyim mi?'), findsOneWidget);
       voice.say('hayır');
       await tester.pumpAndSettle();
       expect(api.calls, isEmpty);
       expect(find.byKey(const Key('easy.voiceScreen')), findsNothing);
+    });
+
+    testWidgets('"iyi değilim, başım ağrıyor" asks first, then tells the family', (tester) async {
+      await open(tester);
+      voice.say('bugün iyi değilim başım ağrıyor');
+      await tester.pumpAndSettle();
+      expect(find.text('Bugün iyi hissetmiyorsunuz. Ailenize söyleyeyim mi?'), findsOneWidget);
+      expect(find.text('🤕 Ağrım var'), findsOneWidget);
+      expect(api.calls, isEmpty);
+      voice.say('evet');
+      await tester.pumpAndSettle();
+      expect(api.calls, ['mood Unwell Pain']);
+      expect(find.text('Geçmiş olsun, ailenize haber verdim.'), findsOneWidget);
     });
 
     testWidgets('two medicines due: asks which, then saves the tapped one', (tester) async {
