@@ -51,7 +51,23 @@ class _FakeSharing implements SharingRepository {
       helperCompleted: 0,
       adults: const [('Ayşe', 14), ('Mehmet', 13)],
       children: includeChildNames ? const [('Ela', 9)] : const [],
+      bestDay: offset == 0 ? DateTime(2026, 12, 2) : null,
+      topKind: offset == 0 ? 'Shopping' : null,
     );
+  }
+}
+
+class _MemoryCelebrated implements CelebratedWeekStore {
+  String? week;
+  int writes = 0;
+
+  @override
+  Future<String?> read() async => week;
+
+  @override
+  Future<void> write(String weekStart) async {
+    writes++;
+    week = weekStart;
   }
 }
 
@@ -116,30 +132,77 @@ void main() {
     expect(find.text('Aktif link yok'), findsOneWidget);
   });
 
-  testWidgets('weekly story card: the week drawn by the app, last week and child names reload it', (tester) async {
-    tester.view.physicalSize = const Size(1080, 2340);
+  testWidgets('weekly celebration: big number, micro stats, the shared card; weeks and child names reload it', (tester) async {
+    tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     final repo = _FakeSharing();
     await tester.pumpWidget(_app(const WeeklyCardScreen(), repo));
     await tester.pumpAndSettle();
+    expect(find.byKey(const Key('weekly.number')), findsOneWidget);
+    expect(find.text('BU HAFTA BİRLİKTE'), findsNWidgets(2), reason: 'the screen and the shared card');
+    expect(find.text('Ayşe ve Mehmet · harika bir hafta'), findsOneWidget);
+    expect(find.byKey(const Key('weekly.stat.bestDay')), findsOneWidget);
+    expect(find.text('Çarşamba'), findsWidgets);
+    expect(find.byKey(const Key('weekly.stat.topKind')), findsOneWidget);
+    expect(find.text('3 öneri'), findsWidgets);
+    expect(find.text('%52 / %48'), findsNothing, reason: 'no comparison between adults');
     expect(find.byKey(const Key('weekly.image')), findsOneWidget);
-    expect(find.text('27 işi birlikte hallettik.'), findsOneWidget);
     expect(find.text('Yılmaz ailesinin haftası'), findsOneWidget);
-    expect(find.text('%52 / %48'), findsOneWidget);
-    expect(find.text('hally ile halledildi'), findsOneWidget);
+    expect(find.text('Hally ile halledersin.'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('weekly.format.post')));
+    await tester.ensureVisible(find.byKey(const Key('weekly.format.story')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('weekly.format.story')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('weekly.image')), findsOneWidget);
 
-    await tester.tap(find.text('Geçen hafta'));
+    expect(tester.widget<IconButton>(find.byKey(const Key('weekly.next'))).onPressed, isNull);
+    await tester.tap(find.byKey(const Key('weekly.prev')));
     await tester.pumpAndSettle();
-    expect(find.text('Bu hafta sakin geçti.'), findsOneWidget);
+    expect(find.byKey(const Key('weekly.quiet')), findsOneWidget);
+    expect(find.byKey(const Key('weekly.number')), findsNothing, reason: 'a quiet week shows no zero');
+    await tester.ensureVisible(find.byKey(const Key('weekly.children')));
     await tester.tap(find.byKey(const Key('weekly.children')));
     await tester.pumpAndSettle();
-    expect(find.text('Ela için'), findsOneWidget);
     expect(repo.cardCalls, [(0, false), (-1, false), (-1, true)]);
+  });
+
+  testWidgets('from the notification: confetti once per week', (tester) async {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final store = _MemoryCelebrated();
+    Widget app() => ProviderScope(
+          overrides: [
+            meProvider.overrideWith((ref) async => _me),
+            sharingRepositoryProvider.overrideWithValue(_FakeSharing()),
+            celebratedWeekStoreProvider.overrideWithValue(store),
+          ],
+          child: MaterialApp(
+            theme: buildHallyTheme(Brightness.light),
+            locale: const Locale('tr'),
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const WeeklyCardScreen(celebrate: true),
+          ),
+        );
+    await tester.pumpWidget(app());
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(store.week, '2026-11-30');
+    await tester.pump(const Duration(seconds: 3));
+    store.writes = 0;
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    expect(store.writes, 0, reason: 'already celebrated this week');
   });
 
   testWidgets('weekly prompt: Sunday evening after a busy week, closable', (tester) async {

@@ -4,17 +4,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/analytics/analytics.dart';
 import '../../core/auth/auth_repository.dart';
 import '../../core/config/app_config.dart';
+import '../../core/design/celebrate.dart';
+import '../../core/text/locale_case.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../family/family_repository.dart' show isCaregiverProvider;
 import 'sharing_repository.dart';
 import 'story_card.dart';
+import '../billing/billing_repository.dart' show planLimitsProvider;
 import '../referral/referral.dart' show ReferralCard;
 import '../streak/streak.dart' show streakProvider;
 import 'package:hally/core/design/icons.dart';
@@ -24,23 +29,70 @@ typedef _CardArgs = (String familyId, int offset, bool includeChildNames);
 final weeklySummaryProvider = FutureProvider.autoDispose.family<WeeklySummary, _CardArgs>(
     (ref, a) => ref.watch(sharingRepositoryProvider).weeklySummary(a.$1, offset: a.$2, includeChildNames: a.$3));
 
-/// "Haftanın özeti": the family's week as a story card (9:16) or a post (4:5), ready to share.
+/// Remembers the last week whose confetti played on this phone, so the celebration happens once per week.
+abstract interface class CelebratedWeekStore {
+  Future<String?> read();
+  Future<void> write(String weekStart);
+}
+
+class SecureCelebratedWeekStore implements CelebratedWeekStore {
+  static const _key = 'weekly.celebrated';
+  final _storage = const FlutterSecureStorage();
+
+  @override
+  Future<String?> read() async {
+    try {
+      return await _storage.read(key: _key);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> write(String weekStart) async {
+    try {
+      await _storage.write(key: _key, value: weekStart);
+    } catch (_) {
+      // Not saved: at worst the confetti plays again next time.
+    }
+  }
+}
+
+final celebratedWeekStoreProvider = Provider<CelebratedWeekStore>((ref) => SecureCelebratedWeekStore());
+
+/// "Haftanın özeti" as a celebration, not a report: the cherry pair, the big number of things done together, up to
+/// three micro stats from the server, and one-tap sharing of the same picture. Opened from the Sunday notification
+/// ([celebrate]) it throws confetti, once per week. Weeks go back up to 8.
 class WeeklyCardScreen extends ConsumerStatefulWidget {
-  const WeeklyCardScreen({super.key, this.initialOffset = 0});
+  const WeeklyCardScreen({super.key, this.initialOffset = 0, this.celebrate = false});
 
   /// 0 = this week, -1 = last week (the Monday-morning prompt opens last week).
   final int initialOffset;
+
+  /// Opened from the weekly notification: confetti the first time for that week.
+  final bool celebrate;
 
   @override
   ConsumerState<WeeklyCardScreen> createState() => _WeeklyCardScreenState();
 }
 
 class _WeeklyCardScreenState extends ConsumerState<WeeklyCardScreen> {
-  late int _offset = widget.initialOffset;
+  late int _offset = widget.initialOffset.clamp(-8, 0);
   bool _children = false;
-  StoryFormat _format = StoryFormat.story;
+  StoryFormat _format = StoryFormat.post;
   bool _sharing = false;
+  bool _celebrated = false;
   final _card = GlobalKey();
+
+  Future<void> _maybeCelebrate(WeeklySummary s) async {
+    if (!widget.celebrate || _celebrated || s.tasksCompleted == 0) return;
+    _celebrated = true;
+    final week = s.weekStart.toIso8601String().substring(0, 10);
+    final store = ref.read(celebratedWeekStoreProvider);
+    if (await store.read() == week || !mounted) return;
+    await store.write(week);
+    if (mounted) showConfetti(context);
+  }
 
   Future<void> _share(WeeklySummary summary) async {
     final l10n = AppLocalizations.of(context);
@@ -50,7 +102,7 @@ class _WeeklyCardScreenState extends ConsumerState<WeeklyCardScreen> {
     try {
       final image = await boundary.toImage(pixelRatio: 1080 / _format.size.width);
       final png = await image.toByteData(format: ui.ImageByteFormat.png);
-      if (png == null) return;
+      if (png == null || !mounted) return;
       ref.read(analyticsProvider).track(AnalyticsEvent.summaryCardShared, {'offset': _offset, 'children': _children, 'format': _format.name});
       await SharePlus.instance.share(ShareParams(
         files: [XFile.fromData(png.buffer.asUint8List(), mimeType: 'image/png', name: 'hally-hafta.png')],
@@ -64,91 +116,206 @@ class _WeeklyCardScreenState extends ConsumerState<WeeklyCardScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
     final family = ref.watch(meProvider).valueOrNull?.primaryFamily;
     if (family == null) return const Scaffold(body: HallyLoading());
     final args = (family.id, _offset, _children);
     final summary = ref.watch(weeklySummaryProvider(args));
+    // Caregivers can see the week; sharing it is for parents.
+    final canShare = !ref.watch(isCaregiverProvider);
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final s = summary.valueOrNull;
+    if (s != null) WidgetsBinding.instance.addPostFrameCallback((_) => _maybeCelebrate(s));
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.weeklyCardTitle)),
-      body: HallyPage(
-        bottom: FilledButton.icon(
-          key: const Key('weekly.share'),
-          onPressed: summary.valueOrNull == null || _sharing ? null : () => _share(summary.value!),
-          icon: const Icon(HallyIcons.export),
-          label: Text(l10n.weeklyCardShare),
-        ),
-        children: [
-          SegmentedButton<int>(
-            segments: [
-              ButtonSegment(value: 0, label: Text(l10n.weeklyThisWeek)),
-              ButtonSegment(value: -1, label: Text(l10n.weeklyLastWeek)),
+      appBar: AppBar(
+        centerTitle: true,
+        title: Row(mainAxisSize: MainAxisSize.min, children: [
+          IconButton(
+            key: const Key('weekly.prev'),
+            tooltip: l10n.weeklyPrev,
+            onPressed: _offset <= -8 ? null : () => setState(() => _offset--),
+            icon: const Icon(HallyIcons.caretLeft, size: 20),
+          ),
+          Text(s == null ? l10n.weeklyCardTitle : _range(locale, s), key: const Key('weekly.range'), style: theme.textTheme.titleMedium),
+          IconButton(
+            key: const Key('weekly.next'),
+            tooltip: l10n.weeklyNext,
+            onPressed: _offset >= 0 ? null : () => setState(() => _offset++),
+            icon: const Icon(HallyIcons.caretRight, size: 20),
+          ),
+        ]),
+      ),
+      body: summary.when(
+        loading: () => const HallyLoading(),
+        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(weeklySummaryProvider(args))),
+        data: (s) => HallyPage(
+          bottom: canShare
+              ? FilledButton.icon(
+                  key: const Key('weekly.share'),
+                  onPressed: _sharing ? null : () => _share(s),
+                  icon: const Icon(HallyIcons.export),
+                  label: Text(l10n.weeklyCardShare),
+                )
+              : null,
+          children: [
+            _Celebration(summary: s),
+            if (weeklyStats(l10n, locale, s) case final stats when stats.isNotEmpty) ...[
+              const SizedBox(height: HallySpace.lg),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                for (final (i, st) in stats.indexed) ...[
+                  if (i > 0) const SizedBox(width: HallySpace.sm),
+                  Expanded(child: _StatTile(stat: st)),
+                ],
+              ]),
             ],
-            selected: {_offset},
-            onSelectionChanged: (s) => setState(() => _offset = s.first),
-          ),
-          const SizedBox(height: HallySpace.sm),
-          Wrap(
-            spacing: HallySpace.sm,
-            children: [
-              ChoiceChip(
-                key: const Key('weekly.format.story'),
-                label: Text(l10n.storyFormatStory),
-                selected: _format == StoryFormat.story,
-                onSelected: (_) => setState(() => _format = StoryFormat.story),
-              ),
-              ChoiceChip(
-                key: const Key('weekly.format.post'),
-                label: Text(l10n.storyFormatPost),
-                selected: _format == StoryFormat.post,
-                onSelected: (_) => setState(() => _format = StoryFormat.post),
-              ),
-            ],
-          ),
-          SwitchListTile(
-            key: const Key('weekly.children'),
-            contentPadding: EdgeInsets.zero,
-            value: _children,
-            title: Text(l10n.weeklyShowChildren),
-            subtitle: Text(l10n.weeklyShowChildrenBody),
-            onChanged: (v) => setState(() => _children = v),
-          ),
-          const SizedBox(height: HallySpace.sm),
-          Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 340),
-              child: AspectRatio(
-                aspectRatio: _format.size.aspectRatio,
-                child: summary.when(
-                  loading: () => const HallyLoading(),
-                  error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(weeklySummaryProvider(args))),
-                  data: (s) => ClipRRect(
-                    borderRadius: BorderRadius.circular(HallyRadius.lg),
-                    child: FittedBox(
-                    child: RepaintBoundary(
-                      key: _card,
-                      child: WeeklyStoryCard(
-                        key: const Key('weekly.image'),
-                        summary: s,
-                        familyName: family.name,
-                        format: _format,
-                        // The streak is "now": it belongs on this week's card only.
-                        streakDays: _offset == 0 ? ref.watch(streakProvider(family.id)).valueOrNull?.days : null,
-                      ),
-                    ),
-                  ),
-                  ),
+            // Plus families also get the detailed weekly report; the notification lands here, so it stays a tap away.
+            if (ref.watch(planLimitsProvider)?.weeklyReport ?? false)
+              Center(
+                child: TextButton.icon(
+                  key: const Key('weekly.report'),
+                  onPressed: () => context.push('/weekly-report?offset=$_offset'),
+                  icon: const Icon(HallyIcons.chartBar, size: 18),
+                  label: Text(l10n.reportTitle),
                 ),
               ),
-            ),
-          ),
-          // A shared week is when friends ask "what is this app?": offer the invite right under it.
-          if (!ref.watch(isCaregiverProvider)) ...[
-            const SizedBox(height: HallySpace.md),
-            const ReferralCard(),
+            if (canShare) ...[
+              const SizedBox(height: HallySpace.md),
+              Card(
+                margin: EdgeInsets.zero,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.xs, HallySpace.md, HallySpace.md),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    SwitchListTile(
+                      key: const Key('weekly.children'),
+                      contentPadding: EdgeInsets.zero,
+                      value: _children,
+                      title: Text(l10n.weeklyShowChildren),
+                      subtitle: Text(l10n.weeklyShowChildrenBody),
+                      onChanged: (v) => setState(() => _children = v),
+                    ),
+                    SegmentedButton<StoryFormat>(
+                      showSelectedIcon: false,
+                      segments: [
+                        ButtonSegment(value: StoryFormat.post, label: Text(l10n.weeklyFormatPost, key: const Key('weekly.format.post'))),
+                        ButtonSegment(value: StoryFormat.story, label: Text(l10n.weeklyFormatStory, key: const Key('weekly.format.story'))),
+                      ],
+                      selected: {_format},
+                      onSelectionChanged: (f) => setState(() => _format = f.first),
+                    ),
+                    const SizedBox(height: HallySpace.md),
+                    // The picture that will be shared, small: what you see is what lands in the chat.
+                    Center(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(maxHeight: _format == StoryFormat.story ? 360 : 290),
+                        child: AspectRatio(
+                          aspectRatio: _format.size.aspectRatio,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(HallyRadius.md),
+                            child: FittedBox(
+                              child: RepaintBoundary(
+                                key: _card,
+                                child: WeeklyStoryCard(
+                                  key: const Key('weekly.image'),
+                                  summary: s,
+                                  familyName: family.name,
+                                  format: _format,
+                                  // The streak is "now": it belongs on this week's card only.
+                                  streakDays: _offset == 0 ? ref.watch(streakProvider(family.id)).valueOrNull?.days : null,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ]),
+                ),
+              ),
+              // A shared week is when friends ask "what is this app?": offer the invite right under it.
+              const SizedBox(height: HallySpace.md),
+              const ReferralCard(),
+            ],
           ],
-        ],
+        ),
       ),
+    );
+  }
+
+  String _range(String locale, WeeklySummary s) {
+    final sameMonth = s.weekStart.month == s.weekEnd.month;
+    final from = DateFormat(sameMonth ? 'd' : 'd MMM', locale).format(s.weekStart);
+    return '$from–${DateFormat('d MMM', locale).format(s.weekEnd)}';
+  }
+}
+
+/// The scene, "BU HAFTA BİRLİKTE", the big number and who was in it. A week with nothing finished gets the quiet
+/// scene and no number: never a zero.
+class _Celebration extends StatelessWidget {
+  const _Celebration({required this.summary});
+
+  final WeeklySummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final b = theme.brightness;
+    final s = summary;
+    final quiet = s.tasksCompleted == 0;
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final names = [for (final a in s.adults) a.$1, for (final c in s.children) c.$1].where((n) => n.isNotEmpty).take(5).toList();
+    return Column(children: [
+      const SizedBox(height: HallySpace.sm),
+      ClipRRect(
+        borderRadius: BorderRadius.circular(HallyRadius.lg),
+        child: Image.asset((quiet ? HallyScene.rest : HallyScene.party).asset, height: 180, fit: BoxFit.contain, key: const Key('weekly.scene')),
+      ),
+      const SizedBox(height: HallySpace.md),
+      if (quiet) ...[
+        Text(l10n.weeklyQuiet, key: const Key('weekly.quiet'), textAlign: TextAlign.center, style: theme.textTheme.headlineMedium),
+        const SizedBox(height: HallySpace.xs),
+        Text(l10n.weeklyQuietBody, textAlign: TextAlign.center, style: theme.textTheme.bodyLarge?.copyWith(color: muted)),
+      ] else ...[
+        Text(upperCaseFor(l10n.weeklyTogether, Localizations.localeOf(context)),
+            style: theme.textTheme.labelMedium?.copyWith(color: muted, letterSpacing: 1.8, fontWeight: FontWeight.w800)),
+        Text('${s.tasksCompleted}',
+            key: const Key('weekly.number'),
+            style: TextStyle(
+                fontFamily: HallyFonts.display, fontWeight: FontWeight.w800, fontSize: 96, height: 1.05, color: HallyColors.accent(HallyColors.cherry, b))),
+        Text(l10n.weeklyDoneYou(s.tasksCompleted), style: theme.textTheme.headlineSmall),
+        if (names.isNotEmpty) ...[
+          const SizedBox(height: HallySpace.xs),
+          Text(l10n.weeklyGreatWeek(weeklyNames(l10n, names)), textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: muted)),
+        ],
+      ],
+    ]);
+  }
+}
+
+class _StatTile extends StatelessWidget {
+  const _StatTile({required this.stat});
+
+  final WeeklyStat stat;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      key: Key('weekly.stat.${stat.key}'),
+      constraints: const BoxConstraints(minHeight: 116),
+      padding: const EdgeInsets.all(HallySpace.sm + 4),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(HallyRadius.md),
+        border: Border.all(color: theme.brightness == Brightness.dark ? HallyColors.lineDark : HallyColors.line),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        HallyIconBadge(icon: stat.icon, color: HallyColors.butter, size: 30),
+        const SizedBox(height: HallySpace.sm),
+        Text(stat.value, maxLines: 2, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+        Text(stat.label, maxLines: 2, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+      ]),
     );
   }
 }

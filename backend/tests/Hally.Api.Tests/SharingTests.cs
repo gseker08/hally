@@ -10,7 +10,7 @@ public record ShareCreatedBody(Guid Id, string Url, string ShareText, string Wha
 public record AdultShareBody(string FirstName, int Completed);
 public record ChildCountBody(string FirstName, int Items);
 public record WeeklyBody(string WeekStart, string WeekEnd, int TasksCompleted, int EventsCount, int AiActionsApproved, int HelperCompleted,
-    List<AdultShareBody> Adults, List<ChildCountBody> Children);
+    List<AdultShareBody> Adults, List<ChildCountBody> Children, string? BestDay = null, string? TopKind = null);
 
 [Collection(ApiCollection.Name)]
 public class SharingTests(HallyApiFactory api)
@@ -135,12 +135,17 @@ public class SharingTests(HallyApiFactory api)
         summary.HelperCompleted.Should().Be(1);
         summary.Adults.Should().ContainSingle().Which.Should().Be(new AdultShareBody("Ayşe", 2));
         summary.Children.Should().BeEmpty();
+        summary.TopKind.Should().Be("Tasks");
+        summary.BestDay.Should().NotBeNull();
+        DateOnly.ParseExact(summary.BestDay!, "yyyy-MM-dd").Should().BeOnOrAfter(DateOnly.ParseExact(summary.WeekStart, "yyyy-MM-dd"));
 
         var withKids = (await owner.GetFromJsonAsync<WeeklyBody>($"/api/v1/families/{familyId}/weekly-summary?includeChildNames=true"))!;
         withKids.Children.Should().ContainSingle().Which.Should().Be(new ChildCountBody("Elif", 1));
 
         var lastWeek = (await owner.GetFromJsonAsync<WeeklyBody>($"/api/v1/families/{familyId}/weekly-summary?offset=-1"))!;
         lastWeek.TasksCompleted.Should().Be(0);
+        lastWeek.BestDay.Should().BeNull();
+        lastWeek.TopKind.Should().BeNull();
 
         var card = await owner.GetAsync($"/api/v1/families/{familyId}/weekly-summary/card.png");
         card.StatusCode.Should().Be(HttpStatusCode.OK);
