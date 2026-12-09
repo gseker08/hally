@@ -21,8 +21,10 @@ import 'package:hally/features/elder/elder.dart';
 import 'package:hally/features/family/family_repository.dart';
 import 'package:hally/features/location/location.dart';
 import 'package:hally/features/medications/medications_repository.dart';
+import 'package:hally/features/messages/chat_photo.dart';
 import 'package:hally/features/messages/chat_voice.dart';
 import 'package:hally/features/messages/kid_chats.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:hally/features/messages/messages_repository.dart';
 import 'package:hally/l10n/gen/app_localizations.dart';
 
@@ -47,10 +49,12 @@ class _Easy implements EasyApi {
 final _t0 = DateTime.now().toUtc().subtract(const Duration(minutes: 40));
 
 class _Chats implements KidChatsApi {
-  _Chats({this.unread = true});
+  _Chats({this.unread = true, this.withPhoto = false});
 
   final bool unread;
+  final bool withPhoto;
   final sent = <(String, String)>[];
+  final photos = <(String, String?)>[];
   final voices = <(String, Duration)>[];
   final read = <String>[];
 
@@ -70,6 +74,9 @@ class _Chats implements KidChatsApi {
             senderName: 'Güler Şeker',
             body: 'Babacığım akşam 7 gibi uğrayacağım, bir şey lazım mı?',
             createdAt: _t0.add(const Duration(minutes: 2))),
+        if (withPhoto)
+          FamilyChatMessage(
+              id: 'g3', senderUserId: 'u1', senderName: 'Güler Şeker', body: 'Bahçede çiçekler açtı', hasPhoto: true, createdAt: _t0.add(const Duration(minutes: 5))),
       ];
 
   @override
@@ -108,7 +115,15 @@ class _Chats implements KidChatsApi {
   Future<Uint8List> voice(String userId, String messageId) async => Uint8List(0);
 
   @override
-  Future<Uint8List> photo(String userId, String messageId) async => Uint8List(0);
+  Future<Uint8List> photo(String userId, String messageId) async =>
+      messageId == 'g3' ? File('test/fixtures/bahce.jpg').readAsBytesSync() : (messageId.startsWith('p') ? _box : Uint8List(0));
+
+  @override
+  Future<FamilyChatMessage> sendPhoto(String userId, List<int> bytes, String fileName, String contentType, {String? caption}) async {
+    photos.add((userId, caption));
+    return FamilyChatMessage(
+        id: 'p${photos.length}', senderUserId: '', senderChildId: 'e1', body: caption ?? '', hasPhoto: true, createdAt: DateTime.now().toUtc());
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -210,6 +225,15 @@ class _Host extends ConsumerWidget {
   }
 }
 
+final _box = File('test/fixtures/ilac-kutusu.jpg').readAsBytesSync();
+
+final _picked = <ImageSource>[];
+
+Future<PickedPhoto?> _pick(ImageSource source) async {
+  _picked.add(source);
+  return PickedPhoto(bytes: _box, fileName: 'ilac.jpg', contentType: 'image/jpeg');
+}
+
 Widget _app(Widget home, _Chats chats, {_Reader? reader, _Calls? calls, _Loc? location}) {
   final theme = buildHallyTheme(Brightness.light);
   return ProviderScope(
@@ -221,6 +245,7 @@ Widget _app(Widget home, _Chats chats, {_Reader? reader, _Calls? calls, _Loc? lo
       childLocationApiProvider.overrideWithValue(location ?? _Loc()),
       positionSourceProvider.overrideWithValue(_NoPosition()),
       kidChatsApiProvider.overrideWithValue(chats),
+      photoPickerProvider.overrideWithValue(_pick),
       easyReaderProvider.overrideWithValue(reader ?? _Reader()),
       voiceRecorderProvider.overrideWithValue(_Recorder.new),
       voiceStopwatchProvider.overrideWithValue(_Watch.new),
@@ -430,4 +455,85 @@ void main() {
     expect(location.answers, [true, false, true]);
     expect(find.byKey(const Key('easy.location.sharing')), findsOneWidget);
   });
+
+  testWidgets('a photo that arrives shows big and opens full screen; the relative sends one from camera or gallery', (tester) async {
+    _phone(tester);
+    _picked.clear();
+    final chats = _Chats(withPhoto: true);
+    await tester.pumpWidget(_app(const EasyChatScreen(userId: 'u1', name: 'Güler Şeker'), chats));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.pumpAndSettle();
+    await _precache(tester);
+    await _shot(tester, 'foto-1-gelen-fotograf');
+    expect(find.byKey(const Key('easy.photo.g3.open')), findsOneWidget);
+    expect(find.text('Büyütmek için dokun'), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const Key('easy.photo.g3.open')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('easy.photo.g3.open')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('chat.photo.viewer')), findsOneWidget);
+    await tester.tap(find.byType(CloseButton));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('easy.chat.photo')));
+    await tester.pumpAndSettle();
+    await _shot(tester, 'foto-2-nereden');
+    expect(find.text('Fotoğrafı nereden alalım?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('easy.photo.camera')));
+    await tester.pumpAndSettle();
+    await _precache(tester);
+    await _shot(tester, 'foto-3-onizleme');
+    expect(find.text('Kime: Güler'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('easy.photo.send')));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.pumpAndSettle();
+    await _precache(tester);
+    await _shot(tester, 'foto-4-gonderildi');
+    expect(_picked, [ImageSource.camera]);
+    expect(chats.photos, [('u1', null)]);
+    expect(find.byKey(const Key('easy.chat.sent')), findsOneWidget);
+  });
+
+  testWidgets('"Yeni ilacım var": choose who, photograph the box, it goes with a note; the plan stays with the family', (tester) async {
+    _phone(tester);
+    _picked.clear();
+    final chats = _Chats(unread: false);
+    await tester.pumpWidget(_app(const _Host(), chats));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('easy.newMed')), 200, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await _shot(tester, 'ilac-1-yeni-ilacim-var');
+
+    await tester.tap(find.byKey(const Key('easy.newMed')));
+    await tester.pumpAndSettle();
+    await _shot(tester, 'ilac-2-kime');
+    await tester.tap(find.byKey(const Key('easy.newMed.to.u2')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('easy.photo.gallery')));
+    await tester.pumpAndSettle();
+    await _precache(tester);
+    await _shot(tester, 'ilac-3-onizleme');
+    expect(find.byKey(const Key('easy.photo.note')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('easy.photo.send')));
+    await tester.pumpAndSettle();
+    await _shot(tester, 'ilac-4-gonderildi');
+    expect(_picked, [ImageSource.gallery]);
+    expect(chats.photos, [('u2', '💊 Yeni ilacım var. Planıma ekler misin?')]);
+    expect(find.text('Mert fotoğrafı görünce ilacı senin planına ekleyecek.'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('easy.newMed.ok')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('easy.newMed.sent')), findsNothing);
+  });
+}
+
+/// Decodes the photos on screen so a saved shot shows them (only with SHOTS).
+Future<void> _precache(WidgetTester tester) async {
+  if (Platform.environment['SHOTS'] == null) return;
+  await tester.runAsync(() async {
+    for (final e in find.byType(Image).evaluate()) {
+      await precacheImage((e.widget as Image).image, e);
+    }
+  });
+  await tester.pumpAndSettle();
 }

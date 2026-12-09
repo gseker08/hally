@@ -8,7 +8,10 @@ import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../bedtime/bedtime.dart' show StorySpeaker, TtsStorySpeaker;
+import 'package:image_picker/image_picker.dart';
+
 import 'easy_call.dart';
+import '../messages/chat_photo.dart' show PickedPhoto, PhotoViewerPage, photoPickerProvider;
 import '../messages/chat_voice.dart';
 import '../messages/chats_screen.dart' show chatPollInterval, chatTime;
 import '../messages/kid_chats.dart' show KidChatsApi, kidChatsApiProvider, kidChatListProvider;
@@ -247,7 +250,8 @@ class _EasyChatRow extends ConsumerWidget {
 }
 
 /// One chat in Kolay mod: big bubbles, a big "Dinle" on voice messages, "Sesli oku" on written ones, three ready
-/// answers, one big "Sesli mesaj gönder" button, and writing only when asked for. No deleting, no photos to send.
+/// answers, one big "Sesli mesaj gönder" button, a "Fotoğraf gönder" button (camera or gallery, then a big preview with
+/// "Gönder"), and writing only when asked for. Photos that arrive show in the bubble and open full screen. No deleting.
 class EasyChatScreen extends ConsumerStatefulWidget {
   const EasyChatScreen({super.key, required this.userId, required this.name});
 
@@ -369,6 +373,33 @@ class _EasyChatScreenState extends ConsumerState<EasyChatScreen> {
       if (mounted) _sent(sent);
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.chatVoiceSendFailed)));
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  /// Camera or gallery, a big preview, then "Gönder". The photo is shrunk on the phone like in every chat.
+  Future<void> _sendPhoto() async {
+    final l10n = AppLocalizations.of(context);
+    final source = await askEasyPhotoSource(context);
+    if (source == null || !mounted) return;
+    final PickedPhoto? photo;
+    try {
+      photo = await ref.read(photoPickerProvider)(source);
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.chatPhotoPickFailed)));
+      return;
+    }
+    if (photo == null || !mounted) return;
+    final send = await Navigator.of(context)
+        .push<bool>(MaterialPageRoute(fullscreenDialog: true, builder: (_) => EasyPhotoPreview(photo: photo!, name: widget.name.split(' ').first)));
+    if (send != true || !mounted) return;
+    setState(() => _sending = true);
+    try {
+      final sent = await _api.sendPhoto(widget.userId, photo.bytes, photo.fileName, photo.contentType);
+      if (mounted) _sent(sent);
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.chatPhotoSendFailed)));
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -527,6 +558,20 @@ class _EasyChatScreenState extends ConsumerState<EasyChatScreen> {
                     label: Text(l10n.easyVoiceSend, style: _easyText.copyWith(fontSize: 24, color: Colors.white)),
                   ),
                 ),
+                const SizedBox(height: HallySpace.sm),
+                SizedBox(
+                  height: 62,
+                  child: OutlinedButton.icon(
+                    key: const Key('easy.chat.photo'),
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(color: theme.colorScheme.outlineVariant, width: 1.5),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+                    ),
+                    onPressed: _sending ? null : _sendPhoto,
+                    icon: Icon(HallyIcons.camera, size: 30, color: HallyColors.accent(HallyColors.cherry, theme.brightness)),
+                    label: Text(l10n.easyPhotoSend, style: _easyText.copyWith(fontSize: 21, color: theme.colorScheme.onSurface)),
+                  ),
+                ),
                 TextButton(
                   key: const Key('easy.chat.type'),
                   onPressed: () => setState(() => _typing = true),
@@ -558,7 +603,7 @@ class _EasyChatScreenState extends ConsumerState<EasyChatScreen> {
           borderRadius: BorderRadius.circular(24),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          if (m.hasPhoto) Text('📷 ${l10n.chatPhoto}', style: TextStyle(fontSize: 20, color: fg)),
+          if (m.hasPhoto) _EasyPhoto(key: Key('easy.chat.photo.${m.id}'), message: m, load: () => _api.photo(widget.userId, m.id), mine: mine),
           if (m.isVoice) _EasyVoice(message: m, load: () => _api.voice(widget.userId, m.id), mine: mine),
           if (m.body.isNotEmpty) Text(m.body, style: TextStyle(fontSize: 23, height: 1.3, fontWeight: FontWeight.w600, color: fg)),
           const SizedBox(height: 4),
@@ -645,4 +690,316 @@ class _EasyVoice extends ConsumerWidget {
         ),
     ]);
   }
+}
+
+/// Asks where the photo comes from: two big tiles, "Fotoğraf çek" and "Galeriden seç".
+Future<ImageSource?> askEasyPhotoSource(BuildContext context) {
+  final l10n = AppLocalizations.of(context);
+  final theme = Theme.of(context);
+  Widget tile(ImageSource source, IconData icon, String label) => Expanded(
+        child: Material(
+          color: HallyColors.softOf(HallyColors.cherry, theme.brightness),
+          borderRadius: BorderRadius.circular(HallyRadius.lg),
+          child: InkWell(
+            key: Key('easy.photo.${source.name}'),
+            borderRadius: BorderRadius.circular(HallyRadius.lg),
+            onTap: () => Navigator.of(context).pop(source),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: HallySpace.lg, horizontal: HallySpace.sm),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Icon(icon, size: 56, color: theme.brightness == Brightness.dark ? HallyColors.cherryStrongDark : HallyColors.cherryStrong),
+                const SizedBox(height: HallySpace.sm),
+                Text(label, textAlign: TextAlign.center, style: _easyText.copyWith(fontSize: 21, color: theme.colorScheme.onSurface)),
+              ]),
+            ),
+          ),
+        ),
+      );
+  return showModalBottomSheet<ImageSource>(
+    context: context,
+    useRootNavigator: true,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (context) => SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(HallySpace.md, 0, HallySpace.md, HallySpace.md),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(l10n.easyPhotoWhere, textAlign: TextAlign.center, style: _easyText.copyWith(fontSize: 24, color: theme.colorScheme.onSurface)),
+          const SizedBox(height: HallySpace.md),
+          Row(children: [
+            tile(ImageSource.camera, HallyIcons.camera, l10n.chatPhotoCamera),
+            const SizedBox(width: HallySpace.sm + 4),
+            tile(ImageSource.gallery, HallyIcons.images, l10n.chatPhotoGallery),
+          ]),
+          const SizedBox(height: HallySpace.sm),
+          TextButton(
+            key: const Key('easy.photo.cancel'),
+            style: TextButton.styleFrom(minimumSize: const Size(0, 52)),
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n.cancel, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          ),
+        ]),
+      ),
+    ),
+  );
+}
+
+/// The picked photo, as large as the screen allows, with one big "Gönder" and "Vazgeç". Returns true to send.
+class EasyPhotoPreview extends StatelessWidget {
+  const EasyPhotoPreview({super.key, required this.photo, required this.name, this.note});
+
+  final PickedPhoto photo;
+  final String name;
+
+  /// The text that goes with the photo ("Yeni ilacım var…"), shown above the buttons.
+  final String? note;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Scaffold(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.md, HallySpace.md, HallySpace.md),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(l10n.easyPhotoPreviewTitle, style: _easyText.copyWith(fontSize: 26, color: theme.colorScheme.onSurface)),
+            Text(l10n.easyPhotoTo(name), style: theme.textTheme.titleLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            const SizedBox(height: HallySpace.sm + 4),
+            Expanded(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(HallyRadius.lg),
+                child: ColoredBox(
+                  color: Colors.black,
+                  child: Image.memory(photo.bytes, key: const Key('easy.photo.preview'), fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) => const Center(child: Icon(HallyIcons.image, size: 64, color: Colors.white54))),
+                ),
+              ),
+            ),
+            if (note case final n?) ...[
+              const SizedBox(height: HallySpace.sm + 4),
+              Text(n, key: const Key('easy.photo.note'), style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w600, height: 1.3)),
+            ],
+            const SizedBox(height: HallySpace.md),
+            SizedBox(
+              height: 76,
+              child: FilledButton.icon(
+                key: const Key('easy.photo.send'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: HallyColors.cherryStrong,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                ),
+                onPressed: () => Navigator.of(context).pop(true),
+                icon: const Icon(HallyIcons.paperPlaneRight, size: 32, color: Colors.white),
+                label: Text(l10n.chatSend, style: _easyText.copyWith(fontSize: 24, color: Colors.white)),
+              ),
+            ),
+            const SizedBox(height: HallySpace.sm),
+            SizedBox(
+              height: 60,
+              child: OutlinedButton(
+                key: const Key('easy.photo.back'),
+                style: OutlinedButton.styleFrom(
+                  side: BorderSide(color: theme.colorScheme.outlineVariant, width: 1.5),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+                ),
+                onPressed: () => Navigator.of(context).pop(false),
+                child: Text(l10n.cancel, style: _easyText.copyWith(fontSize: 20, fontWeight: FontWeight.w700, color: theme.colorScheme.onSurface)),
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// A photo in a Kolay mod bubble: large, rounded, "Büyütmek için dokun" under ones that arrived. Tap opens it full
+/// screen with pinch to zoom. A failed load shows a big "Tekrar dene".
+class _EasyPhoto extends StatefulWidget {
+  const _EasyPhoto({super.key, required this.message, required this.load, required this.mine});
+
+  final FamilyChatMessage message;
+  final Future<Uint8List> Function() load;
+  final bool mine;
+
+  @override
+  State<_EasyPhoto> createState() => _EasyPhotoState();
+}
+
+class _EasyPhotoState extends State<_EasyPhoto> {
+  late Future<Uint8List> _bytes = widget.load();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final fg = widget.mine ? Colors.white : Theme.of(context).colorScheme.onSurface;
+    final width = MediaQuery.sizeOf(context).width * 0.86 - 32;
+    Widget box(Widget child) => SizedBox(width: width, height: 200, child: Center(child: child));
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: FutureBuilder<Uint8List>(
+        future: _bytes,
+        builder: (context, snap) {
+          if (snap.connectionState != ConnectionState.done) return box(CircularProgressIndicator(strokeWidth: 3, color: fg));
+          final bytes = snap.data;
+          if (snap.hasError || bytes == null || bytes.isEmpty) {
+            return box(TextButton.icon(
+              key: Key('easy.photo.${widget.message.id}.retry'),
+              onPressed: () => setState(() => _bytes = widget.load()),
+              icon: Icon(HallyIcons.arrowClockwise, size: 28, color: fg),
+              label: Text(l10n.chatPhotoRetry, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: fg)),
+            ));
+          }
+          return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Semantics(
+              button: true,
+              label: l10n.chatPhoto,
+              child: GestureDetector(
+                key: Key('easy.photo.${widget.message.id}.open'),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    fullscreenDialog: true, builder: (_) => PhotoViewerPage(bytes: bytes, tag: 'easy.${widget.message.id}'))),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(18),
+                  // A fixed frame, so the bubble does not jump while the picture decodes; full screen shows all of it.
+                  child: SizedBox(
+                    width: width,
+                    height: 260,
+                    child: Hero(tag: 'easy.${widget.message.id}', child: Image.memory(bytes, fit: BoxFit.cover)),
+                  ),
+                ),
+              ),
+            ),
+            if (!widget.mine)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(HallyIcons.magnifyingGlass, size: 22, color: fg),
+                  const SizedBox(width: 6),
+                  Flexible(child: Text(l10n.easyPhotoTapToZoom, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: fg))),
+                ]),
+              ),
+          ]);
+        },
+      ),
+    );
+  }
+}
+
+/// "Yeni ilacım var": the relative photographs the new medicine's box and sends it, with a fixed note, to one person
+/// who may write to them. The plan itself is still made by the family (the relative's phone cannot add medicines).
+Future<void> sendNewMedicinePhoto(BuildContext context, WidgetRef ref) async {
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final ChatList list;
+  try {
+    list = await ref.read(kidChatListProvider.future);
+  } catch (_) {
+    messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
+    return;
+  }
+  if (!context.mounted) return;
+  if (list.chats.isEmpty) {
+    messenger.showSnackBar(SnackBar(content: Text(l10n.callNoOne)));
+    return;
+  }
+  final to = list.chats.length == 1 ? list.chats.single : await _askWho(context, list.chats);
+  if (to == null || !context.mounted) return;
+  final userId = to.otherUserId ?? to.key;
+  final name = (to.otherName ?? '').split(' ').first;
+  final source = await askEasyPhotoSource(context);
+  if (source == null || !context.mounted) return;
+  final PickedPhoto? photo;
+  try {
+    photo = await ref.read(photoPickerProvider)(source);
+  } catch (_) {
+    messenger.showSnackBar(SnackBar(content: Text(l10n.chatPhotoPickFailed)));
+    return;
+  }
+  if (photo == null || !context.mounted) return;
+  final note = l10n.easyNewMedCaption;
+  final send = await Navigator.of(context)
+      .push<bool>(MaterialPageRoute(fullscreenDialog: true, builder: (_) => EasyPhotoPreview(photo: photo!, name: name, note: note)));
+  if (send != true || !context.mounted) return;
+  try {
+    await ref.read(kidChatsApiProvider).sendPhoto(userId, photo.bytes, photo.fileName, photo.contentType, caption: note);
+  } catch (_) {
+    messenger.showSnackBar(SnackBar(content: Text(l10n.chatPhotoSendFailed)));
+    return;
+  }
+  ref.invalidate(kidChatListProvider);
+  HapticFeedback.mediumImpact();
+  if (!context.mounted) return;
+  await showDialog<void>(
+    context: context,
+    builder: (context) {
+      final theme = Theme.of(context);
+      return AlertDialog(
+        key: const Key('easy.newMed.sent'),
+        icon: Icon(HallyIcons.checkCircle, size: 56, color: HallyColors.accent(HallyColors.sage, theme.brightness)),
+        title: Text(l10n.easySent, textAlign: TextAlign.center, style: _easyText.copyWith(fontSize: 26, color: theme.colorScheme.onSurface)),
+        content: Text(l10n.easyNewMedSent(name), textAlign: TextAlign.center, style: theme.textTheme.titleLarge),
+        actions: [
+          SizedBox(
+            width: double.infinity,
+            height: 64,
+            child: FilledButton(
+              key: const Key('easy.newMed.ok'),
+              style: FilledButton.styleFrom(backgroundColor: HallyColors.cherryStrong),
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(l10n.easyQuickOk, style: _easyText.copyWith(fontSize: 22, color: Colors.white)),
+            ),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+/// "Kime gönderelim?": one big row per person.
+Future<ChatSummary?> _askWho(BuildContext context, List<ChatSummary> chats) {
+  final l10n = AppLocalizations.of(context);
+  return showModalBottomSheet<ChatSummary>(
+    context: context,
+    useRootNavigator: true,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (context) {
+      final theme = Theme.of(context);
+      return SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(HallySpace.md, 0, HallySpace.md, HallySpace.md),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(l10n.easyNewMedWho, textAlign: TextAlign.center, style: _easyText.copyWith(fontSize: 24, color: theme.colorScheme.onSurface)),
+            const SizedBox(height: HallySpace.md),
+            for (final c in chats)
+              Padding(
+                padding: const EdgeInsets.only(bottom: HallySpace.sm),
+                child: Material(
+                  color: HallyColors.softOf(HallyColors.cherry, theme.brightness),
+                  borderRadius: BorderRadius.circular(HallyRadius.lg),
+                  child: InkWell(
+                    key: Key('easy.newMed.to.${c.otherUserId ?? c.key}'),
+                    borderRadius: BorderRadius.circular(HallyRadius.lg),
+                    onTap: () => Navigator.of(context).pop(c),
+                    child: Padding(
+                      padding: const EdgeInsets.all(HallySpace.sm + 4),
+                      child: Row(children: [
+                        HallyAvatar(name: c.otherName ?? '', size: 56),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Text((c.otherName ?? '').split(' ').first,
+                              style: _easyText.copyWith(fontSize: 23, color: theme.colorScheme.onSurface)),
+                        ),
+                        const Icon(HallyIcons.caretRight, size: 30),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
+          ]),
+        ),
+      );
+    },
+  );
 }

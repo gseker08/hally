@@ -231,7 +231,11 @@ void main() {
     expect(find.text('Merhaba Ayten'), findsOneWidget);
     expect(find.text('Bugün henüz basmadın · kontrol saati 10:00'), findsOneWidget);
     expect(find.text('50 mg · Saat 08:00 ilacı'), findsOneWidget);
-    expect(find.text('Güler', skipOffstage: false), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Güler'), 300, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Güler'), findsOneWidget);
+    expect(find.byKey(const Key('easy.newMed')), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('easy.fine')), -300, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('easy.fine')));
     await tester.pumpAndSettle();
