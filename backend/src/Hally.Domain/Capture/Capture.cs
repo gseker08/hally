@@ -13,6 +13,9 @@ public enum CaptureSource
 
     /// <summary>WhatsApp chat import, removed. Kept so captures stored before the removal still load; new captures can't use it.</summary>
     ChatExport,
+
+    /// <summary>Spoken in the "Yakala" studio: the phone's speech recognition turned it into text.</summary>
+    Voice,
 }
 
 /// <summary>One stored original (photo, screenshot or PDF page set) of a capture.</summary>
