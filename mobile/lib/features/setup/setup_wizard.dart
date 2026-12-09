@@ -90,13 +90,6 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
 
   int get _year => DateTime.now().year;
 
-  List<int> _ages(List<ChildProfile> existing) => [
-        for (final c in existing)
-          if (c.birthYear != null) _year - c.birthYear!,
-        for (final k in _kids)
-          if (k.name.text.trim().isNotEmpty && k.birthYear != null) _year - k.birthYear!,
-      ];
-
   void _finish() {
     ref.invalidate(focusProvider(widget.familyId));
     if (!mounted) return;
@@ -149,7 +142,6 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
 
   Future<void> _next(FamilyDetails? family) async {
     final l10n = AppLocalizations.of(context);
-    final existing = family?.children ?? const <ChildProfile>[];
     final steps = _steps(family);
     if (_step == _Step.people && _needsElders(family) && _elders.any((e) => e.name.text.trim().isNotEmpty && e.consentMode == null)) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.elderConsentRequired)));
@@ -327,18 +319,6 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
     return null;
   }
 
-  /// "Ela 8, Deniz 2 yaşında diye … seçtik": why the areas came pre-selected.
-  String? _hint(AppLocalizations l10n, List<ChildProfile> existing) {
-    if (!_forKids) return null;
-    final named = <String>[
-      for (final c in existing)
-        if (c.birthYear != null) l10n.setupHintAge(c.firstName, _year - c.birthYear!),
-      for (final k in _kids)
-        if (k.name.text.trim().isNotEmpty && k.birthYear != null) l10n.setupHintAge(k.name.text.trim(), _year - k.birthYear!),
-    ];
-    if (named.isEmpty) return null;
-    return l10n.setupHint(named.take(3).join(', '));
-  }
 }
 
 class _StepTitle extends StatelessWidget {

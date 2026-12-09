@@ -18,7 +18,7 @@ import '../child_mode/child_mode_repository.dart';
 import '../planning/planning_repository.dart';
 
 /// "Hally'nin önerileri" (v4): everything waiting for a parent's yes, on one horizontal shelf. Hally's suggestions
-/// (from a photo, voice or text), children's requests, cherry claims and caregivers' changes. 2.5 cards fit on screen;
+/// (from a photo, voice or text), children's requests, cherry claims and caregivers' changes. about 2.2 cards fit on screen;
 /// each closes with one decision. Nothing at all is drawn when the shelf is empty.
 class TodayShelf extends ConsumerWidget {
   const TodayShelf({super.key, required this.familyId, required this.proposals});
@@ -58,9 +58,9 @@ class TodayShelf extends ConsumerWidget {
                   child: Text(l10n.todaySuggestionsAll),
                 ),
         ),
-        // 2.5 cards on a phone: the half card says "there is more, swipe".
+        // About 2.2 cards on a phone: the cut card says "there is more, swipe".
         LayoutBuilder(builder: (context, box) {
-          final width = ((box.maxWidth - HallySpace.sm * 2) / 2.5).clamp(140.0, 200.0);
+          final width = ((box.maxWidth - HallySpace.sm * 2) / 2.2).clamp(156.0, 220.0);
           return SizedBox(
             height: 236,
             child: ListView.separated(
@@ -115,7 +115,6 @@ class _ShelfCard extends StatelessWidget {
     this.secondary,
     this.onSecondary,
     this.secondaryKey,
-    this.secondaryIcon,
     this.skip,
     this.onSkip,
     this.skipKey,
@@ -135,7 +134,6 @@ class _ShelfCard extends StatelessWidget {
   final String? secondary;
   final VoidCallback? onSecondary;
   final Key? secondaryKey;
-  final IconData? secondaryIcon;
   final String? skip;
   final VoidCallback? onSkip;
   final Key? skipKey;
@@ -183,7 +181,7 @@ class _ShelfCard extends StatelessWidget {
             child: FilledButton(
               key: primaryKey,
               onPressed: busy ? null : onPrimary,
-              style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+              style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), textStyle: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700, fontSize: 13.5)),
               child: busy
                   ? SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: theme.colorScheme.onPrimary))
                   : Text(primary, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -192,7 +190,7 @@ class _ShelfCard extends StatelessWidget {
           Row(children: [
             if (secondary != null)
               Expanded(
-                child: _TextAction(key: secondaryKey, label: secondary!, icon: secondaryIcon, onTap: busy ? null : onSecondary, color: theme.colorScheme.onSurface),
+                child: _TextAction(key: secondaryKey, label: secondary!, onTap: busy ? null : onSecondary, color: theme.colorScheme.onSurface),
               ),
             if (skip != null) Expanded(child: _TextAction(key: skipKey, label: skip!, onTap: busy ? null : onSkip, color: muted)),
           ]),
@@ -225,12 +223,11 @@ class _Chip extends StatelessWidget {
 }
 
 class _TextAction extends StatelessWidget {
-  const _TextAction({super.key, required this.label, required this.onTap, required this.color, this.icon});
+  const _TextAction({super.key, required this.label, required this.onTap, required this.color});
 
   final String label;
   final VoidCallback? onTap;
   final Color color;
-  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -240,7 +237,6 @@ class _TextAction extends StatelessWidget {
       child: SizedBox(
         height: 44,
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          if (icon != null) ...[Icon(icon, size: 13, color: color), const SizedBox(width: 3)],
           Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: color))),
         ]),
       ),
@@ -310,7 +306,6 @@ class _ProposalCardState extends ConsumerState<_ProposalCard> {
       primaryKey: Key('today.shelf.${p.id}.accept'),
       onPrimary: missing ? _openReview : () => _decide(true),
       secondary: l10n.shelfEdit,
-      secondaryIcon: HallyIcons.pencilSimple,
       secondaryKey: Key('today.shelf.${p.id}.edit'),
       onSecondary: _openReview,
       skip: l10n.shelfSkip,
@@ -374,7 +369,6 @@ class _AskCardState extends ConsumerState<_AskCard> {
       onPrimary: () => _answer(true),
       // A note goes with the answer on the requests screen.
       secondary: l10n.shelfNote,
-      secondaryIcon: HallyIcons.chatText,
       secondaryKey: Key('today.shelf.${a.id}.edit'),
       onSecondary: () => context.push('/asks?familyId=${widget.familyId}'),
       skip: l10n.askNo,

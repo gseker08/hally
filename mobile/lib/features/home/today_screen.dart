@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/auth/auth_repository.dart';
 import '../../core/design/celebrate.dart';
+import '../../core/text/locale_case.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -635,6 +636,7 @@ class _TaskTileState extends ConsumerState<TaskTile> {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         AnimatedDefaultTextStyle(
@@ -913,7 +915,7 @@ class TodayFlow extends StatelessWidget {
         if (later.isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(_FlowRow.railLeft, HallySpace.sm, 0, HallySpace.xs),
-            child: Text(l10n.flowLater.toUpperCase(),
+            child: Text(upperCaseFor(l10n.flowLater, Localizations.localeOf(context)),
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(letterSpacing: 1, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurfaceVariant)),
           ),
           for (final w in later) HallyEntrance(index: n, child: _FlowRow(time: '', color: HallyModule.tasks, first: n++ == 0, last: n == total, child: w)),
