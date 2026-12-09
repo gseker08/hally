@@ -73,7 +73,7 @@ void main() {
     expect(const FocusSettings(areas: [FocusArea.school], setupDone: true).shows(FocusArea.cherries), isFalse);
   });
 
-  testWidgets('a new family: children, pre-selected areas, morning summary, then the partner invite', (tester) async {
+  testWidgets('a new family: children, areas chosen from none, morning summary, then the partner invite', (tester) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -137,15 +137,23 @@ void main() {
     expect(family.added, [('Ela', year - 8), ('Deniz', year - 2)]);
 
     expect(find.text('Hally en çok neyde yardım etsin?'), findsOneWidget);
-    expect(find.textContaining('Ela 8 yaşında, Deniz 2 yaşında'), findsOneWidget);
-    expect(find.text('Devam · 3 seçili'), findsOneWidget);
+    // v4: nothing is pre-selected; tasks, the calendar and approvals are always on Today.
+    expect(find.byKey(const Key('setup.alwaysOn')), findsOneWidget);
+    expect(find.byKey(const Key('setup.area.tasks')), findsNothing);
+    expect(find.text('Devam'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('setup.area.school')));
+    await tester.tap(find.byKey(const Key('setup.area.school')));
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const Key('setup.area.baby')));
+    await tester.tap(find.byKey(const Key('setup.area.baby')));
+    await tester.pump();
     await tester.ensureVisible(find.byKey(const Key('setup.area.health')));
     await tester.tap(find.byKey(const Key('setup.area.health')));
     await tester.pump();
     await tester.ensureVisible(find.byKey(const Key('setup.area.shopping')));
-    await tester.tap(find.byKey(const Key('setup.area.shopping'))); // no limit: a fifth is fine
+    await tester.tap(find.byKey(const Key('setup.area.shopping'))); // no limit: Today still shows 3 cards at most
     await tester.pump();
-    expect(find.text('Devam · 5 seçili'), findsOneWidget);
+    expect(find.text('Devam · 4 seçili'), findsOneWidget);
     await tester.tap(find.byKey(const Key('setup.next')));
     await tester.pumpAndSettle();
 
@@ -154,7 +162,7 @@ void main() {
     await tester.tap(find.byKey(const Key('setup.next')));
     await tester.pumpAndSettle();
 
-    expect(focus.saved, [FocusArea.school, FocusArea.tasks, FocusArea.baby, FocusArea.health, FocusArea.shopping]);
+    expect(focus.saved, [FocusArea.school, FocusArea.baby, FocusArea.health, FocusArea.shopping]);
     expect(briefing.value, '07:30');
     expect(find.text('INVITE'), findsOneWidget);
   });
@@ -236,7 +244,7 @@ void main() {
 
     expect(find.text('Annem için'), findsOneWidget);
     expect(find.text('Ela için'), findsOneWidget);
-    expect(find.text('Devam · 4 seçili'), findsOneWidget);
+    expect(find.text('Devam'), findsOneWidget, reason: 'nothing pre-selected');
     await tester.dragUntilVisible(find.text('Herkes için'), find.byType(ListView).first, const Offset(0, -200));
     expect(find.text('Herkes için'), findsOneWidget);
     expect(find.byKey(const Key('setup.area.screen')), findsOneWidget, reason: 'children are looked after too');

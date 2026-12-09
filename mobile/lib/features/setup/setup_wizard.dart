@@ -90,13 +90,6 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
 
   int get _year => DateTime.now().year;
 
-  List<int> _ages(List<ChildProfile> existing) => [
-        for (final c in existing)
-          if (c.birthYear != null) _year - c.birthYear!,
-        for (final k in _kids)
-          if (k.name.text.trim().isNotEmpty && k.birthYear != null) _year - k.birthYear!,
-      ];
-
   void _finish() {
     ref.invalidate(focusProvider(widget.familyId));
     if (!mounted) return;
@@ -149,7 +142,6 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
 
   Future<void> _next(FamilyDetails? family) async {
     final l10n = AppLocalizations.of(context);
-    final existing = family?.children ?? const <ChildProfile>[];
     final steps = _steps(family);
     if (_step == _Step.people && _needsElders(family) && _elders.any((e) => e.name.text.trim().isNotEmpty && e.consentMode == null)) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.elderConsentRequired)));
@@ -161,11 +153,12 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
         await ref.read(elderRepositoryProvider).setCareFor(widget.familyId, children: _forKids, elders: _forElders);
         ref.invalidate(familyProvider(widget.familyId));
         _areas = null;
-        if (!steps.contains(_Step.people)) _areas = _suggest(existing);
+        // v4: a new family starts with nothing chosen; Görevler, Takvim and Onaylar are always on Today.
+        if (!steps.contains(_Step.people)) _areas = [];
         _go(steps, 1);
       } else if (_step == _Step.people) {
         await _savePeople(family);
-        _areas = _suggest(existing);
+        _areas = [];
         _go(steps, 1);
       } else if (_step == _Step.focus) {
         _go(steps, 1);
@@ -189,9 +182,6 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
     }
   }
 
-  List<FocusArea> _suggest(List<ChildProfile> existing) =>
-      suggestFocus(_forKids ? _ages(existing) : const [], elders: _forElders, kids: _forKids);
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -206,7 +196,7 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
       // People already there (an invited parent, or Profile → "Sihirbazı yeniden aç"): keep their areas.
       if (_hadChildren!) {
         _areas ??= ref.read(focusProvider(widget.familyId)).valueOrNull?.areas.toList();
-        if (_areas == null || _areas!.isEmpty) _areas = _suggest(existing);
+        _areas ??= [];
       }
     }
     final steps = _steps(f);
@@ -235,7 +225,7 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
           elders: _forElders,
           kidName: _onlyName(existing.map((c) => c.firstName), _kids.map((k) => k.name.text.trim())),
           elderName: _elderGroupName(l10n, f),
-          hint: _hint(l10n, existing),
+          hint: null,
           onToggle: (a) => setState(() {
             final list = [...areas];
             if (list.contains(a)) {
@@ -329,18 +319,6 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
     return null;
   }
 
-  /// "Ela 8, Deniz 2 yaşında diye … seçtik": why the areas came pre-selected.
-  String? _hint(AppLocalizations l10n, List<ChildProfile> existing) {
-    if (!_forKids) return null;
-    final named = <String>[
-      for (final c in existing)
-        if (c.birthYear != null) l10n.setupHintAge(c.firstName, _year - c.birthYear!),
-      for (final k in _kids)
-        if (k.name.text.trim().isNotEmpty && k.birthYear != null) l10n.setupHintAge(k.name.text.trim(), _year - k.birthYear!),
-    ];
-    if (named.isEmpty) return null;
-    return l10n.setupHint(named.take(3).join(', '));
-  }
 }
 
 class _StepTitle extends StatelessWidget {
@@ -598,7 +576,8 @@ class _FocusStep extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: HallySpace.md + 4),
       children: [
-        _StepTitle(title: l10n.setupFocusTitle, body: l10n.setupFocusPickAny),
+        _StepTitle(title: l10n.setupFocusTitle, body: l10n.setupFocusTodayCap),
+        _AlwaysOn(),
         if (hint != null)
           Container(
             margin: const EdgeInsets.only(bottom: HallySpace.sm + 4),
@@ -615,14 +594,38 @@ class _FocusStep extends StatelessWidget {
             ),
           ),
         if (!elders)
-          _grid([...FocusArea.childAreas.take(1), FocusArea.tasks, ...FocusArea.childAreas.skip(1), ...FocusArea.sharedAreas.skip(1)])
+          // Görevler is always on Today (see [_AlwaysOn]), so it is not a choice here.
+          _grid([...FocusArea.childAreas, ...FocusArea.sharedAreas.skip(1)])
         else ...[
           _group(theme, elderName == null ? l10n.focusGroupElders : l10n.focusGroupFor(elderName!), FocusArea.elderAreas),
           if (kids) _group(theme, kidName == null ? l10n.focusGroupKids : l10n.focusGroupFor(kidName!), FocusArea.childAreas),
-          _group(theme, l10n.focusGroupAll, FocusArea.sharedAreas),
+          _group(theme, l10n.focusGroupAll, FocusArea.sharedAreas.skip(1).toList()),
         ],
         const SizedBox(height: HallySpace.lg),
       ],
+    );
+  }
+}
+
+/// "Her zaman Bugün'de": tasks, the calendar and approvals need no choosing.
+class _AlwaysOn extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final b = theme.brightness;
+    return Container(
+      key: const Key('setup.alwaysOn'),
+      margin: const EdgeInsets.only(bottom: HallySpace.sm + 4),
+      padding: const EdgeInsets.symmetric(horizontal: HallySpace.sm + 4, vertical: HallySpace.sm + 2),
+      decoration: BoxDecoration(color: b == Brightness.dark ? HallyColors.surfaceAltDark : HallyColors.selected, borderRadius: BorderRadius.circular(HallyRadius.md)),
+      child: Row(
+        children: [
+          Icon(HallyIcons.lock, size: 18, color: theme.colorScheme.onSurfaceVariant),
+          const SizedBox(width: HallySpace.sm),
+          Expanded(child: Text(l10n.setupAlwaysOn, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600))),
+        ],
+      ),
     );
   }
 }

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/auth/auth_repository.dart';
 import '../../core/design/celebrate.dart';
+import '../../core/text/locale_case.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -30,6 +31,7 @@ import '../handoff/handoff_cards.dart';
 import 'live_now.dart';
 import 'next_up.dart';
 import 'today_bento.dart';
+import 'today_shelf.dart';
 import '../profile/profile_screen.dart';
 import '../school/school_screens.dart' show TodayBagCards;
 import '../setup/focus.dart';
@@ -78,7 +80,9 @@ class TodayScreen extends ConsumerWidget {
                 caregiverFor: _caregiverFor(context, ref, familyId),
                 tip: TodayTipCard(familyId: familyId),
                 streak: StreakPill(familyId: familyId),
-                bento: true,
+                // v4: a parent's Today opens with the date, the greeting and "Hally'ye sor"; a caregiver keeps the bento.
+                bento: ref.watch(isCaregiverProvider),
+                compact: !ref.watch(isCaregiverProvider),
                 leading: family != null && showsCareSwitcher(family) ? CareProfilePill(familyId: familyId) : null,
               ),
             ),
@@ -131,6 +135,7 @@ class TodayScreen extends ConsumerWidget {
     );
     var i = 0;
     final caregiver = ref.watch(isCaregiverProvider);
+    if (!caregiver) return _parentBody(context, ref, d, rest, familyId);
     final focus = caregiver ? null : ref.watch(focusProvider(familyId)).valueOrNull;
     // Cards for areas this parent did not choose stay off Today; ones that wait for an approval always show.
     final cherries = focus?.shows(FocusArea.cherries) ?? true;
@@ -204,6 +209,37 @@ class TodayScreen extends ConsumerWidget {
       ],
     ];
   }
+
+  /// A parent's Today (v4, "üç bölge"): thin live strips, then only three zones: Sıradaki, Hally'nin önerileri
+  /// (a horizontal shelf of everything waiting for a yes) and Günün akışı (tasks, events and cherry chores on one
+  /// timeline). Module cards come only from the areas this parent chose, at most three.
+  List<Widget> _parentBody(BuildContext context, WidgetRef ref, TodayData d, TodayData rest, String familyId) {
+    final l10n = AppLocalizations.of(context);
+    final focus = ref.watch(focusProvider(familyId)).valueOrNull;
+    final chores = choresToday(ref, familyId);
+    final flowCount = rest.overdue.length + rest.dueToday.length + rest.events.length + chores.where((c) => !c.done).length;
+    return [
+      if (focus != null && !focus.setupDone) _SetupPromptCard(familyId: familyId),
+      StreakCelebrationListener(familyId: familyId),
+      ElderAlertsCard(familyId: familyId),
+      ElderStatusStrip(familyId: familyId),
+      LiveNowStrip(familyId: familyId),
+      KeyedSubtree(key: const Key('today.nextUp'), child: NextUpCard(familyId: familyId, data: d)),
+      TodayShelf(familyId: familyId, proposals: d.waiting),
+      HallySectionHeader(title: l10n.todayFlow, color: HallyModule.tasks, count: flowCount),
+      ChildFilterBar(familyId: familyId, padding: EdgeInsets.zero),
+      if (rest.overdue.isEmpty && rest.dueToday.isEmpty && rest.events.isEmpty && chores.isEmpty) ...[
+        // Only the "Sıradaki" item is left (or nothing at all): the empty state only when the whole day is free.
+        if (d.overdue.isEmpty && d.dueToday.isEmpty && d.events.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: HallySpace.md),
+            child: HallyEmptyState(icon: HallyIcons.sun, color: HallyColors.mint, title: l10n.todayEmptyTitle, body: l10n.todayEmptyBody),
+          ),
+      ] else
+        TodayFlow(key: const Key('today.flow'), familyId: familyId, data: rest, chores: chores),
+      ...todayModuleCards(ref, familyId, focus),
+    ];
+  }
 }
 
 /// Header: wordmark and shortcuts, date, greeting, everyone's ring and the slim "Hally'ye sor" bar.
@@ -218,7 +254,11 @@ class TodayHero extends StatelessWidget {
       this.rings,
       this.streak,
       this.leading,
-      this.bento = false});
+      this.bento = false,
+      this.compact = false});
+
+  /// v4 parent Today: date, greeting and "Hally'ye sor" right under it; no rings (the people live in the filter).
+  final bool compact;
 
   /// A parent's Today: the illustrated greeting card here; the rings, "Hally'ye sor" and shortcuts sit in the
   /// bento under "Sıradaki" instead.
@@ -287,7 +327,14 @@ class TodayHero extends StatelessWidget {
               ],
             ),
             const SizedBox(height: HallySpace.sm),
-            if (bento) ...[
+            if (compact) ...[
+              Text(date, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: theme.colorScheme.onSurfaceVariant)),
+              const SizedBox(height: 2),
+              Text(greeting, key: const Key('today.greeting'), style: theme.textTheme.headlineSmall?.copyWith(height: 1.1)),
+              const SizedBox(height: HallySpace.md - 2),
+              const AskHallyBar(),
+              const SizedBox(height: HallySpace.sm),
+            ] else if (bento) ...[
               TodayGreetingCard(greeting: greeting, data: data, line: caregiverFor),
             ] else ...[
               Text(date, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: theme.colorScheme.onSurfaceVariant)),
@@ -298,7 +345,7 @@ class TodayHero extends StatelessWidget {
               const SizedBox(height: HallySpace.sm),
             ],
             if (tip case final card?) card,
-            if (!bento && caregiverFor != null)
+            if (!bento && !compact && caregiverFor != null)
               Container(
                 key: const Key('today.caregiverBanner'),
                 width: double.infinity,
@@ -315,7 +362,7 @@ class TodayHero extends StatelessWidget {
                   ],
                 ),
               )
-            else if (!bento)
+            else if (!bento && !compact)
               const AskHallyBar(),
             if (shortcuts case final row?) ...[
               const SizedBox(height: HallySpace.md - 2),
@@ -342,10 +389,9 @@ class AskHallyBar extends StatelessWidget {
       height: 56,
       padding: const EdgeInsets.fromLTRB(HallySpace.md, 6, 6, 6),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
+        // The assistant's sage: cherry is kept for the main actions.
+        color: HallyColors.softOf(HallyModule.assistant, b),
         borderRadius: BorderRadius.circular(HallyRadius.pill),
-        border: Border.all(color: HallyColors.softOf(HallyColors.cherry, b), width: 1.5),
-        boxShadow: HallyShadows.soft(b),
       ),
       child: Row(
         children: [
@@ -360,13 +406,13 @@ class AskHallyBar extends StatelessWidget {
                 onTap: () => context.push('/assistant'),
                 child: Row(
                   children: [
-                    Icon(HallyIcons.sparkle, color: HallyColors.accent(HallyColors.cherry, b), size: 20),
+                    Icon(HallyIcons.sparkle, color: HallyColors.readableOn(HallyModule.assistant, b), size: 20),
                     const SizedBox(width: HallySpace.sm + 2),
                     Expanded(
                       child: Text(l10n.askHally,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                          style: theme.textTheme.bodyLarge?.copyWith(color: HallyColors.readableOn(HallyModule.assistant, b), fontWeight: FontWeight.w600)),
                     ),
                   ],
                 ),
@@ -385,8 +431,8 @@ class AskHallyBar extends StatelessWidget {
               child: Container(
                 width: 44,
                 height: 44,
-                decoration: BoxDecoration(color: theme.colorScheme.primary, shape: BoxShape.circle),
-                child: Icon(HallyIcons.microphone, color: theme.colorScheme.onPrimary, size: 22),
+                decoration: BoxDecoration(color: theme.colorScheme.surface, shape: BoxShape.circle),
+                child: Icon(HallyIcons.microphone, color: HallyColors.readableOn(HallyModule.assistant, b), size: 22),
               ),
             ),
           ),
@@ -590,6 +636,7 @@ class _TaskTileState extends ConsumerState<TaskTile> {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         AnimatedDefaultTextStyle(
@@ -678,35 +725,47 @@ class TodayEventTile extends ConsumerWidget {
             ],
           ),
           const SizedBox(width: HallySpace.sm + 4),
-          Expanded(
-            child: Card(
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                key: Key('today.event.${event.id}'),
-                onTap: ref.watch(isCaregiverProvider) ? null : () => showEventEditor(context, ref, familyId: familyId, event: event),
-                child: Padding(
-                  padding: const EdgeInsets.all(HallySpace.md),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(event.title, style: theme.textTheme.titleMedium),
-                          if (!event.allDay && event.childIds.isNotEmpty)
-                            EventRideRow(familyId: familyId, eventId: event.id, day: DateUtils.dateOnly(event.startsAt)),
-                        ]),
-                      ),
-                      if (event.childIds.isNotEmpty) ...[
-                        ChildBadges(familyId: familyId, childIds: event.childIds),
-                        const SizedBox(width: HallySpace.sm),
-                      ],
-                      const HallyIconBadge(icon: HallyIcons.calendarBlank, color: HallyModule.calendar, size: 34),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
+          Expanded(child: TodayEventCard(event: event, familyId: familyId)),
         ],
+      ),
+    );
+  }
+}
+
+/// An event's card (title, ride row, children); the row on Today's timeline and in [TodayEventTile].
+class TodayEventCard extends ConsumerWidget {
+  const TodayEventCard({super.key, required this.event, required this.familyId});
+
+  final EventItem event;
+  final String familyId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: Key('today.event.${event.id}'),
+        onTap: ref.watch(isCaregiverProvider) ? null : () => showEventEditor(context, ref, familyId: familyId, event: event),
+        child: Padding(
+          padding: const EdgeInsets.all(HallySpace.md),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(event.title, style: theme.textTheme.titleMedium),
+                  if (!event.allDay && event.childIds.isNotEmpty)
+                    EventRideRow(familyId: familyId, eventId: event.id, day: DateUtils.dateOnly(event.startsAt)),
+                ]),
+              ),
+              if (event.childIds.isNotEmpty) ...[
+                ChildBadges(familyId: familyId, childIds: event.childIds),
+                const SizedBox(width: HallySpace.sm),
+              ],
+              const HallyIconBadge(icon: HallyIcons.calendarBlank, color: HallyModule.calendar, size: 34),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -800,4 +859,146 @@ class _SetupPromptCard extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// "Günün akışı" (v4): overdue tasks first (warm orange), then all-day and timed events and tasks in time order, then
+/// "Gün içinde": tasks without a time and the children's cherry chores. One rail; the dot says what it is: event
+/// lavender, task sage, late orange.
+class TodayFlow extends StatelessWidget {
+  const TodayFlow({super.key, required this.familyId, required this.data, required this.chores, this.now});
+
+  final String familyId;
+  final TodayData data;
+  final List<ChoreToday> chores;
+  final DateTime? now;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final today = DateUtils.dateOnly(now ?? DateTime.now());
+    String clock(DateTime t) => TimeOfDay.fromDateTime(t).format(context);
+    String lateLabel(TaskItem t) {
+      final due = t.dueAt;
+      if (due == null) return '';
+      final day = DateUtils.dateOnly(due);
+      if (day == today.subtract(const Duration(days: 1))) return l10n.flowYesterday;
+      return DateFormat('d MMM', Localizations.localeOf(context).toLanguageTag()).format(due);
+    }
+
+    final timed = <(DateTime, String, Color, Widget)>[
+      for (final e in data.events)
+        (
+          e.allDay ? today : e.startsAt,
+          e.allDay ? l10n.reviewAllDay : clock(e.startsAt),
+          HallyModule.calendar,
+          TodayEventCard(key: ValueKey('flow.event.${e.id}'), event: e, familyId: familyId),
+        ),
+      for (final t in data.dueToday)
+        if (t.dueAt != null && !t.allDay) (t.dueAt!, clock(t.dueAt!), HallyModule.tasks, TaskTile(task: t, familyId: familyId, color: HallyColors.mint)),
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
+    final later = [
+      for (final t in data.dueToday)
+        if (t.dueAt == null || t.allDay) TaskTile(task: t, familyId: familyId, color: HallyColors.mint) as Widget,
+      for (final c in chores.where((c) => !c.done)) CherryChoreTile(familyId: familyId, item: c),
+      for (final c in chores.where((c) => c.done)) CherryChoreTile(familyId: familyId, item: c),
+    ];
+    final rows = <(String, Color, Widget)>[
+      for (final t in data.overdue) (lateLabel(t), HallyColors.apricot, TaskTile(task: t, familyId: familyId, color: HallyColors.apricot)),
+      for (final r in timed) (r.$2, r.$3, r.$4),
+    ];
+    final total = rows.length + later.length;
+    var n = 0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final r in rows) HallyEntrance(index: n, child: _FlowRow(time: r.$1, color: r.$2, first: n++ == 0, last: n == total, child: r.$3)),
+        if (later.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(_FlowRow.railLeft, HallySpace.sm, 0, HallySpace.xs),
+            child: Text(upperCaseFor(l10n.flowLater, Localizations.localeOf(context)),
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(letterSpacing: 1, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          ),
+          for (final w in later) HallyEntrance(index: n, child: _FlowRow(time: '', color: HallyModule.tasks, first: n++ == 0, last: n == total, child: w)),
+        ],
+      ],
+    );
+  }
+}
+
+/// One timeline row: time on the left, the rail with its dot, then the card.
+class _FlowRow extends StatelessWidget {
+  const _FlowRow({required this.time, required this.color, required this.first, required this.last, required this.child});
+
+  static const timeWidth = 46.0;
+  static const railLeft = timeWidth + 26 + HallySpace.xs;
+
+  final String time;
+  final Color color;
+  final bool first;
+  final bool last;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final b = theme.brightness;
+    final line = b == Brightness.dark ? HallyColors.lineDark : HallyColors.line;
+    final late = color == HallyColors.apricot;
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: timeWidth,
+            child: Padding(
+              padding: const EdgeInsets.only(top: HallySpace.md + 2),
+              child: Text(time,
+                  textAlign: TextAlign.right,
+                  maxLines: 2,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                      color: late ? HallyColors.accent(HallyColors.error, b) : theme.colorScheme.onSurfaceVariant)),
+            ),
+          ),
+          SizedBox(
+            width: 26,
+            child: Column(children: [
+              Container(width: 2, height: HallySpace.md + 4, color: first ? Colors.transparent : line),
+              Container(
+                width: 12,
+                height: 12,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: HallyColors.accent(color, b),
+                  border: Border.all(color: theme.scaffoldBackgroundColor, width: 2),
+                ),
+              ),
+              Expanded(child: Container(width: 2, color: last ? Colors.transparent : line)),
+            ]),
+          ),
+          const SizedBox(width: HallySpace.xs),
+          Expanded(child: child),
+        ],
+      ),
+    );
+  }
+}
+
+/// Module cards on a parent's Today: only for the areas they chose (nothing when they chose none), in the order they
+/// chose them, three at most; the rest stay on their own tabs. Items waiting for a yes are not here: they are on the
+/// shelf whatever the areas.
+List<Widget> todayModuleCards(WidgetRef ref, String familyId, FocusSettings? focus) {
+  if (focus == null || focus.areas.isEmpty) return const [];
+  final cards = <Widget>[
+    for (final a in focus.areas)
+      ...switch (a) {
+        FocusArea.school => [TodayBagCards(familyId: familyId), PrepTodayCard(familyId: familyId)],
+        FocusArea.teamwork => [TomorrowRidesCard(familyId: familyId), ParentHandoffCards(familyId: familyId), SpecialDayTodayCard(familyId: familyId)],
+        FocusArea.cherries => [ParentAllowanceCard(familyId: familyId), FamilyGoalCard(familyId: familyId)],
+        _ => const <Widget>[],
+      },
+  ];
+  return [for (final c in cards.take(3)) KeyedSubtree(key: Key('today.module.${cards.indexOf(c)}'), child: c)];
 }
