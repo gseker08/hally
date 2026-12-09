@@ -296,7 +296,7 @@ class _FilterAvatar extends StatelessWidget {
                     ? Text(label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: ink, height: 1.2))
+                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: ink, height: 1.2))
                     : null,
               ),
             ],

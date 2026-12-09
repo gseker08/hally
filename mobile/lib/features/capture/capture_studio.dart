@@ -36,7 +36,14 @@ class CaptureStudioScreen extends ConsumerStatefulWidget {
 
 /// Text and icons on the gradient.
 const _onHero = Colors.white;
-Color _glass([double a = 0.14]) => Colors.white.withValues(alpha: a);
+Color _glass([double a = 0.10]) => Colors.white.withValues(alpha: a);
+
+/// The hero gradient kept on its deeper half, so small white text and glass pills stay at 4.5:1 or more.
+final _studioBackground = LinearGradient(
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: [HallyColors.cherryStrong, Color.lerp(HallyColors.cherryStrong, HallyColors.cherry, 0.5)!],
+);
 
 class _CaptureStudioScreenState extends ConsumerState<CaptureStudioScreen> {
   late CaptureMode _mode = widget.initialMode;
@@ -59,7 +66,7 @@ class _CaptureStudioScreenState extends ConsumerState<CaptureStudioScreen> {
         key: const Key('capture.studio'),
         backgroundColor: HallyColors.cherryStrong,
         body: Container(
-          decoration: const BoxDecoration(gradient: HallyGradients.hero),
+          decoration: BoxDecoration(gradient: _studioBackground),
           child: SafeArea(
             child: Column(
               children: [
@@ -103,7 +110,7 @@ class _CaptureStudioScreenState extends ConsumerState<CaptureStudioScreen> {
                     Expanded(
                       child: Text(l10n.captureTrust,
                           key: const Key('capture.trust'),
-                          style: theme.textTheme.bodySmall?.copyWith(color: _onHero.withValues(alpha: 0.85))),
+                          style: theme.textTheme.bodySmall?.copyWith(color: _onHero)),
                     ),
                   ]),
                 ),
@@ -150,6 +157,7 @@ class _ModeSwitch extends StatelessWidget {
                 },
                 child: AnimatedContainer(
                   duration: HallyMotion.fast,
+                  constraints: const BoxConstraints(minHeight: 44),
                   decoration: BoxDecoration(color: m == mode ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(HallyRadius.pill)),
                   child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                     Icon(icon, size: 16, color: m == mode ? HallyColors.cherryStrong : _onHero),
@@ -210,7 +218,8 @@ class _VoiceModeState extends ConsumerState<_VoiceMode> with SingleTickerProvide
       _note = null;
       _result = null;
     });
-    _pulse.repeat(reverse: true);
+    // A steady ring is enough when the phone asks for less motion.
+    if (!(MediaQuery.maybeDisableAnimationsOf(context) ?? false)) _pulse.repeat(reverse: true);
     await _voice.listen(
       localeId: voiceLocaleFor(Localizations.localeOf(context).languageCode),
       onText: (w) {
@@ -335,7 +344,7 @@ class _VoiceModeState extends ConsumerState<_VoiceMode> with SingleTickerProvide
           ),
         ],
         const SizedBox(height: HallySpace.md),
-        Text(l10n.captureHold, textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: _onHero.withValues(alpha: 0.85))),
+        Text(l10n.captureHold, textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: _onHero)),
       ]),
     );
   }
@@ -368,7 +377,7 @@ class _VoiceModeState extends ConsumerState<_VoiceMode> with SingleTickerProvide
         ),
         const SizedBox(height: HallySpace.lg),
         Text(upperCaseFor(l10n.captureUnderstood, Localizations.localeOf(context)),
-            style: theme.textTheme.labelSmall?.copyWith(color: _onHero.withValues(alpha: 0.85), letterSpacing: 1.2, fontWeight: FontWeight.w800)),
+            style: theme.textTheme.labelSmall?.copyWith(color: _onHero, letterSpacing: 1.2, fontWeight: FontWeight.w800)),
         const SizedBox(height: HallySpace.sm),
         if (result.proposals.isEmpty)
           _HeroNotice(icon: HallyIcons.magnifyingGlass, text: l10n.captureNothingFound)
@@ -423,7 +432,7 @@ class _PhotoMode extends ConsumerWidget {
         const SizedBox(height: HallySpace.lg),
         Text(l10n.capturePhotoTitle, textAlign: TextAlign.center, style: theme.textTheme.headlineSmall?.copyWith(color: _onHero, height: 1.2)),
         const SizedBox(height: HallySpace.sm),
-        Text(l10n.capturePhotoBody, textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: _onHero.withValues(alpha: 0.85))),
+        Text(l10n.capturePhotoBody, textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: _onHero)),
         const SizedBox(height: HallySpace.md),
         if (quota != null && !out)
           Center(
@@ -589,7 +598,7 @@ class _TextModeState extends ConsumerState<_TextMode> {
         if (familyId != null) ...[
           const SizedBox(height: HallySpace.sm),
           Text(upperCaseFor(l10n.captureQuickTitle, Localizations.localeOf(context)),
-              style: theme.textTheme.labelSmall?.copyWith(color: _onHero.withValues(alpha: 0.85), letterSpacing: 1.2, fontWeight: FontWeight.w800)),
+              style: theme.textTheme.labelSmall?.copyWith(color: _onHero, letterSpacing: 1.2, fontWeight: FontWeight.w800)),
           const SizedBox(height: HallySpace.sm),
           QuickLog(
             familyId: familyId,
@@ -663,7 +672,7 @@ class _GlassBadge extends StatelessWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, size: 15, color: _onHero),
           const SizedBox(width: 6),
-          Flexible(child: Text(label, style: const TextStyle(color: _onHero, fontWeight: FontWeight.w700, fontSize: 13))),
+          Flexible(child: Text(label, style: const TextStyle(color: _onHero, fontWeight: FontWeight.w700, fontSize: 14))),
         ]),
       );
 }
