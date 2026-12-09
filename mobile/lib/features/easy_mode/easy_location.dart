@@ -7,7 +7,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../location/location.dart';
 import '../location/location_screens.dart' show kidLocationReporterProvider;
 
-const _easyText = TextStyle(fontFamily: HallyFonts.display, fontWeight: FontWeight.w800);
+const _easyText = TextStyle(fontFamily: HallyFonts.body, fontWeight: FontWeight.w800);
 
 /// Kolay mod and the family map. The family can only ask; the relative decides here, on their own phone:
 /// [ask] shows "Ailen seni haritada görmek istiyor" with "Evet, paylaş" / "Hayır" until answered, the other one shows

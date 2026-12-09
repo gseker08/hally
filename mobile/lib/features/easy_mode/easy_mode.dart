@@ -239,7 +239,7 @@ void _say(ScaffoldMessengerState messenger, SnackBar bar) {
   messenger.showSnackBar(bar);
 }
 
-const _easyText = TextStyle(fontFamily: HallyFonts.display, fontWeight: FontWeight.w800);
+const _easyText = TextStyle(fontFamily: HallyFonts.body, fontWeight: FontWeight.w800);
 
 /// Kolay mod: big text, few buttons. "İyiyim", "Aldım" for planned medicines, "Tansiyon yaz", call a family
 /// member, and "Yardım" (held for three seconds). No lock, no limits: it is a grown-up's phone.
@@ -399,7 +399,7 @@ class EasyHomeView extends ConsumerWidget {
                       elder: true,
                       child: Text(l10n.easyHello(home.firstName), style: _easyText.copyWith(fontSize: 28, color: theme.colorScheme.onSurface))),
                 ),
-                Text(TimeOfDay.fromDateTime(now).format(context), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+                Text(TimeOfDay.fromDateTime(now).format(context), style: theme.textTheme.titleLarge?.copyWith(fontFamily: HallyFonts.body, fontWeight: FontWeight.w700)),
               ]),
               const SizedBox(height: HallySpace.md),
               _FineButton(home: home),
@@ -520,7 +520,7 @@ class _EasyConsentViewState extends ConsumerState<EasyConsentView> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final asker = widget.home.askedBy?.split(' ').first;
-    final body = theme.textTheme.titleLarge?.copyWith(height: 1.35, color: theme.colorScheme.onSurface);
+    final body = theme.textTheme.titleLarge?.copyWith(fontFamily: HallyFonts.body, height: 1.35, color: theme.colorScheme.onSurface);
     return Scaffold(
       appBar: widget.pop ? AppBar() : null,
       body: SafeArea(

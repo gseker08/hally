@@ -21,7 +21,7 @@ import 'package:hally/core/design/icons.dart';
 /// Kolay mod messages: the relative reads and hears what the family wrote, in big type, and answers mostly by voice.
 /// It uses the same chats as a child's phone (`/api/v1/child/chats`): one chat per adult who may reach this person.
 
-const _easyText = TextStyle(fontFamily: HallyFonts.display, fontWeight: FontWeight.w800);
+const _easyText = TextStyle(fontFamily: HallyFonts.body, fontWeight: FontWeight.w800);
 
 /// Reads a written message aloud with the phone's own voice (nothing leaves the phone). Swappable in tests.
 final easyReaderProvider = Provider<StorySpeaker>((ref) => TtsStorySpeaker(rate: 0.45));
@@ -456,7 +456,7 @@ class _EasyChatScreenState extends ConsumerState<EasyChatScreen> {
                       ? Center(
                           child: Padding(
                             padding: const EdgeInsets.all(HallySpace.lg),
-                            child: Text(l10n.easyChatEmpty(first), textAlign: TextAlign.center, style: theme.textTheme.titleLarge),
+                            child: Text(l10n.easyChatEmpty(first), textAlign: TextAlign.center, style: theme.textTheme.titleLarge?.copyWith(fontFamily: HallyFonts.body)),
                           ),
                         )
                       : ListView.builder(
@@ -764,7 +764,7 @@ class EasyPhotoPreview extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.md, HallySpace.md, HallySpace.md),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(l10n.easyPhotoPreviewTitle, style: _easyText.copyWith(fontSize: 26, color: theme.colorScheme.onSurface)),
-            Text(l10n.easyPhotoTo(name), style: theme.textTheme.titleLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            Text(l10n.easyPhotoTo(name), style: theme.textTheme.titleLarge?.copyWith(fontFamily: HallyFonts.body, color: theme.colorScheme.onSurfaceVariant)),
             const SizedBox(height: HallySpace.sm + 4),
             Expanded(
               child: ClipRRect(
@@ -938,7 +938,7 @@ Future<void> sendNewMedicinePhoto(BuildContext context, WidgetRef ref) async {
         key: const Key('easy.newMed.sent'),
         icon: Icon(HallyIcons.checkCircle, size: 56, color: HallyColors.accent(HallyColors.sage, theme.brightness)),
         title: Text(l10n.easySent, textAlign: TextAlign.center, style: _easyText.copyWith(fontSize: 26, color: theme.colorScheme.onSurface)),
-        content: Text(l10n.easyNewMedSent(name), textAlign: TextAlign.center, style: theme.textTheme.titleLarge),
+        content: Text(l10n.easyNewMedSent(name), textAlign: TextAlign.center, style: theme.textTheme.titleLarge?.copyWith(fontFamily: HallyFonts.body)),
         actions: [
           SizedBox(
             width: double.infinity,

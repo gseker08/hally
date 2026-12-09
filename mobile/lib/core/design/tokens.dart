@@ -246,11 +246,13 @@ abstract final class HallyMotion {
 }
 
 abstract final class HallyFonts {
-  /// One family for headings and text (SIL OFL); hierarchy comes from weight and size.
-  static const display = 'Plus Jakarta Sans';
+  /// Screen and section headings (v4): Bricolage Grotesque, only the 800 cut is bundled (SIL OFL).
+  static const display = 'Bricolage Grotesque';
+
+  /// Body, labels, buttons and chips (SIL OFL). Kolay mod also stays on this face for legibility.
   static const body = 'Plus Jakarta Sans';
 
-  /// Only the "hally" wordmark in the logo keeps its own face.
+  /// The "hally" wordmark in the logo.
   static const wordmark = 'Bricolage Grotesque';
 }
 
