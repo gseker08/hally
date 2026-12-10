@@ -2727,5 +2727,8 @@
   "moodElderPrivacy": "माता-पिता और स्वास्थ्य अनुमति वाले परिवार सदस्य ही देखते हैं; बच्चों के फ़ोन नहीं। 90 दिन बाद हट जाता है। यह चिकित्सीय आकलन नहीं है।",
   "reportElderMoodTitle": "इस हफ़्ते {name}",
   "onboardingStep": "चरण {step} / {total}",
-  "demoOwnPaper": "अपना कागज़ आज़माएँ"
+  "demoOwnPaper": "अपना कागज़ आज़माएँ",
+  "kidsCardFree": "आज कुछ नहीं",
+  "kidsCardAllDone": "आज का सब हो गया",
+  "kidsCardLeft": "{count, plural, =1{आज 1 काम बाकी} other{आज {count} काम बाकी}}"
 }

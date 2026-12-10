@@ -2727,5 +2727,8 @@
   "moodElderPrivacy": "Dilihat orang tua dan anggota keluarga dengan izin kesehatan; tidak pernah di ponsel anak. Dihapus setelah 90 hari. Bukan penilaian medis.",
   "reportElderMoodTitle": "{name} minggu ini",
   "onboardingStep": "Langkah {step} dari {total}",
-  "demoOwnPaper": "Coba kertas saya sendiri"
+  "demoOwnPaper": "Coba kertas saya sendiri",
+  "kidsCardFree": "Tidak ada hari ini",
+  "kidsCardAllDone": "Hari ini beres",
+  "kidsCardLeft": "{count, plural, other{{count} hal tersisa hari ini}}"
 }

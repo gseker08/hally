@@ -2791,5 +2791,8 @@
   "moodElderPrivacy": "Sehen Eltern und Familienmitglieder mit Gesundheitsfreigabe; nie die Telefone der Kinder. Wird nach 90 Tagen gelöscht. Keine medizinische Einschätzung.",
   "reportElderMoodTitle": "{name} diese Woche",
   "onboardingStep": "Schritt {step} von {total}",
-  "demoOwnPaper": "Eigenes Blatt ausprobieren"
+  "demoOwnPaper": "Eigenes Blatt ausprobieren",
+  "kidsCardFree": "Heute nichts",
+  "kidsCardAllDone": "Heute alles erledigt",
+  "kidsCardLeft": "{count, plural, =1{Heute noch 1 Sache} other{Heute noch {count} Sachen}}"
 }

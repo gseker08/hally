@@ -6337,5 +6337,15 @@
       }
     }
   },
-  "demoOwnPaper": "Kendi kağıdımı dene"
+  "demoOwnPaper": "Kendi kağıdımı dene",
+  "kidsCardFree": "Bugün iş yok",
+  "kidsCardAllDone": "Bugünkü işler bitti",
+  "kidsCardLeft": "{count, plural, other{Bugün {count} iş kaldı}}",
+  "@kidsCardLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }
