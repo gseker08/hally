@@ -472,4 +472,14 @@ void main() {
     expect(find.text('Görev açık kaldı.'), findsOneWidget);
     expect(planning.completed, ['t2'], reason: 'the other task stays open');
   });
+
+  test('app icon shortcuts: four for parents, Alışveriş and Bugün for caregivers', () {
+    final l10n = lookupAppLocalizations(const Locale('tr'));
+    expect(shortcutItemsFor(l10n, caregiver: false).map((s) => s.localizedTitle), ['Yakala', "Hally'ye söyle", 'Alışveriş listesi', 'Bugün']);
+    expect(shortcutItemsFor(l10n, caregiver: true).map((s) => s.type), [shoppingShortcutType, todayShortcutType]);
+    expect(shortcutTarget(captureShortcutType), (route: '/capture?mode=photo', replace: false));
+    expect(shortcutTarget(voiceShortcutType)?.route, '/assistant?voice=1');
+    expect(shortcutTarget(todayShortcutType), (route: '/today', replace: true));
+    expect(shortcutTarget('something.else'), isNull);
+  });
 }
