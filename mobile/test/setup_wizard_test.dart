@@ -1,4 +1,9 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,13 +11,36 @@ import 'package:go_router/go_router.dart';
 import 'package:hally/core/design/theme.dart';
 import 'package:hally/features/assistant/briefing.dart';
 import 'package:hally/features/elder/elder.dart';
+import 'package:hally/core/analytics/analytics.dart';
+import 'package:hally/core/auth/auth_repository.dart';
 import 'package:hally/features/family/family_repository.dart';
+import 'package:hally/features/family/family_setup_screen.dart';
 import 'package:hally/features/setup/focus.dart';
 import 'package:hally/features/setup/setup_wizard.dart';
 import 'package:hally/l10n/gen/app_localizations.dart';
 
 class _Family extends Fake implements FamilyRepository {
   final added = <(String, int?)>[];
+  final created = <String>[];
+  final updated = <String>[];
+  String name = 'Yılmaz';
+
+  @override
+  Future<FamilyDetails> create(String name, String timeZoneId) async {
+    created.add(name);
+    this.name = name;
+    return FamilyDetails(id: 'f1', name: name, timeZoneId: timeZoneId, members: const []);
+  }
+
+  @override
+  Future<FamilyDetails> update(String familyId, {required String name, required String timeZoneId}) async {
+    updated.add('$familyId|$name|$timeZoneId');
+    this.name = name;
+    return FamilyDetails(id: familyId, name: name, timeZoneId: timeZoneId, members: const []);
+  }
+
+  @override
+  Future<FamilyDetails> get(String familyId) async => FamilyDetails(id: familyId, name: name, timeZoneId: 'Europe/Istanbul', members: const []);
 
   @override
   Future<ChildProfile> addChild(String familyId, {required String firstName, int? birthYear, String? color}) async {
@@ -64,7 +92,36 @@ class _Briefing extends Fake implements BriefingRepository {
   Future<String?> setTime(String familyId, String? time) async => value = time;
 }
 
+/// With SHOTS=dir, saves a PNG of the screen for review.
+Future<void> _shot(WidgetTester tester, String name) async {
+  final dir = Platform.environment['SHOTS'];
+  if (dir == null) return;
+  await tester.runAsync(() async {
+    final render = tester.renderObject<RenderRepaintBoundary>(find.byType(RepaintBoundary).first);
+    final image = await render.toImage(pixelRatio: 2);
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    File('$dir/$name.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+  });
+}
+
+Future<void> _loadFonts() async {
+  if (Platform.environment['SHOTS'] == null) return;
+  Future<void> family(String name, List<String> files) async {
+    final loader = FontLoader(name);
+    for (final f in files) {
+      loader.addFont(Future.value(ByteData.sublistView(File(f).readAsBytesSync())));
+    }
+    await loader.load();
+  }
+
+  await family('Plus Jakarta Sans', [for (final w in [400, 500, 600, 700, 800]) 'assets/fonts/PlusJakartaSans-$w.ttf']);
+  await family('Bricolage Grotesque', ['assets/fonts/BricolageGrotesque-800.ttf']);
+  await family('PhosphorLight', ['assets/fonts/PhosphorLight.ttf']);
+}
+
 void main() {
+  setUpAll(_loadFonts);
+
   test('suggestions follow the children\'s ages and never pass four', () {
     expect(suggestFocus([8, 2]), [FocusArea.school, FocusArea.tasks, FocusArea.baby]);
     expect(suggestFocus([12, 4, 1]), [FocusArea.school, FocusArea.tasks, FocusArea.baby, FocusArea.screen, FocusArea.routines]);
@@ -272,4 +329,144 @@ void main() {
       expect(find.byKey(const Key('focus.shortcut.handoffs')), hasCaregiver ? findsOneWidget : findsNothing);
     });
   }
+
+  for (final fromToday in [true, false]) {
+    testWidgets('back: every step returns one step; the first step ${fromToday ? 'returns to Today' : 'has nothing to go back to'}',
+        (tester) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      final c = ProviderContainer(overrides: [
+        familyRepositoryProvider.overrideWithValue(_Family()),
+        elderRepositoryProvider.overrideWithValue(_Elders()),
+        careProfileStoreProvider.overrideWithValue(MemoryCareProfileStore()),
+        familyProvider.overrideWith(
+            (ref, id) async => FamilyDetails(id: id, name: 'Yılmaz', timeZoneId: 'Europe/Istanbul', members: const [], children: const [])),
+        focusRepositoryProvider.overrideWithValue(_Focus()),
+        briefingRepositoryProvider.overrideWithValue(_Briefing()),
+      ]);
+      addTearDown(c.dispose);
+      final router = GoRouter(initialLocation: fromToday ? '/today' : '/setup', routes: [
+        GoRoute(
+            path: '/today',
+            builder: (context, _) => Scaffold(
+                body: TextButton(key: const Key('today.setup'), onPressed: () => context.push('/setup'), child: const Text('TODAY')))),
+        GoRoute(path: '/setup', builder: (_, __) => const SetupWizardScreen(familyId: 'f1')),
+      ]);
+      await tester.pumpWidget(UncontrolledProviderScope(
+        container: c,
+        child: MaterialApp.router(
+          theme: buildHallyTheme(Brightness.light),
+          locale: const Locale('tr'),
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => RepaintBoundary(child: child!),
+          routerConfig: router,
+        ),
+      ));
+      await tester.pumpAndSettle();
+      if (fromToday) {
+        await tester.tap(find.byKey(const Key('today.setup')));
+        await tester.pumpAndSettle();
+      }
+
+      expect(find.text('Hally ile kime bakıyorsun?'), findsOneWidget);
+      expect(find.byKey(const Key('setup.back')), fromToday ? findsOneWidget : findsNothing);
+      await _shot(tester, fromToday ? '6-sihirbaz-ilk-adim-bugunden' : '7-sihirbaz-ilk-adim-ilk-kurulum');
+      await tester.tap(find.byKey(const Key('setup.who.kids')));
+      await tester.tap(find.byKey(const Key('setup.next')));
+      await tester.pumpAndSettle();
+      expect(find.text('Çocuklarını tanıyalım'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('setup.next')));
+      await tester.pumpAndSettle();
+      expect(find.text('Çocuklarını tanıyalım'), findsNothing);
+      if (fromToday) await _shot(tester, '8-sihirbaz-alanlar');
+
+      await tester.tap(find.byKey(const Key('setup.back')));
+      await tester.pumpAndSettle();
+      expect(find.text('Çocuklarını tanıyalım'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('setup.back')));
+      await tester.pumpAndSettle();
+      expect(find.text('Hally ile kime bakıyorsun?'), findsOneWidget);
+      if (fromToday) {
+        await tester.tap(find.byKey(const Key('setup.back')));
+        await tester.pumpAndSettle();
+        expect(find.text('TODAY'), findsOneWidget);
+      }
+    });
+  }
+
+  testWidgets('right after creating the family, back from the first step fixes the name instead of opening a second family',
+      (tester) async {
+    // A little wider than a phone: the time zone menu does not fit in the test font (fine with the app's).
+    tester.view.physicalSize = Size(Platform.environment['SHOTS'] == null ? 1440 : 1080, 2340);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final family = _Family();
+    final c = ProviderContainer(overrides: [
+      meProvider.overrideWith((ref) async => const Me(id: 'u1', displayName: 'Güler', locale: 'tr', families: [FamilyRef(id: 'f1', name: 'Yılmaz')])),
+      analyticsProvider.overrideWithValue(DebugAnalytics()),
+      familyRepositoryProvider.overrideWithValue(family),
+      elderRepositoryProvider.overrideWithValue(_Elders()),
+      careProfileStoreProvider.overrideWithValue(MemoryCareProfileStore()),
+      familyProvider.overrideWith(
+          (ref, id) async => FamilyDetails(id: id, name: family.name, timeZoneId: 'Europe/Istanbul', members: const [], children: const [])),
+      focusRepositoryProvider.overrideWithValue(_Focus()),
+      briefingRepositoryProvider.overrideWithValue(_Briefing()),
+    ]);
+    addTearDown(c.dispose);
+    final router = GoRouter(initialLocation: '/family/new', routes: [
+      GoRoute(path: '/family/new', builder: (_, __) => const FamilySetupScreen()),
+      GoRoute(
+          path: '/setup',
+          builder: (_, s) => SetupWizardScreen(
+              familyId: s.uri.queryParameters['familyId']!, next: s.uri.queryParameters['next'], backToName: s.uri.queryParameters['back'] == 'name')),
+      GoRoute(path: '/family/:id/name', builder: (_, s) => FamilySetupScreen(familyId: s.pathParameters['id']!)),
+    ]);
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: c,
+      child: MaterialApp.router(
+        theme: buildHallyTheme(Brightness.light),
+        locale: const Locale('tr'),
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => RepaintBoundary(child: child!),
+        routerConfig: router,
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('familySetup.name')), 'Yılmz');
+    await tester.tap(find.byKey(const Key('familySetup.create')));
+    await tester.pumpAndSettle();
+    expect(find.text('Hally ile kime bakıyorsun?'), findsOneWidget);
+    expect(family.created, ['Yılmz']);
+    await _shot(tester, '9-sihirbaz-ilk-adim-yeni-aile');
+
+    // Back: the name screen of the same family, filled in, with "Devam" instead of "Aileyi oluştur".
+    await tester.tap(find.byKey(const Key('setup.back')));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextFormField, 'Yılmz'), findsOneWidget);
+    expect(find.text('Aileyi oluştur'), findsNothing);
+    expect(find.widgetWithText(FilledButton, 'Devam'), findsOneWidget);
+    await _shot(tester, '10-aile-adi-duzelt');
+
+    await tester.enterText(find.byKey(const Key('familySetup.name')), 'Yılmaz Ailesi');
+    await tester.tap(find.byKey(const Key('familySetup.create')));
+    await tester.pumpAndSettle();
+    expect(family.created, ['Yılmz'], reason: 'no second family');
+    expect(family.updated, ['f1|Yılmaz Ailesi|Europe/Istanbul']);
+    expect(find.text('Hally ile kime bakıyorsun?'), findsOneWidget);
+    expect(find.byKey(const Key('setup.back')), findsOneWidget);
+  });
 }

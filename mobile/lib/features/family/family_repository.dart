@@ -279,6 +279,9 @@ class InvitationPreview {
 
 abstract interface class FamilyRepository {
   Future<FamilyDetails> create(String name, String timeZoneId);
+
+  /// Fixes the family's name or time zone (never creates another family).
+  Future<FamilyDetails> update(String familyId, {required String name, required String timeZoneId});
   Future<FamilyDetails> get(String familyId);
   /// Invites a parent, or a caregiver when [caregiver] is given (a relative when it has a kinship).
   Future<Invitation> invite(String familyId, {CaregiverAccess? caregiver});
@@ -324,6 +327,12 @@ class ApiFamilyRepository implements FamilyRepository {
   @override
   Future<FamilyDetails> create(String name, String timeZoneId) => _call(() async {
         final res = await _api.dio.post<Map<String, dynamic>>('/api/v1/families', data: {'name': name, 'timeZoneId': timeZoneId});
+        return FamilyDetails.fromJson(res.data!);
+      });
+
+  @override
+  Future<FamilyDetails> update(String familyId, {required String name, required String timeZoneId}) => _call(() async {
+        final res = await _api.dio.put<Map<String, dynamic>>('/api/v1/families/$familyId', data: {'name': name, 'timeZoneId': timeZoneId});
         return FamilyDetails.fromJson(res.data!);
       });
 

@@ -27,7 +27,7 @@ class TrustScreen extends ConsumerWidget {
           key: const Key('trust.continue'),
           onPressed: () {
             ref.read(analyticsProvider).track(AnalyticsEvent.trustAccepted);
-            context.go('/demo');
+            context.push('/demo');
           },
           child: Text(l10n.trustContinue),
         ),

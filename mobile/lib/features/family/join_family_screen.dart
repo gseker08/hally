@@ -15,6 +15,28 @@ import 'package:hally/core/design/icons.dart';
 /// Invite token waiting for the user to sign in (from a deep link opened while signed out).
 final pendingInviteTokenProvider = StateProvider<String?>((ref) => null);
 
+/// Back arrow for the join screens: pops when there is a previous screen,
+/// otherwise (opened from a link) returns to Welcome, which sends a signed-in user to Today.
+class _JoinBackButton extends ConsumerWidget {
+  const _JoinBackButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return BackButton(
+      key: const Key('join.back'),
+      onPressed: () {
+        // Leaving the invite: a waiting token would otherwise send the user straight back here.
+        ref.read(pendingInviteTokenProvider.notifier).state = null;
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/welcome');
+        }
+      },
+    );
+  }
+}
+
 final invitationPreviewProvider =
     FutureProvider.autoDispose.family<InvitationPreview, String>((ref, token) => ref.watch(familyRepositoryProvider).preview(token));
 
@@ -39,12 +61,12 @@ class _EnterInviteScreenState extends State<EnterInviteScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.joinTitle)),
+      appBar: AppBar(leading: const _JoinBackButton(), title: Text(l10n.joinTitle)),
       body: HallyPage(
         bottom: FilledButton(
           onPressed: () {
             final token = parseInviteToken(_input.text);
-            if (token.isNotEmpty) context.go('/i/$token');
+            if (token.isNotEmpty) context.push('/i/$token');
           },
           child: Text(l10n.joinContinue),
         ),
@@ -105,7 +127,7 @@ class _JoinFamilyScreenState extends ConsumerState<JoinFamilyScreen> {
     final preview = ref.watch(invitationPreviewProvider(widget.token));
     final signedIn = ref.watch(meProvider).valueOrNull != null;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.joinTitle)),
+      appBar: AppBar(leading: const _JoinBackButton(), title: Text(l10n.joinTitle)),
       body: preview.when(
         loading: () => const HallyLoading(),
         error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(invitationPreviewProvider(widget.token))),

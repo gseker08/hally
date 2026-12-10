@@ -88,7 +88,7 @@ class WelcomeScreen extends ConsumerWidget {
                             key: const Key('welcome.start'),
                             onPressed: () {
                               ref.read(analyticsProvider).track(AnalyticsEvent.onboardingStarted);
-                              context.go('/trust');
+                              context.push('/trust');
                             },
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
@@ -100,7 +100,7 @@ class WelcomeScreen extends ConsumerWidget {
                             ),
                           ),
                           const SizedBox(height: HallySpace.xs),
-                          TextButton(onPressed: () => context.go('/join'), child: Text(l10n.welcomeHaveInvite)),
+                          TextButton(onPressed: () => context.push('/join'), child: Text(l10n.welcomeHaveInvite)),
                           TextButton(
                             key: const Key('welcome.child'),
                             onPressed: () => context.push('/kid/pair'),
