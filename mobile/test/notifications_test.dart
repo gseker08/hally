@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hally/features/assistant/briefing.dart';
 import 'package:hally/core/auth/auth_repository.dart';
 import 'package:hally/core/design/theme.dart';
 import 'package:hally/features/notifications/notifications_repository.dart';
@@ -48,6 +49,11 @@ class _FakeNotifications implements NotificationsRepository {
   @override
   Future<void> createReminder(String familyId, {required String target, required String targetId, required DateTime fireAt, required bool forEveryone}) async =>
       reminders.add((target, targetId, fireAt, forEveryone));
+}
+
+class _Briefing extends Fake implements BriefingRepository {
+  @override
+  Future<String?> time(String familyId) async => '07:30';
 }
 
 class _OneTask implements PlanningRepository {
@@ -105,18 +111,47 @@ void main() {
     expect(eventReminderTime(ReminderPreset.hourBefore, DateTime(2026, 11, 23, 22, 30), now), isNull);
   });
 
-  testWidgets('inbox shows entries, marks them read and toggles evening prep', (tester) async {
+  testWidgets('inbox shows entries with an unread dot and marks them read', (tester) async {
     final repo = _FakeNotifications();
     await tester.pumpWidget(_app(const NotificationsScreen(), [notificationsRepositoryProvider.overrideWithValue(repo)]));
     await tester.pumpAndSettle();
 
     expect(find.text('Yarın için hazırlık'), findsOneWidget);
+    expect(find.byKey(const Key('notifications.unread.n1')), findsOneWidget);
     expect(repo.readAllCalls, 1);
+  });
 
+  testWidgets('settings: evening prep switch and hour, and the morning summary row', (tester) async {
+    final repo = _FakeNotifications();
+    await tester.pumpWidget(_app(const NotificationSettingsScreen(), [
+      notificationsRepositoryProvider.overrideWithValue(repo),
+      briefingRepositoryProvider.overrideWithValue(_Briefing()),
+    ]));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('prep.hour')), findsOneWidget);
+    expect(find.text('07:30'), findsOneWidget, reason: 'the morning summary time');
     await tester.tap(find.byKey(const Key('prep.enabled')));
     await tester.pumpAndSettle();
     expect(repo.settingsValue.eveningPrepEnabled, isFalse);
     expect(find.byKey(const Key('prep.hour')), findsNothing);
+  });
+
+  test('inbox groups: today, this week, older; unread first, then newest', () {
+    final now = DateTime(2026, 12, 9, 15);
+    InboxItem item(String id, DateTime at, {bool read = true}) => InboxItem(id: id, kind: 'Reminder', title: id, body: '', createdAt: at, read: read);
+    final groups = groupInbox([
+      item('old', DateTime(2026, 12, 2, 23)),
+      item('mon', DateTime(2026, 12, 7, 9)),
+      item('morning', DateTime(2026, 12, 9, 8)),
+      item('noon', DateTime(2026, 12, 9, 12)),
+      item('unreadEarly', DateTime(2026, 12, 9, 7), read: false),
+      item('weekStart', DateTime(2026, 12, 3, 0, 5)),
+    ], now);
+    expect(groups.map((g) => g.$1), [InboxGroup.today, InboxGroup.week, InboxGroup.older]);
+    expect(groups[0].$2.map((n) => n.id), ['unreadEarly', 'noon', 'morning']);
+    expect(groups[1].$2.map((n) => n.id), ['mon', 'weekStart']);
+    expect(groups[2].$2.map((n) => n.id), ['old']);
   });
 
   testWidgets('read notifications can be swiped away with undo, or all deleted at once', (tester) async {

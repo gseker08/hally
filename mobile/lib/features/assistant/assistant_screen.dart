@@ -202,32 +202,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     await _speaker.stop();
   }
 
-  Future<void> _morningSettings(String familyId) async {
-    final l10n = AppLocalizations.of(context);
-    final repo = ref.read(briefingRepositoryProvider);
-    String? current;
-    try {
-      current = await repo.time(familyId);
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.briefingError)));
-      return;
-    }
-    if (!mounted) return;
-    final chosen = await showModalBottomSheet<_MorningChoice>(
-      context: context,
-      useSafeArea: true,
-      builder: (_) => _MorningSheet(time: current),
-    );
-    if (chosen == null || !mounted) return;
-    try {
-      final saved = await repo.setTime(familyId, chosen.time);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(saved == null ? l10n.briefingMorningOffDone : l10n.briefingMorningOnDone(saved))));
-      }
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.briefingError)));
-    }
-  }
+  Future<void> _morningSettings(String familyId) => editMorningBriefing(context, ref, familyId);
 
   void _toBottom() => WidgetsBinding.instance.addPostFrameCallback((_) {
         if (_scroll.hasClients) _scroll.animateTo(_scroll.position.maxScrollExtent, duration: HallyMotion.medium, curve: HallyMotion.curve);
@@ -515,6 +490,34 @@ class _BriefingBubble extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// The sun icon here and the "Sabah özeti" row in notification settings: turn the morning summary on or off.
+Future<void> editMorningBriefing(BuildContext context, WidgetRef ref, String familyId) async {
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final repo = ref.read(briefingRepositoryProvider);
+  String? current;
+  try {
+    current = await repo.time(familyId);
+  } catch (_) {
+    messenger.showSnackBar(SnackBar(content: Text(l10n.briefingError)));
+    return;
+  }
+  if (!context.mounted) return;
+  final chosen = await showModalBottomSheet<_MorningChoice>(
+    context: context,
+    useSafeArea: true,
+    builder: (_) => _MorningSheet(time: current),
+  );
+  if (chosen == null) return;
+  try {
+    final saved = await repo.setTime(familyId, chosen.time);
+    ref.invalidate(morningBriefingTimeProvider(familyId));
+    messenger.showSnackBar(SnackBar(content: Text(saved == null ? l10n.briefingMorningOffDone : l10n.briefingMorningOnDone(saved))));
+  } catch (_) {
+    messenger.showSnackBar(SnackBar(content: Text(l10n.briefingError)));
   }
 }
 
