@@ -58,6 +58,7 @@ builder.Services.AddMemoryCache();
 builder.Services.AddHttpClient<Hally.Api.Features.Activities.IWeatherService, Hally.Api.Features.Activities.OpenMeteoWeather>(c => c.Timeout = TimeSpan.FromSeconds(4));
 builder.Services.AddScoped<AssistantService>();
 builder.Services.AddSingleton<IDocumentStore, EncryptedFileDocumentStore>();
+builder.Services.AddSingleton<AiImageShrinker>();
 builder.Services.AddScoped<ExtractionService>();
 builder.Services.AddScoped<ProposalEngine>();
 builder.Services.Configure<PushOptions>(builder.Configuration.GetSection(PushOptions.Section));

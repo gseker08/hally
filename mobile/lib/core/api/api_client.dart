@@ -8,7 +8,7 @@ import '../security/parent_lock.dart';
 
 /// Error carrying the RFC 9457 problem `code` returned by the API.
 class ApiException implements Exception {
-  ApiException(this.status, this.code, this.message, {this.trigger});
+  ApiException(this.status, this.code, this.message, {this.trigger, this.limit, this.resetsAt});
 
   final int? status;
   final String? code;
@@ -17,7 +17,16 @@ class ApiException implements Exception {
   /// Set on 402 answers: why the family needs Family Plus (scan_limit, adult_limit, share_link_limit, advanced_reminder).
   final String? trigger;
 
+  /// Set on plan limits (402) and on the monthly fair use (429): the number the family reached.
+  final int? limit;
+
+  /// Set on `assistant.monthly_limit`: when this month's messages to Hally renew.
+  final DateTime? resetsAt;
+
   bool get needsPlus => status == 402;
+
+  /// Plus fair use: this month's messages to Hally are used. Not a paywall; they renew on [resetsAt].
+  bool get monthlyLimitReached => code == 'assistant.monthly_limit';
 
   /// The parent lock check was cancelled on this phone; nothing was sent, so screens stay quiet.
   bool get parentLockCancelled => code == ParentLockCancelled.code;
@@ -165,6 +174,8 @@ class ApiClient {
           data['code'] as String?,
           (data['title'] ?? error.message ?? '').toString(),
           trigger: data['trigger'] as String?,
+          limit: (data['limit'] as num?)?.toInt(),
+          resetsAt: DateTime.tryParse(data['resetsAt']?.toString() ?? '')?.toLocal(),
         );
       }
       return ApiException(error.response?.statusCode, null, error.message ?? 'network error');

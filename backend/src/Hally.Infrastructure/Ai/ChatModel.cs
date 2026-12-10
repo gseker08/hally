@@ -14,7 +14,10 @@ public record ChatToolCall(string Id, string Name, string ArgumentsJson);
 /// <summary>One message in the model conversation. Role is system, user, assistant or tool.</summary>
 public record ChatTurn(string Role, string? Content, IReadOnlyList<ChatToolCall>? ToolCalls = null, string? ToolCallId = null);
 
-public record ChatCompletion(string? Content, IReadOnlyList<ChatToolCall> ToolCalls, int PromptTokens, int CompletionTokens);
+public record ChatCompletion(string? Content, IReadOnlyList<ChatToolCall> ToolCalls, int PromptTokens, int CompletionTokens)
+{
+    public int CachedTokens { get; init; }
+}
 
 /// <summary>Chat model with tool calling. The model only reads through tools and suggests; it never writes.</summary>
 public interface IChatModel
@@ -34,12 +37,14 @@ public class OpenAiCompatibleChatModel(HttpClient http, IOptions<AiOptions> opti
             throw new AiUnavailableException("AI provider is not configured (Ai:BaseUrl, Ai:ApiKey, Ai:ChatModel).");
         }
 
+        // Tools and the first (fixed) system message form the prefix the provider caches; keep them stable.
         var body = new JsonObject
         {
             ["model"] = model,
-            ["temperature"] = 0.2,
             ["messages"] = new JsonArray(messages.Select(ToJson).ToArray()),
         };
+        AiRequest.ApplySampling(body, o, model, 0.2);
+        AiRequest.ApplyCacheKey(body, o, "hally-assistant");
         if (tools.Count > 0)
         {
             body["tools"] = new JsonArray(tools.Select(t => (JsonNode)new JsonObject
@@ -74,10 +79,10 @@ public class OpenAiCompatibleChatModel(HttpClient http, IOptions<AiOptions> opti
                 }
             }
 
-            var usage = json.RootElement.TryGetProperty("usage", out var u) ? u : default;
-            int Tokens(string name) => usage.ValueKind == JsonValueKind.Object && usage.TryGetProperty(name, out var v) ? v.GetInt32() : 0;
+            var (prompt, cached, completion) = AiRequest.Usage(json.RootElement);
+            logger.LogInformation("AI chat {Model}: {Prompt} prompt tokens ({Cached} cached), {Completion} completion tokens", model, prompt, cached, completion);
             var content = msg.TryGetProperty("content", out var c) && c.ValueKind == JsonValueKind.String ? c.GetString() : null;
-            return new ChatCompletion(content, calls, Tokens("prompt_tokens"), Tokens("completion_tokens"));
+            return new ChatCompletion(content, calls, prompt, completion) { CachedTokens = cached };
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or KeyNotFoundException or InvalidOperationException)
         {

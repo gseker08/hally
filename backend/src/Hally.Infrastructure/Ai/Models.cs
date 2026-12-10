@@ -22,6 +22,18 @@ public class AiOptions
     public string TranscribeModel { get; set; } = "gpt-4o-mini-transcribe";
     public int TimeoutSeconds { get; set; } = 60;
 
+    /// <summary>Reasoning models (gpt-5*, gpt-6*, o*) reject <c>temperature</c> and need <c>reasoning_effort</c>; in Chat
+    /// Completions they only call tools with effort "none". Empty = automatic ("none" for reasoning models, temperature
+    /// for the others); "off" = always send temperature; any other value is sent as reasoning_effort.</summary>
+    public string ReasoningEffort { get; set; } = string.Empty;
+
+    /// <summary>Optional image <c>detail</c> (low, high, auto) for photo reading. Empty = provider default.</summary>
+    public string ImageDetail { get; set; } = string.Empty;
+
+    /// <summary>Longest side, in pixels, of photos sent for reading. Larger photos are scaled down first (the stored
+    /// original is untouched): fewer image tokens and faster uploads; a phone photo of a page stays readable.</summary>
+    public int MaxImageSide { get; set; } = 1600;
+
     public bool IsConfigured => !string.IsNullOrWhiteSpace(BaseUrl) && !string.IsNullOrWhiteSpace(ApiKey) && !string.IsNullOrWhiteSpace(VisionModel);
 }
 
@@ -30,8 +42,11 @@ public record ImagePart(byte[] Content, string ContentType)
     public bool IsPdf => ContentType == "application/pdf";
 }
 
-/// <summary>A structured-output request: system rules, untrusted user content, optional images and a JSON schema.</summary>
-public record StructuredRequest(string SystemPrompt, string UserContent, IReadOnlyList<ImagePart> Images, string SchemaName, JsonObject Schema);
+/// <summary>A structured-output request: system rules, untrusted user content, optional images and a JSON schema.
+/// <paramref name="SystemPrompt"/> must stay the same for every family (the provider caches that prefix);
+/// <paramref name="Context"/> carries what changes per family and day (today's date, children's names).</summary>
+public record StructuredRequest(string SystemPrompt, string UserContent, IReadOnlyList<ImagePart> Images, string SchemaName, JsonObject Schema,
+    string? Context = null);
 
 public class AiUnavailableException(string message, Exception? inner = null) : Exception(message, inner);
 
@@ -39,6 +54,51 @@ public class AiUnavailableException(string message, Exception? inner = null) : E
 public interface IVisionModel
 {
     Task<JsonDocument> CompleteJsonAsync(StructuredRequest request, CancellationToken ct);
+}
+
+/// <summary>Request settings that differ between model families, and the usage log.</summary>
+public static class AiRequest
+{
+    private static readonly string[] ReasoningPrefixes = ["gpt-5", "gpt-6", "o1", "o3", "o4"];
+
+    public static bool IsReasoningModel(string model) =>
+        ReasoningPrefixes.Any(p => model.Trim().StartsWith(p, StringComparison.OrdinalIgnoreCase)) &&
+        !model.Contains("-chat", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Sets either temperature or reasoning_effort (sending temperature to a reasoning model is a 400).</summary>
+    public static void ApplySampling(JsonObject body, AiOptions o, string model, double temperature)
+    {
+        var effort = o.ReasoningEffort.Trim();
+        if (effort.Equals("off", StringComparison.OrdinalIgnoreCase) || (effort.Length == 0 && !IsReasoningModel(model)))
+        {
+            body["temperature"] = temperature;
+            return;
+        }
+
+        body["reasoning_effort"] = effort.Length == 0 ? "none" : effort;
+    }
+
+    /// <summary>OpenAI routes requests with the same key to the same cache. Other compatible providers may reject
+    /// unknown fields, so only OpenAI gets it.</summary>
+    public static void ApplyCacheKey(JsonObject body, AiOptions o, string key)
+    {
+        if (o.BaseUrl.Contains("api.openai.com", StringComparison.OrdinalIgnoreCase))
+        {
+            body["prompt_cache_key"] = key;
+        }
+    }
+
+    public static (int Prompt, int Cached, int Completion) Usage(JsonElement root)
+    {
+        if (!root.TryGetProperty("usage", out var u) || u.ValueKind != JsonValueKind.Object)
+        {
+            return (0, 0, 0);
+        }
+
+        static int Int(JsonElement e, string name) => e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : 0;
+        var cached = u.TryGetProperty("prompt_tokens_details", out var d) ? Int(d, "cached_tokens") : 0;
+        return (Int(u, "prompt_tokens"), cached, Int(u, "completion_tokens"));
+    }
 }
 
 internal static class ErrorBody
@@ -84,25 +144,33 @@ public class OpenAiCompatibleVisionModel(HttpClient http, IOptions<AiOptions> op
                 : new JsonObject
                 {
                     ["type"] = "image_url",
-                    ["image_url"] = new JsonObject { ["url"] = dataUrl },
+                    ["image_url"] = string.IsNullOrWhiteSpace(o.ImageDetail)
+                        ? new JsonObject { ["url"] = dataUrl }
+                        : new JsonObject { ["url"] = dataUrl, ["detail"] = o.ImageDetail.Trim() },
                 });
         }
 
+        // Fixed rules first and unchanged (schema + system prompt = the cached prefix), then the family's context,
+        // then the content itself.
+        var messages = new JsonArray { new JsonObject { ["role"] = "system", ["content"] = request.SystemPrompt } };
+        if (!string.IsNullOrWhiteSpace(request.Context))
+        {
+            messages.Add(new JsonObject { ["role"] = "system", ["content"] = request.Context });
+        }
+
+        messages.Add(new JsonObject { ["role"] = "user", ["content"] = content });
         var body = new JsonObject
         {
             ["model"] = o.VisionModel,
-            ["temperature"] = 0,
-            ["messages"] = new JsonArray
-            {
-                new JsonObject { ["role"] = "system", ["content"] = request.SystemPrompt },
-                new JsonObject { ["role"] = "user", ["content"] = content },
-            },
+            ["messages"] = messages,
             ["response_format"] = new JsonObject
             {
                 ["type"] = "json_schema",
                 ["json_schema"] = new JsonObject { ["name"] = request.SchemaName, ["strict"] = true, ["schema"] = request.Schema.DeepClone() },
             },
         };
+        AiRequest.ApplySampling(body, o, o.VisionModel, 0);
+        AiRequest.ApplyCacheKey(body, o, $"hally-{request.SchemaName}");
 
         using var message = new HttpRequestMessage(HttpMethod.Post, $"{o.BaseUrl.TrimEnd('/')}/chat/completions")
         {
@@ -122,6 +190,9 @@ public class OpenAiCompatibleVisionModel(HttpClient http, IOptions<AiOptions> op
             }
 
             using var json = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cts.Token), cancellationToken: cts.Token);
+            var (prompt, cached, completion) = AiRequest.Usage(json.RootElement);
+            logger.LogInformation("AI read {Model}: {Prompt} prompt tokens ({Cached} cached), {Completion} completion tokens, {Images} file(s)",
+                o.VisionModel, prompt, cached, completion, request.Images.Count);
             var text = json.RootElement.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString();
             return JsonDocument.Parse(text ?? "{}");
         }

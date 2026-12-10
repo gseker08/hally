@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hally/core/api/api_client.dart';
 import 'package:hally/core/auth/auth_repository.dart';
 import 'package:hally/core/design/theme.dart';
 import 'package:hally/features/assistant/assistant_repository.dart';
@@ -20,10 +21,12 @@ const _me = Me(id: 'u1', displayName: 'Ayşe', locale: 'tr', families: [FamilyRe
 
 class _FakeAssistant implements AssistantRepository {
   final sent = <(String, String?)>[];
+  Object? error;
 
   @override
   Future<AssistantReply> send(String familyId, String text, {String? conversationId}) async {
     sent.add((text, conversationId));
+    if (error != null) throw error!;
     final proposals = text.contains('ekle')
         ? [
             Proposal.fromJson({
@@ -160,6 +163,25 @@ Widget _app(_FakeAssistant repo, _MemoryConsent consent,
     );
 
 void main() {
+  testWidgets('Plus fair use: the 301st message this month says calmly when it renews, no paywall', (tester) async {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    final repo = _FakeAssistant()
+      ..error = ApiException(429, 'assistant.monthly_limit', 'used', limit: 300, resetsAt: DateTime(2027, 1, 1));
+    final consent = _MemoryConsent()..granted = true;
+    await tester.pumpWidget(_app(repo, consent));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('assistant.input')), 'Cumartesi ne var?');
+    await tester.tap(find.byKey(const Key('assistant.send')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Ailenin bu ayki 300 mesajlık Hally hakkı doldu. 1 Ocak tarihinde yenilenir'), findsOneWidget);
+    expect(find.textContaining('Hally Plus'), findsNothing, reason: 'the family already has Plus: nothing to sell');
+  });
+
   testWidgets('starter question gets an answer and the conversation continues', (tester) async {
     // A phone-sized surface: the default 800x600 test window leaves the starters under the input bar.
     tester.view.physicalSize = const Size(1170, 2532);

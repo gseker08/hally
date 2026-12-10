@@ -14,9 +14,10 @@ namespace Hally.Api.Tests;
 
 public record PlanLimitBody(string Code, string Trigger, int Limit);
 public record PlusLimitsBody(int AssistantPerWeek, int LockDaysPerWeek, int BlockedApps, int BlockedSites, int AlbumPhotos, int VaultDocuments,
-    bool WeeklyReport, bool CalendarSync, bool StrictDeviceControl);
+    bool WeeklyReport, bool CalendarSync, bool StrictDeviceControl, int AssistantPerMonth = 0);
 public record PlusEntitlementBody(string Plan, PlusLimitsBody Limits, PlusUsageBody Usage);
-public record PlusUsageBody(int AssistantThisWeek, int AlbumPhotos, int VaultDocuments);
+public record PlusUsageBody(int AssistantThisWeek, int AlbumPhotos, int VaultDocuments, int AssistantThisMonth = 0);
+public record FairUseBody(string Code, int Limit, DateTimeOffset ResetsAt);
 public record PausedScreenBody(bool Locked, bool LockPaused, int? LimitMinutes);
 
 /// <summary>The Hally Plus package decided 2026-12-03: what the free plan limits and what it never does.</summary>
@@ -55,7 +56,7 @@ public class PlusPackageTests(HallyApiFactory api)
         await parent.MakePlusAsync(familyId);
         var plus = (await parent.GetFromJsonAsync<PlusEntitlementBody>($"{f}/entitlements"))!;
         plus.Plan.Should().Be("Plus");
-        plus.Limits.Should().Be(new PlusLimitsBody(0, 0, 0, 0, 0, 0, true, true, true));
+        plus.Limits.Should().Be(new PlusLimitsBody(0, 0, 0, 0, 0, 0, true, true, true, 300));
     }
 
     [Fact]
@@ -69,6 +70,40 @@ public class PlusPackageTests(HallyApiFactory api)
 
         await ShouldNeedPlus(await parent.PostIdempotentAsync($"{f}/assistant/messages", new { text = "Bir tane daha" }), "assistant_limit");
         (await parent.GetFromJsonAsync<PlusEntitlementBody>($"{f}/entitlements"))!.Usage.AssistantThisWeek.Should().Be(15);
+    }
+
+    [Fact]
+    public async Task Plus_has_a_fair_use_of_300_messages_a_month_without_a_paywall()
+    {
+        var (parent, familyId, f, _, _) = await PairedAsync();
+        await parent.MakePlusAsync(familyId);
+        (await parent.PostIdempotentAsync($"{f}/assistant/messages", new { text = "Merhaba" })).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // 299 more this month (seeded: 300 round trips would only slow the suite down).
+        using (var scope = api.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<HallyDbContext>();
+            var conversation = await db.Conversations.FirstAsync(c => c.FamilyId == familyId);
+            var now = api.Clock.GetUtcNow();
+            for (var i = 0; i < 299; i++)
+            {
+                db.ChatMessages.Add(new Hally.Domain.Assistant.ChatMessage(conversation.Id, familyId, Hally.Domain.Assistant.ChatRole.User, $"Soru {i}", now.AddSeconds(-i - 1)));
+            }
+
+            await db.SaveChangesAsync();
+        }
+
+        (await parent.GetFromJsonAsync<PlusEntitlementBody>($"{f}/entitlements"))!.Usage.AssistantThisMonth.Should().Be(300);
+        var res = await parent.PostIdempotentAsync($"{f}/assistant/messages", new { text = "Bir tane daha" });
+        res.StatusCode.Should().Be(HttpStatusCode.TooManyRequests, "Plus families are not sent to the paywall");
+        var body = (await res.Content.ReadFromJsonAsync<FairUseBody>())!;
+        body.Code.Should().Be("assistant.monthly_limit");
+        body.Limit.Should().Be(300);
+        body.ResetsAt.Should().BeAfter(api.Clock.GetUtcNow()).And.BeBefore(api.Clock.GetUtcNow().AddDays(32));
+
+        // It stays closed until the 1st.
+        res = await parent.PostIdempotentAsync($"{f}/assistant/messages", new { text = "Yine" });
+        res.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
     }
 
     [Fact]

@@ -36,9 +36,20 @@ public class PlanLimitException(string code, string trigger, int limit, string m
     public int Limit { get; } = limit;
 }
 
+/// <summary>The family used its fair-use messages to Hally for this month (Plus). Not a paywall: mapped to 429 with
+/// <c>assistant.monthly_limit</c>, <c>limit</c> and <c>resetsAt</c> (the 1st of next month, family time).</summary>
+public class AssistantFairUseException(int limit, DateTimeOffset resetsAt)
+    : Exception($"The family has used this month's {limit} messages to Hally. They renew on the 1st.")
+{
+    public const string Code = "assistant.monthly_limit";
+    public int Limit { get; } = limit;
+    public DateTimeOffset ResetsAt { get; } = resetsAt;
+}
+
 public record Usage(int Adults, int ScansThisWeek, int ScansThisMonth, int ActiveShareLinks)
 {
     public int AssistantThisWeek { get; init; }
+    public int AssistantThisMonth { get; init; }
     public int AlbumPhotos { get; init; }
     public int VaultDocuments { get; init; }
 }
@@ -73,6 +84,7 @@ public class EntitlementService(HallyDbContext db, IOptions<BillingOptions> opti
             await db.ShareLinks.CountAsync(l => l.FamilyId == familyId && l.RevokedAt == null && l.ExpiresAt > now, ct))
         {
             AssistantThisWeek = await AssistantSinceAsync(familyId, weekStart, ct),
+            AssistantThisMonth = await AssistantSinceAsync(familyId, monthStart, ct),
             AlbumPhotos = await AlbumCountAsync(familyId, ct),
             VaultDocuments = await db.VaultDocuments.CountAsync(d => d.FamilyId == familyId, ct),
         };
@@ -81,20 +93,26 @@ public class EntitlementService(HallyDbContext db, IOptions<BillingOptions> opti
     /// <summary>The family's current limits (free launch: the Plus limits for everyone).</summary>
     public async Task<PlanLimits> CurrentLimitsAsync(Guid familyId, CancellationToken ct) => (await LimitsAsync(familyId, ct)).Limits;
 
-    /// <summary>Before a message to Hally (typed or spoken). Counts the whole family's messages this week.</summary>
+    /// <summary>Before a message to Hally (typed or spoken). Counts the whole family's messages this week (free plan)
+    /// and this month (fair use on Plus).</summary>
     public async Task EnsureCanAskAsync(Guid familyId, CancellationToken ct)
     {
         var (plan, limits) = await LimitsAsync(familyId, ct);
-        if (limits.AssistantPerWeek <= 0)
+        if (limits.AssistantPerWeek <= 0 && limits.AssistantPerMonth <= 0)
         {
             return;
         }
 
-        var (weekStart, _) = await WindowsAsync(familyId, clock.GetUtcNow(), ct);
-        if (!PlanLimits.Allows(limits.AssistantPerWeek, await AssistantSinceAsync(familyId, weekStart, ct)))
+        var (weekStart, monthStart) = await WindowsAsync(familyId, clock.GetUtcNow(), ct);
+        if (limits.AssistantPerWeek > 0 && !PlanLimits.Allows(limits.AssistantPerWeek, await AssistantSinceAsync(familyId, weekStart, ct)))
         {
             throw new PlanLimitException("plan.assistant_limit", PaywallTriggers.AssistantLimit, limits.AssistantPerWeek,
                 $"The {plan} plan includes {limits.AssistantPerWeek} messages to Hally per week.");
+        }
+
+        if (limits.AssistantPerMonth > 0 && !PlanLimits.Allows(limits.AssistantPerMonth, await AssistantSinceAsync(familyId, monthStart, ct)))
+        {
+            throw new AssistantFairUseException(limits.AssistantPerMonth, await NextMonthStartAsync(familyId, ct));
         }
     }
 
@@ -242,6 +260,15 @@ public class EntitlementService(HallyDbContext db, IOptions<BillingOptions> opti
         var sub = await db.Subscriptions.AsNoTracking().FirstOrDefaultAsync(s => s.FamilyId == familyId, ct);
         var plan = sub?.PlanAt(clock.GetUtcNow(), O.Grace) ?? Plan.Free;
         return (plan, O.LimitsFor(plan));
+    }
+
+    /// <summary>Midnight on the 1st of next month in the family's time zone: when the monthly allowances renew.</summary>
+    private async Task<DateTimeOffset> NextMonthStartAsync(Guid familyId, CancellationToken ct)
+    {
+        var tz = await db.Families.Where(f => f.Id == familyId).Select(f => f.TimeZoneId).FirstAsync(ct);
+        var today = DateOnly.FromDateTime(FamilyTimeZone.ToFamilyTime(clock.GetUtcNow(), tz).DateTime);
+        var next = new DateOnly(today.Year, today.Month, 1).AddMonths(1);
+        return ProposalEngine.ToUtc(next.ToString("yyyy-MM-dd"), null, TimeZoneInfo.FindSystemTimeZoneById(tz))!.Value;
     }
 
     /// <summary>Calendar week (Monday) and month in the family's own time zone.</summary>
