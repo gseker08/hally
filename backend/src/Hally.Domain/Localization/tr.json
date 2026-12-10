@@ -69,6 +69,7 @@
   "assistant.nothing": "{label}: planlanmış bir şey yok.",
   "assistant.offline": "Asistan şu an çevrimdışı. Yine de \"Yarın ne lazım?\" ya da \"Bu hafta ne var?\" gibi gün sorularını yanıtlayabilirim.",
   "assistant.offlineAdd": "Asistan şu an çevrimdışı, bu yüzden bunu senin yerine ekleyemiyorum. Takvimdeki + ile kendin ekleyebilirsin. \"Bu hafta ne var?\" gibi gün sorularını yine yanıtlayabilirim.",
+  "assistant.offlineDone": "Bunu bir göreve eşleştirmek için asistanın çevrimiçi olması gerekiyor. Görevler listesinden daireye dokunarak tamamlandı işaretleyebilirsin.",
   "assistant.thisWeek": "Bu hafta",
   "assistant.toBring": "Hazırlanacaklar: {items}",
   "bag.everyDay": "Her gün: {items}",

@@ -69,6 +69,7 @@
   "assistant.nothing": "{label}: nothing planned.",
   "assistant.offline": "The assistant is offline right now. I can still answer day questions like \"What do we need tomorrow?\" or \"What's on this week?\"",
   "assistant.offlineAdd": "The assistant is offline right now, so I can't add this for you. You can add it yourself from the calendar with +. I can still answer day questions like \"What's on this week?\"",
+  "assistant.offlineDone": "I need to be online to match this to a task. You can mark it done in the task list by tapping its circle.",
   "assistant.thisWeek": "This week",
   "assistant.toBring": "To bring: {items}",
   "bag.everyDay": "Every day: {items}",

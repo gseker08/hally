@@ -8,7 +8,7 @@ namespace Hally.Api.Tests;
 public record ChatMessageBody(Guid Id, string Role, string Content, List<Guid> ProposalIds, bool Fallback);
 public record ProposalPayloadBody(string Title, string? Date, string? Time, List<string> NeedsInfo);
 public record ChatProposalBody(Guid Id, string Kind, string Status, ProposalPayloadBody Payload);
-public record AssistantReplyBody(Guid ConversationId, ChatMessageBody Reply, List<ChatProposalBody> Proposals);
+public record AssistantReplyBody(Guid ConversationId, ChatMessageBody Reply, List<ChatProposalBody> Proposals, List<TaskBody>? TaskSuggestions = null);
 
 /// <summary>Uses the shared fake chat model, so these tests run one at a time inside the collection.</summary>
 [Collection(ApiCollection.Name)]
@@ -159,5 +159,102 @@ public class AssistantTests(HallyApiFactory api)
 
         reply.Reply.Fallback.Should().BeTrue();
         reply.Reply.Content.Should().Contain("ekleyemiyorum").And.NotContain("planlanmış bir şey yok");
+    }
+
+    [Fact]
+    public async Task Complete_task_only_suggests_open_tasks_of_the_callers_family_and_completes_nothing()
+    {
+        var (owner, familyId) = await Family();
+        var (other, otherFamily) = await Family();
+        var bag = (await (await owner.PostIdempotentAsync($"/api/v1/families/{familyId}/tasks", new { title = "Yüzme çantasını hazırla", dueAt = LocalTomorrowAt(8), allDay = false }))
+            .Content.ReadFromJsonAsync<TaskBody>())!;
+        var done = (await (await owner.PostIdempotentAsync($"/api/v1/families/{familyId}/tasks", new { title = "Eski görev", allDay = false })).Content.ReadFromJsonAsync<TaskBody>())!;
+        await owner.PostIdempotentAsync($"/api/v1/families/{familyId}/tasks/{done.Id}/complete", new { });
+        var foreign = (await (await other.PostIdempotentAsync($"/api/v1/families/{otherFamily}/tasks", new { title = "Başka ailenin görevi", allDay = false }))
+            .Content.ReadFromJsonAsync<TaskBody>())!;
+
+        string? listed = null, toolAnswer = null;
+        api.Chat.Respond = messages =>
+        {
+            var tools = messages.Where(m => m.Role == "tool").ToList();
+            if (tools.Count == 0)
+            {
+                return new ChatCompletion(null, [new ChatToolCall("c1", "list_tasks", """{"state":"open"}""")], 100, 10);
+            }
+
+            if (tools.Count == 1)
+            {
+                listed = tools[0].Content;
+                var ids = string.Join(",", new[] { bag.Id, done.Id, foreign.Id, Guid.NewGuid() }.Select(id => $"\"{id}\""));
+                return new ChatCompletion(null, [new ChatToolCall("c2", "complete_task", $$"""{"taskIds":[{{ids}}]}""")], 100, 10);
+            }
+
+            toolAnswer = tools[1].Content;
+            return new ChatCompletion("Harika! Tamamlandı olarak işaretleyeyim mi?", [], 150, 20);
+        };
+        try
+        {
+            var reply = (await (await Say(owner, familyId, "Yüzme çantasını hazırladım")).Content.ReadFromJsonAsync<AssistantReplyBody>())!;
+
+            listed.Should().Contain(bag.Id.ToString());
+            toolAnswer.Should().Contain("waitingForConfirmation");
+            reply.TaskSuggestions!.Select(t => t.Id).Should().Equal(bag.Id);
+            reply.Proposals.Should().BeEmpty();
+
+            // Nothing was completed: the parent confirms through the tasks endpoint.
+            (await owner.GetFromJsonAsync<TaskBody>($"/api/v1/families/{familyId}/tasks/{bag.Id}"))!.State.Should().Be("Open");
+            (await other.GetFromJsonAsync<TaskBody>($"/api/v1/families/{otherFamily}/tasks/{foreign.Id}"))!.State.Should().Be("Open");
+            (await owner.PostIdempotentAsync($"/api/v1/families/{familyId}/tasks/{bag.Id}/complete", new { })).StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+        finally
+        {
+            api.Chat.Respond = _ => throw new AiUnavailableException("reset");
+        }
+    }
+
+    [Fact]
+    public async Task Complete_task_with_only_foreign_ids_suggests_nothing()
+    {
+        var (owner, familyId) = await Family();
+        var (other, otherFamily) = await Family();
+        var foreign = (await (await other.PostIdempotentAsync($"/api/v1/families/{otherFamily}/tasks", new { title = "Gizli", allDay = false })).Content.ReadFromJsonAsync<TaskBody>())!;
+
+        string? toolAnswer = null;
+        api.Chat.Respond = messages =>
+        {
+            var tool = messages.LastOrDefault(m => m.Role == "tool");
+            if (tool is null)
+            {
+                return new ChatCompletion(null, [new ChatToolCall("c1", "complete_task", $$"""{"taskIds":["{{foreign.Id}}"]}""")], 100, 10);
+            }
+
+            toolAnswer = tool.Content;
+            return new ChatCompletion("Böyle bir görev bulamadım.", [], 150, 20);
+        };
+        try
+        {
+            var reply = (await (await Say(owner, familyId, "Gizli işi bitirdim")).Content.ReadFromJsonAsync<AssistantReplyBody>())!;
+
+            reply.TaskSuggestions.Should().BeEmpty();
+            toolAnswer.Should().Contain("no such open task").And.NotContain("Gizli");
+        }
+        finally
+        {
+            api.Chat.Respond = _ => throw new AiUnavailableException("reset");
+        }
+    }
+
+    [Theory]
+    [InlineData("Yüzme çantasını hazırladım")]
+    [InlineData("I packed the swim bag")]
+    public async Task Without_ai_done_statements_point_to_the_task_list(string text)
+    {
+        var (owner, familyId) = await Family();
+
+        var reply = (await (await Say(owner, familyId, text)).Content.ReadFromJsonAsync<AssistantReplyBody>())!;
+
+        reply.Reply.Fallback.Should().BeTrue();
+        reply.TaskSuggestions.Should().BeEmpty();
+        reply.Reply.Content.Should().NotContain("planlanmış bir şey yok").And.NotContain("Nothing planned");
     }
 }

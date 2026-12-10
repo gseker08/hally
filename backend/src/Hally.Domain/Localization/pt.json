@@ -69,6 +69,7 @@
   "assistant.nothing": "{label}: nada planejado.",
   "assistant.offline": "O assistente está offline agora. Ainda consigo responder perguntas como \"Do que precisamos amanhã?\" ou \"O que tem esta semana?\"",
   "assistant.offlineAdd": "O assistente está offline agora, então não consigo adicionar isso por você. Você pode adicionar pela agenda no +. Ainda consigo responder perguntas como \"O que tem esta semana?\"",
+  "assistant.offlineDone": "Preciso estar online para ligar isso a uma tarefa. Você pode marcá-la como feita na lista de tarefas tocando no círculo.",
   "assistant.thisWeek": "Esta semana",
   "assistant.toBring": "Levar: {items}",
   "bag.everyDay": "Todo dia: {items}",

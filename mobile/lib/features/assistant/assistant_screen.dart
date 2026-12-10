@@ -15,6 +15,7 @@ import '../bedtime/bedtime.dart';
 import '../privacy/ai_consent.dart';
 import 'assistant_repository.dart';
 import 'briefing.dart';
+import 'task_done_card.dart';
 import 'voice_input.dart';
 import '../../core/design/time_picker.dart';
 import 'package:hally/core/design/icons.dart';
@@ -297,7 +298,13 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                     itemBuilder: (context, i) {
                       if (i == _entries.length) return const _Typing();
                       final e = _entries[i];
-                      if (e.briefing == null) return _Bubble(entry: e);
+                      if (e.briefing == null && e.taskSuggestions.isEmpty) return _Bubble(entry: e);
+                      if (e.briefing == null) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [_Bubble(entry: e), TaskDoneCard(entryId: e.id, familyId: familyId, tasks: e.taskSuggestions)],
+                        );
+                      }
                       return _BriefingBubble(
                         entry: e,
                         speaking: _speakingId == e.id,
