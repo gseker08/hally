@@ -69,6 +69,7 @@
   "assistant.nothing": "{label}: tidak ada rencana.",
   "assistant.offline": "Asisten sedang offline. Saya tetap bisa menjawab pertanyaan seperti \"Besok kita perlu apa?\" atau \"Ada apa minggu ini?\".",
   "assistant.offlineAdd": "Asisten sedang offline, jadi saya tidak bisa menambahkannya untuk Anda. Anda bisa menambahkannya sendiri dengan + di kalender. Saya tetap bisa menjawab pertanyaan seperti \"Ada apa minggu ini?\".",
+  "assistant.offlineDone": "Saya perlu online untuk mencocokkan ini dengan tugas. Anda bisa menandainya selesai di daftar tugas dengan mengetuk lingkarannya.",
   "assistant.thisWeek": "Minggu ini",
   "assistant.toBring": "Yang perlu dibawa: {items}",
   "bag.everyDay": "Setiap hari: {items}",

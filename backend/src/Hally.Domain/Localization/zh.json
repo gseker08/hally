@@ -69,6 +69,7 @@
   "assistant.nothing": "{label}：没有安排。",
   "assistant.offline": "助手现在离线。像“明天需要准备什么？”或“这周有什么安排？”这样的问题我还能回答。",
   "assistant.offlineAdd": "助手现在离线，没法帮你添加。你可以在日历里点 + 自己添加。像“这周有什么安排？”这样的问题我还能回答。",
+  "assistant.offlineDone": "我需要联网才能把这件事对应到任务。你可以在任务列表里点圆圈把它标记为完成。",
   "assistant.thisWeek": "本周",
   "assistant.toBring": "要带：{items}",
   "bag.everyDay": "每天：{items}",

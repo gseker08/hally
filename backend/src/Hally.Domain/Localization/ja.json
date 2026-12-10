@@ -69,6 +69,7 @@
   "assistant.nothing": "{label}：予定はありません。",
   "assistant.offline": "今はアシスタントがオフラインです。「明日必要なものは？」や「今週の予定は？」のような質問には答えられます。",
   "assistant.offlineAdd": "今はアシスタントがオフラインなので、代わりに追加できません。カレンダーの＋から追加できます。「今週の予定は？」のような質問には答えられます。",
+  "assistant.offlineDone": "タスクと照らし合わせるにはオンラインである必要があります。タスク一覧で丸をタップすると完了にできます。",
   "assistant.thisWeek": "今週",
   "assistant.toBring": "持ち物：{items}",
   "bag.everyDay": "毎日：{items}",
