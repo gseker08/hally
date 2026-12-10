@@ -328,6 +328,8 @@
   "notificationsDeleteReadBody": "Okunmamış bildirimler kalır. Silinenler geri gelmez.",
   "notificationsDelete": "Sil",
   "notificationDeleted": "Bildirim silindi",
+  "@notificationRecordGone": {"description": "Snack bar when a tapped notification points to a deleted or hidden record; the app goes back to Today."},
+  "notificationRecordGone": "Bu kayıt artık yok ya da sana açık değil",
   "notificationsUndo": "Geri al",
   "notificationsDeletedCount": "{count} bildirim silindi",
   "@notificationsDeletedCount": {

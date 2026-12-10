@@ -16,6 +16,7 @@ import '../../core/auth/token_storage.dart';
 import '../../core/locale/app_language.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../router.dart';
+import 'notification_routes.dart';
 import '../home/live_timers.dart';
 import '../asks/asks.dart' show ApiAsksRepository;
 import '../calls/call_notifications.dart' show acceptCallAction, callToAcceptOnOpen, declineCallAction, declineCallFromNotification, onCallAcceptRequested;
@@ -625,10 +626,8 @@ final deviceNotificationsSyncProvider = Provider<void>((ref) {
   final language = ref.watch(languageProvider);
   final locale = language.locale ?? resolveDeviceLocale(ref.watch(deviceLocaleProvider));
   final l10n = lookupAppLocalizations(locale);
-  final ready = notifications.init((target) {
-    final router = ref.read(routerProvider);
-    router.push(target.route);
-  }, l10n);
+  // On a cold start the tap arrives before the app has reached Today; the route waits for it.
+  final ready = notifications.init((target) => openNotificationRoute(ref.read(routerProvider), target.route), l10n);
 
   // What is on screen now, by timer key, to skip identical re-posts.
   final shown = <String, String>{};

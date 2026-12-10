@@ -199,6 +199,7 @@
   "notificationsDeleteReadBody": "읽지 않은 알림은 남아 있어요. 삭제한 알림은 되돌릴 수 없어요.",
   "notificationsDelete": "삭제",
   "notificationDeleted": "알림을 삭제했어요",
+  "notificationRecordGone": "이 항목은 삭제됐거나 더 이상 공유되지 않아요",
   "notificationsUndo": "실행 취소",
   "notificationsDeletedCount": "알림 {count}개를 삭제했어요",
   "eveningPrepTitle": "저녁 준비 요약",

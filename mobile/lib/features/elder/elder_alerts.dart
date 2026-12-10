@@ -18,6 +18,7 @@ import '../location/location_screens.dart' show directionsLauncherProvider;
 import 'elder.dart';
 import 'elder_care_repository.dart';
 import 'package:hally/core/design/icons.dart';
+import '../notifications/notification_routes.dart' show recordErrorState;
 
 const _callPrefix = 'child:';
 
@@ -400,7 +401,7 @@ class HelpCallScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(l10n.helpScreenTitle)),
       body: help.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(helpCallProvider((familyId, helpId)))),
+        error: (e, __) => recordErrorState(context, e, () => ref.invalidate(helpCallProvider((familyId, helpId)))),
         data: (h) {
           final person = family?.elders.where((e) => e.id == h.personId).firstOrNull;
           final name = person == null ? h.personName : elderName(l10n, person);

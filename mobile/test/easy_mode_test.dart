@@ -210,7 +210,7 @@ void main() {
     await handleNotificationPush({'kind': 'HelpHandled', 'familyId': 'f1', 'helpId': 'h1', 'title': 'Mert, Ayten ile ilgileniyor'}, tray, l10n);
     expect(tray.shown, ['ring h1 Ayten yardım istiyor', 'cancel help h1', 'push /help?id=h1 Mert, Ayten ile ilgileniyor']);
     expect(pushRoute({'kind': 'HelpCall', 'helpId': 'h1'}), '/help?id=h1');
-    expect(pushRoute({'kind': 'CheckInMissed', 'targetId': 'e1'}), '/today');
+    expect(pushRoute({'kind': 'CheckInMissed', 'targetId': 'e1'}), '/elder?id=e1');
   });
 
   testWidgets('Kolay mod asks the relative for their health consent first; "Hayır" hides medicines and readings', (tester) async {

@@ -55,6 +55,26 @@ public class PlanningTests(HallyApiFactory api)
     }
 
     [Fact]
+    public async Task An_event_opens_by_id_with_the_next_occurrence_of_a_series_and_404_when_gone()
+    {
+        var (client, familyId) = await Family();
+        var first = DateTimeOffset.UtcNow.Date.AddDays(-14).AddHours(15);
+        var series = (await (await client.PostIdempotentAsync($"/api/v1/families/{familyId}/events",
+            new { title = "Yüzme", startsAt = new DateTimeOffset(first, TimeSpan.Zero), allDay = false, repeat = "Weekly" })).Content.ReadFromJsonAsync<SavedEventBody>())!;
+        var url = $"/api/v1/families/{familyId}/events/{series.Event.Id}";
+
+        var shown = (await client.GetFromJsonAsync<Dictionary<string, object>>(url))!;
+        DateTimeOffset.Parse(shown["startsAt"].ToString()!).Should().BeAfter(DateTimeOffset.UtcNow.AddHours(-2));
+        shown["title"].ToString().Should().Be("Yüzme");
+
+        var (other, otherFamily) = await Family();
+        (await other.GetAsync($"/api/v1/families/{otherFamily}/events/{series.Event.Id}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        (await client.DeleteAsync(url)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await client.GetAsync(url)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
     public async Task Today_uses_the_family_time_zone()
     {
         var (client, familyId) = await Family();

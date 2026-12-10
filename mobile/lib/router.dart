@@ -195,7 +195,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/capture/intake', builder: (_, __) => const IntakeScreen()),
       GoRoute(path: '/capture/review', builder: (_, __) => const ReviewScreen()),
       GoRoute(path: '/notifications', builder: (_, __) => const NotificationsScreen()),
-      GoRoute(path: '/tasks', builder: (_, __) => const TasksScreen()),
+      GoRoute(path: '/tasks', builder: (_, s) => TasksScreen(openTaskId: s.uri.queryParameters['open'])),
       GoRoute(path: '/chats', builder: (_, __) => const ChatsScreen()),
       GoRoute(path: '/album', builder: (_, __) => const AlbumScreen()),
       GoRoute(
@@ -280,7 +280,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, __, shell) => HomeShell(shell: shell),
         branches: [
           StatefulShellBranch(routes: [GoRoute(path: '/today', builder: (_, __) => const TodayScreen())]),
-          StatefulShellBranch(routes: [GoRoute(path: '/calendar', builder: (_, __) => const CalendarScreen())]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+                path: '/calendar',
+                builder: (_, s) => CalendarScreen(openEventId: s.uri.queryParameters['event'], openDate: s.uri.queryParameters['date'])),
+          ]),
           StatefulShellBranch(routes: [GoRoute(path: '/kids', builder: (_, __) => const KidsScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: '/family', builder: (_, __) => const FamilyScreen())]),
         ],

@@ -19,6 +19,7 @@ import '../approvals/approvals.dart';
 import 'exams.dart';
 import '../../core/api/api_error_text.dart';
 import 'package:hally/core/design/icons.dart';
+import '../notifications/notification_routes.dart' show recordErrorState;
 
 String _locale(BuildContext context) => Localizations.localeOf(context).toLanguageTag();
 
@@ -652,7 +653,7 @@ class _ExamResultScreenState extends ConsumerState<ExamResultScreen> {
       appBar: AppBar(title: Text(l10n.examsResultTitle)),
       body: exam.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(_examProvider((familyId, widget.examId)))),
+        error: (e, __) => recordErrorState(context, e, () => ref.invalidate(_examProvider((familyId, widget.examId)))),
         data: (e) {
           _seed(e);
           final child = _childOf(children, e.childId);

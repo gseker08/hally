@@ -63,6 +63,31 @@ public class EventsController(HallyDbContext db, IAnalytics analytics, TimeProvi
         return events.Select(e => ToDto(e) with { ExamId = examIds.TryGetValue(e.Id, out var x) ? x : null }).ToList();
     }
 
+    /// <summary>One event, for a tapped notification. For a series this is the occurrence in progress or the next one
+    /// (the reminder is about it), or the first one when the series has ended. 404 when it was deleted or this member
+    /// may not see it (a caregiver outside the event's children).</summary>
+    [CaregiverAllowed]
+    [HttpGet("{eventId:guid}")]
+    public async Task<ActionResult<EventDto>> Get(Guid familyId, Guid eventId, CancellationToken ct)
+    {
+        var evt = await db.Events.AsNoTracking().FirstOrDefaultAsync(e => e.Id == eventId && e.FamilyId == familyId, ct);
+        if (evt is null || !HttpContext.Access().SeesTagged(evt.ChildIds))
+        {
+            throw new NotFoundException("event.not_found", "Event not found.");
+        }
+
+        var shown = evt;
+        if (evt.Repeat != EventRepeat.None)
+        {
+            var now = clock.GetUtcNow();
+            var zone = TimeZoneInfo.FindSystemTimeZoneById(await db.FamilyTimeZoneAsync(familyId, ct));
+            shown = evt.OccurrencesOverlapping(now, now.AddDays(400), zone).FirstOrDefault() ?? evt;
+        }
+
+        var examId = await db.Exams.AsNoTracking().Where(x => x.EventId == evt.Id).Select(x => (Guid?)x.Id).FirstOrDefaultAsync(ct);
+        return ToDto(shown) with { ExamId = examId };
+    }
+
     [HttpPost]
     [Idempotent]
     [ProducesResponseType<SavedEventDto>(201)]

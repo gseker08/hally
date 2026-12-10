@@ -199,6 +199,7 @@
   "notificationsDeleteReadBody": "未读通知会保留。删除后无法恢复。",
   "notificationsDelete": "删除",
   "notificationDeleted": "通知已删除",
+  "notificationRecordGone": "此项目已删除或不再与你共享",
   "notificationsUndo": "撤销",
   "notificationsDeletedCount": "已删除 {count} 条通知",
   "eveningPrepTitle": "晚间准备总结",

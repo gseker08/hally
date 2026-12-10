@@ -20,13 +20,21 @@ import '../sharing/helper_share_sheet.dart';
 import '../sharing/sharing_repository.dart';
 import '../exams/exams.dart';
 import '../rides/rides_widgets.dart' show EventRideRow;
+import '../notifications/notification_routes.dart';
+import '../../core/api/api_error_text.dart';
 import 'event_editor.dart';
 import 'planning_repository.dart';
 import 'package:hally/core/design/icons.dart';
 
 /// Week strip or month grid, plus the selected day's events. Events come from approved proposals or manual entry.
 class CalendarScreen extends ConsumerStatefulWidget {
-  const CalendarScreen({super.key});
+  const CalendarScreen({super.key, this.openEventId, this.openDate});
+
+  /// A tapped event reminder: shows the event's day and opens it (back to Today when it was deleted or is not visible).
+  final String? openEventId;
+
+  /// `tomorrow` from the evening summary ("Yarın: 2 etkinlik"), or a yyyy-MM-dd day.
+  final String? openDate;
 
   @override
   ConsumerState<CalendarScreen> createState() => _CalendarScreenState();
@@ -41,7 +49,49 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeInvite());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (widget.openEventId == null && widget.openDate == null) {
+        _maybeInvite();
+      } else {
+        _openTarget();
+      }
+    });
+  }
+
+  // The tab keeps its state, so a later notification arrives as new parameters.
+  @override
+  void didUpdateWidget(CalendarScreen old) {
+    super.didUpdateWidget(old);
+    if ((widget.openEventId != null && widget.openEventId != old.openEventId) || (widget.openDate != null && widget.openDate != old.openDate)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _openTarget());
+    }
+  }
+
+  Future<void> _openTarget() async {
+    if (!mounted) return;
+    if (widget.openDate case final date?) {
+      final today = DateUtils.dateOnly(DateTime.now());
+      final day = date == 'tomorrow' ? DateTime(today.year, today.month, today.day + 1) : DateTime.tryParse(date);
+      if (day != null) setState(() => _selected = DateUtils.dateOnly(day));
+    }
+    final eventId = widget.openEventId;
+    final familyId = (await ref.read(meProvider.future).catchError((Object _) => null))?.primaryFamily?.id;
+    if (eventId == null || familyId == null || !mounted) return;
+    try {
+      final event = await ref.read(notificationEventProvider((familyId, eventId)).future);
+      if (!mounted) return;
+      if (ref.read(childFilterProvider) case final c? when !event.childIds.contains(c)) ref.read(childFilterProvider.notifier).state = null;
+      setState(() => _selected = DateUtils.dateOnly(event.startsAt));
+      // Caregivers see it on its day; editing is for parents.
+      if (!ref.read(isCaregiverProvider)) await _editEvent(familyId, event);
+    } catch (e) {
+      if (!mounted) return;
+      if (isRecordGone(e)) {
+        leaveForToday(context);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(AppLocalizations.of(context), e))));
+      }
+    }
   }
 
   /// Offers calendar sync once, the first time a parent opens the Calendar tab on a phone that has calendars.

@@ -199,6 +199,7 @@
   "notificationsDeleteReadBody": "Notifikasi yang belum dibaca tetap ada. Yang dihapus tidak bisa dikembalikan.",
   "notificationsDelete": "Hapus",
   "notificationDeleted": "Notifikasi dihapus",
+  "notificationRecordGone": "Item ini sudah tidak ada atau tidak lagi dibagikan denganmu",
   "notificationsUndo": "Urungkan",
   "notificationsDeletedCount": "{count} notifikasi dihapus",
   "eveningPrepTitle": "Ringkasan persiapan malam",

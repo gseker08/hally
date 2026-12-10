@@ -15,6 +15,7 @@ import '../points/cherry_chores_today.dart';
 import '../points/points_repository.dart' show pointsBoardProvider;
 import '../sharing/helper_share_sheet.dart';
 import '../sharing/sharing_repository.dart';
+import '../notifications/notification_routes.dart';
 import 'assignee_badge.dart';
 import 'planning_repository.dart';
 import 'task_sheet.dart';
@@ -25,7 +26,10 @@ import 'package:hally/core/design/icons.dart';
 
 /// All family tasks: open (by due date) and done, with quick add.
 class TasksScreen extends ConsumerStatefulWidget {
-  const TasksScreen({super.key});
+  const TasksScreen({super.key, this.openTaskId});
+
+  /// A tapped reminder: opens this task's card (or goes back to Today when it was deleted or is not visible).
+  final String? openTaskId;
 
   @override
   ConsumerState<TasksScreen> createState() => _TasksScreenState();
@@ -33,6 +37,37 @@ class TasksScreen extends ConsumerStatefulWidget {
 
 class _TasksScreenState extends ConsumerState<TasksScreen> {
   String _state = 'Open';
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.openTaskId != null) WidgetsBinding.instance.addPostFrameCallback((_) => _openTask(widget.openTaskId!));
+  }
+
+  Future<void> _openTask(String taskId) async {
+    final familyId = (await ref.read(meProvider.future).catchError((Object _) => null))?.primaryFamily?.id;
+    if (familyId == null || !mounted) return;
+    try {
+      final task = await ref.read(notificationTaskProvider((familyId, taskId)).future);
+      if (!mounted) return;
+      if (task.state == 'Cancelled') {
+        leaveForToday(context);
+        return;
+      }
+      // A child filter could hide it from the list behind the card.
+      if (ref.read(childFilterProvider) case final c? when !task.childIds.contains(c)) ref.read(childFilterProvider.notifier).state = null;
+      setState(() => _state = task.state == 'Done' ? 'Done' : 'Open');
+      // Caregivers see the task in the list; the card with edit/delete is for parents.
+      if (!ref.read(isCaregiverProvider)) await showTaskSheet(context, ref, familyId: familyId, task: task);
+    } catch (e) {
+      if (!mounted) return;
+      if (isRecordGone(e)) {
+        leaveForToday(context);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(AppLocalizations.of(context), e))));
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

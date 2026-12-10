@@ -6,6 +6,8 @@ import 'package:intl/intl.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../core/auth/auth_repository.dart';
+import 'notification_routes.dart';
 import 'notifications_repository.dart';
 import 'package:hally/core/design/icons.dart';
 
@@ -27,6 +29,15 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   final _hidden = <String>{};
 
   bool _deletable(InboxItem n) => n.read || _readAllDone;
+
+  /// Opens the record the notification is about (the same screen as a tap on the phone's notification); a kind the
+  /// app has no screen for opens Today.
+  void _open(InboxItem n) {
+    final familyId = ref.read(meProvider).valueOrNull?.primaryFamily?.id;
+    final route = notificationRoute(n.kind, targetKind: n.targetKind, targetId: n.targetId, familyId: familyId) ?? '/today';
+    const tabs = {'/today', '/calendar', '/kids', '/family'};
+    tabs.contains(Uri.parse(route).path) ? context.go(route) : context.push(route);
+  }
 
   void _swiped(InboxItem n) {
     final l10n = AppLocalizations.of(context);
@@ -146,52 +157,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                           title: Text(n.title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: n.read ? FontWeight.w500 : FontWeight.w700)),
                           subtitle: Text('${n.body}\n${DateFormat.MMMd(locale).add_Hm().format(n.createdAt)}'),
                           isThreeLine: true,
-                          onTap: n.kind == 'ChildAsk' || n.kind == 'ChildAskAnswered'
-                              // A child's request opens the requests page with Evet / Hayır.
-                              ? () => context.push('/asks')
-                              : n.kind == 'ReferralJoined'
-                              ? () => context.push('/invite-family')
-                              : n.kind == 'ExamResult' && n.targetId != null
-                                  ? () => context.push('/exams/${n.targetId}/result')
-                                  : n.kind == 'WeeklyReport'
-                                      ? () => context.push('/weekly-report')
-                                      : n.kind == 'MeasurementAlert'
-                                          ? () => context.push(n.targetId == null ? '/measurements' : '/measurements?person=${n.targetId}')
-                                          : (n.kind == 'HelpCall' || n.kind == 'HelpHandled') && n.targetId != null
-                                              ? () => context.push('/help?id=${n.targetId}')
-                                              : (n.kind == 'VisitTurn' || n.kind == 'VisitOverdue')
-                                                  ? () => context.push(n.targetId == null ? '/visits' : '/visits?person=${n.targetId}')
-                                                  : n.kind == 'CheckInMissed' || n.kind == 'ChangeProposed' || n.kind == 'ChangeDecided'
-                                                      ? () => context.go('/today')
-                                                      : n.kind == 'SpecialDay'
-                                                          ? () => context.push('/special-days')
-                                                          : n.kind == 'RideMissing' || n.kind == 'RideClaimed'
-                                                              ? () => context.go('/today')
-                                                              : n.kind == 'PrepListsEvening' || n.kind == 'PrepListDone'
-                                                                  ? () => context.push('/prep/tomorrow')
-                                                                  : n.kind == 'VaultExpiring'
-                                                                      ? () => context.push(n.targetId == null ? '/vault' : '/vault/${n.targetId}')
-                                                                      : n.kind == 'SchoolBag'
-                                                                          ? () =>
-                                                                              context.push(n.targetId == null ? '/timetable' : '/timetable?child=${n.targetId}')
-                                                                          : n.kind == 'ExamStudy'
-                                                                              ? () => context.push('/exams')
-                                                                              : switch (n.kind == 'ScreenTimeGoal'
-                                                                                  ? 'ScreenTime'
-                                                                                  : n.kind == 'MedicationDue' ||
-                                                                                          n.kind == 'MedicationMissed' ||
-                                                                                          n.kind == 'MedicationRefill'
-                                                                                      ? 'Medication'
-                                                                                      : n.kind == 'StudyGoal'
-                                                                                          ? 'Study'
-                                                                                          : n.targetKind) {
-                                                                                  'ScreenTime' => () => context.push('/screen-time'),
-                                                                                  'Medication' => () => context.push('/medications'),
-                                                                                  'Study' => () => context.push('/study'),
-                                                                                  'Task' => () => context.push('/tasks'),
-                                                                                  'Event' => () => context.go('/calendar'),
-                                                                                  _ => () => context.go('/today'),
-                                                                                },
+                          onTap: () => _open(n),
                         ),
                       )),
             ],

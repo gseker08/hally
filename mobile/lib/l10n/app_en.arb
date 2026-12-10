@@ -199,6 +199,7 @@
   "notificationsDeleteReadBody": "Unread notifications stay. Deleted ones can't be restored.",
   "notificationsDelete": "Delete",
   "notificationDeleted": "Notification deleted",
+  "notificationRecordGone": "This item is gone or no longer shared with you",
   "notificationsUndo": "Undo",
   "notificationsDeletedCount": "{count, plural, =1{1 notification deleted} other{{count} notifications deleted}}",
   "eveningPrepTitle": "Evening prep summary",
