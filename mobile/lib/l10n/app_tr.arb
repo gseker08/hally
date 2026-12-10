@@ -317,6 +317,17 @@
   "notificationsEmpty": "Henüz bildirim yok",
   "notificationsEmptyBody": "Kurduğun hatırlatmalar ve akşam özetleri burada görünür.",
   "notificationsDeleteRead": "Okunanları sil",
+  "notificationsGroupToday": "Bugün",
+  "notificationsGroupWeek": "Bu hafta",
+  "notificationsGroupOlder": "Daha eski",
+  "notificationsUnread": "Okunmadı",
+  "notificationSettingsTitle": "Bildirim ayarları",
+  "notificationSettingsEvening": "Akşam hazırlığı",
+  "notificationSettingsOther": "Diğer",
+  "notificationSettingsOff": "Kapalı",
+  "eveningPrepWindow": "16:00 ile 22:00 arasında seçebilirsin.",
+  "notificationsBellUnread": "Bildirimler, {count} okunmamış",
+  "@notificationsBellUnread": {"placeholders": {"count": {"type": "int"}}},
   "notificationsDeleteReadTitle": "Okunan {count} bildirim silinsin mi?",
   "@notificationsDeleteReadTitle": {
     "placeholders": {
