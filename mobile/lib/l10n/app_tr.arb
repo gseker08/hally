@@ -6358,5 +6358,7 @@
       }
     }
   },
-  "kidAskedFamily": "Ailene soruldu"
+  "kidAskedFamily": "Ailene soruldu",
+  "widgetHideNames": "Widget'ta çocuk adlarını gizle",
+  "widgetHideNamesBody": "Ana ekran widget'larında ad yerine baş harf görünür. Yalnızca bu telefon."
 }

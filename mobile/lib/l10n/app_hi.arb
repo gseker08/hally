@@ -2738,5 +2738,7 @@
   "kidsCardFree": "आज कुछ नहीं",
   "kidsCardAllDone": "आज का सब हो गया",
   "kidsCardLeft": "{count, plural, =1{आज 1 काम बाकी} other{आज {count} काम बाकी}}",
-  "kidAskedFamily": "परिवार से पूछा गया"
+  "kidAskedFamily": "परिवार से पूछा गया",
+  "widgetHideNames": "विजेट पर बच्चों के नाम छिपाएँ",
+  "widgetHideNamesBody": "होम स्क्रीन विजेट पर नाम की जगह पहला अक्षर दिखेगा। सिर्फ़ इस फ़ोन पर।"
 }

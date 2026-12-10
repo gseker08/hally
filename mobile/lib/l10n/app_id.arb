@@ -2738,5 +2738,7 @@
   "kidsCardFree": "Tidak ada hari ini",
   "kidsCardAllDone": "Hari ini beres",
   "kidsCardLeft": "{count, plural, other{{count} hal tersisa hari ini}}",
-  "kidAskedFamily": "Sudah ditanyakan ke keluargamu"
+  "kidAskedFamily": "Sudah ditanyakan ke keluargamu",
+  "widgetHideNames": "Sembunyikan nama anak di widget",
+  "widgetHideNamesBody": "Widget layar utama hanya menampilkan inisial. Hanya di ponsel ini."
 }

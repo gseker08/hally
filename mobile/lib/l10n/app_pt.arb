@@ -2738,5 +2738,7 @@
   "kidsCardFree": "Nada hoje",
   "kidsCardAllDone": "Tudo feito hoje",
   "kidsCardLeft": "{count, plural, =1{Falta 1 coisa hoje} other{Faltam {count} coisas hoje}}",
-  "kidAskedFamily": "Sua família foi avisada"
+  "kidAskedFamily": "Sua família foi avisada",
+  "widgetHideNames": "Ocultar nomes das crianças nos widgets",
+  "widgetHideNamesBody": "Os widgets da tela inicial mostram só a inicial. Só neste celular."
 }

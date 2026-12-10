@@ -2802,5 +2802,7 @@
   "kidsCardFree": "오늘은 할 일 없음",
   "kidsCardAllDone": "오늘 할 일 끝",
   "kidsCardLeft": "{count, plural, other{오늘 {count}개 남음}}",
-  "kidAskedFamily": "가족에게 물어봤어요"
+  "kidAskedFamily": "가족에게 물어봤어요",
+  "widgetHideNames": "위젯에서 아이 이름 숨기기",
+  "widgetHideNamesBody": "홈 화면 위젯에 이름 대신 첫 글자만 보여요. 이 휴대폰에만 적용돼요."
 }
