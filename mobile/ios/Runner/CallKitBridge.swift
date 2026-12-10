@@ -16,7 +16,7 @@ import UIKit
 /// When the app was closed, iOS starts it in the background for the push, without the Flutter screen: Reddet then
 /// runs in the background engine (BackgroundDart, `hally://call/decline`), and after Kabul et the call is joined as
 /// soon as Hally opens (the Hally button on the call screen).
-final class CallKitBridge: NSObject, PKPushRegistryDelegate, CXProviderDelegate, FlutterApplicationLifeCycleDelegate {
+final class CallKitBridge: NSObject, FlutterPlugin, PKPushRegistryDelegate, CXProviderDelegate {
   static let shared = CallKitBridge()
 
   /// As long as a call rings on the server (CallInfo.ringFor in Dart, 45 s).
@@ -59,7 +59,13 @@ final class CallKitBridge: NSObject, PKPushRegistryDelegate, CXProviderDelegate,
     registry = r
   }
 
-  /// The Flutter screen's engine is up (AppDelegate.didInitializeImplicitFlutterEngine).
+  /// The Flutter screen's engine is up (AppDelegate.didInitializeImplicitFlutterEngine, before the other plugins, so
+  /// this sees "call ended" pushes before firebase_messaging takes them).
+  static func register(with registrar: FlutterPluginRegistrar) {
+    shared.register(with: registrar.messenger())
+    registrar.addApplicationDelegate(shared)
+  }
+
   func register(with messenger: FlutterBinaryMessenger) {
     dartReady = false
     let ch = FlutterMethodChannel(name: "app.hally/callkit", binaryMessenger: messenger)

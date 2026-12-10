@@ -21,7 +21,6 @@ import flutter_local_notifications
     }
     // Calls ring on the iPhone's call screen (CallKit) through VoIP pushes, also when Hally is closed.
     CallKitBridge.shared.start()
-    addApplicationLifeCycleDelegate(CallKitBridge.shared)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
@@ -30,12 +29,13 @@ import flutter_local_notifications
     FlutterLocalNotificationsPlugin.setPluginRegistrantCallback { registry in
       GeneratedPluginRegistrant.register(with: registry)
     }
+    // First, so "call ended" pushes reach the iPhone call screen before firebase_messaging takes them.
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "HallyCallKit") {
+      CallKitBridge.register(with: registrar)
+    }
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "HallyLiveActivities") {
       LiveActivities.register(with: registrar.messenger())
-    }
-    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "HallyCallKit") {
-      CallKitBridge.shared.register(with: registrar.messenger())
     }
   }
 
