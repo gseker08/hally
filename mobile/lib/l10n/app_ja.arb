@@ -2794,5 +2794,6 @@
   "demoOwnPaper": "自分のプリントで試す",
   "kidsCardFree": "今日は予定なし",
   "kidsCardAllDone": "今日の分は完了",
-  "kidsCardLeft": "{count, plural, other{今日はあと{count}件}}"
+  "kidsCardLeft": "{count, plural, other{今日はあと{count}件}}",
+  "kidAskedFamily": "家族に確認中"
 }

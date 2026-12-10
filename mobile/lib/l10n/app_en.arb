@@ -2863,5 +2863,6 @@
   "demoOwnPaper": "Try my own paper",
   "kidsCardFree": "Nothing today",
   "kidsCardAllDone": "Today's done",
-  "kidsCardLeft": "{count, plural, =1{1 thing left today} other{{count} things left today}}"
+  "kidsCardLeft": "{count, plural, =1{1 thing left today} other{{count} things left today}}",
+  "kidAskedFamily": "Asked your family"
 }

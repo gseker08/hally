@@ -2730,5 +2730,6 @@
   "demoOwnPaper": "Testar meu próprio papel",
   "kidsCardFree": "Nada hoje",
   "kidsCardAllDone": "Tudo feito hoje",
-  "kidsCardLeft": "{count, plural, =1{Falta 1 coisa hoje} other{Faltam {count} coisas hoje}}"
+  "kidsCardLeft": "{count, plural, =1{Falta 1 coisa hoje} other{Faltam {count} coisas hoje}}",
+  "kidAskedFamily": "Sua família foi avisada"
 }
