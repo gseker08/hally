@@ -2725,5 +2725,7 @@
   "moodElderNudgeBody": "Uma visita ou chamada de vídeo hoje pode ajudar. Se a dor continuar, anote nas perguntas para o médico.",
   "moodElderEmpty": "Ainda sem respostas. O celular no modo Fácil pergunta uma vez por dia.",
   "moodElderPrivacy": "Veem os pais e os familiares com permissão de saúde; nunca os celulares das crianças. Apagado após 90 dias. Não é avaliação médica.",
-  "reportElderMoodTitle": "{name} nesta semana"
+  "reportElderMoodTitle": "{name} nesta semana",
+  "onboardingStep": "Passo {step} de {total}",
+  "demoOwnPaper": "Testar meu próprio papel"
 }

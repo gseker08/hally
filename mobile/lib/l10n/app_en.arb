@@ -2858,5 +2858,7 @@
   "moodElderNudgeBody": "A visit or a video call today may help. If the pain goes on, add it to the questions for the doctor.",
   "moodElderEmpty": "No answers yet. The Easy mode phone asks once a day.",
   "moodElderPrivacy": "Seen by parents and family members you allowed to see health details; never by children's phones. Deleted after 90 days. Not a medical assessment.",
-  "reportElderMoodTitle": "{name} this week"
+  "reportElderMoodTitle": "{name} this week",
+  "onboardingStep": "Step {step} of {total}",
+  "demoOwnPaper": "Try my own paper"
 }

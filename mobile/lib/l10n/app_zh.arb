@@ -2789,5 +2789,7 @@
   "moodElderNudgeBody": "今天去看看或视频通话也许会有帮助。如果疼痛持续，记到要问医生的问题里。",
   "moodElderEmpty": "还没有回答。简易模式手机每天问一次。",
   "moodElderPrivacy": "只有父母和你允许查看健康信息的家人能看到，孩子的手机看不到。90天后删除。不是医学评估。",
-  "reportElderMoodTitle": "{name}本周"
+  "reportElderMoodTitle": "{name}本周",
+  "onboardingStep": "第 {step} 步，共 {total} 步",
+  "demoOwnPaper": "试试我自己的通知"
 }

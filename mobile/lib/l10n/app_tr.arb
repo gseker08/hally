@@ -327,7 +327,13 @@
   "notificationSettingsOff": "Kapalı",
   "eveningPrepWindow": "16:00 ile 22:00 arasında seçebilirsin.",
   "notificationsBellUnread": "Bildirimler, {count} okunmamış",
-  "@notificationsBellUnread": {"placeholders": {"count": {"type": "int"}}},
+  "@notificationsBellUnread": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "notificationsDeleteReadTitle": "Okunan {count} bildirim silinsin mi?",
   "@notificationsDeleteReadTitle": {
     "placeholders": {
@@ -440,9 +446,24 @@
   "assistantError": "Şu an yanıt veremedim. Biraz sonra tekrar dener misin?",
   "assistantTodayBrief": "Bugün kısaca",
   "assistantBriefWaiting": "{count} öneri onayını bekliyor",
-  "@assistantBriefWaiting": {"placeholders": {"count": {"type": "int"}}},
+  "@assistantBriefWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "assistantBriefLate": "{count} iş gecikti: {title}",
-  "@assistantBriefLate": {"placeholders": {"count": {"type": "int"}, "title": {"type": "String"}}},
+  "@assistantBriefLate": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "assistantBriefCalm": "Bugün sakin görünüyor.",
   "assistantProposalSkipped": "Atlandı",
   "assistantQuickAsk": "Hızlı sor",
@@ -454,7 +475,13 @@
   "assistantDoneAll": "Hepsini tamamla",
   "assistantDoneCompleted": "Tamamlandı",
   "assistantDoneCompletedAll": "{count} iş tamamlandı",
-  "@assistantDoneCompletedAll": {"placeholders": {"count": {"type": "int"}}},
+  "@assistantDoneCompletedAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "assistantDoneKept": "Görev açık kaldı.",
   "assistantDoneEnough": "Bu kadar",
   "todayAllTasks": "Tüm görevler",
@@ -5115,8 +5142,12 @@
   "@assistantMonthlyLimit": {
     "description": "Plus fair use reached (not a paywall). date = day the messages renew, e.g. 1 Ocak.",
     "placeholders": {
-      "limit": { "type": "int" },
-      "date": { "type": "String" }
+      "limit": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
     }
   },
   "plusLockedReportTitle": "Haftalık aile raporu Hally Plus'ta",
@@ -6294,5 +6325,17 @@
         "type": "String"
       }
     }
-  }
+  },
+  "onboardingStep": "Adım {step} / {total}",
+  "@onboardingStep": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "demoOwnPaper": "Kendi kağıdımı dene"
 }

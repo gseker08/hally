@@ -2789,5 +2789,7 @@
   "moodElderNudgeBody": "오늘 찾아뵙거나 영상 통화를 하면 힘이 될 거예요. 통증이 계속되면 의사에게 물을 질문에 추가하세요.",
   "moodElderEmpty": "아직 답이 없어요. 쉬운 모드 휴대폰에서 하루 한 번 물어봐요.",
   "moodElderPrivacy": "부모와 건강 정보 보기를 허용한 가족만 볼 수 있어요. 아이 휴대폰에는 보이지 않아요. 90일 후 삭제. 의학적 판단이 아니에요.",
-  "reportElderMoodTitle": "이번 주 {name}님"
+  "reportElderMoodTitle": "이번 주 {name}님",
+  "onboardingStep": "{total}단계 중 {step}단계",
+  "demoOwnPaper": "내 종이로 해 보기"
 }
