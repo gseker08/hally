@@ -55,7 +55,14 @@ builder.Services.AddHttpClient<IVisionModel, OpenAiCompatibleVisionModel>();
 builder.Services.AddHttpClient<IChatModel, OpenAiCompatibleChatModel>();
 builder.Services.AddHttpClient<ITranscriber, OpenAiCompatibleTranscriber>();
 builder.Services.AddMemoryCache();
-builder.Services.AddHttpClient<Hally.Api.Features.Activities.IWeatherService, Hally.Api.Features.Activities.OpenMeteoWeather>(c => c.Timeout = TimeSpan.FromSeconds(4));
+builder.Services.Configure<Hally.Api.Features.Activities.WeatherOptions>(builder.Configuration.GetSection(Hally.Api.Features.Activities.WeatherOptions.Section));
+builder.Services.AddSingleton<Hally.Api.Features.Activities.PlaceDirectory>();
+builder.Services.AddHttpClient<Hally.Api.Features.Activities.IWeatherService, Hally.Api.Features.Activities.MetNorwayWeather>((sp, c) =>
+    {
+        c.Timeout = TimeSpan.FromSeconds(4);
+        c.DefaultRequestHeaders.UserAgent.ParseAdd(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<Hally.Api.Features.Activities.WeatherOptions>>().Value.UserAgent);
+    })
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AutomaticDecompression = System.Net.DecompressionMethods.All });
 builder.Services.AddScoped<AssistantService>();
 builder.Services.AddSingleton<IDocumentStore, EncryptedFileDocumentStore>();
 builder.Services.AddSingleton<AiImageShrinker>();

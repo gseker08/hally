@@ -1056,6 +1056,7 @@
   "actCitySearch": "Cari kota",
   "actCityClear": "Hapus kota",
   "actCityNoResults": "Kota tidak ditemukan.",
+  "actWeatherCredit": "Cuaca berdasarkan data dari MET Norway; daftar kota dari GeoNames (CC BY 4.0).",
   "actOwnTitle": "Ide Anda sendiri",
   "actOwnEmpty": "Belum ada. {count} ide bawaan Hally ditampilkan sesuai usia.",
   "actBuiltIn": "{count} ide bawaan Hally juga ditampilkan sesuai usia.",

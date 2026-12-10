@@ -1091,6 +1091,7 @@
   "actCitySearch": "Search for a city",
   "actCityClear": "Remove city",
   "actCityNoResults": "No city found.",
+  "actWeatherCredit": "Weather based on data from MET Norway; city list from GeoNames (CC BY 4.0).",
   "actOwnTitle": "Your own ideas",
   "actOwnEmpty": "None yet. Hally's {count} built-in ideas are shown by age.",
   "actBuiltIn": "Hally's {count} built-in ideas are shown by age too.",

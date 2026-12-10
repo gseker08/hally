@@ -157,7 +157,7 @@ public class FamilyActivitiesController(HallyDbContext db, TimeProvider clock) :
         f is { WeatherPlace: { } name, WeatherLatitude: { } lat, WeatherLongitude: { } lon } ? new WeatherPlaceDto(name, null, null, lat, lon) : null;
 }
 
-/// <summary>City search for the weather setting (Open-Meteo's list of places).</summary>
+/// <summary>City search for the weather setting (an embedded GeoNames town list; nothing leaves the server).</summary>
 [ApiController]
 [Authorize]
 [Route("api/v1/weather")]

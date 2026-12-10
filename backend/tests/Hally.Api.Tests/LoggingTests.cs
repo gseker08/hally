@@ -66,11 +66,11 @@ public class LogScrubberTests
 
         var crumb = new Breadcrumb("GET", "http", new Dictionary<string, string>
         {
-            ["url"] = "https://api.open-meteo.com/v1/forecast?latitude=41.01&longitude=28.97",
+            ["url"] = "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=41.0&lon=29.0",
             ["method"] = "GET",
         });
         var clean = ErrorMonitoring.ScrubBreadcrumb(crumb, new SentryHint())!;
-        clean.Data!["url"].Should().Be("https://api.open-meteo.com/v1/forecast");
+        clean.Data!["url"].Should().Be("https://api.met.no/weatherapi/locationforecast/2.0/compact");
         clean.Data["method"].Should().Be("GET");
     }
 }

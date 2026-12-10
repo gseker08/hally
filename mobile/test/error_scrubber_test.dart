@@ -39,10 +39,10 @@ void main() {
   test('http breadcrumbs keep only scheme, host and path', () {
     final crumb = Breadcrumb(
       type: 'http',
-      data: {'url': 'https://api.open-meteo.com/v1/forecast?latitude=41.01&longitude=28.97', 'status_code': 200},
+      data: {'url': 'https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=41.0&lon=29.0', 'status_code': 200},
     );
     final clean = scrubBreadcrumb(crumb, Hint())!;
-    expect(clean.data!['url'], 'https://api.open-meteo.com/v1/forecast');
+    expect(clean.data!['url'], 'https://api.met.no/weatherapi/locationforecast/2.0/compact');
     expect(clean.data!['status_code'], 200);
   });
 }

@@ -1056,6 +1056,7 @@
   "actCitySearch": "都市を検索",
   "actCityClear": "都市を削除",
   "actCityNoResults": "都市が見つかりません。",
+  "actWeatherCredit": "天気はMET Norwayのデータに基づきます。都市リストはGeoNamesより（CC BY 4.0）。",
   "actOwnTitle": "わが家のアイデア",
   "actOwnEmpty": "まだありません。Hallyの{count}個のアイデアが年齢に合わせて表示されます。",
   "actBuiltIn": "Hallyの{count}個のアイデアも年齢に合わせて表示されます。",

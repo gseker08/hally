@@ -113,7 +113,7 @@ public class BriefingService(HallyDbContext db, IWeatherService weather, Medicat
             }
         }
 
-        // Weather now (today only; the free service gives the current sky).
+        // Weather now (today only: the sky for the current hour).
         if (!tomorrow && family.WeatherLatitude is { } lat && family.WeatherLongitude is { } lon && await weather.CurrentAsync(lat, lon, ct) is { } w)
         {
             var (emoji, sky) = w.Sky switch

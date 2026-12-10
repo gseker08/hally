@@ -1056,6 +1056,7 @@
   "actCitySearch": "शहर खोजें",
   "actCityClear": "शहर हटाएँ",
   "actCityNoResults": "कोई शहर नहीं मिला।",
+  "actWeatherCredit": "मौसम MET Norway के डेटा पर आधारित है; शहरों की सूची GeoNames से (CC BY 4.0)।",
   "actOwnTitle": "आपके अपने आइडिया",
   "actOwnEmpty": "अभी कोई नहीं। Hally के {count} तैयार आइडिया उम्र के हिसाब से दिखते हैं।",
   "actBuiltIn": "Hally के {count} तैयार आइडिया भी उम्र के हिसाब से दिखते हैं।",
