@@ -16,8 +16,14 @@ approval (`ChildClaim` with kind `Activity`).
 ## Weather
 
 Optional. A parent picks a city (`PUT families/{f}/weather-place`, search via `GET weather/places?q=`); only the city
-name and its point rounded to 0.1° (about 10 km) are stored. The server asks Open-Meteo (no key) for the current
-weather, cached for 30 minutes per city. Rain, snow, storm, dark, below 5 °C or above 33 °C → indoor ideas only; nice
+name and its point rounded to 0.1° (about 10 km) are stored. The server asks MET Norway Locationforecast 2.0
+(`api.met.no`, no key, commercial use allowed, data CC BY 4.0) with an identifying `User-Agent` (`Weather:UserAgent`,
+default `Hally/1.0 (+https://hally.lusnikaapps.com)`). One forecast per city is cached until its `Expires` (at least 30
+minutes), refreshed with `If-Modified-Since`; "now" is the hourly step we are in, and day/night comes from the sun's
+height at the city. A 429 or outage keeps the old forecast 15 more minutes. The city search is local: an embedded
+GeoNames list (CC BY 4.0; towns of 15 000+ everywhere, 5 000+ in Türkiye; built by `backend/tools/build_places.py`),
+matched on names and alternate names, accents ignored, so search words never leave the server. Both sources are credited
+under the city setting and in the city search (tap opens the CC BY 4.0 licence). Rain, snow, storm, dark, below 5 °C or above 33 °C → indoor ideas only; nice
 weather → outdoor ideas first. No city or a failed lookup → indoor and outdoor mixed, no weather pill.
 
 ## Cherries

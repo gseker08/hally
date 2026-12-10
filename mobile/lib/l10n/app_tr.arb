@@ -2388,6 +2388,7 @@
   "actCitySearch": "Şehir ara",
   "actCityClear": "Şehri kaldır",
   "actCityNoResults": "Şehir bulunamadı.",
+  "actWeatherCredit": "Hava durumu MET Norway verisine dayanır; şehir listesi GeoNames'ten (CC BY 4.0).",
   "actOwnTitle": "Kendi fikirleriniz",
   "actOwnEmpty": "Henüz eklemediniz. Hally'nin {count} hazır fikri yaşa göre gösterilir.",
   "@actOwnEmpty": {
@@ -5086,7 +5087,15 @@
   "emergencyShareOther": "Başka uygulamayla paylaş",
   "emergencyShareNote": "Link 24 saat açık kalır, sonra kendiliğinden kapanır. Uygulama gerekmez.",
   "privacyPointElder": "Yakınının bilgilerini onun bilgisi ve rızasıyla sen girersin. İlaç, ölçüm ve sağlık bilgileri sadece ailende görünür; çocuğun telefonu görmez. Kolay mod telefonu konumu \"Yardım\"a basıldığında bir kez gönderir; aile haritasında ise yalnızca yakının kendi telefonunda \"Evet\" derse görünür ve istediği an kapatabilir; yardım çağrıları 30 gün, \"İyiyim\" kayıtları 90 gün sonra silinir. Acil durum kartı linki 24 saat sonra kendiliğinden kapanır. Kolay mod'daki \"Bugün nasılsın?\" cevabı da sağlık bilgisi sayılır: ebeveynler ve sağlık izni olan aile üyeleri görür, 90 gün sonra silinir.",
-  "assistantLimitReached": "Bu haftaki ücretsiz mesajların bitti. Pazartesi yenilenir; Hally Plus ile sınırsız sorabilirsin.",
+  "assistantLimitReached": "Bu haftaki ücretsiz mesajların bitti. Pazartesi yenilenir; Hally Plus ile çok daha fazlasını sorabilirsin.",
+  "assistantMonthlyLimit": "Ailenin bu ayki {limit} mesajlık Hally hakkı doldu. {date} tarihinde yenilenir; takvim, görevler ve “Bugün ne var?” bu arada da çalışır.",
+  "@assistantMonthlyLimit": {
+    "description": "Plus fair use reached (not a paywall). date = day the messages renew, e.g. 1 Ocak.",
+    "placeholders": {
+      "limit": { "type": "int" },
+      "date": { "type": "String" }
+    }
+  },
   "plusLockedReportTitle": "Haftalık aile raporu Hally Plus'ta",
   "plusLockedReportBody": "Haftanın yük dengesi, sınavlar ve öneriler her pazar bildirimle gelsin.",
   "plusLockedCalendarTitle": "Takvim senkronu Hally Plus'ta",
@@ -5778,7 +5787,7 @@
   },
   "healthConsentIntro": "İlaç, ölçüm, alerji ve aşı gibi bilgiler özel nitelikli kişisel veridir. Hally bunları yalnızca senin açık onayınla tutar.",
   "healthConsentWho": "Şifreli saklanır, yalnızca ebeveynler ve sağlık izni verdiğin kişiler görür.",
-  "healthConsentWhere": "Sunucumuz Almanya'dadır (Hetzner). Reklam için kullanılmaz.",
+  "healthConsentWhere": "Sunucumuz Türkiye'dedir (Natro). Reklam için kullanılmaz.",
   "healthConsentWithdraw": "Onayını Profil → Gizlilik → Onaylarım'dan geri alabilirsin; o zaman sağlık kayıtları silinir.",
   "healthConsentCheckChild": "{name} için veli olarak sağlık bilgilerinin Hally'de tutulmasına açık onay veriyorum.",
   "@healthConsentCheckChild": {
@@ -5838,7 +5847,7 @@
   "easyConsentYes": "Evet, onaylıyorum",
   "easyConsentNo": "Hayır",
   "easyConsentMore": "Daha fazla bilgi",
-  "easyConsentMoreBody": "İlaç ve ölçümleriniz şifreli olarak Almanya'daki sunucumuzda saklanır ve reklam için kullanılmaz. \"Hayır\" derseniz yeni kayıt eklenmez, eski kayıtlar 7 gün sonra silinir. Kararınızı istediğiniz zaman bu telefondan değiştirebilirsiniz.",
+  "easyConsentMoreBody": "İlaç ve ölçümleriniz şifreli olarak Türkiye'deki sunucumuzda saklanır ve reklam için kullanılmaz. \"Hayır\" derseniz yeni kayıt eklenmez, eski kayıtlar 7 gün sonra silinir. Kararınızı istediğiniz zaman bu telefondan değiştirebilirsiniz.",
   "easyConsentOff": "Sağlık takibi kapalı",
   "easyConsentTurnOn": "Açmak istiyorum",
   "elderConsentHow": "Sağlık bilgileri için onayı nasıl alınacak?",

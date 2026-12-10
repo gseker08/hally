@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,7 +14,7 @@ import 'package:hally/l10n/gen/app_localizations.dart';
 const _me = Me(id: 'u1', displayName: 'Ayşe', locale: 'tr', families: [FamilyRef(id: 'f1', name: 'Yılmaz')]);
 
 const _free = PlanLimits(maxAdults: 2, scansPerWeek: 3, scansPerMonth: 0, activeShareLinks: 3, remindersPerItem: 1);
-const _plus = PlanLimits(maxAdults: 6, scansPerWeek: 0, scansPerMonth: 100, activeShareLinks: 0, remindersPerItem: 5);
+const _plus = PlanLimits(maxAdults: 6, scansPerWeek: 0, scansPerMonth: 100, activeShareLinks: 0, remindersPerItem: 5, assistantPerMonth: 300);
 
 Entitlement _entitlement({bool plus = false, bool trialAvailable = true, int scans = 3}) => Entitlement(
       plan: plus ? 'Plus' : 'Free',
@@ -45,7 +46,7 @@ Entitlement _coveredBy(String name, {bool payerInFamily = true}) => Entitlement(
       purchasedByInFamily: payerInFamily,
       canPurchase: !payerInFamily,
       limits: _plus,
-      usage: const Usage(adults: 2, scansThisWeek: 0, scansThisMonth: 12, activeShareLinks: 1),
+      usage: const Usage(adults: 2, scansThisWeek: 0, scansThisMonth: 12, activeShareLinks: 1, assistantThisMonth: 42),
     );
 
 class _FakeBilling implements BillingRepository {
@@ -303,5 +304,33 @@ void main() {
     expect(find.text('Ücretsiz plandasın'), findsOneWidget);
     expect(find.text('3 / 3'), findsOneWidget);
     expect(find.text('7 gün ücretsiz başla'), findsOneWidget);
+  });
+
+  testWidgets('Plus shows its fair use: 300 messages to Hally a month, counted on the plan screen', (tester) async {
+    _phone(tester);
+    await tester.pumpWidget(_app(_FakeBilling(fixed: _coveredBy('Ayşe')), start: '/plan'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('plan.assistant')), 200);
+    expect(find.text('42 / 300'), findsOneWidget);
+
+    await tester.pumpWidget(_app(_FakeBilling(), start: '/paywall?trigger=assistant_limit'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Ayda 300'), 200);
+    expect(find.text('Ayda 300'), findsOneWidget);
+  });
+
+  test('a 429 fair-use answer carries the limit and the renewal day', () {
+    final e = ApiClient.toApiException(DioException(
+      requestOptions: RequestOptions(path: '/x'),
+      response: Response(
+        requestOptions: RequestOptions(path: '/x'),
+        statusCode: 429,
+        data: {'code': 'assistant.monthly_limit', 'title': 'used', 'limit': 300, 'resetsAt': '2026-12-31T21:00:00+00:00'},
+      ),
+    ));
+    expect(e.monthlyLimitReached, isTrue);
+    expect(e.needsPlus, isFalse);
+    expect(e.limit, 300);
+    expect(e.resetsAt!.toUtc(), DateTime.utc(2026, 12, 31, 21));
   });
 }

@@ -233,14 +233,14 @@ class WeeklyStoryCard extends StatelessWidget {
                             child: Text(l10n.storyFamilyWeek(familyName),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(color: ink.withValues(alpha: 0.7), fontSize: 11.5, fontWeight: FontWeight.w600)),
+                                style: TextStyle(color: ink.withValues(alpha: 0.85), fontSize: 12.5, fontWeight: FontWeight.w600)),
                           ),
                           if (streakDays case final n? when n >= 3) ...[
                             const SizedBox(height: 10),
                             Container(
                               key: const Key('story.streak'),
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                              decoration: BoxDecoration(color: const Color(0xFFFFE7A8), borderRadius: BorderRadius.circular(16)),
+                              decoration: BoxDecoration(color: HallyColors.butterPastel, borderRadius: BorderRadius.circular(16)),
                               child: Row(mainAxisSize: MainAxisSize.min, children: [
                                 const Icon(HallyIcons.fire, size: 16, color: Color(0xFFC2410C)),
                                 const SizedBox(width: 5),
@@ -275,7 +275,7 @@ class WeeklyStoryCard extends StatelessWidget {
                                     ] else ...[
                                       Text(upperCaseFor(l10n.weeklyTogether, Localizations.localeOf(context)),
                                           style: TextStyle(
-                                              color: ink.withValues(alpha: 0.75), fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.6)),
+                                              color: ink.withValues(alpha: 0.85), fontSize: 12.5, fontWeight: FontWeight.w800, letterSpacing: 1.6)),
                                       Text('${s.tasksCompleted}',
                                           key: const Key('story.number'),
                                           style: TextStyle(
@@ -310,7 +310,7 @@ class WeeklyStoryCard extends StatelessWidget {
                                                     style: TextStyle(
                                                         fontFamily: HallyFonts.display, fontWeight: FontWeight.w800, fontSize: 14, color: ink)),
                                                 Text(st.label,
-                                                    maxLines: 2, style: TextStyle(color: ink.withValues(alpha: 0.7), fontSize: 10.5, height: 1.2)),
+                                                    maxLines: 2, style: TextStyle(color: ink.withValues(alpha: 0.85), fontSize: 11.5, height: 1.2)),
                                               ]),
                                             ),
                                           ),
