@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.RateLimiting;
 using FluentValidation;
 using Hally.Api.Auth;
 using Hally.Api.Common;
@@ -7,6 +6,7 @@ using Hally.Infrastructure.Analytics;
 using Hally.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 namespace Hally.Api.Features.Auth;
