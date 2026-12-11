@@ -15,6 +15,7 @@ import '../billing/paywall_screen.dart';
 import '../privacy/ai_consent.dart';
 import 'capture_models.dart';
 import 'capture_repository.dart';
+import 'document_camera.dart';
 import 'package:hally/core/design/icons.dart';
 
 /// The central "+" button: opens the full-screen capture studio (/capture). Kept under its old name for callers.
@@ -31,7 +32,9 @@ Future<void> startPhotoCapture(BuildContext context, WidgetRef ref, {required bo
 
 Future<void> _pick(BuildContext? sheetContext, BuildContext context, WidgetRef ref, ImageSource source, String sourceName) async {
   if (sheetContext != null) Navigator.of(sheetContext).pop();
-  final file = await ImagePicker().pickImage(source: source, maxWidth: 1600, maxHeight: 1600, imageQuality: 85);
+  final file = source == ImageSource.camera
+      ? await ref.read(documentPhotoTakerProvider)(context)
+      : await ImagePicker().pickImage(source: source, maxWidth: 1600, maxHeight: 1600, imageQuality: 85);
   if (file == null || !context.mounted) return;
   final familyId = ref.read(meProvider).valueOrNull?.primaryFamily?.id;
   if (familyId == null) return;

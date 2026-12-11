@@ -2770,5 +2770,11 @@
   "campaignDaysLeft": "{count, plural, other{{count} hari lagi}}",
   "campaignHoursLeft": "{count, plural, other{{count} jam lagi}}",
   "todayMoreOverdue": "{count, plural, other{+{count} tugas terlambat lainnya}}",
-  "todayMoreOverdueAction": "Lihat di Tugas"
+  "todayMoreOverdueAction": "Lihat di Tugas",
+  "cameraFlashOff": "Flash mati",
+  "cameraFlashAuto": "Flash otomatis",
+  "cameraFlashOn": "Flash nyala",
+  "cameraFlashTorch": "Senter nyala",
+  "cameraFlashChange": "Ganti flash",
+  "cameraHint": "Masukkan seluruh kertas ke bingkai"
 }

@@ -2903,5 +2903,12 @@
   "campaignDaysLeft": "{count, plural, =1{1 day left} other{{count} days left}}",
   "campaignHoursLeft": "{count, plural, =1{1 hour left} other{{count} hours left}}",
   "todayMoreOverdue": "{count, plural, =1{+1 older overdue task} other{+{count} older overdue tasks}}",
-  "todayMoreOverdueAction": "See in Tasks"
+  "todayMoreOverdueAction": "See in Tasks",
+  "cameraFlashOff": "Flash off",
+  "cameraFlashAuto": "Flash auto",
+  "cameraFlashOn": "Flash on",
+  "cameraFlashTorch": "Torch on",
+  "cameraFlashChange": "Change flash",
+  "cameraHint": "Fit the whole page in the frame",
+  "@cameraFlashTorch": {"description": "Flash button state: the light stays on continuously while the viewfinder is open."}
 }

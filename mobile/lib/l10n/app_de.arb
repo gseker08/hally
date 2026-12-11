@@ -2834,5 +2834,11 @@
   "campaignDaysLeft": "{count, plural, =1{Noch 1 Tag} other{Noch {count} Tage}}",
   "campaignHoursLeft": "{count, plural, =1{Noch 1 Stunde} other{Noch {count} Stunden}}",
   "todayMoreOverdue": "{count, plural, =1{+1 ältere überfällige Aufgabe} other{+{count} ältere überfällige Aufgaben}}",
-  "todayMoreOverdueAction": "In Aufgaben ansehen"
+  "todayMoreOverdueAction": "In Aufgaben ansehen",
+  "cameraFlashOff": "Blitz aus",
+  "cameraFlashAuto": "Blitz auto",
+  "cameraFlashOn": "Blitz an",
+  "cameraFlashTorch": "Taschenlampe an",
+  "cameraFlashChange": "Blitz ändern",
+  "cameraHint": "Ganze Seite in den Rahmen bringen"
 }

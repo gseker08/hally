@@ -2834,5 +2834,11 @@
   "campaignDaysLeft": "{count, plural, other{还剩{count}天}}",
   "campaignHoursLeft": "{count, plural, other{还剩{count}小时}}",
   "todayMoreOverdue": "{count, plural, other{另有 {count} 个更早的逾期任务}}",
-  "todayMoreOverdueAction": "在任务中查看"
+  "todayMoreOverdueAction": "在任务中查看",
+  "cameraFlashOff": "闪光灯关",
+  "cameraFlashAuto": "闪光灯自动",
+  "cameraFlashOn": "闪光灯开",
+  "cameraFlashTorch": "手电筒开",
+  "cameraFlashChange": "切换闪光灯",
+  "cameraHint": "让整张纸都在取景框内"
 }

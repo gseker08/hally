@@ -2834,5 +2834,11 @@
   "campaignDaysLeft": "{count, plural, other{{count}일 남음}}",
   "campaignHoursLeft": "{count, plural, other{{count}시간 남음}}",
   "todayMoreOverdue": "{count, plural, other{지난 기한 할 일 {count}개 더}}",
-  "todayMoreOverdueAction": "할 일에서 보기"
+  "todayMoreOverdueAction": "할 일에서 보기",
+  "cameraFlashOff": "플래시 끔",
+  "cameraFlashAuto": "플래시 자동",
+  "cameraFlashOn": "플래시 켬",
+  "cameraFlashTorch": "손전등 켬",
+  "cameraFlashChange": "플래시 변경",
+  "cameraHint": "종이 전체가 화면에 들어오게 하세요"
 }
