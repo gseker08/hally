@@ -2789,5 +2789,7 @@
   "moodElderNudgeBody": "Ein Besuch oder Videoanruf heute kann guttun. Halten die Schmerzen an, notiere es für den Arzt.",
   "moodElderEmpty": "Noch keine Antworten. Das Telefon im Einfachen Modus fragt einmal am Tag.",
   "moodElderPrivacy": "Sehen Eltern und Familienmitglieder mit Gesundheitsfreigabe; nie die Telefone der Kinder. Wird nach 90 Tagen gelöscht. Keine medizinische Einschätzung.",
-  "reportElderMoodTitle": "{name} diese Woche"
+  "reportElderMoodTitle": "{name} diese Woche",
+  "onboardingStep": "Schritt {step} von {total}",
+  "demoOwnPaper": "Eigenes Blatt ausprobieren"
 }

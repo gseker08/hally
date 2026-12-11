@@ -2725,5 +2725,7 @@
   "moodElderNudgeBody": "Berkunjung atau video call hari ini mungkin membantu. Jika nyeri berlanjut, tambahkan ke pertanyaan untuk dokter.",
   "moodElderEmpty": "Belum ada jawaban. Ponsel mode Mudah bertanya sekali sehari.",
   "moodElderPrivacy": "Dilihat orang tua dan anggota keluarga dengan izin kesehatan; tidak pernah di ponsel anak. Dihapus setelah 90 hari. Bukan penilaian medis.",
-  "reportElderMoodTitle": "{name} minggu ini"
+  "reportElderMoodTitle": "{name} minggu ini",
+  "onboardingStep": "Langkah {step} dari {total}",
+  "demoOwnPaper": "Coba kertas saya sendiri"
 }
