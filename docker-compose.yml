@@ -29,12 +29,16 @@ services:
       Ai__ApiKey: ${AI_API_KEY:-}
       Ai__VisionModel: ${AI_VISION_MODEL:-}
       Ai__ChatModel: ${AI_CHAT_MODEL:-}
+      Ai__ReasoningEffort: ${AI_REASONING_EFFORT:-}
+      Ai__ImageDetail: ${AI_IMAGE_DETAIL:-}
+      Ai__MaxImageSide: ${AI_MAX_IMAGE_SIDE:-1600}
       Ai__TranscribeModel: ${AI_TRANSCRIBE_MODEL:-gpt-4o-mini-transcribe}
       Storage__Root: /data/documents
       Push__FcmProjectId: ${FCM_PROJECT_ID:-}
       Push__FcmServiceAccountJson: ${FCM_SERVICE_ACCOUNT_JSON:-}
       Billing__SandboxPurchases: ${BILLING_SANDBOX:-false}
       Billing__FreeLaunch: ${BILLING_FREE_LAUNCH:-true}
+      Billing__Campaign__EndsAt: ${BILLING_CAMPAIGN_ENDS_AT:-}
       Privacy__AiProviderNoTraining: ${PRIVACY_AI_NO_TRAINING:-false}
       Sentry__Dsn: ${SENTRY_DSN:-}
       Seq__ServerUrl: http://seq:5341

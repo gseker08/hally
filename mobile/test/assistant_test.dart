@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hally/core/api/api_client.dart';
 import 'package:hally/core/auth/auth_repository.dart';
 import 'package:hally/core/design/theme.dart';
 import 'package:hally/features/assistant/assistant_repository.dart';
@@ -10,8 +11,11 @@ import 'package:hally/features/assistant/briefing.dart';
 import 'package:hally/features/bedtime/bedtime.dart';
 import 'package:hally/features/assistant/voice_input.dart';
 import 'package:hally/features/assistant/voice_launch.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:hally/features/capture/capture_models.dart';
+import 'package:hally/features/capture/capture_repository.dart';
 import 'package:hally/features/notifications/push.dart';
+import 'package:hally/features/planning/planning_repository.dart';
 import 'package:hally/features/privacy/ai_consent.dart';
 import 'package:hally/features/privacy/privacy_repository.dart';
 import 'package:hally/l10n/gen/app_localizations.dart';
@@ -20,10 +24,12 @@ const _me = Me(id: 'u1', displayName: 'Ayşe', locale: 'tr', families: [FamilyRe
 
 class _FakeAssistant implements AssistantRepository {
   final sent = <(String, String?)>[];
+  Object? error;
 
   @override
   Future<AssistantReply> send(String familyId, String text, {String? conversationId}) async {
     sent.add((text, conversationId));
+    if (error != null) throw error!;
     final proposals = text.contains('ekle')
         ? [
             Proposal.fromJson({
@@ -34,12 +40,54 @@ class _FakeAssistant implements AssistantRepository {
             }),
           ]
         : <Proposal>[];
+    if (text.contains('hazırladım') || text.contains('kontrol ettim')) {
+      final tasks = [
+        TaskItem(
+            id: 't1',
+            title: text.contains('kontrol') ? "Ela'nın ödev kontrolü" : "Deniz'in yüzme çantasını hazırla",
+            dueAt: _todayAt(text.contains('kontrol') ? 19 : 17),
+            allDay: false,
+            state: 'Open'),
+        if (text.contains('kontrol')) TaskItem(id: 't2', title: "Deniz'in ödev kontrolü", dueAt: _todayAt(19, 30), allDay: false, state: 'Open'),
+      ];
+      return AssistantReply(
+        conversationId: 'c1',
+        reply: ChatEntry(id: 'm${sent.length}', fromUser: false, text: 'Tamamlandı olarak işaretleyeyim mi?', taskSuggestions: tasks),
+      );
+    }
     return AssistantReply(
       conversationId: 'c1',
       reply: ChatEntry(
           id: 'm${sent.length}', fromUser: false, text: proposals.isEmpty ? 'Yarın: Okul gezisi (09:00)' : 'Ekledim, onayını bekliyor.', proposals: proposals),
     );
   }
+}
+
+DateTime _todayAt(int h, [int m = 0]) {
+  final n = DateTime.now();
+  return DateTime(n.year, n.month, n.day, h, m);
+}
+
+class _FakeCapture extends Fake implements CaptureRepository {
+  final approved = <String>[];
+  final rejected = <String>[];
+
+  @override
+  Future<void> approve(String familyId, String proposalId, ProposalEdits edits) async => approved.add(proposalId);
+
+  @override
+  Future<void> reject(String familyId, String proposalId) async => rejected.add(proposalId);
+}
+
+class _FakePlanning extends Fake implements PlanningRepository {
+  final completed = <String>[];
+  final reopened = <String>[];
+
+  @override
+  Future<void> completeTask(String familyId, String taskId) async => completed.add(taskId);
+
+  @override
+  Future<void> reopenTask(String familyId, String taskId) async => reopened.add(taskId);
 }
 
 class _FakeBriefing implements BriefingRepository {
@@ -132,9 +180,13 @@ class _FakeVoice implements VoiceInput {
 }
 
 Widget _app(_FakeAssistant repo, _MemoryConsent consent,
-        {_FakeVoice? voice, bool startVoice = false, _FakeBriefing? briefing, _FakeSpeaker? speaker, bool startBriefing = false}) =>
+        {_FakePlanning? planning,
+        _FakeCapture? capture,
+        _FakeVoice? voice, bool startVoice = false, _FakeBriefing? briefing, _FakeSpeaker? speaker, bool startBriefing = false}) =>
     ProviderScope(
       overrides: [
+        planningRepositoryProvider.overrideWithValue(planning ?? _FakePlanning()),
+        captureRepositoryProvider.overrideWithValue(capture ?? _FakeCapture()),
         briefingRepositoryProvider.overrideWithValue(briefing ?? _FakeBriefing()),
         briefingSpeakerProvider.overrideWithValue(speaker ?? _FakeSpeaker()),
         voiceInputProvider.overrideWithValue(voice ?? _FakeVoice()),
@@ -160,6 +212,25 @@ Widget _app(_FakeAssistant repo, _MemoryConsent consent,
     );
 
 void main() {
+  testWidgets('Plus fair use: the 301st message this month says calmly when it renews, no paywall', (tester) async {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    final repo = _FakeAssistant()
+      ..error = ApiException(429, 'assistant.monthly_limit', 'used', limit: 300, resetsAt: DateTime(2027, 1, 1));
+    final consent = _MemoryConsent()..granted = true;
+    await tester.pumpWidget(_app(repo, consent));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('assistant.input')), 'Cumartesi ne var?');
+    await tester.tap(find.byKey(const Key('assistant.send')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Ailenin bu ayki 300 mesajlık Hally hakkı doldu. 1 Ocak tarihinde yenilenir'), findsOneWidget);
+    expect(find.textContaining('Hally Plus'), findsNothing, reason: 'the family already has Plus: nothing to sell');
+  });
+
   testWidgets('starter question gets an answer and the conversation continues', (tester) async {
     // A phone-sized surface: the default 800x600 test window leaves the starters under the input bar.
     tester.view.physicalSize = const Size(1170, 2532);
@@ -196,8 +267,9 @@ void main() {
     await tester.tap(find.byKey(const Key('assistant.send')));
     await tester.pumpAndSettle();
     expect(repo.sent.last.$2, 'c1', reason: 'follow-up messages stay in the same conversation');
-    expect(find.text('Yüzme dersi · 2026-11-14 · 17:00'), findsOneWidget);
-    expect(find.byKey(const Key('assistant.review.m2')), findsOneWidget);
+    expect(find.byKey(const Key('assistant.proposal.p1')), findsOneWidget);
+    expect(find.text('Yüzme dersi'), findsOneWidget);
+    expect(find.byKey(const Key('assistant.proposal.p1.accept')), findsOneWidget);
   });
 
   testWidgets('speaking sends the words as a message', (tester) async {
@@ -224,7 +296,7 @@ void main() {
     voice.finish('Yarın saat beşte yüzme dersi ekle');
     await tester.pumpAndSettle();
     expect(repo.sent.single.$1, 'Yarın saat beşte yüzme dersi ekle');
-    expect(find.text('Yüzme dersi · 2026-11-14 · 17:00'), findsOneWidget);
+    expect(find.byKey(const Key('assistant.proposal.p1')), findsOneWidget);
 
     // The stop button sends what was heard so far.
     await tester.tap(find.byKey(const Key('assistant.voice')));
@@ -337,6 +409,8 @@ void main() {
 
     await tester.tap(find.byKey(const Key('assistant.morning')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('assistant.settings.morning')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('briefing.morning.switch')));
     await tester.pumpAndSettle();
     expect(find.text('07:30'), findsOneWidget);
@@ -361,5 +435,116 @@ void main() {
   test('speech language follows the app language', () {
     expect(voiceLocaleFor('tr'), 'tr_TR');
     expect(voiceLocaleFor('en'), 'en_US');
+  });
+
+  testWidgets('"Yüzme çantasını hazırladım": nothing is completed until the parent taps Tamamla, and Geri al reopens', (tester) async {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    final repo = _FakeAssistant();
+    final planning = _FakePlanning();
+    await tester.pumpWidget(_app(repo, _MemoryConsent()..granted = true, planning: planning));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('assistant.input')), 'Yüzme çantasını hazırladım');
+    await tester.tap(find.byKey(const Key('assistant.send')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('assistant.done.m1')), findsOneWidget);
+    expect(find.text("Deniz'in yüzme çantasını hazırla"), findsOneWidget);
+    expect(planning.completed, isEmpty, reason: 'Hally only suggests');
+
+    await tester.tap(find.byKey(const Key('assistant.done.confirm.m1')));
+    await tester.pumpAndSettle();
+    expect(planning.completed, ['t1']);
+    expect(find.text('Tamamlandı'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('assistant.done.undo')));
+    await tester.pumpAndSettle();
+    expect(planning.reopened, ['t1']);
+    expect(find.byKey(const Key('assistant.done.confirm.m1')), findsOneWidget);
+  });
+
+  testWidgets('two matching tasks: one row at a time, or Vazgeç keeps them open', (tester) async {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    final repo = _FakeAssistant();
+    final planning = _FakePlanning();
+    await tester.pumpWidget(_app(repo, _MemoryConsent()..granted = true, planning: planning));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('assistant.input')), 'Ödevleri kontrol ettim');
+    await tester.tap(find.byKey(const Key('assistant.send')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Hepsini tamamla'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('assistant.done.row.t2')));
+    await tester.pumpAndSettle();
+    expect(planning.completed, ['t2']);
+
+    await tester.tap(find.byKey(const Key('assistant.done.dismiss.m1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Görev açık kaldı.'), findsOneWidget);
+    expect(planning.completed, ['t2'], reason: 'the other task stays open');
+  });
+
+  test('app icon shortcuts: four for parents, Alışveriş and Bugün for caregivers', () {
+    final l10n = lookupAppLocalizations(const Locale('tr'));
+    expect(shortcutItemsFor(l10n, caregiver: false).map((s) => s.localizedTitle), ['Yakala', "Hally'ye söyle", 'Alışveriş listesi', 'Bugün']);
+    expect(shortcutItemsFor(l10n, caregiver: true).map((s) => s.type), [shoppingShortcutType, todayShortcutType]);
+    expect(shortcutTarget(captureShortcutType), (route: '/capture?mode=photo', replace: false));
+    expect(shortcutTarget(voiceShortcutType)?.route, '/assistant?voice=1');
+    expect(shortcutTarget(todayShortcutType), (route: '/today', replace: true));
+    expect(shortcutTarget('something.else'), isNull);
+  });
+
+  testWidgets('a suggestion in the chat is accepted right there, the same call as the review screen', (tester) async {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final capture = _FakeCapture();
+    await tester.pumpWidget(_app(_FakeAssistant(), _MemoryConsent()..granted = true, capture: capture));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('assistant.input')), 'Yarın 17:00 yüzme dersi ekle');
+    await tester.tap(find.byKey(const Key('assistant.send')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('assistant.proposal.p1.accept')));
+    await tester.pumpAndSettle();
+
+    expect(capture.approved, ['p1']);
+    expect(find.text('Eklendi: Yüzme dersi'), findsOneWidget);
+    expect(find.byKey(const Key('assistant.proposal.p1.accept')), findsNothing);
+  });
+
+  testWidgets('"Cevapları sesli oku" is off by default; turned on, Hally reads its reply', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final speaker = _FakeSpeaker();
+    await tester.pumpWidget(_app(_FakeAssistant(), _MemoryConsent()..granted = true, speaker: speaker));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('assistant.input')), 'Cumartesi ne var?');
+    await tester.tap(find.byKey(const Key('assistant.send')));
+    await tester.pumpAndSettle();
+    expect(speaker.spoken, isEmpty);
+
+    await tester.tap(find.byKey(const Key('assistant.morning')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('assistant.settings.speak')));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('assistant.input')), 'Pazar ne var?');
+    await tester.tap(find.byKey(const Key('assistant.send')));
+    await tester.pumpAndSettle();
+    expect(speaker.spoken, ['Yarın: Okul gezisi (09:00)']);
+    expect(find.byKey(const Key('assistant.stopSpeaking')), findsOneWidget);
   });
 }

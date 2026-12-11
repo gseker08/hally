@@ -406,6 +406,98 @@ class HallyLoading extends StatelessWidget {
   Widget build(BuildContext context) => const Center(child: CircularProgressIndicator(strokeCap: StrokeCap.round));
 }
 
+/// One card holding even [HallyModuleRow]s separated by thin lines: the "alan defteri" list for module entries.
+class HallyListCard extends StatelessWidget {
+  const HallyListCard({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final line = Theme.of(context).brightness == Brightness.dark ? HallyColors.lineDark : HallyColors.line;
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (final (i, c) in children.indexed) ...[
+            if (i > 0) Divider(height: 1, thickness: 1, indent: HallySpace.md + 40 + HallySpace.md, color: line),
+            c,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// A module entry: pastel icon badge, name, a short line under it, a value on the right and a caret.
+/// [warn] turns the value and line warm orange (never red).
+class HallyModuleRow extends StatelessWidget {
+  const HallyModuleRow({super.key, required this.icon, required this.color, required this.title, this.subtitle, this.value, this.warn = false, required this.onTap});
+
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String? subtitle;
+  final String? value;
+  final bool warn;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final b = theme.brightness;
+    final warnColor = HallyColors.accent(HallyColors.error, b);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 60),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: HallySpace.md, vertical: HallySpace.sm + 2),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(color: HallyColors.softOf(color, b), borderRadius: BorderRadius.circular(14)),
+                child: Icon(icon, size: 20, color: HallyColors.readableOn(color, b)),
+              ),
+              const SizedBox(width: HallySpace.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                    if (subtitle != null)
+                      Text(subtitle!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(color: warn && value == null ? warnColor : muted, fontWeight: warn && value == null ? FontWeight.w600 : null)),
+                  ],
+                ),
+              ),
+              if (value != null) ...[
+                const SizedBox(width: HallySpace.sm),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 120),
+                  child: Text(value!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.end,
+                      style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700, color: warn ? warnColor : null)),
+                ),
+              ],
+              const SizedBox(width: HallySpace.xs),
+              Icon(HallyIcons.caretRight, size: 16, color: muted),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Two-column grid whose rows grow with their content, so tiles never overflow with large text.
 class HallyTileGrid extends StatelessWidget {
   const HallyTileGrid({super.key, required this.children, this.gap = HallySpace.sm + 2});

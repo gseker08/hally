@@ -13,7 +13,8 @@ namespace Hally.Api.Features.Assistant;
 
 public record SendMessageRequest(Guid? ConversationId, string Text);
 public record ChatMessageDto(Guid Id, string Role, string Content, DateTimeOffset CreatedAt, IReadOnlyList<Guid> ProposalIds, bool Fallback);
-public record AssistantReplyDto(Guid ConversationId, ChatMessageDto Reply, IReadOnlyList<ProposalDto> Proposals);
+/// <param name="TaskSuggestions">Open tasks the user said they finished. The app asks them to confirm; completing goes through the tasks endpoint.</param>
+public record AssistantReplyDto(Guid ConversationId, ChatMessageDto Reply, IReadOnlyList<ProposalDto> Proposals, IReadOnlyList<Tasks.TaskDto> TaskSuggestions);
 public record ConversationDto(Guid Id, string? Title, DateTimeOffset UpdatedAt);
 
 public class SendMessageRequestValidator : AbstractValidator<SendMessageRequest>
@@ -38,7 +39,8 @@ public class AssistantController(HallyDbContext db, AssistantService assistant, 
         await entitlements.EnsureCanAskAsync(familyId, ct);
         var reply = await assistant.ReplyAsync(familyId, User.UserId(), request.ConversationId, request.Text.Trim(), ct);
         var now = clock.GetUtcNow();
-        return new AssistantReplyDto(reply.ConversationId, ToDto(reply.Message), reply.Proposals.Select(p => ProposalsController.ToDto(p, now)).ToList());
+        return new AssistantReplyDto(reply.ConversationId, ToDto(reply.Message), reply.Proposals.Select(p => ProposalsController.ToDto(p, now)).ToList(),
+            reply.TaskSuggestions.Select(t => Tasks.TasksController.ToDto(t, now)).ToList());
     }
 
     /// <summary>The caller's own conversations in this family (other adults' chats are private).</summary>

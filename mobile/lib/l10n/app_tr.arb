@@ -317,6 +317,23 @@
   "notificationsEmpty": "Henüz bildirim yok",
   "notificationsEmptyBody": "Kurduğun hatırlatmalar ve akşam özetleri burada görünür.",
   "notificationsDeleteRead": "Okunanları sil",
+  "notificationsGroupToday": "Bugün",
+  "notificationsGroupWeek": "Bu hafta",
+  "notificationsGroupOlder": "Daha eski",
+  "notificationsUnread": "Okunmadı",
+  "notificationSettingsTitle": "Bildirim ayarları",
+  "notificationSettingsEvening": "Akşam hazırlığı",
+  "notificationSettingsOther": "Diğer",
+  "notificationSettingsOff": "Kapalı",
+  "eveningPrepWindow": "16:00 ile 22:00 arasında seçebilirsin.",
+  "notificationsBellUnread": "Bildirimler, {count} okunmamış",
+  "@notificationsBellUnread": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "notificationsDeleteReadTitle": "Okunan {count} bildirim silinsin mi?",
   "@notificationsDeleteReadTitle": {
     "placeholders": {
@@ -427,6 +444,46 @@
   "assistantSend": "Gönder",
   "assistantReview": "İncele ve onayla",
   "assistantError": "Şu an yanıt veremedim. Biraz sonra tekrar dener misin?",
+  "assistantTodayBrief": "Bugün kısaca",
+  "assistantBriefWaiting": "{count} öneri onayını bekliyor",
+  "@assistantBriefWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantBriefLate": "{count} iş gecikti: {title}",
+  "@assistantBriefLate": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantBriefCalm": "Bugün sakin görünüyor.",
+  "assistantProposalSkipped": "Atlandı",
+  "assistantQuickAsk": "Hızlı sor",
+  "assistantStarterTomorrowOn": "Yarın ne var?",
+  "assistantSettings": "Sohbet ayarları",
+  "assistantSpeakReplies": "Cevapları sesli oku",
+  "assistantSpeakRepliesBody": "Hally'nin yanıtlarını telefonun sesiyle okur.",
+  "assistantDoneConfirm": "Tamamla",
+  "assistantDoneAll": "Hepsini tamamla",
+  "assistantDoneCompleted": "Tamamlandı",
+  "assistantDoneCompletedAll": "{count} iş tamamlandı",
+  "@assistantDoneCompletedAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantDoneKept": "Görev açık kaldı.",
+  "assistantDoneEnough": "Bu kadar",
   "todayAllTasks": "Tüm görevler",
   "paywallTitle": "Tüm aile için tek Hally Plus",
   "paywallSubtitle": "Bir kişi öder, eşin, bakıcın ve çocuk telefonları da kullanır.",
@@ -729,6 +786,16 @@
   "languageTitle": "Dil",
   "languageSystem": "Telefonun dili",
   "languageSystemBody": "Telefon desteklenmeyen bir dildeyse İngilizce",
+  "themeTitle": "Görünüm",
+  "themeSystem": "Telefonla aynı",
+  "themeSystemBody": "Telefon koyu moddaysa Hally de koyu olur",
+  "themeLight": "Açık",
+  "themeDark": "Koyu",
+  "themeToggleToDark": "Koyu temaya geç",
+  "themeToggleToLight": "Açık temaya geç",
+  "@themeTitle": {
+    "description": "Profile row and sheet title for picking light or dark look"
+  },
   "pushOpen": "Aç",
   "@pushOpen": {
     "description": "Snack bar action that opens what a notification is about"
@@ -1759,6 +1826,9 @@
   "voiceNotHeard": "Seni duyamadım. Tekrar dener misin?",
   "voiceUnavailable": "Mikrofon kullanılamıyor. Ayarlardan Hally'ye mikrofon izni verebilirsin.",
   "voiceShortcut": "Hally'ye söyle",
+  "appShortcutCapture": "Yakala",
+  "appShortcutShopping": "Alışveriş listesi",
+  "appShortcutToday": "Bugün",
   "privacyPointVoice": "Mikrofon yalnızca mikrofon düğmesine bastığında dinler, arka planda asla dinlemez. Konuşman telefonunun konuşma tanıma servisinde (Android'de Google, iPhone'da Apple) yazıya çevrilir. Ses kaydı Hally'ye gönderilmez ya da saklanmaz, sadece metin Hally'ye gider.",
   "roleParent": "Ebeveyn",
   "roleCaregiver": "Bakıcı",
@@ -2378,6 +2448,7 @@
   "actCitySearch": "Şehir ara",
   "actCityClear": "Şehri kaldır",
   "actCityNoResults": "Şehir bulunamadı.",
+  "actWeatherCredit": "Hava durumu MET Norway verisine dayanır; şehir listesi GeoNames'ten (CC BY 4.0).",
   "actOwnTitle": "Kendi fikirleriniz",
   "actOwnEmpty": "Henüz eklemediniz. Hally'nin {count} hazır fikri yaşa göre gösterilir.",
   "@actOwnEmpty": {
@@ -5076,7 +5147,19 @@
   "emergencyShareOther": "Başka uygulamayla paylaş",
   "emergencyShareNote": "Link 24 saat açık kalır, sonra kendiliğinden kapanır. Uygulama gerekmez.",
   "privacyPointElder": "Yakınının bilgilerini onun bilgisi ve rızasıyla sen girersin. İlaç, ölçüm ve sağlık bilgileri sadece ailende görünür; çocuğun telefonu görmez. Kolay mod telefonu konumu \"Yardım\"a basıldığında bir kez gönderir; aile haritasında ise yalnızca yakının kendi telefonunda \"Evet\" derse görünür ve istediği an kapatabilir; yardım çağrıları 30 gün, \"İyiyim\" kayıtları 90 gün sonra silinir. Acil durum kartı linki 24 saat sonra kendiliğinden kapanır. Kolay mod'daki \"Bugün nasılsın?\" cevabı da sağlık bilgisi sayılır: ebeveynler ve sağlık izni olan aile üyeleri görür, 90 gün sonra silinir.",
-  "assistantLimitReached": "Bu haftaki ücretsiz mesajların bitti. Pazartesi yenilenir; Hally Plus ile sınırsız sorabilirsin.",
+  "assistantLimitReached": "Bu haftaki ücretsiz mesajların bitti. Pazartesi yenilenir; Hally Plus ile çok daha fazlasını sorabilirsin.",
+  "assistantMonthlyLimit": "Ailenin bu ayki {limit} mesajlık Hally hakkı doldu. {date} tarihinde yenilenir; takvim, görevler ve “Bugün ne var?” bu arada da çalışır.",
+  "@assistantMonthlyLimit": {
+    "description": "Plus fair use reached (not a paywall). date = day the messages renew, e.g. 1 Ocak.",
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "plusLockedReportTitle": "Haftalık aile raporu Hally Plus'ta",
   "plusLockedReportBody": "Haftanın yük dengesi, sınavlar ve öneriler her pazar bildirimle gelsin.",
   "plusLockedCalendarTitle": "Takvim senkronu Hally Plus'ta",
@@ -6250,6 +6333,146 @@
     "placeholders": {
       "name": {
         "type": "String"
+      }
+    }
+  },
+  "onboardingStep": "Adım {step} / {total}",
+  "@onboardingStep": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "demoOwnPaper": "Kendi kağıdımı dene",
+  "kidsCardFree": "Bugün iş yok",
+  "kidsCardAllDone": "Bugünkü işler bitti",
+  "kidsCardLeft": "{count, plural, other{Bugün {count} iş kaldı}}",
+  "@kidsCardLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kidAskedFamily": "Ailene soruldu",
+  "widgetHideNames": "Widget'ta çocuk adlarını gizle",
+  "widgetHideNamesBody": "Ana ekran widget'larında ad yerine baş harf görünür. Yalnızca bu telefon.",
+  "campaignTitle": "Lansman fiyatı",
+  "campaignEndsOn": "Bitiş: {date}",
+  "@campaignEndsOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "campaignBody": "Yıllık paket {price}. Bu fiyatla başlayan aile, abone kaldıkça hep aynı fiyatı öder.",
+  "@campaignBody": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "campaignBodyShort": "Yıllık pakette lansman fiyatı. Bu fiyatla başlayan aile, abone kaldıkça hep aynı fiyatı öder.",
+  "campaignLastDayTitle": "Lansman fiyatı bugün bitiyor",
+  "campaignLastDayPill": "Son gün",
+  "campaignLastDayBody": "Bugün saat {time} itibarıyla yıllık paket {price} olur. Bu fiyatla başlayanlar abone kaldıkça aynı fiyatı öder.",
+  "@campaignLastDayBody": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "campaignLastDayBodyShort": "Lansman fiyatı bugün saat {time} itibarıyla biter. Bu fiyatla başlayanlar abone kaldıkça aynı fiyatı öder.",
+  "@campaignLastDayBodyShort": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "campaignUnitDays": "gün",
+  "campaignUnitHours": "saat",
+  "campaignUnitMinutes": "dakika",
+  "campaignUnitSeconds": "saniye",
+  "campaignPriceAfter": "{date} itibarıyla {price}",
+  "@campaignPriceAfter": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "campaignLockTitle": "Fiyatın sabit kalır.",
+  "campaignLockBody": "Lansmanda başlarsan yenilemelerde de {price} ödersin; sonradan gelen fiyat artışı sana yansımaz.",
+  "@campaignLockBody": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "campaignLockBodyShort": "Lansmanda başlarsan yenilemelerde de aynı fiyatı ödersin; sonradan gelen fiyat artışı sana yansımaz.",
+  "campaignStartTrial": "Lansman fiyatıyla başla · {days} gün ücretsiz",
+  "@campaignStartTrial": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "campaignStartTrialLastDay": "Bugün bitmeden başla · {days} gün ücretsiz",
+  "@campaignStartTrialLastDay": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "campaignBuy": "Lansman fiyatıyla başla",
+  "campaignBuyLastDay": "Bugün bitmeden başla",
+  "campaignDismiss": "Kapat",
+  "campaignSee": "İncele",
+  "campaignTodayBody": "Hally Plus yıllık {price}, tüm aile için. {date} itibarıyla {after}.",
+  "@campaignTodayBody": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      }
+    }
+  },
+  "campaignTodayBodyShort": "Hally Plus yıllık pakette lansman fiyatı, tüm aile için.",
+  "campaignDaysLeft": "{count, plural, other{{count} gün kaldı}}",
+  "@campaignDaysLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "campaignHoursLeft": "{count, plural, other{{count} saat kaldı}}",
+  "@campaignHoursLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
       }
     }
   }

@@ -69,6 +69,7 @@
   "assistant.nothing": "{label}: nichts geplant.",
   "assistant.offline": "Der Assistent ist gerade offline. Fragen zum Tag wie \"Was brauchen wir morgen?\" oder \"Was steht diese Woche an?\" kann ich trotzdem beantworten.",
   "assistant.offlineAdd": "Der Assistent ist gerade offline, deshalb kann ich das nicht für dich hinzufügen. Du kannst es selbst im Kalender mit + eintragen. Fragen wie \"Was steht diese Woche an?\" beantworte ich trotzdem.",
+  "assistant.offlineDone": "Um das einer Aufgabe zuzuordnen, muss der Assistent online sein. Du kannst sie in der Aufgabenliste mit einem Tipp auf den Kreis abhaken.",
   "assistant.thisWeek": "Diese Woche",
   "assistant.toBring": "Mitbringen: {items}",
   "bag.everyDay": "Jeden Tag: {items}",

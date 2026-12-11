@@ -7,6 +7,7 @@ import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'package:hally/core/design/icons.dart';
+import 'onboarding_dots.dart';
 
 /// "Approval-first AI" promise, shown before sign-in.
 class TrustScreen extends ConsumerWidget {
@@ -20,52 +21,42 @@ class TrustScreen extends ConsumerWidget {
       (HallyIcons.lock, HallyColors.mint, l10n.trustPoint2),
       (HallyIcons.broom, HallyColors.apricot, l10n.trustPoint3),
     ];
+    final theme = Theme.of(context);
+    final b = theme.brightness;
     return Scaffold(
-      appBar: AppBar(),
+      appBar: AppBar(title: const OnboardingDots(step: 2), centerTitle: true),
       body: HallyPage(
         bottom: FilledButton(
           key: const Key('trust.continue'),
           onPressed: () {
             ref.read(analyticsProvider).track(AnalyticsEvent.trustAccepted);
-            context.go('/demo');
+            context.push('/demo');
           },
           child: Text(l10n.trustContinue),
         ),
         children: [
+          Image.asset('assets/illustrations/scene_care.webp', height: 170, fit: BoxFit.contain, excludeFromSemantics: true),
           const SizedBox(height: HallySpace.md),
-          Center(
-            child: Container(
-              width: 112,
-              height: 112,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: HallyColors.softOf(HallyColors.cherry, Theme.of(context).brightness)),
-              alignment: Alignment.center,
-              child: const HallyIconBadge(
-                icon: HallyIcons.shield,
-                color: HallyColors.cherry,
-                gradient: HallyGradients.hero,
-                size: 72,
-                glow: true,
-              ),
-            ),
-          ),
-          const SizedBox(height: HallySpace.lg),
-          Text(l10n.trustTitle, style: Theme.of(context).textTheme.headlineMedium, textAlign: TextAlign.center),
+          Text(l10n.trustTitle, style: theme.textTheme.headlineMedium),
+          const SizedBox(height: HallySpace.xs),
+          Text(l10n.trustSubtitle, style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
           const SizedBox(height: HallySpace.sm),
-          Text(l10n.trustSubtitle, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant), textAlign: TextAlign.center),
-          const SizedBox(height: HallySpace.lg),
           for (final (i, (icon, color, text)) in points.indexed)
             HallyEntrance(
               index: i + 1,
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(HallySpace.md),
-                  child: Row(
-                    children: [
-                      HallyIconBadge(icon: icon, color: color, size: 44),
-                      const SizedBox(width: HallySpace.md),
-                      Expanded(child: Text(text, style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500))),
-                    ],
-                  ),
+              child: Padding(
+                padding: const EdgeInsets.only(top: HallySpace.md),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(color: HallyColors.softOf(color, b), borderRadius: BorderRadius.circular(HallyRadius.md)),
+                      child: Icon(icon, size: 22, color: HallyColors.readableOn(color, b)),
+                    ),
+                    const SizedBox(width: HallySpace.md),
+                    Expanded(child: Text(text, style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600, height: 1.35))),
+                  ],
                 ),
               ),
             ),

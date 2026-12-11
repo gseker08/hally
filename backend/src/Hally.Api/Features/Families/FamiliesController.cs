@@ -14,6 +14,9 @@ using Microsoft.EntityFrameworkCore;
 namespace Hally.Api.Features.Families;
 
 public record CreateFamilyRequest(string Name, string? TimeZoneId);
+
+/// <summary>Fixes the family's name or time zone (the setup wizard's back arrow returns to the name screen).</summary>
+public record UpdateFamilyRequest(string Name, string? TimeZoneId);
 /// <param name="Color">One of <see cref="ChildColors.All"/>; when omitted a colour no sibling uses is picked.</param>
 /// <param name="Kind">"Child" (default) or "Elder" for a "Yakınım" profile.</param>
 /// <param name="Relation">Elders: "Mother", "Father", "MaternalGrandmother", "PaternalGrandmother", "Grandfather",
@@ -70,6 +73,16 @@ public record FamilyDto(Guid Id, string Name, string TimeZoneId, IReadOnlyList<M
 public class CreateFamilyRequestValidator : AbstractValidator<CreateFamilyRequest>
 {
     public CreateFamilyRequestValidator()
+    {
+        RuleFor(x => x.Name).NotEmpty().MaximumLength(80);
+        RuleFor(x => x.TimeZoneId).Must(tz => tz is null || FamilyTimeZone.IsValid(tz))
+            .WithMessage("TimeZoneId must be a valid IANA time zone, e.g. Europe/Istanbul.");
+    }
+}
+
+public class UpdateFamilyRequestValidator : AbstractValidator<UpdateFamilyRequest>
+{
+    public UpdateFamilyRequestValidator()
     {
         RuleFor(x => x.Name).NotEmpty().MaximumLength(80);
         RuleFor(x => x.TimeZoneId).Must(tz => tz is null || FamilyTimeZone.IsValid(tz))
@@ -137,6 +150,22 @@ public class FamiliesController(HallyDbContext db, IAnalytics analytics, IDocume
     [HttpGet("{familyId:guid}")]
     [Authorize(Policy = Policies.FamilyMember)]
     public async Task<ActionResult<FamilyDto>> Get(Guid familyId, CancellationToken ct) => await LoadDto(familyId, ct);
+
+    /// <summary>Renames the family (and optionally changes its time zone) without creating another one. Parents only.</summary>
+    [HttpPut("{familyId:guid}")]
+    [Authorize(Policy = Policies.FamilyMember)]
+    public async Task<ActionResult<FamilyDto>> Update(Guid familyId, UpdateFamilyRequest request, CancellationToken ct)
+    {
+        var family = await db.Families.FirstAsync(f => f.Id == familyId, ct);
+        family.Rename(request.Name);
+        if (request.TimeZoneId is { } tz)
+        {
+            family.SetTimeZone(tz);
+        }
+
+        await db.SaveChangesAsync(ct);
+        return await LoadDto(familyId, ct);
+    }
 
     [CaregiverAllowed]
     [HttpGet("{familyId:guid}/members")]

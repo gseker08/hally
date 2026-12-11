@@ -6,6 +6,10 @@ import 'package:intl/intl.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../core/auth/auth_repository.dart';
+import '../../core/text/locale_case.dart';
+import '../assistant/assistant_screen.dart' show editMorningBriefing;
+import '../assistant/briefing.dart';
 import 'notifications_repository.dart';
 import 'package:hally/core/design/icons.dart';
 
@@ -89,17 +93,18 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       }
     });
 
+    final visible = inbox.valueOrNull?.items.where((n) => !_hidden.contains(n.id)).toList() ?? const <InboxItem>[];
+    final deletable = visible.where(_deletable).length;
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.notificationsTitle),
         actions: [
-          if (inbox.valueOrNull?.items.where((n) => !_hidden.contains(n.id) && _deletable(n)).length case final count? when count > 0)
-            TextButton.icon(
-              key: const Key('notifications.deleteRead'),
-              onPressed: () => _deleteRead(count),
-              icon: const Icon(HallyIcons.trash, size: 20),
-              label: Text(l10n.notificationsDeleteRead),
-            ),
+          IconButton(
+            key: const Key('notifications.settings'),
+            tooltip: l10n.notificationSettingsTitle,
+            onPressed: () => context.push('/notifications/settings'),
+            icon: const Icon(HallyIcons.slidersHorizontal),
+          ),
           const SizedBox(width: HallySpace.xs),
         ],
       ),
@@ -109,92 +114,232 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         data: (data) => RefreshIndicator(
           onRefresh: () => ref.refresh(inboxProvider.future),
           child: ListView(
-            padding: const EdgeInsets.all(HallySpace.md),
+            padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.xs, HallySpace.md, HallySpace.xl),
             children: [
-              const _EveningPrepCard(),
-              const SizedBox(height: HallySpace.md),
-              if (data.items.isEmpty)
+              if (visible.isEmpty)
                 HallyEmptyState(icon: HallyIcons.bell, title: l10n.notificationsEmpty, body: l10n.notificationsEmptyBody)
               else
-                for (final n in data.items.where((n) => !_hidden.contains(n.id)))
-                  _swipeToDelete(
-                      n,
-                      Card(
-                        child: ListTile(
-                          leading: HallyIconBadge(
-                            icon: switch (n.kind) {
-                              'EveningPrep' => HallyIcons.moonStars,
-                              'ScreenTimeGoal' => HallyIcons.timer,
-                              'MedicationDue' || 'MedicationMissed' || 'MedicationRefill' => HallyIcons.pill,
-                              'MeasurementAlert' => HallyIcons.heartbeat,
-                              'HelpCall' || 'HelpHandled' => HallyIcons.siren,
-                              'CheckInMissed' => HallyIcons.smileyMeh,
-                              'VisitTurn' || 'VisitOverdue' => HallyIcons.house,
-                              'StudyGoal' || 'ExamStudy' => HallyIcons.bookOpen,
-                              'ExamResult' => HallyIcons.notePencil,
-                              'SchoolBag' || 'PrepListsEvening' || 'PrepListDone' => HallyIcons.backpack,
-                              'VaultExpiring' => HallyIcons.lockKey,
-                              'WeeklyReport' => HallyIcons.chartLineUp,
-                              'SpecialDay' => HallyIcons.cake,
-                              'RideMissing' || 'RideClaimed' => HallyIcons.car,
-                              'ReferralJoined' => HallyIcons.gift,
-                              'ChangeProposed' || 'ChangeDecided' => HallyIcons.listChecks,
-                              _ => HallyIcons.alarm,
-                            },
-                            color: n.kind == 'EveningPrep' ? HallyColors.cherry : HallyColors.apricot,
+                for (final (group, items) in groupInbox(visible, DateTime.now())) ...[
+                  _GroupHeader(label: switch (group) {
+                    InboxGroup.today => l10n.notificationsGroupToday,
+                    InboxGroup.week => l10n.notificationsGroupWeek,
+                    InboxGroup.older => l10n.notificationsGroupOlder,
+                  }),
+                  Card(
+                    key: Key('notifications.group.${group.name}'),
+                    margin: EdgeInsets.zero,
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      children: [
+                        for (final (i, n) in items.indexed) ...[
+                          if (i > 0) Divider(height: 1, indent: 70, color: theme.dividerColor),
+                          _swipeToDelete(
+                            n,
+                            _InboxRow(
+                              item: n,
+                              time: _timeLabel(n.createdAt, group, locale),
+                              icon: _iconFor(n),
+                              color: _colorFor(n),
+                              onTap: _tapFor(context, n),
+                            ),
                           ),
-                          title: Text(n.title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: n.read ? FontWeight.w500 : FontWeight.w700)),
-                          subtitle: Text('${n.body}\n${DateFormat.MMMd(locale).add_Hm().format(n.createdAt)}'),
-                          isThreeLine: true,
-                          onTap: n.kind == 'ChildAsk' || n.kind == 'ChildAskAnswered'
-                              // A child's request opens the requests page with Evet / Hayır.
-                              ? () => context.push('/asks')
-                              : n.kind == 'ReferralJoined'
-                              ? () => context.push('/invite-family')
-                              : n.kind == 'ExamResult' && n.targetId != null
-                                  ? () => context.push('/exams/${n.targetId}/result')
-                                  : n.kind == 'WeeklyReport'
-                                      ? () => context.push('/weekly-report')
-                                      : n.kind == 'MeasurementAlert'
-                                          ? () => context.push(n.targetId == null ? '/measurements' : '/measurements?person=${n.targetId}')
-                                          : (n.kind == 'HelpCall' || n.kind == 'HelpHandled') && n.targetId != null
-                                              ? () => context.push('/help?id=${n.targetId}')
-                                              : (n.kind == 'VisitTurn' || n.kind == 'VisitOverdue')
-                                                  ? () => context.push(n.targetId == null ? '/visits' : '/visits?person=${n.targetId}')
-                                                  : n.kind == 'CheckInMissed' || n.kind == 'ChangeProposed' || n.kind == 'ChangeDecided'
-                                                      ? () => context.go('/today')
-                                                      : n.kind == 'SpecialDay'
-                                                          ? () => context.push('/special-days')
-                                                          : n.kind == 'RideMissing' || n.kind == 'RideClaimed'
-                                                              ? () => context.go('/today')
-                                                              : n.kind == 'PrepListsEvening' || n.kind == 'PrepListDone'
-                                                                  ? () => context.push('/prep/tomorrow')
-                                                                  : n.kind == 'VaultExpiring'
-                                                                      ? () => context.push(n.targetId == null ? '/vault' : '/vault/${n.targetId}')
-                                                                      : n.kind == 'SchoolBag'
-                                                                          ? () =>
-                                                                              context.push(n.targetId == null ? '/timetable' : '/timetable?child=${n.targetId}')
-                                                                          : n.kind == 'ExamStudy'
-                                                                              ? () => context.push('/exams')
-                                                                              : switch (n.kind == 'ScreenTimeGoal'
-                                                                                  ? 'ScreenTime'
-                                                                                  : n.kind == 'MedicationDue' ||
-                                                                                          n.kind == 'MedicationMissed' ||
-                                                                                          n.kind == 'MedicationRefill'
-                                                                                      ? 'Medication'
-                                                                                      : n.kind == 'StudyGoal'
-                                                                                          ? 'Study'
-                                                                                          : n.targetKind) {
-                                                                                  'ScreenTime' => () => context.push('/screen-time'),
-                                                                                  'Medication' => () => context.push('/medications'),
-                                                                                  'Study' => () => context.push('/study'),
-                                                                                  'Task' => () => context.push('/tasks'),
-                                                                                  'Event' => () => context.go('/calendar'),
-                                                                                  _ => () => context.go('/today'),
-                                                                                },
-                        ),
-                      )),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              if (deletable > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: HallySpace.md),
+                  child: Center(
+                    child: TextButton.icon(
+                      key: const Key('notifications.deleteRead'),
+                      style: TextButton.styleFrom(minimumSize: const Size(44, 44), foregroundColor: theme.colorScheme.onSurfaceVariant),
+                      onPressed: () => _deleteRead(deletable),
+                      icon: const Icon(HallyIcons.trash, size: 18),
+                      label: Text(l10n.notificationsDeleteRead),
+                    ),
+                  ),
+                ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Bugün / Bu hafta / Daha eski.
+enum InboxGroup { today, week, older }
+
+/// Groups the inbox by day (today, the six days before, older); unread first inside each group, then newest.
+List<(InboxGroup, List<InboxItem>)> groupInbox(List<InboxItem> items, DateTime now) {
+  final today = DateTime(now.year, now.month, now.day);
+  InboxGroup groupOf(DateTime at) => !at.isBefore(today)
+      ? InboxGroup.today
+      : !at.isBefore(today.subtract(const Duration(days: 6)))
+          ? InboxGroup.week
+          : InboxGroup.older;
+  final out = <(InboxGroup, List<InboxItem>)>[];
+  for (final g in InboxGroup.values) {
+    final inGroup = items.where((n) => groupOf(n.createdAt) == g).toList()
+      ..sort((a, b) => a.read == b.read ? b.createdAt.compareTo(a.createdAt) : (a.read ? 1 : -1));
+    if (inGroup.isNotEmpty) out.add((g, inGroup));
+  }
+  return out;
+}
+
+String _timeLabel(DateTime at, InboxGroup group, String locale) => switch (group) {
+      InboxGroup.today => DateFormat.Hm(locale).format(at),
+      InboxGroup.week => DateFormat.E(locale).format(at),
+      InboxGroup.older => DateFormat.MMMd(locale).format(at),
+    };
+
+IconData _iconFor(InboxItem n) => switch (n.kind) {
+      'EveningPrep' => HallyIcons.moonStars,
+      'ScreenTimeGoal' => HallyIcons.timer,
+      'MedicationDue' || 'MedicationMissed' || 'MedicationRefill' => HallyIcons.pill,
+      'MeasurementAlert' => HallyIcons.heartbeat,
+      'HelpCall' || 'HelpHandled' => HallyIcons.siren,
+      'CheckInMissed' => HallyIcons.smileyMeh,
+      'VisitTurn' || 'VisitOverdue' => HallyIcons.house,
+      'StudyGoal' || 'ExamStudy' => HallyIcons.bookOpen,
+      'ExamResult' => HallyIcons.notePencil,
+      'SchoolBag' || 'PrepListsEvening' || 'PrepListDone' => HallyIcons.backpack,
+      'VaultExpiring' => HallyIcons.lockKey,
+      'WeeklyReport' => HallyIcons.chartLineUp,
+      'SpecialDay' => HallyIcons.cake,
+      'RideMissing' || 'RideClaimed' => HallyIcons.car,
+      'ReferralJoined' => HallyIcons.gift,
+      'ChangeProposed' || 'ChangeDecided' => HallyIcons.listChecks,
+      'ChildAsk' || 'ChildAskAnswered' => HallyIcons.handHeart,
+      _ => n.targetKind == 'Event' ? HallyIcons.calendarDots : HallyIcons.alarm,
+    };
+
+/// Each notification wears its module's pastel; nothing is red.
+Color _colorFor(InboxItem n) => switch (n.kind) {
+      'EveningPrep' || 'SchoolBag' || 'PrepListsEvening' || 'PrepListDone' || 'StudyGoal' || 'ExamStudy' || 'ExamResult' => HallyModule.study,
+      'ScreenTimeGoal' => HallyModule.screenTime,
+      'MedicationDue' || 'MedicationMissed' || 'MedicationRefill' || 'MeasurementAlert' => HallyModule.medications,
+      'HelpCall' || 'HelpHandled' || 'CheckInMissed' || 'ChildAsk' || 'ChildAskAnswered' => HallyModule.kids,
+      'VisitTurn' || 'VisitOverdue' || 'RideMissing' || 'RideClaimed' => HallyModule.duties,
+      'VaultExpiring' || 'WeeklyReport' || 'SpecialDay' => HallyColors.powder,
+      'ReferralJoined' => HallyModule.rewards,
+      'ChangeProposed' || 'ChangeDecided' => HallyModule.tasks,
+      _ => switch (n.targetKind) {
+          'Event' => HallyModule.calendar,
+          'Task' => HallyModule.tasks,
+          _ => HallyModule.calendar,
+        },
+    };
+
+/// Where a tap goes: the same deep links as the push notifications.
+VoidCallback _tapFor(BuildContext context, InboxItem n) {
+  void push(String route) => context.push(route);
+  void go(String route) => context.go(route);
+  final id = n.targetId;
+  return switch (n.kind) {
+    // A child's request opens the requests page with Evet / Hayır.
+    'ChildAsk' || 'ChildAskAnswered' => () => push('/asks'),
+    'ReferralJoined' => () => push('/invite-family'),
+    'ExamResult' when id != null => () => push('/exams/$id/result'),
+    'WeeklyReport' => () => push('/weekly-report'),
+    'MeasurementAlert' => () => push(id == null ? '/measurements' : '/measurements?person=$id'),
+    'HelpCall' || 'HelpHandled' when id != null => () => push('/help?id=$id'),
+    'VisitTurn' || 'VisitOverdue' => () => push(id == null ? '/visits' : '/visits?person=$id'),
+    'CheckInMissed' || 'ChangeProposed' || 'ChangeDecided' || 'RideMissing' || 'RideClaimed' => () => go('/today'),
+    'SpecialDay' => () => push('/special-days'),
+    'PrepListsEvening' || 'PrepListDone' => () => push('/prep/tomorrow'),
+    'VaultExpiring' => () => push(id == null ? '/vault' : '/vault/$id'),
+    'SchoolBag' => () => push(id == null ? '/timetable' : '/timetable?child=$id'),
+    'ExamStudy' => () => push('/exams'),
+    'ScreenTimeGoal' => () => push('/screen-time'),
+    'MedicationDue' || 'MedicationMissed' || 'MedicationRefill' => () => push('/medications'),
+    'StudyGoal' => () => push('/study'),
+    _ => switch (n.targetKind) {
+        'ScreenTime' => () => push('/screen-time'),
+        'Medication' => () => push('/medications'),
+        'Study' => () => push('/study'),
+        'Task' => () => push('/tasks'),
+        'Event' => () => go('/calendar'),
+        _ => () => go('/today'),
+      },
+  };
+}
+
+class _GroupHeader extends StatelessWidget {
+  const _GroupHeader({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(HallySpace.xs, HallySpace.md, HallySpace.xs, HallySpace.sm),
+      child: Semantics(
+        header: true,
+        child: Text(upperCaseFor(label, Localizations.localeOf(context)),
+            style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 1, color: theme.colorScheme.onSurfaceVariant)),
+      ),
+    );
+  }
+}
+
+/// One notification: a thin cherry dot when unread (no red counters), the module's icon badge, title, body, time.
+class _InboxRow extends StatelessWidget {
+  const _InboxRow({required this.item, required this.time, required this.icon, required this.color, required this.onTap});
+
+  final InboxItem item;
+  final String time;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    final unread = !item.read;
+    return Semantics(
+      label: unread ? l10n.notificationsUnread : null,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 68),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(HallySpace.sm, HallySpace.sm + 4, HallySpace.md, HallySpace.sm + 4),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 16),
+                  child: Container(
+                    key: unread ? Key('notifications.unread.${item.id}') : null,
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: unread ? (theme.brightness == Brightness.dark ? HallyColors.cherryDark : HallyColors.cherry) : Colors.transparent),
+                  ),
+                ),
+                const SizedBox(width: HallySpace.sm),
+                HallyIconBadge(icon: icon, color: color, size: 40),
+                const SizedBox(width: HallySpace.sm + 4),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(item.title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: unread ? FontWeight.w700 : FontWeight.w500, height: 1.3)),
+                      if (item.body.isNotEmpty) ...[
+                        const SizedBox(height: 3),
+                        Text(item.body, style: theme.textTheme.bodySmall, maxLines: 3, overflow: TextOverflow.ellipsis),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: HallySpace.sm),
+                Text(time, style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, fontWeight: FontWeight.w600)),
+              ],
+            ),
           ),
         ),
       ),
@@ -224,6 +369,31 @@ extension on _NotificationsScreenState {
         );
 }
 
+/// Bildirim ayarları: the evening summary (switch + hour, the server's existing fields) and the morning summary.
+class NotificationSettingsScreen extends ConsumerWidget {
+  const NotificationSettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.notificationSettingsTitle)),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.xs, HallySpace.md, HallySpace.xl),
+        children: [
+          _GroupHeader(label: l10n.notificationSettingsEvening),
+          const _EveningPrepCard(),
+          if (familyId != null) ...[
+            _GroupHeader(label: l10n.notificationSettingsOther),
+            _MorningRow(familyId: familyId),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _EveningPrepCard extends ConsumerWidget {
   const _EveningPrepCard();
 
@@ -235,37 +405,110 @@ class _EveningPrepCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
     final settings = ref.watch(notificationSettingsProvider).valueOrNull;
-    if (settings == null) return const SizedBox.shrink();
+    if (settings == null) return const SizedBox(height: 120, child: HallyLoading());
     return Card(
-      child: Column(
-        children: [
-          SwitchListTile(
-            key: const Key('prep.enabled'),
-            secondary: const HallyIconBadge(icon: HallyIcons.moonStars, color: HallyColors.cherry),
-            title: Text(l10n.eveningPrepTitle),
-            subtitle: Text(l10n.eveningPrepBody),
-            value: settings.eveningPrepEnabled,
-            onChanged: (v) => _save(ref, NotificationSettings(eveningPrepEnabled: v, eveningPrepHour: settings.eveningPrepHour)),
-          ),
-          if (settings.eveningPrepEnabled)
-            ListTile(
-              title: Text(l10n.eveningPrepHour),
-              trailing: DropdownButton<int>(
-                key: const Key('prep.hour'),
-                value: settings.eveningPrepHour,
-                underline: const SizedBox.shrink(),
-                items: [for (var h = 16; h <= 22; h++) DropdownMenuItem(value: h, child: Text('${h.toString().padLeft(2, '0')}:00'))],
-                onChanged: (h) => h == null ? null : _save(ref, NotificationSettings(eveningPrepEnabled: true, eveningPrepHour: h)),
-              ),
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.md - 2, HallySpace.sm, HallySpace.md - 2),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const HallyIconBadge(icon: HallyIcons.moonStars, color: HallyModule.study, size: 40),
+                const SizedBox(width: HallySpace.sm + 4),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(l10n.eveningPrepTitle, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 2),
+                      Text(l10n.eveningPrepBody, style: theme.textTheme.bodySmall),
+                    ],
+                  ),
+                ),
+                Switch(
+                  key: const Key('prep.enabled'),
+                  value: settings.eveningPrepEnabled,
+                  onChanged: (v) => _save(ref, NotificationSettings(eveningPrepEnabled: v, eveningPrepHour: settings.eveningPrepHour)),
+                ),
+              ],
             ),
-        ],
+            if (settings.eveningPrepEnabled) ...[
+              const SizedBox(height: HallySpace.sm),
+              Divider(height: 1, color: theme.dividerColor),
+              Padding(
+                padding: const EdgeInsets.only(top: HallySpace.sm, right: HallySpace.sm),
+                child: Row(
+                  children: [
+                    Expanded(child: Text(l10n.eveningPrepHour, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600))),
+                    Container(
+                      constraints: const BoxConstraints(minHeight: 44),
+                      padding: const EdgeInsets.symmetric(horizontal: HallySpace.md),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: theme.dividerColor, width: 1.5),
+                        borderRadius: BorderRadius.circular(HallyRadius.pill),
+                      ),
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<int>(
+                          key: const Key('prep.hour'),
+                          value: settings.eveningPrepHour,
+                          icon: const Icon(HallyIcons.caretDown, size: 16),
+                          items: [for (var h = 16; h <= 22; h++) DropdownMenuItem(value: h, child: Text('${h.toString().padLeft(2, '0')}:00'))],
+                          onChanged: (h) => h == null ? null : _save(ref, NotificationSettings(eveningPrepEnabled: true, eveningPrepHour: h)),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: HallySpace.xs),
+                child: Text(l10n.eveningPrepWindow, style: theme.textTheme.bodySmall),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
 }
 
-/// Bell with an unread badge, for the Today header.
+/// "Sabah özeti": the same setting as the sun icon in the assistant.
+class _MorningRow extends ConsumerWidget {
+  const _MorningRow({required this.familyId});
+
+  final String familyId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final time = ref.watch(morningBriefingTimeProvider(familyId));
+    return Card(
+      margin: EdgeInsets.zero,
+      child: ListTile(
+        key: const Key('notifications.morning'),
+        minVerticalPadding: HallySpace.sm,
+        leading: const HallyIconBadge(icon: HallyIcons.sun, color: HallyModule.rewards, size: 40),
+        title: Text(l10n.briefingMorningTitle, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(time.valueOrNull ?? (time.isLoading ? '' : l10n.notificationSettingsOff), style: theme.textTheme.bodyMedium),
+            const SizedBox(width: HallySpace.xs),
+            Icon(HallyIcons.caretRight, size: 16, color: theme.colorScheme.onSurfaceVariant),
+          ],
+        ),
+        onTap: () => editMorningBriefing(context, ref, familyId),
+      ),
+    );
+  }
+}
+
+/// Bell with an unread dot, for the Today header.
 class NotificationBell extends ConsumerWidget {
   const NotificationBell({super.key, this.color = Colors.white});
 
@@ -276,15 +519,17 @@ class NotificationBell extends ConsumerWidget {
     final unread = ref.watch(inboxProvider).valueOrNull?.unread ?? 0;
     return IconButton(
       key: const Key('today.notifications'),
-      tooltip: AppLocalizations.of(context).notificationsTitle,
+      tooltip: unread > 0 ? AppLocalizations.of(context).notificationsBellUnread(unread) : AppLocalizations.of(context).notificationsTitle,
       onPressed: () async {
         await context.push('/notifications');
         ref.invalidate(inboxProvider);
       },
+      // A small cherry dot instead of a counter: calm, never a red number.
       icon: Badge(
+        key: unread > 0 ? const Key('today.notifications.dot') : null,
         isLabelVisible: unread > 0,
-        label: Text('$unread'),
-        backgroundColor: HallyColors.cherry,
+        smallSize: 9,
+        backgroundColor: Theme.of(context).brightness == Brightness.dark ? HallyColors.cherryDark : HallyColors.cherry,
         child: Icon(HallyIcons.bell, color: color),
       ),
     );

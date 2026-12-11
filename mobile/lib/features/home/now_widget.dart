@@ -13,7 +13,9 @@ import '../../core/auth/token_storage.dart';
 import '../../core/locale/app_language.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../notifications/device_notifications.dart';
+import '../family/family_repository.dart';
 import 'live_timers.dart';
+import 'widget_privacy.dart';
 
 /// What the native "Şu an" widget reads: every running timer of the family with its start, plus the texts in the
 /// app's language. The widget's own clocks tick by themselves (Android Chronometer), so nothing is rewritten per second.
@@ -104,12 +106,15 @@ final nowWidgetSyncProvider = Provider<void>((ref) {
   final locale = language.locale ?? resolveDeviceLocale(ref.watch(deviceLocaleProvider));
   final l10n = lookupAppLocalizations(locale);
 
+  final hideNames = ref.watch(widgetHideNamesProvider);
+  final names = hideNames ? [for (final c in ref.watch(familyProvider(familyId)).valueOrNull?.children ?? const <ChildProfile>[]) c.firstName] : const <String>[];
+
   String? last;
   ref.listen(liveTimersProvider((familyId: familyId, language: locale.languageCode)), (_, timers) {
     if (timers == null) return;
-    final data = nowWidgetData(timers, l10n);
+    final data = nowWidgetData(hideNames ? [for (final t in timers) t.withTitle(hideChildNames(t.title, names))] : timers, l10n);
     // Same timers (to the second) as last time: nothing to redraw.
-    final signature = jsonEncode([for (final t in timers) '${t.key}|${t.countingSince.millisecondsSinceEpoch ~/ 10000}|${t.title}|${t.body}']);
+    final signature = jsonEncode([hideNames, for (final t in timers) '${t.key}|${t.countingSince.millisecondsSinceEpoch ~/ 10000}|${t.title}|${t.body}']);
     if (signature == last) return;
     last = signature;
     final now = DateTime.now();

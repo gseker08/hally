@@ -11,6 +11,7 @@ import 'package:hally/features/family/family_repository.dart';
 import 'package:hally/features/home/today_screen.dart';
 import 'package:hally/features/notifications/notifications_repository.dart';
 import 'package:hally/features/planning/calendar_screen.dart';
+import 'package:hally/features/planning/flow_rail.dart';
 import 'package:hally/features/planning/planning_repository.dart';
 import 'package:hally/features/planning/tasks_screen.dart';
 import 'package:hally/features/share/share_intake.dart';
@@ -518,5 +519,25 @@ void main() {
     expect(mapShared('url', '', null), isNull);
     expect(mapShared('image', '/tmp/a.PNG', null), isA<SharedImage>().having((i) => i.mimeType, 'mime', 'image/png'));
     expect(mapShared('video', '/tmp/a.mp4', 'video/mp4'), isNull);
+  });
+
+  testWidgets('calendar: dated tasks join the day rail; a busy day shows three dots and +N', (tester) async {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final now = DateTime.now();
+    final day = DateTime(now.year, now.month, now.day);
+    final repo = _FakePlanning()
+      ..open.add(TaskItem(id: 't9', title: 'Ödev kontrolü', dueAt: day.add(const Duration(hours: 19)), allDay: false, state: 'Open', childIds: const ['c1']))
+      ..saved.addAll([
+        for (var i = 0; i < 4; i++) EventItem(id: 'e$i', title: 'Etkinlik $i', startsAt: day.add(Duration(hours: 9 + i)), allDay: false, childIds: const ['c2']),
+      ]);
+    await tester.pumpWidget(_app(const CalendarScreen(), [planningRepositoryProvider.overrideWithValue(repo)], family: _kids));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('calendar.task.t9')), findsOneWidget);
+    expect(find.text('Ödev kontrolü'), findsOneWidget);
+    expect(find.text('+2'), findsOneWidget, reason: '5 items: 3 dots and +2');
+    expect(find.byType(FlowRow), findsNWidgets(5));
   });
 }

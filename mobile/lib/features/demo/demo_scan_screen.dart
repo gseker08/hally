@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/analytics/analytics.dart';
 import '../../core/design/tokens.dart';
@@ -9,6 +11,7 @@ import '../../l10n/gen/app_localizations.dart';
 import 'demo_repository.dart';
 import 'demo_samples.dart';
 import 'package:hally/core/design/icons.dart';
+import '../onboarding/onboarding_dots.dart';
 
 enum _Phase { ready, scanning, done, failed }
 
@@ -42,6 +45,35 @@ class _DemoScanScreenState extends ConsumerState<DemoScanScreen> {
     }
   }
 
+  /// "Kendi kağıdımı dene": the same anonymous demo scan with a photo from the gallery.
+  Future<void> _scanOwn() async {
+    final lang = Localizations.localeOf(context).languageCode;
+    final XFile? file;
+    try {
+      file = await ref.read(demoImagePickerProvider)();
+    } catch (_) {
+      return;
+    }
+    if (file == null || !mounted) return;
+    setState(() => _phase = _Phase.scanning);
+    try {
+      final bytes = await file.readAsBytes();
+      final items =
+          await ref.read(demoRepositoryProvider).scanImage(bytes, file.name.isEmpty ? 'paper.jpg' : file.name, file.mimeType ?? 'image/jpeg', lang);
+      ref.read(analyticsProvider).track(AnalyticsEvent.demoScanned, {'count': items.length, 'own': true});
+      // A photo has no text to carry over to sign-up; the sample text from before must not either.
+      ref.read(pendingDemoTextProvider.notifier).state = null;
+      if (mounted) {
+        setState(() {
+          _items = items;
+          _phase = _Phase.done;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _phase = _Phase.failed);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -49,25 +81,43 @@ class _DemoScanScreenState extends ConsumerState<DemoScanScreen> {
     final lang = Localizations.localeOf(context).languageCode;
     return Scaffold(
       appBar: AppBar(
+        title: const OnboardingDots(step: 3),
+        centerTitle: true,
         actions: [
-          TextButton(key: const Key('demo.skip'), onPressed: () => context.go('/sign-in'), child: Text(l10n.demoSkip)),
+          TextButton(key: const Key('demo.skip'), onPressed: () => context.push('/sign-in'), child: Text(l10n.demoSkip)),
         ],
       ),
       body: HallyPage(
-        bottom: switch (_phase) {
-          _Phase.done => FilledButton(
-              key: const Key('demo.save'),
-              onPressed: () => context.go('/sign-in'),
-              child: Text(l10n.demoSave),
+        bottom: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            switch (_phase) {
+              _Phase.done => FilledButton(
+                  key: const Key('demo.save'),
+                  onPressed: () => context.push('/sign-in'),
+                  child: Text(l10n.demoSave),
+                ),
+              _Phase.scanning =>
+                const FilledButton(onPressed: null, child: SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2))),
+              _ => FilledButton.icon(
+                  key: const Key('demo.scan'),
+                  onPressed: _scan,
+                  icon: const Icon(HallyIcons.scan),
+                  label: Text(_phase == _Phase.failed ? l10n.retry : l10n.demoScan),
+                ),
+            },
+            const SizedBox(height: HallySpace.xs),
+            Center(
+              child: TextButton.icon(
+                key: const Key('demo.own'),
+                onPressed: _phase == _Phase.scanning ? null : _scanOwn,
+                icon: const Icon(HallyIcons.image, size: 18),
+                label: Text(l10n.demoOwnPaper),
+              ),
             ),
-          _Phase.scanning => const FilledButton(onPressed: null, child: SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2))),
-          _ => FilledButton.icon(
-              key: const Key('demo.scan'),
-              onPressed: _scan,
-              icon: const Icon(HallyIcons.scan),
-              label: Text(_phase == _Phase.failed ? l10n.retry : l10n.demoScan),
-            ),
-        },
+          ],
+        ),
         children: [
           Text(_phase == _Phase.done ? l10n.demoFoundTitle(_items.length) : l10n.demoTitle, style: theme.textTheme.headlineSmall),
           const SizedBox(height: HallySpace.sm),
@@ -78,28 +128,9 @@ class _DemoScanScreenState extends ConsumerState<DemoScanScreen> {
             const SizedBox(height: HallySpace.md),
             Text(l10n.captureFailed, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.error)),
           ],
-          if (_phase == _Phase.done)
-            for (final (i, item) in _items.indexed)
-              HallyEntrance(
-                index: i,
-                child: Card(
-                  margin: const EdgeInsets.only(bottom: HallySpace.sm + 4),
-                  child: ListTile(
-                    leading: HallyIconBadge(
-                      icon: item.isEvent ? HallyIcons.calendarBlank : HallyIcons.checkCircle,
-                      color: item.isEvent ? HallyColors.apricot : HallyColors.cherry,
-                    ),
-                    title: Text(item.payload.title, style: theme.textTheme.titleSmall),
-                    subtitle: Text(
-                      [
-                        if (item.payload.date != null) item.payload.date!,
-                        if (item.payload.time != null) item.payload.time!,
-                        if (item.payload.date == null) l10n.reviewNeedsDate,
-                      ].join(' · '),
-                    ),
-                  ),
-                ),
-              ),
+          if (_phase == _Phase.done) ...[
+            for (final (i, item) in _items.indexed) HallyEntrance(index: i, child: _DemoCard(key: Key('demo.item.$i'), item: item)),
+          ],
         ],
       ),
     );
@@ -133,6 +164,85 @@ class _SampleCard extends StatelessWidget {
             HallyPill(label: label, color: HallyColors.sky, icon: HallyIcons.graduationCap),
             const SizedBox(height: HallySpace.sm + 4),
             Text(text, style: theme.textTheme.bodyMedium?.copyWith(height: 1.45)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Picks the photo for "Kendi kağıdımı dene"; overridden in tests, where there is no gallery.
+final demoImagePickerProvider = Provider<Future<XFile?> Function()>(
+    (ref) => () => ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1600, maxHeight: 1600, imageQuality: 85));
+
+/// One found item in the same shape as a review card: kind chip, title, when; a missing date is an orange chip.
+class _DemoCard extends StatelessWidget {
+  const _DemoCard({super.key, required this.item});
+
+  final DemoItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final b = theme.brightness;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final kind = item.isEvent ? HallyModule.calendar : HallyModule.tasks;
+    final p = item.payload;
+    final date = p.date == null ? null : DateTime.tryParse(p.date!);
+    final when = [
+      if (date != null) DateFormat('EEE d MMM', locale).format(date) else if (p.date != null) p.date!,
+      if (p.time != null) p.time!,
+    ].join(' ');
+    Widget chip(String label, Color color, IconData icon, {bool warn = false}) {
+      final fg = warn ? HallyColors.accent(HallyColors.error, b) : HallyColors.readableOn(color, b);
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration:
+            BoxDecoration(color: HallyColors.softOf(warn ? HallyColors.error : color, b), borderRadius: BorderRadius.circular(HallyRadius.pill)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 14, color: fg),
+          const SizedBox(width: 5),
+          Flexible(
+              child: Text(label,
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: fg))),
+        ]),
+      );
+    }
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: HallySpace.sm + 4),
+      child: Padding(
+        padding: const EdgeInsets.all(HallySpace.md),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(color: HallyColors.softOf(kind, b), borderRadius: BorderRadius.circular(HallyRadius.md)),
+              child: Icon(item.isEvent ? HallyIcons.calendarDots : HallyIcons.listChecks, size: 22, color: HallyColors.readableOn(kind, b)),
+            ),
+            const SizedBox(width: HallySpace.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: chip(item.isEvent ? l10n.shelfKindEvent : l10n.shelfKindTask, kind,
+                        item.isEvent ? HallyIcons.calendarBlank : HallyIcons.listChecks),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(p.title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 6),
+                  if (p.date == null)
+                    chip(l10n.shelfMissingDate, HallyColors.error, HallyIcons.warningCircle, warn: true)
+                  else
+                    chip(when, HallyColors.mist, HallyIcons.clock),
+                ],
+              ),
+            ),
           ],
         ),
       ),

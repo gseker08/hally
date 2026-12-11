@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/auth/auth_repository.dart';
+import '../../core/design/app_theme_mode.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../core/locale/app_language.dart';
@@ -13,7 +14,9 @@ import '../family/family_photos.dart';
 import '../family/family_repository.dart';
 import '../family/language_sheet.dart';
 import '../notifications/push.dart';
+import 'theme_sheet.dart';
 import 'package:hally/core/design/icons.dart';
+import '../home/widget_privacy.dart';
 
 /// The signed-in parent's avatar; opens Profile and settings. Sits top-right on every tab.
 class ProfileButton extends ConsumerWidget {
@@ -38,7 +41,7 @@ class ProfileButton extends ConsumerWidget {
   }
 }
 
-/// Personal settings: plan, language, helper links, privacy and sign-out. These used to sit at the bottom of the
+/// Personal settings: plan, language, light/dark look, helper links, privacy and sign-out. These used to sit at the bottom of the
 /// Family tab; they are about the signed-in parent, not the family's shared work.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -133,11 +136,22 @@ class ProfileScreen extends ConsumerWidget {
                     () => context.push('/tips-settings')),
                 tile(const Key('family.language'), HallyIcons.translate, HallyColors.apricot, l10n.languageTitle,
                     languageLabel(l10n, ref.watch(languageProvider)), () => showLanguageSheet(context)),
+                tile(const Key('profile.theme'), themeChoiceIcon(ref.watch(themeChoiceProvider)), HallyColors.lavender, l10n.themeTitle,
+                    themeChoiceLabel(l10n, ref.watch(themeChoiceProvider)), () => showThemeSheet(context)),
                 if (role != 'Caregiver')
                   tile(const Key('family.helperLinks'), HallyIcons.handHeart, HallyColors.mint, l10n.familyHelperLinks, l10n.familyHelperLinksBody,
                       () => context.push('/share-links')),
                 tile(const Key('family.privacy'), HallyIcons.shield, HallyColors.sky, l10n.privacyTitle, l10n.familyPrivacyBody,
                     () => context.push('/privacy')),
+                // Home screen widgets sit on a phone anyone can glance at: names can be initials there.
+                SwitchListTile(
+                  key: const Key('profile.widgetNames'),
+                  secondary: const HallyIconBadge(icon: HallyIcons.squaresFour, color: HallyColors.sage, size: 40),
+                  title: Text(l10n.widgetHideNames),
+                  subtitle: Text(l10n.widgetHideNamesBody),
+                  value: ref.watch(widgetHideNamesProvider),
+                  onChanged: (v) => ref.read(widgetHideNamesProvider.notifier).set(v),
+                ),
               ],
             ),
           ),

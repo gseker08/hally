@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -18,15 +19,30 @@ import '../../l10n/gen/app_localizations.dart';
 import '../elder/elder.dart';
 import '../family/family_repository.dart';
 import 'billing_repository.dart';
+import 'launch_campaign.dart';
 import '../../core/api/api_error_text.dart';
 import 'package:hally/core/design/icons.dart';
 
 /// Opens the paywall when [error] is a plan limit (HTTP 402). Returns true when it did,
 /// so callers can skip their generic error message.
 bool openPaywallIfLimited(BuildContext context, Object error) {
+  if (error is ApiException && error.monthlyLimitReached) {
+    // Plus fair use: nothing to buy, so no paywall; say when the messages renew.
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(assistantMonthlyLimitText(context, error))));
+    return true;
+  }
   if (error is! ApiException || !error.needsPlus) return false;
   context.push('/paywall?trigger=${error.trigger ?? 'limit'}');
   return true;
+}
+
+/// "This month's 300 messages to Hally are used; they renew on 1 January." Calm, never an error colour.
+String assistantMonthlyLimitText(BuildContext context, ApiException error) {
+  final l10n = AppLocalizations.of(context);
+  final now = DateTime.now();
+  final renews = error.resetsAt ?? DateTime(now.year, now.month + 1);
+  final day = DateFormat.MMMMd(Localizations.localeOf(context).toLanguageTag()).format(renews);
+  return l10n.assistantMonthlyLimit(error.limit ?? 300, day);
 }
 
 /// Family Plus offer. Shown at natural moments (4th weekly scan, 3rd adult, 2nd reminder on an item, 4th helper link)
@@ -49,11 +65,24 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   bool _busy = false;
   Map<String, String> _prices = const {};
 
+  /// Ticks once a second while a launch campaign is on screen, so its countdown moves.
+  Timer? _tick;
+
   @override
   void initState() {
     super.initState();
     ref.read(analyticsProvider).track(AnalyticsEvent.paywallViewed, {'trigger': widget.trigger});
     _loadPrices();
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      final campaign = ref.read(catalogProvider).valueOrNull?.campaign;
+      if (mounted && campaign != null) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
   }
 
   Future<void> _loadPrices() async {
@@ -181,6 +210,14 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
           final small = theme.textTheme.bodySmall;
           String? price(Product? p) => p == null ? null : _prices[p.id] ?? _fallbackPrice(p);
           final offer = PlusOffer.from(monthly: price(monthly), yearly: price(yearly));
+          // The launch price: one real end date for everyone; once it passes the campaign is gone.
+          final now = ref.watch(campaignClockProvider)();
+          final campaign = c.campaign != null && c.campaign!.activeAt(now) ? c.campaign : null;
+          final campaignProduct = campaign == null ? null : products.where((p) => p.id == campaign.productId).firstOrNull;
+          final campaignPrice = price(campaignProduct);
+          final priceAfter = campaign == null ? null : localPrice(context, campaign.pricesAfter);
+          final lastDay = campaign != null && isCampaignLastDay(campaign.endsAt.difference(now));
+          final campaignSelected = campaignProduct != null && campaignProduct.id == selected;
           final selectedPrice = price(selectedProduct);
           final perPeriod = selectedPrice == null
               ? null
@@ -207,14 +244,16 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                     key: const Key('paywall.trial'),
                     style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
                     onPressed: _busy || selectedProduct == null ? null : () => _buy(selectedProduct, withTrial: true),
-                    child: Text(l10n.paywallStartTrial(c.trialDays)),
+                    child: Text(campaignSelected
+                        ? (lastDay ? l10n.campaignStartTrialLastDay(c.trialDays) : l10n.campaignStartTrial(c.trialDays))
+                        : l10n.paywallStartTrial(c.trialDays)),
                   )
                 else
                   FilledButton(
                     key: const Key('paywall.buy'),
                     style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
                     onPressed: _busy || selectedProduct == null ? null : () => _buy(selectedProduct),
-                    child: Text(l10n.paywallSubscribe),
+                    child: Text(campaignSelected ? (lastDay ? l10n.campaignBuyLastDay : l10n.campaignBuy) : l10n.paywallSubscribe),
                   ),
                 if (canBuy) ...[
                   const SizedBox(height: HallySpace.xs),
@@ -236,6 +275,10 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
               HallyEntrance(index: 1, child: _Hero(title: l10n.paywallHeroTitle, body: l10n.paywallHeroBody)),
               const SizedBox(height: HallySpace.sm),
               HallyEntrance(index: 2, child: const _Covered()),
+              if (campaign != null && canBuy) ...[
+                const SizedBox(height: HallySpace.md),
+                CampaignCountdownCard(campaign: campaign, now: now, price: campaignPrice, priceAfter: priceAfter),
+              ],
               const SizedBox(height: HallySpace.lg),
               HallyEntrance(
                 index: 3,
@@ -249,8 +292,17 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                           title: l10n.paywallYearly,
                           price: price(yearly),
                           period: l10n.paywallPerYearSuffix,
-                          note: offer.perMonth == null ? null : l10n.paywallPerMonthOnly(offer.perMonth!),
-                          badge: offer.savePercent == null ? null : l10n.paywallSaveBadge(offer.savePercent!),
+                          note: [
+                            if (offer.perMonth != null) l10n.paywallPerMonthOnly(offer.perMonth!),
+                            if (campaign != null && campaign.productId == yearly.id && priceAfter != null)
+                              l10n.campaignPriceAfter(campaignAfterDay(context, campaign), priceAfter),
+                          ].join('\n').ifEmptyNull,
+                          badge: campaign != null && campaign.productId == yearly.id
+                              ? l10n.campaignTitle
+                              : offer.savePercent == null
+                                  ? null
+                                  : l10n.paywallSaveBadge(offer.savePercent!),
+                          campaignBadge: campaign != null && campaign.productId == yearly.id,
                           selected: yearly.id == selected,
                           onTap: () => setState(() => _selected = yearly.id),
                         ),
@@ -286,6 +338,10 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                     ],
                   ),
                 ),
+              if (campaign != null && canBuy) ...[
+                const SizedBox(height: HallySpace.sm),
+                CampaignLockNote(price: campaignPrice),
+              ],
               if (trial && canBuy) ...[
                 const SizedBox(height: HallySpace.md),
                 HallyEntrance(index: 4, child: _TrialTimeline(key: const Key('paywall.timeline'), days: c.trialDays, price: perPeriod)),
@@ -318,7 +374,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
 }
 
 /// The yearly offer against twelve monthly payments, worked out from the store's own price strings
-/// ("₺79,99", "$7.99", "1.234,56 €") so it follows the store's currency and format.
+/// ("₺99,99", "$7.99", "1.234,56 €") so it follows the store's currency and format.
 class PlusOffer {
   const PlusOffer({this.savePercent, this.saveAmount, this.perMonth});
 
@@ -504,13 +560,17 @@ class _Covered extends ConsumerWidget {
 }
 
 class _PlanCard extends StatelessWidget {
-  const _PlanCard({super.key, required this.title, required this.price, required this.period, this.note, this.badge, required this.selected, required this.onTap});
+  const _PlanCard(
+      {super.key, required this.title, required this.price, required this.period, this.note, this.badge, this.campaignBadge = false, required this.selected, required this.onTap});
 
   final String title;
   final String? price;
   final String period;
   final String? note;
   final String? badge;
+
+  /// The "Lansman fiyatı" badge uses the brand colour instead of the sage saving badge.
+  final bool campaignBadge;
   final bool selected;
   final VoidCallback onTap;
 
@@ -568,7 +628,9 @@ class _PlanCard extends StatelessWidget {
                 left: 12,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                  decoration: BoxDecoration(color: HallyColors.readableOn(HallyColors.sage, b), borderRadius: BorderRadius.circular(10)),
+                  decoration: BoxDecoration(
+                      color: campaignBadge ? HallyColors.accent(HallyColors.cherryStrong, b) : HallyColors.readableOn(HallyColors.sage, b),
+                      borderRadius: BorderRadius.circular(10)),
                   child: Text(badge!,
                       key: const Key('paywall.badge'),
                       style: TextStyle(color: theme.scaffoldBackgroundColor, fontSize: 11.5, fontWeight: FontWeight.w700)),
@@ -681,7 +743,11 @@ class _Comparison extends StatelessWidget {
     String n(int v) => v <= 0 ? l10n.planUnlimited : '$v';
     String yes(bool on) => on ? '✓' : '—';
     String scans(PlanLimits l) => l.scansPerWeek > 0 ? l10n.planPerWeek(l.scansPerWeek) : l.scansPerMonth > 0 ? l10n.planPerMonth(l.scansPerMonth) : l10n.planUnlimited;
-    String perWeek(int v) => v <= 0 ? l10n.planUnlimited : l10n.planPerWeek(v);
+    String assistant(PlanLimits l) => l.assistantPerWeek > 0
+        ? l10n.planPerWeek(l.assistantPerWeek)
+        : l.assistantPerMonth > 0
+            ? l10n.planPerMonth(l.assistantPerMonth)
+            : l10n.planUnlimited;
     String lock(PlanLimits l) => l.lockDaysPerWeek <= 0 ? l10n.planEveryDay : l10n.planDaysPerWeek(l.lockDaysPerWeek);
     String block(PlanLimits l) => l.blockedApps <= 0 && l.blockedSites <= 0 ? l10n.planUnlimited : l10n.planBlockPair(l.blockedApps, l.blockedSites);
     String links(PlanLimits l) => l.activeShareLinks <= 0 ? l10n.planUnlimited : l10n.planAtOnce(l.activeShareLinks);
@@ -689,7 +755,7 @@ class _Comparison extends StatelessWidget {
     final groups = <(String, List<(IconData, Color, String, String, String, String)>)>[
       (l10n.paywallGroupSmart, [
         (HallyIcons.scan, HallyColors.sage, l10n.planRowScansTitle, l10n.planRowScansHint, scans(free), scans(plus)),
-        (HallyIcons.microphone, HallyColors.sage, l10n.planRowAssistantTitle, l10n.planRowAssistantHint, perWeek(free.assistantPerWeek), perWeek(plus.assistantPerWeek)),
+        (HallyIcons.microphone, HallyColors.sage, l10n.planRowAssistantTitle, l10n.planRowAssistantHint, assistant(free), assistant(plus)),
         (HallyIcons.bellRinging, HallyColors.butter, l10n.planRowRemindersTitle, l10n.planRowRemindersHint, n(free.remindersPerItem), n(plus.remindersPerItem)),
         (HallyIcons.chartLineUp, HallyColors.lavender, l10n.planRowReportTitle, l10n.planRowReportHint, yes(free.weeklyReport), yes(plus.weeklyReport)),
         (HallyIcons.calendarDots, HallyColors.lavender, l10n.planRowCalendarTitle, l10n.planRowCalendarHint, yes(free.calendarSync), yes(plus.calendarSync)),
@@ -1044,6 +1110,12 @@ class PlanScreen extends ConsumerWidget {
                           title: Text(l10n.planRowAssistantTitle),
                           subtitle: Text(l10n.planThisWeek),
                           trailing: Text(of(u.assistantThisWeek, l.assistantPerWeek), key: const Key('plan.assistant')),
+                        )
+                      else if (l.assistantPerMonth > 0)
+                        ListTile(
+                          title: Text(l10n.planRowAssistantTitle),
+                          subtitle: Text(l10n.planThisMonth),
+                          trailing: Text(of(u.assistantThisMonth, l.assistantPerMonth), key: const Key('plan.assistant')),
                         ),
                       ListTile(title: Text(l10n.planRowAdults), trailing: Text(of(u.adults, l.maxAdults))),
                       ListTile(title: Text(l10n.planRowLinks), trailing: Text(of(u.activeShareLinks, l.activeShareLinks))),
@@ -1167,4 +1239,8 @@ class _Notice extends StatelessWidget {
       ),
     );
   }
+}
+
+extension on String {
+  String? get ifEmptyNull => isEmpty ? null : this;
 }

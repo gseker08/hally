@@ -69,6 +69,7 @@
   "assistant.nothing": "{label}: 계획 없음.",
   "assistant.offline": "지금은 어시스턴트가 오프라인이에요. \"내일 뭐가 필요해?\"나 \"이번 주에 뭐가 있어?\" 같은 질문에는 답할 수 있어요.",
   "assistant.offlineAdd": "지금은 어시스턴트가 오프라인이라 대신 추가할 수 없어요. 캘린더의 +로 직접 추가할 수 있어요. \"이번 주에 뭐가 있어?\" 같은 질문에는 답할 수 있어요.",
+  "assistant.offlineDone": "이걸 할 일과 맞추려면 어시스턴트가 온라인이어야 해요. 할 일 목록에서 동그라미를 눌러 완료로 표시할 수 있어요.",
   "assistant.thisWeek": "이번 주",
   "assistant.toBring": "준비물: {items}",
   "bag.everyDay": "매일: {items}",

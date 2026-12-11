@@ -244,14 +244,14 @@ class _GlassChoice extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 44),
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
-            color: selected ? Colors.white : Colors.white.withValues(alpha: 0.14),
+            color: selected ? Colors.white : Colors.white.withValues(alpha: 0.10),
             borderRadius: BorderRadius.circular(HallyRadius.pill),
             border: Border.all(color: Colors.white.withValues(alpha: 0.24)),
           ),
           child: IconTheme.merge(
             data: IconThemeData(color: fg),
             child: DefaultTextStyle.merge(
-              style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 13.5),
+              style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 14),
               child: Row(mainAxisSize: MainAxisSize.min, children: [child]),
             ),
           ),

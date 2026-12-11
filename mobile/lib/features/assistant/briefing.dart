@@ -99,3 +99,7 @@ final briefingRepositoryProvider = Provider<BriefingRepository>((ref) => ApiBrie
 
 /// The phone's own Turkish/English voice, a little brisker than the bedtime story.
 final briefingSpeakerProvider = Provider<StorySpeaker>((ref) => TtsStorySpeaker(rate: 0.5));
+
+/// The morning summary time ("07:30"), or null when it is off. Shown in notification settings.
+final morningBriefingTimeProvider =
+    FutureProvider.autoDispose.family<String?, String>((ref, familyId) => ref.watch(briefingRepositoryProvider).time(familyId));

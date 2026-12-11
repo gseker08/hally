@@ -192,12 +192,14 @@ void main() {
 
     expect(find.text('Seçilmedi'), findsOneWidget);
     expect(find.textContaining("Hally'nin 26 hazır fikri"), findsOneWidget);
+    expect(find.text("Hava durumu MET Norway verisine dayanır; şehir listesi GeoNames'ten (CC BY 4.0)."), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('act.city')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('act.city.query')), 'Ank');
     await tester.tap(find.byKey(const Key('act.city.search')));
     await tester.pumpAndSettle();
+    expect(find.byKey(const Key('act.weatherCredit')), findsNWidgets(2), reason: 'credit under the card and in the city search');
     await tester.tap(find.byKey(const Key('act.city.Ankara')));
     await tester.pumpAndSettle();
     expect(repo.calls, ['place Ankara']);
