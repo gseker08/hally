@@ -9,6 +9,7 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 import 'app.dart';
 import 'core/api/api_client.dart';
 import 'core/config/app_config.dart';
+import 'core/design/app_theme_mode.dart';
 import 'core/locale/app_language.dart';
 import 'core/monitoring/error_scrubber.dart';
 import 'core/session/app_session.dart';
@@ -20,7 +21,8 @@ Future<void> main() async {
   // iPhone widgets read what the app saves in the shared App Group.
   if (!kIsWeb && Platform.isIOS) await HomeWidget.setAppGroupId(iosAppGroup);
   final language = await SecureLanguageStorage().read();
-  void run() => runApp(_SessionRoot(initialLanguage: language));
+  final themeChoice = await SecureThemeChoiceStorage().read();
+  void run() => runApp(_SessionRoot(initialLanguage: language, initialTheme: themeChoice));
 
   // Crash and error reports only when a DSN is passed (--dart-define=SENTRY_DSN=...). No PII is sent:
   // no user identity, IP or request bodies, and no screenshots or view hierarchy.
@@ -46,11 +48,12 @@ Future<void> main() async {
 }
 
 /// One ProviderScope per signed-in session: [AppSession.restart] replaces it, and the language is read again so a
-/// choice made during the session is kept.
+/// choice made during the session is kept. The light/dark choice is read again the same way.
 class _SessionRoot extends StatefulWidget {
-  const _SessionRoot({required this.initialLanguage});
+  const _SessionRoot({required this.initialLanguage, required this.initialTheme});
 
   final AppLanguage initialLanguage;
+  final AppThemeChoice initialTheme;
 
   @override
   State<_SessionRoot> createState() => _SessionRootState();
@@ -58,6 +61,7 @@ class _SessionRoot extends StatefulWidget {
 
 class _SessionRootState extends State<_SessionRoot> {
   late AppLanguage _language = widget.initialLanguage;
+  late AppThemeChoice _theme = widget.initialTheme;
   int _generation = AppSession.generation.value;
 
   @override
@@ -74,9 +78,11 @@ class _SessionRootState extends State<_SessionRoot> {
 
   Future<void> _restart() async {
     final language = await SecureLanguageStorage().read();
+    final theme = await SecureThemeChoiceStorage().read();
     if (!mounted) return;
     setState(() {
       _language = language;
+      _theme = theme;
       _generation = AppSession.generation.value;
     });
   }
@@ -86,6 +92,7 @@ class _SessionRootState extends State<_SessionRoot> {
         key: ValueKey(_generation),
         overrides: [
           initialLanguageProvider.overrideWithValue(_language),
+          initialThemeChoiceProvider.overrideWithValue(_theme),
           consentPromptProvider.overrideWith((ref) => (ask, bare) => promptConsent(ref, ask, bare)),
         ],
         child: const HallyApp(),

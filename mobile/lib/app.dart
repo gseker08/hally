@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/config/app_config.dart';
+import 'core/design/app_theme_mode.dart';
 import 'core/design/theme.dart';
 import 'core/auth/auth_repository.dart';
 import 'core/locale/app_language.dart';
@@ -50,6 +51,8 @@ class HallyApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: buildHallyTheme(Brightness.light),
       darkTheme: buildHallyTheme(Brightness.dark),
+      // Follows the phone unless the user picked Light or Dark in Profile > Görünüm.
+      themeMode: ref.watch(themeChoiceProvider).mode,
       routerConfig: ref.watch(routerProvider),
       // Incoming and running calls cover every screen.
       builder: (context, child) => CallOverlay(child: child ?? const SizedBox.shrink()),
