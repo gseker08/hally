@@ -52,8 +52,13 @@ public class BillingOptions
     /// family's net contribution).</summary>
     public PlanLimitOptions Plus { get; set; } = new()
     {
-        MaxAdults = 6, ScansPerWeek = 0, ScansPerMonth = 100, ActiveShareLinks = 0, RemindersPerItem = 5,
-        AssistantNoticePerMonth = 300, AssistantPerMonth = 1000,
+        MaxAdults = 6,
+        ScansPerWeek = 0,
+        ScansPerMonth = 100,
+        ActiveShareLinks = 0,
+        RemindersPerItem = 5,
+        AssistantNoticePerMonth = 300,
+        AssistantPerMonth = 1000,
     };
 
     /// <summary>Store product ids. Empty = <see cref="DefaultProducts"/>.</summary>
