@@ -18,7 +18,10 @@ import '../calls/callkit.dart';
 import '../messages/messages_repository.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'device_notifications.dart';
+import 'notification_routes.dart';
 import 'notifications_repository.dart';
+
+export 'notification_routes.dart' show weeklyOffsetFor;
 
 /// A push as the app sees it: the title and body FCM shows, and the `data` map the server attaches.
 class PushEvent {
@@ -31,8 +34,8 @@ class PushEvent {
 
 /// Where tapping a push should take the user. Pure so it can be unit tested.
 ///
-/// The server sends `kind=Message` + `chatKey` for chat messages, and `targetKind` (Task/Event) for reminders and
-/// the evening summary, `kind=ScreenTimeGoal` when a child's daily screen time goal is reached, `MedicationGiven`/`MedicationDue`/`MedicationMissed`/`MedicationRefill` for medications, `MeasurementAlert` for a reading outside the family's range, `ShoppingHeadingOut` for the shopping list, `StudyGoal` for homework/reading, `DutyDone` for the school run, `HandoffReport`/`HandoffThanks` for caregiver reports, `FamilyGoalReached` for the weekly family goal, `ChildAsk`/`ChildAskAnswered` for a child's requests, `MorningBriefing` for the spoken morning summary, `ExamStudy`/`ExamResult` for exams, `SchoolBag` for the evening "Yarın çantaya", `WeeklyReport` for the weekly family report, `CaregiverLeft` when a caregiver's access ended, `SpecialDay` for birthdays and anniversaries, `RideMissing`/`RideClaimed` for who drives to a child's event, `PrepListsEvening`/`PrepListDone` for packing lists, `ChildAppInstalled` for a new app on a child's device, `ChildProtectionOff` when a child's site filter or uninstall protection was turned off, `VaultExpiring` for a vault document that expires, `HelpCall`/`HelpHandled` for a relative's help call, `CheckInMissed` for a missed daily check-in, `VisitTurn`/`VisitOverdue` for the visit rota, `ChangeProposed`/`ChangeDecided` for a caregiver's suggestions (Today shows them). Anything else opens the inbox.
+/// Calls and chat messages are handled here; every other kind goes through [notificationRoute], the same mapping the
+/// inbox uses. Anything unknown opens the inbox.
 String pushRoute(Map<String, dynamic> data) {
   final chatKey = data['chatKey'];
   if (data['kind'] == 'CallMissed') {
@@ -52,46 +55,12 @@ String pushRoute(Map<String, dynamic> data) {
   // The incoming call screen opens by itself (the app asks for ringing calls when it comes to the front).
   if (data['kind'] == 'CallIncoming' || data['kind'] == 'CallEnded') return '/chats';
   if (data['kind'] == 'Message' && chatKey is String && chatKey.isNotEmpty) return '/chats/$chatKey';
-  if (data['kind'] == 'ScreenTimeGoal') return '/screen-time';
-  if (data['kind'] == 'ChildAppInstalled' && data['targetId'] is String) return '/child/${data['targetId']}/apps';
-  if (data['kind'] == 'ChildProtectionOff' && data['targetId'] is String) return '/child/${data['targetId']}/apps?tab=web';
-  if (data['kind'] == 'ShoppingHeadingOut') return '/shopping';
-  if (data['kind'] == 'StudyGoal') return '/study';
-  if (data['kind'] == 'StudyCheckIn' || data['kind'] == 'StudyAutoStopped') {
-    final child = data['studyChildId'];
-    return child is String ? '/study?child=$child' : '/study';
-  }
-  final examId = data['targetId'];
-  if (data['kind'] == 'ExamStudy') return '/exams';
-  if (data['kind'] == 'SchoolBag') return examId is String ? '/timetable?child=$examId' : '/timetable';
-  if (data['kind'] == 'ExamResult' && examId is String) return '/exams/$examId/result';
-  if (data['kind'] == 'DutyDone') return '/school-run';
-  if (data['kind'] == 'FamilyGoalReached') return '/family-goal';
-  if (data['kind'] == 'ChildAsk' || data['kind'] == 'ChildAskAnswered') return '/asks';
-  if (data['kind'] == 'MorningBriefing') return '/assistant?briefing=1';
-  // The weekly notification opens the celebration (confetti once per week); Plus families
-  // reach the detailed report from there.
-  if (data['kind'] == 'WeeklyReport') return '/weekly-card?celebrate=1&offset=${weeklyOffsetFor(DateTime.now())}';
-  if (data['kind'] == 'CaregiverLeft') return '/family';
-  if (data['kind'] == 'SpecialDay') return '/special-days';
-  if (data['kind'] == 'RideMissing' || data['kind'] == 'RideClaimed') return '/today';
-  if ((data['kind'] == 'HelpCall' || data['kind'] == 'HelpHandled') && data['helpId'] is String) return '/help?id=${data['helpId']}';
-  if (data['kind'] == 'CheckInMissed') return '/today';
-  if (data['kind'] == 'ChangeProposed' || data['kind'] == 'ChangeDecided') return '/today';
-  if (data['kind'] == 'PrepListsEvening' || data['kind'] == 'PrepListDone') return '/prep/tomorrow';
-  if (data['kind'] == 'VaultExpiring') return data['targetId'] is String ? '/vault/${data['targetId']}' : '/vault';
-  final familyId = data['familyId'];
-  final childId = data['targetId'];
-  if (data['kind'] == 'AllowanceRequest' && childId is String && familyId is String) return '/allowance/$childId?familyId=$familyId';
-  if (data['kind'] == 'HandoffReport' || data['kind'] == 'HandoffThanks') return '/handoffs';
-  if (const {'MedicationGiven', 'MedicationDue', 'MedicationMissed', 'MedicationRefill'}.contains(data['kind'])) return '/medications';
-  if (data['kind'] == 'VisitTurn' || data['kind'] == 'VisitOverdue') return data['targetId'] is String ? '/visits?person=${data['targetId']}' : '/visits';
-  if (data['kind'] == 'MeasurementAlert') return data['targetId'] is String ? '/measurements?person=${data['targetId']}' : '/measurements';
-  return switch (data['targetKind']) {
-    'Task' => '/tasks',
-    'Event' => '/calendar',
-    _ => '/notifications',
-  };
+  // StudyCheckIn / StudyAutoStopped carry the child as `studyChildId`, a help call as `helpId`.
+  final kind = data['kind'] as String?;
+  final targetId = (data['targetId'] ?? data['studyChildId'] ?? data['helpId']) as String?;
+  return notificationRoute(kind,
+          targetKind: data['targetKind'] as String?, targetId: targetId, familyId: data['familyId'] as String?, fromPush: true) ??
+      '/notifications';
 }
 
 /// The device side of push. [FirebasePushMessaging] in the app, a fake in tests.
@@ -304,11 +273,8 @@ final pushControllerProvider = Provider<PushController?>((ref) {
   final userId = ref.watch(meProvider.select((me) => me.valueOrNull?.id));
   if (userId == null) return null;
 
-  void open(String route) {
-    final router = ref.read(routerProvider);
-    // Calendar is a tab; the others open on top of the current screen.
-    route == '/calendar' ? router.go(route) : router.push(route);
-  }
+  // Tabs switch, the others open on top; on a cold start it waits until the app has reached Today.
+  void open(String route) => openNotificationRoute(ref.read(routerProvider), route);
 
   final controller = PushController(
     ref.watch(pushMessagingProvider),
@@ -386,5 +352,3 @@ final pushControllerProvider = Provider<PushController?>((ref) {
   return controller;
 });
 
-/// The week the Sunday notification is about: this week, or last week when it is read on Monday morning.
-int weeklyOffsetFor(DateTime now) => now.weekday == DateTime.monday && now.hour < 12 ? -1 : 0;

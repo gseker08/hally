@@ -209,6 +209,7 @@
   "notificationsDeleteReadBody": "Ungelesene Mitteilungen bleiben. Gelöschte lassen sich nicht wiederherstellen.",
   "notificationsDelete": "Löschen",
   "notificationDeleted": "Mitteilung gelöscht",
+  "notificationRecordGone": "Dieser Eintrag ist weg oder nicht mehr für dich freigegeben",
   "notificationsUndo": "Rückgängig",
   "notificationsDeletedCount": "{count, plural, =1{1 Mitteilung gelöscht} other{{count} Mitteilungen gelöscht}}",
   "eveningPrepTitle": "Abendübersicht",

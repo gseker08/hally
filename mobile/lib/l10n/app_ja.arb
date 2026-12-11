@@ -209,6 +209,7 @@
   "notificationsDeleteReadBody": "未読の通知は残ります。削除した通知は元に戻せません。",
   "notificationsDelete": "削除",
   "notificationDeleted": "通知を削除しました",
+  "notificationRecordGone": "この項目は削除されたか、共有されていません",
   "notificationsUndo": "元に戻す",
   "notificationsDeletedCount": "{count}件の通知を削除しました",
   "eveningPrepTitle": "夜の準備まとめ",

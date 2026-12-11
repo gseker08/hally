@@ -15,6 +15,7 @@ import '../family/family_repository.dart';
 import 'vault.dart';
 import '../billing/paywall_screen.dart';
 import 'package:hally/core/design/icons.dart';
+import '../notifications/notification_routes.dart' show leaveForToday;
 
 String _locale(BuildContext context) => Localizations.localeOf(context).toLanguageTag();
 
@@ -295,7 +296,10 @@ class VaultDocScreen extends ConsumerWidget {
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final caregiver = ref.watch(isCaregiverProvider);
     final unlocked = vaultUnlocked(ref.watch(vaultUnlockedAtProvider));
-    final doc = unlocked ? ref.watch(vaultProvider(familyId)).valueOrNull?.where((d) => d.id == docId).firstOrNull : null;
+    final docs = unlocked ? ref.watch(vaultProvider(familyId)).valueOrNull : null;
+    final doc = docs?.where((d) => d.id == docId).firstOrNull;
+    // Opened from "belgen doluyor" after the document was deleted, or it is not shared with this caregiver.
+    if (docs != null && doc == null) leaveForToday(context);
     final children = watchPeople(ref, familyId);
     final members = ref.watch(familyProvider(familyId)).valueOrNull?.members ?? const <FamilyMember>[];
     final caregivers = members.where((m) => m.isCaregiver && !m.isRelative).toList();

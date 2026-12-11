@@ -209,6 +209,7 @@
   "notificationsDeleteReadBody": "As não lidas ficam. As apagadas não podem ser recuperadas.",
   "notificationsDelete": "Apagar",
   "notificationDeleted": "Notificação apagada",
+  "notificationRecordGone": "Este item não existe mais ou não está mais compartilhado com você",
   "notificationsUndo": "Desfazer",
   "notificationsDeletedCount": "{count, plural, =1{1 notificação apagada} other{{count} notificações apagadas}}",
   "eveningPrepTitle": "Resumo da noite",

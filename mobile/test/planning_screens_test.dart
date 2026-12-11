@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hally/core/api/api_client.dart';
+import 'package:hally/features/notifications/notification_routes.dart';
+import 'package:go_router/go_router.dart';
 import 'package:hally/core/auth/auth_repository.dart';
 import 'package:hally/core/design/theme.dart';
 import 'package:hally/features/capture/capture_models.dart';
@@ -259,6 +262,48 @@ void main() {
     expect(find.text('Beslenme çantasını hazırla'), findsOneWidget);
   });
 
+  testWidgets('tasks: a tapped reminder opens that task\'s card', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final repo = _FakePlanning();
+    const task = TaskItem(id: 't1', title: 'Beslenme çantası', allDay: false, state: 'Open');
+    await tester.pumpWidget(_app(const TasksScreen(openTaskId: 't1'), [
+      planningRepositoryProvider.overrideWithValue(repo),
+      notificationTaskProvider.overrideWith((ref, key) async => task),
+    ]));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('taskSheet.title')), findsOneWidget);
+  });
+
+  testWidgets('tasks: a reminder for a deleted task goes back to Today with a note', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final repo = _FakePlanning();
+    final router = GoRouter(initialLocation: '/tasks?open=gone', routes: [
+      GoRoute(path: '/today', builder: (_, __) => const Scaffold(body: Text('TODAY'))),
+      GoRoute(path: '/tasks', builder: (_, s) => TasksScreen(openTaskId: s.uri.queryParameters['open'])),
+    ]);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        meProvider.overrideWith((ref) async => _me),
+        familyProvider.overrideWith((ref, id) async => const FamilyDetails(id: 'f1', name: 'Yılmaz', timeZoneId: 'Europe/Istanbul', members: [])),
+        planningRepositoryProvider.overrideWithValue(repo),
+        notificationTaskProvider.overrideWith((ref, key) async => throw ApiException(404, 'task.not_found', 'Task not found.')),
+      ],
+      child: MaterialApp.router(
+        locale: const Locale('tr'),
+        localizationsDelegates: const [AppLocalizations.delegate, GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
+        supportedLocales: AppLocalizations.supportedLocales,
+        routerConfig: router,
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('TODAY'), findsOneWidget);
+    expect(find.text('Bu kayıt artık yok ya da sana açık değil'), findsOneWidget);
+  });
+
   testWidgets('tasks: the task sheet can complete and delete, with undo', (tester) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 3;
@@ -424,6 +469,20 @@ void main() {
     await tester.tap(find.text('Kaydet'));
     await tester.pumpAndSettle();
     expect(repo.saved.single.childIds, ['c2']);
+  });
+
+  testWidgets('calendar: a tapped event reminder shows its day and opens the event', (tester) async {
+    final repo = _FakePlanning();
+    final day = DateTime.now().add(const Duration(days: 3));
+    final event = EventItem(id: 'e0', title: 'Yüzme', startsAt: DateTime(day.year, day.month, day.day, 17), allDay: false);
+    repo.saved.add(event);
+    await tester.pumpWidget(_app(const CalendarScreen(openEventId: 'e0'), [
+      planningRepositoryProvider.overrideWithValue(repo),
+      notificationEventProvider.overrideWith((ref, key) async => event),
+    ]));
+    await tester.pumpAndSettle();
+    expect(find.text('Etkinliği düzenle'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Yüzme'), findsOneWidget);
   });
 
   testWidgets('calendar: tapping an event edits it, with its values filled in', (tester) async {

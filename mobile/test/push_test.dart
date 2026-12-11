@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hally/core/api/api_client.dart';
 import 'package:hally/core/auth/token_storage.dart';
+import 'package:hally/features/notifications/notification_routes.dart';
 import 'package:hally/features/notifications/push.dart';
 
 class _Tokens implements TokenStorage {
@@ -83,12 +84,31 @@ void main() {
     });
 
     test('reminders open tasks or the calendar', () {
-      expect(pushRoute({'kind': 'Reminder', 'targetKind': 'Task', 'targetId': 't1'}), '/tasks');
-      expect(pushRoute({'kind': 'Reminder', 'targetKind': 'Event', 'targetId': 'e1'}), '/calendar');
+      expect(pushRoute({'kind': 'Reminder', 'targetKind': 'Task', 'targetId': 't1'}), '/tasks?open=t1');
+      expect(pushRoute({'kind': 'Reminder', 'targetKind': 'Event', 'targetId': 'e1'}), '/calendar?event=e1');
+    });
+
+    test('every kind opens its own record', () {
+      expect(pushRoute({'kind': 'EveningPrep'}), '/calendar?date=tomorrow');
+      expect(pushRoute({'kind': 'ChildTimeRequest', 'targetId': 'c1'}), '/screen-time?child=c1');
+      expect(pushRoute({'kind': 'ChildReward', 'targetId': 'c1'}), '/stars?child=c1');
+      expect(pushRoute({'kind': 'ChildDeviceExited', 'targetId': 'c1', 'familyId': 'f1'}), '/family/f1/child/c1/phone');
+      expect(pushRoute({'kind': 'BedtimeDone', 'targetId': 'r1'}), '/kids');
+      expect(pushRoute({'kind': 'PlaceArrived', 'targetId': 'p1'}), '/map');
+      expect(pushRoute({'kind': 'ElderUnwell', 'targetId': 'e1'}), '/elder?id=e1');
+      expect(pushRoute({'kind': 'TrialEnding'}), '/plan');
+      expect(pushRoute({'kind': 'ReferralJoined'}), '/invite-family');
+      expect(pushRoute({'kind': 'ChildClaim', 'targetId': 'c1'}), '/today');
+    });
+
+    test('the inbox uses the same mapping, Today for unknown kinds', () {
+      expect(notificationRoute('Reminder', targetKind: 'Task', targetId: 't1'), '/tasks?open=t1');
+      expect(notificationRoute('WeeklyReport'), '/weekly-report');
+      expect(notificationRoute('AllowanceRequest', targetId: 'c1', familyId: 'f1'), '/allowance/c1?familyId=f1');
+      expect(notificationRoute('SomethingNew'), isNull);
     });
 
     test('anything else opens the inbox', () {
-      expect(pushRoute({'kind': 'EveningPrep'}), '/notifications');
       expect(pushRoute({'kind': 'Message'}), '/notifications');
       expect(pushRoute({}), '/notifications');
     });

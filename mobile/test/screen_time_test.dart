@@ -191,7 +191,7 @@ void main() {
   });
 
   test('the goal push opens the screen time page', () {
-    expect(pushRoute({'kind': 'ScreenTimeGoal', 'targetId': 'c1'}), '/screen-time');
+    expect(pushRoute({'kind': 'ScreenTimeGoal', 'targetId': 'c1'}), '/screen-time?child=c1');
   });
 
   testWidgets('start and stop from the child row, and the other parent\'s tap arrives live', (tester) async {

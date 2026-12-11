@@ -7,6 +7,7 @@ import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../core/auth/auth_repository.dart';
+import 'notification_routes.dart';
 import '../../core/text/locale_case.dart';
 import '../assistant/assistant_screen.dart' show editMorningBriefing;
 import '../assistant/briefing.dart';
@@ -140,7 +141,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                               time: _timeLabel(n.createdAt, group, locale),
                               icon: _iconFor(n),
                               color: _colorFor(n),
-                              onTap: _tapFor(context, n),
+                              onTap: _tapFor(context, n, ref.read(meProvider).valueOrNull?.primaryFamily?.id),
                             ),
                           ),
                         ],
@@ -234,38 +235,12 @@ Color _colorFor(InboxItem n) => switch (n.kind) {
     };
 
 /// Where a tap goes: the same deep links as the push notifications.
-VoidCallback _tapFor(BuildContext context, InboxItem n) {
-  void push(String route) => context.push(route);
-  void go(String route) => context.go(route);
-  final id = n.targetId;
-  return switch (n.kind) {
-    // A child's request opens the requests page with Evet / Hayır.
-    'ChildAsk' || 'ChildAskAnswered' => () => push('/asks'),
-    'ReferralJoined' => () => push('/invite-family'),
-    'ExamResult' when id != null => () => push('/exams/$id/result'),
-    'WeeklyReport' => () => push('/weekly-report'),
-    'MeasurementAlert' => () => push(id == null ? '/measurements' : '/measurements?person=$id'),
-    'HelpCall' || 'HelpHandled' when id != null => () => push('/help?id=$id'),
-    'VisitTurn' || 'VisitOverdue' => () => push(id == null ? '/visits' : '/visits?person=$id'),
-    'CheckInMissed' || 'ChangeProposed' || 'ChangeDecided' || 'RideMissing' || 'RideClaimed' => () => go('/today'),
-    'SpecialDay' => () => push('/special-days'),
-    'PrepListsEvening' || 'PrepListDone' => () => push('/prep/tomorrow'),
-    'VaultExpiring' => () => push(id == null ? '/vault' : '/vault/$id'),
-    'SchoolBag' => () => push(id == null ? '/timetable' : '/timetable?child=$id'),
-    'ExamStudy' => () => push('/exams'),
-    'ScreenTimeGoal' => () => push('/screen-time'),
-    'MedicationDue' || 'MedicationMissed' || 'MedicationRefill' => () => push('/medications'),
-    'StudyGoal' => () => push('/study'),
-    _ => switch (n.targetKind) {
-        'ScreenTime' => () => push('/screen-time'),
-        'Medication' => () => push('/medications'),
-        'Study' => () => push('/study'),
-        'Task' => () => push('/tasks'),
-        'Event' => () => go('/calendar'),
-        _ => () => go('/today'),
-      },
-  };
-}
+VoidCallback _tapFor(BuildContext context, InboxItem n, String? familyId) => () {
+      // A kind the app has no screen for opens Today; a record that is gone goes back there with a note.
+      final route = notificationRoute(n.kind, targetKind: n.targetKind, targetId: n.targetId, familyId: familyId) ?? '/today';
+      const tabs = {'/today', '/calendar', '/kids', '/family'};
+      tabs.contains(Uri.parse(route).path) ? context.go(route) : context.push(route);
+    };
 
 class _GroupHeader extends StatelessWidget {
   const _GroupHeader({required this.label});

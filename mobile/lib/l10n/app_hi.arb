@@ -209,6 +209,7 @@
   "notificationsDeleteReadBody": "बिना पढ़ी सूचनाएँ बनी रहेंगी। हटाई गई सूचनाएँ वापस नहीं आएँगी।",
   "notificationsDelete": "हटाएँ",
   "notificationDeleted": "सूचना हटाई गई",
+  "notificationRecordGone": "यह आइटम अब मौजूद नहीं है या आपके साथ साझा नहीं है",
   "notificationsUndo": "वापस लें",
   "notificationsDeletedCount": "{count} सूचनाएँ हटाई गईं",
   "eveningPrepTitle": "शाम की तैयारी का सारांश",
