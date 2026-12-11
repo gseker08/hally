@@ -145,6 +145,23 @@ public class FcmPushSender(HttpClient http, IOptions<PushOptions> options, ILogg
     /// reminder on the lock screen (same collapse id), so a dose the other parent gave does not stay open.</summary>
     private static object? Apns(PushMessage message)
     {
+        if (message.Data.GetValueOrDefault("kind") == "CallMissed")
+        {
+            // Also wakes the app (content-available), so an iPhone stops ringing on its call screen (CallKit) at once.
+            return new
+            {
+                payload = new Dictionary<string, object>
+                {
+                    ["aps"] = new Dictionary<string, object>
+                    {
+                        ["alert"] = new { title = message.Title, body = message.Body },
+                        ["sound"] = "default",
+                        ["content-available"] = 1,
+                    },
+                },
+            };
+        }
+
         if (message.Data.TryGetValue("askId", out var askId))
         {
             // The answer replaces the request on the other parent's lock screen.

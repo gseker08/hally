@@ -39,6 +39,7 @@ import 'kid_tree.dart';
 import 'parent_exit.dart';
 import '../../core/api/api_error_text.dart';
 import 'package:hally/core/design/icons.dart';
+import '../calls/callkit.dart';
 
 /// "Bu telefon bir çocuğun": the child types the six-digit code from a parent's phone.
 class KidPairScreen extends ConsumerStatefulWidget {
@@ -208,7 +209,7 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
         if (text.isNotEmpty) hallyMessengerKey.currentState?.showSnackBar(SnackBar(content: Text(text)));
       });
       final token = await push.token();
-      if (token != null) await ref.read(childCallsApiProvider).registerPushToken(token);
+      if (token != null) await ref.read(childCallsApiProvider).registerPushToken(token, voipToken: await IosCallKit.waitForToken());
     } catch (_) {
       // Next app start tries again; until then calls ring while the app is open.
     }

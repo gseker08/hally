@@ -8,7 +8,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Hally.Api.Features.Notifications;
 
-public record RegisterDeviceRequest(string Platform, string Token);
+/// <param name="VoipToken">iPhone: the PushKit VoIP token, so calls ring with CallKit when the app is closed. Sent on
+/// every registration; leaving it out removes it.</param>
+public record RegisterDeviceRequest(string Platform, string Token, string? VoipToken = null);
 public record NotificationDto(Guid Id, Guid FamilyId, string Kind, string Title, string Body, string? TargetKind, Guid? TargetId, DateTimeOffset CreatedAt, bool Read);
 public record InboxDto(int Unread, IReadOnlyList<NotificationDto> Items);
 public record DeletedNotificationsDto(int Deleted);
@@ -20,6 +22,7 @@ public class RegisterDeviceRequestValidator : AbstractValidator<RegisterDeviceRe
     {
         RuleFor(x => x.Platform).Must(p => p is "android" or "ios").WithMessage("Platform must be 'android' or 'ios'.");
         RuleFor(x => x.Token).NotEmpty().MaximumLength(512);
+        RuleFor(x => x.VoipToken).MaximumLength(200);
     }
 }
 
@@ -42,12 +45,15 @@ public class MeNotificationsController(HallyDbContext db, TimeProvider clock) : 
         var device = await db.Devices.FirstOrDefaultAsync(d => d.Token == request.Token.Trim(), ct);
         if (device is null)
         {
-            db.Devices.Add(new Device(userId, request.Platform, request.Token, now));
+            device = new Device(userId, request.Platform, request.Token, now);
+            db.Devices.Add(device);
         }
         else
         {
             device.Touch(userId, now);
         }
+
+        device.SetVoipToken(request.VoipToken);
 
         await db.SaveChangesAsync(ct);
         return NoContent();
