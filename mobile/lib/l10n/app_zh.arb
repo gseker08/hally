@@ -2791,5 +2791,8 @@
   "moodElderPrivacy": "只有父母和你允许查看健康信息的家人能看到，孩子的手机看不到。90天后删除。不是医学评估。",
   "reportElderMoodTitle": "{name}本周",
   "onboardingStep": "第 {step} 步，共 {total} 步",
-  "demoOwnPaper": "试试我自己的通知"
+  "demoOwnPaper": "试试我自己的通知",
+  "kidsCardFree": "今天没有安排",
+  "kidsCardAllDone": "今天都完成了",
+  "kidsCardLeft": "{count, plural, other{今天还剩 {count} 件}}"
 }

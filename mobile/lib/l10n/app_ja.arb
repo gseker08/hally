@@ -2791,5 +2791,8 @@
   "moodElderPrivacy": "親と健康情報の閲覧を許可した家族だけが見られます。子どもの電話には表示されません。90日後に削除。医学的な評価ではありません。",
   "reportElderMoodTitle": "今週の{name}さん",
   "onboardingStep": "ステップ {step} / {total}",
-  "demoOwnPaper": "自分のプリントで試す"
+  "demoOwnPaper": "自分のプリントで試す",
+  "kidsCardFree": "今日は予定なし",
+  "kidsCardAllDone": "今日の分は完了",
+  "kidsCardLeft": "{count, plural, other{今日はあと{count}件}}"
 }

@@ -2727,5 +2727,8 @@
   "moodElderPrivacy": "Veem os pais e os familiares com permissão de saúde; nunca os celulares das crianças. Apagado após 90 dias. Não é avaliação médica.",
   "reportElderMoodTitle": "{name} nesta semana",
   "onboardingStep": "Passo {step} de {total}",
-  "demoOwnPaper": "Testar meu próprio papel"
+  "demoOwnPaper": "Testar meu próprio papel",
+  "kidsCardFree": "Nada hoje",
+  "kidsCardAllDone": "Tudo feito hoje",
+  "kidsCardLeft": "{count, plural, =1{Falta 1 coisa hoje} other{Faltam {count} coisas hoje}}"
 }
