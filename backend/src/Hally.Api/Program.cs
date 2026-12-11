@@ -23,6 +23,7 @@ using Microsoft.IdentityModel.Tokens;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddHallyErrorMonitoring();
+builder.WebHost.ConfigureKestrel(o => o.AddServerHeader = false); // do not advertise the server software
 builder.AddHallyLogging();
 
 builder.Services.Configure<AppOptions>(builder.Configuration.GetSection(AppOptions.Section));
@@ -167,6 +168,7 @@ builder.Services.AddSwaggerGen(o =>
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddHallyLimits(builder.Configuration); // flood protection for every endpoint + sign-in (Common/RateLimits.cs)
     // Anonymous demo scans call the paid AI provider: a few per client per hour.
     // An IPv6 /64 counts as one client (one connection can use any address in it); DemoGuard adds a server-wide cap.
     o.AddPolicy(DemoController.RateLimitPolicy, ctx => RateLimitPartition.GetFixedWindowLimiter(

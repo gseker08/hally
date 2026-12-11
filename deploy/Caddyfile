@@ -1,13 +1,30 @@
 # The HTTPS certificate (Let's Encrypt) is fetched and renewed automatically for API_DOMAIN.
 # The domain's DNS A record must point at this server before the first start.
+
+# Security headers for every site below (docs/security.md). HSTS: browsers only use HTTPS for a year.
+# The API's few HTML pages (invite /i/, helper link /s/) load nothing from other sites; one inline script copies the code.
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		Cross-Origin-Opener-Policy same-origin
+		-Server
+		-X-Powered-By
+	}
+}
 {$API_DOMAIN} {
 	encode gzip
+	import security_headers
+	header Content-Security-Policy "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
 	# Photos are up to 10 MB.
 	request_body {
 		max_size 12MB
 	}
 	# Metrics are for you only: reach them over SSH instead (docs/deploy.md).
-	@admin path /api/v1/admin/*
+	@admin path /api/v1/admin/* /hangfire* /swagger*
 	respond @admin 404
 	reverse_proxy api:8080
 }
@@ -18,14 +35,13 @@
 	encode gzip
 	root * /srv/site
 	file_server
-	header {
-		X-Content-Type-Options nosniff
-		Referrer-Policy no-referrer
-	}
+	import security_headers
+	header Content-Security-Policy "default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
 }
 
 # Calls: the LiveKit signalling WebSocket, e.g. rtc.example.com (docs/calls.md). Its DNS A record must point at this
 # server. Audio and video do not pass through here: they use ports 7881/tcp and 7882/udp of the livekit container.
 {$RTC_DOMAIN} {
+	import security_headers
 	reverse_proxy livekit:7880
 }

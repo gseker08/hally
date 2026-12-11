@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.RateLimiting;
 using FluentValidation;
 using Hally.Api.Auth;
 using Hally.Api.Common;
@@ -27,6 +28,7 @@ public class SignInRequestValidator : AbstractValidator<SignInRequest>
 [ApiController]
 [Route("api/v1/auth")]
 [AllowAnonymous]
+[EnableRateLimiting(RateLimits.AuthPolicy)]
 public class AuthController(
     IEnumerable<IExternalIdentityVerifier> verifiers,
     HallyDbContext db,
