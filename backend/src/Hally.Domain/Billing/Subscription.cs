@@ -280,9 +280,13 @@ public record PlanLimits(int MaxAdults, int ScansPerWeek, int ScansPerMonth, int
     /// <summary>Messages to Hally (typed or spoken) per week, for the whole family.</summary>
     public int AssistantPerWeek { get; init; }
 
-    /// <summary>Fair-use cap on messages to Hally per calendar month, for the whole family (Plus: 300). Keeps AI cost
-    /// predictable; reaching it is not an upsell, the allowance simply renews on the 1st.</summary>
+    /// <summary>Hidden abuse cap on messages to Hally per calendar month, for the whole family (Plus: 1,000). Not shown
+    /// in the app; reaching it is not an upsell, Hally simply reopens on the 1st.</summary>
     public int AssistantPerMonth { get; init; }
+
+    /// <summary>After this many messages in a month (Plus: 300) the app shows a calm "you used Hally a lot" note once.
+    /// Nothing stops: no extra charge, no ads.</summary>
+    public int AssistantNoticePerMonth { get; init; }
 
     /// <summary>Days per week the "Süren doldu" lock may close a child's device (per child). Counting and the
     /// notification keep working on the other days.</summary>

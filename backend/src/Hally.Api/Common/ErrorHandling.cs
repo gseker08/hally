@@ -55,7 +55,6 @@ public class ProblemExceptionHandler(IProblemDetailsService problems, ILogger<Pr
         if (ex is Features.Billing.AssistantFairUseException fairUse)
         {
             // Not a paywall: the app says the monthly allowance renews on resetsAt.
-            details.Extensions["limit"] = fairUse.Limit;
             details.Extensions["resetsAt"] = fairUse.ResetsAt;
         }
 

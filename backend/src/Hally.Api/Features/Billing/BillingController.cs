@@ -16,12 +16,12 @@ namespace Hally.Api.Features.Billing;
 
 public record PlanLimitsDto(int MaxAdults, int ScansPerWeek, int ScansPerMonth, int ActiveShareLinks, int RemindersPerItem,
     int AssistantPerWeek = 0, int LockDaysPerWeek = 0, int BlockedApps = 0, int BlockedSites = 0, int AlbumPhotos = 0, int VaultDocuments = 0,
-    bool WeeklyReport = true, bool CalendarSync = true, bool StrictDeviceControl = true, int AssistantPerMonth = 0);
+    bool WeeklyReport = true, bool CalendarSync = true, bool StrictDeviceControl = true);
 public record ProductDto(string Id, string Period, IReadOnlyDictionary<string, string> FallbackPrices);
 public record CampaignDto(DateTimeOffset EndsAt, string ProductId, IReadOnlyDictionary<string, string> PricesAfter);
 public record CatalogDto(IReadOnlyList<ProductDto> Products, int TrialDays, PlanLimitsDto Free, PlanLimitsDto Plus, IReadOnlyList<string> Stores,
     CampaignDto? Campaign = null);
-public record UsageDto(int Adults, int ScansThisWeek, int ScansThisMonth, int ActiveShareLinks, int AssistantThisWeek = 0, int AlbumPhotos = 0, int VaultDocuments = 0, int AssistantThisMonth = 0);
+public record UsageDto(int Adults, int ScansThisWeek, int ScansThisMonth, int ActiveShareLinks, int AssistantThisWeek = 0, int AlbumPhotos = 0, int VaultDocuments = 0);
 
 public record EntitlementDto(
     string Plan,
@@ -210,7 +210,7 @@ public class BillingController(
             e.TrialAvailable && isParent,
             sub?.PurchasedByUserId == userId,
             ToDto(e.Limits),
-            new UsageDto(u.Adults, u.ScansThisWeek, u.ScansThisMonth, u.ActiveShareLinks, u.AssistantThisWeek, u.AlbumPhotos, u.VaultDocuments, u.AssistantThisMonth),
+            new UsageDto(u.Adults, u.ScansThisWeek, u.ScansThisMonth, u.ActiveShareLinks, u.AssistantThisWeek, u.AlbumPhotos, u.VaultDocuments),
             selling,
             holderName,
             holderInFamily,
@@ -221,7 +221,7 @@ public class BillingController(
 
     private static PlanLimitsDto ToDto(PlanLimits l) => new(l.MaxAdults, l.ScansPerWeek, l.ScansPerMonth, l.ActiveShareLinks, l.RemindersPerItem,
         l.AssistantPerWeek, l.LockDaysPerWeek, l.BlockedApps, l.BlockedSites, l.AlbumPhotos, l.VaultDocuments, l.WeeklyReport, l.CalendarSync,
-        l.StrictDeviceControl, l.AssistantPerMonth);
+        l.StrictDeviceControl); // the monthly cap (Plus) is not shown
 }
 
 /// <summary>Writes a verified store state onto the family's subscription and records the analytics events.</summary>

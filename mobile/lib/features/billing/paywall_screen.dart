@@ -36,13 +36,13 @@ bool openPaywallIfLimited(BuildContext context, Object error) {
   return true;
 }
 
-/// "This month's 300 messages to Hally are used; they renew on 1 January." Calm, never an error colour.
+/// Plus hidden cap: "Hally reopens on 1 January". Calm, never an error colour, and the cap itself is not named.
 String assistantMonthlyLimitText(BuildContext context, ApiException error) {
   final l10n = AppLocalizations.of(context);
   final now = DateTime.now();
   final renews = error.resetsAt ?? DateTime(now.year, now.month + 1);
   final day = DateFormat.MMMMd(Localizations.localeOf(context).toLanguageTag()).format(renews);
-  return l10n.assistantMonthlyLimit(error.limit ?? 300, day);
+  return l10n.assistantMonthlyLimit(day);
 }
 
 /// Family Plus offer. Shown at natural moments (4th weekly scan, 3rd adult, 2nd reminder on an item, 4th helper link)
@@ -743,11 +743,7 @@ class _Comparison extends StatelessWidget {
     String n(int v) => v <= 0 ? l10n.planUnlimited : '$v';
     String yes(bool on) => on ? '✓' : '—';
     String scans(PlanLimits l) => l.scansPerWeek > 0 ? l10n.planPerWeek(l.scansPerWeek) : l.scansPerMonth > 0 ? l10n.planPerMonth(l.scansPerMonth) : l10n.planUnlimited;
-    String assistant(PlanLimits l) => l.assistantPerWeek > 0
-        ? l10n.planPerWeek(l.assistantPerWeek)
-        : l.assistantPerMonth > 0
-            ? l10n.planPerMonth(l.assistantPerMonth)
-            : l10n.planUnlimited;
+    String assistant(PlanLimits l) => l.assistantPerWeek > 0 ? l10n.planPerWeek(l.assistantPerWeek) : l10n.planUnlimited;
     String lock(PlanLimits l) => l.lockDaysPerWeek <= 0 ? l10n.planEveryDay : l10n.planDaysPerWeek(l.lockDaysPerWeek);
     String block(PlanLimits l) => l.blockedApps <= 0 && l.blockedSites <= 0 ? l10n.planUnlimited : l10n.planBlockPair(l.blockedApps, l.blockedSites);
     String links(PlanLimits l) => l.activeShareLinks <= 0 ? l10n.planUnlimited : l10n.planAtOnce(l.activeShareLinks);
@@ -1110,12 +1106,6 @@ class PlanScreen extends ConsumerWidget {
                           title: Text(l10n.planRowAssistantTitle),
                           subtitle: Text(l10n.planThisWeek),
                           trailing: Text(of(u.assistantThisWeek, l.assistantPerWeek), key: const Key('plan.assistant')),
-                        )
-                      else if (l.assistantPerMonth > 0)
-                        ListTile(
-                          title: Text(l10n.planRowAssistantTitle),
-                          subtitle: Text(l10n.planThisMonth),
-                          trailing: Text(of(u.assistantThisMonth, l.assistantPerMonth), key: const Key('plan.assistant')),
                         ),
                       ListTile(title: Text(l10n.planRowAdults), trailing: Text(of(u.adults, l.maxAdults))),
                       ListTile(title: Text(l10n.planRowLinks), trailing: Text(of(u.activeShareLinks, l.activeShareLinks))),

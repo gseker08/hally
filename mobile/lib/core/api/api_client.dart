@@ -17,7 +17,7 @@ class ApiException implements Exception {
   /// Set on 402 answers: why the family needs Family Plus (scan_limit, adult_limit, share_link_limit, advanced_reminder).
   final String? trigger;
 
-  /// Set on plan limits (402) and on the monthly fair use (429): the number the family reached.
+  /// Set on plan limits (402): the number the family reached.
   final int? limit;
 
   /// Set on `assistant.monthly_limit`: when this month's messages to Hally renew.
@@ -25,7 +25,7 @@ class ApiException implements Exception {
 
   bool get needsPlus => status == 402;
 
-  /// Plus fair use: this month's messages to Hally are used. Not a paywall; they renew on [resetsAt].
+  /// Plus hidden monthly cap on messages to Hally. Not a paywall; Hally reopens on [resetsAt].
   bool get monthlyLimitReached => code == 'assistant.monthly_limit';
 
   /// The parent lock check was cancelled on this phone; nothing was sent, so screens stay quiet.
