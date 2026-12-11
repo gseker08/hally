@@ -71,6 +71,44 @@ public class BillingTests(HallyApiFactory api)
     }
 
     [Fact]
+    public async Task Launch_campaign_shows_one_real_end_date_and_disappears_after_it()
+    {
+        var (owner, _) = await Family();
+        var options = api.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<BillingOptions>>().Value;
+        var (endsAt, freeLaunch) = (options.Campaign.EndsAt, options.FreeLaunch);
+        try
+        {
+            options.FreeLaunch = false;
+            (await owner.GetFromJsonAsync<JsonElement>("/api/v1/billing/catalog")).GetProperty("campaign").ValueKind.Should().Be(JsonValueKind.Null);
+
+            var end = api.Clock.GetUtcNow().AddDays(12);
+            options.Campaign.EndsAt = end;
+            var catalog = await owner.GetFromJsonAsync<JsonElement>("/api/v1/billing/catalog");
+            var campaign = catalog.GetProperty("campaign");
+            campaign.GetProperty("endsAt").GetDateTimeOffset().Should().Be(end, "everyone counts down to the same date");
+            campaign.GetProperty("productId").GetString().Should().Be("hally_plus_yearly");
+            campaign.GetProperty("pricesAfter").GetProperty("TRY").GetString().Should().Be("₺999,99");
+            catalog.GetProperty("products").EnumerateArray().Single(p => p.GetProperty("id").GetString() == "hally_plus_yearly")
+                .GetProperty("fallbackPrices").GetProperty("TRY").GetString().Should().Be("₺799,99");
+
+            options.FreeLaunch = true;
+            (await owner.GetFromJsonAsync<JsonElement>("/api/v1/billing/catalog")).GetProperty("campaign").ValueKind.Should().Be(JsonValueKind.Null, "nothing is sold yet");
+            options.FreeLaunch = false;
+
+            options.Campaign.EndsAt = api.Clock.GetUtcNow().AddMinutes(-1);
+            catalog = await owner.GetFromJsonAsync<JsonElement>("/api/v1/billing/catalog");
+            catalog.GetProperty("campaign").ValueKind.Should().Be(JsonValueKind.Null, "the campaign never restarts once its date has passed");
+            catalog.GetProperty("products").EnumerateArray().Single(p => p.GetProperty("id").GetString() == "hally_plus_yearly")
+                .GetProperty("fallbackPrices").GetProperty("TRY").GetString().Should().Be("₺999,99");
+        }
+        finally
+        {
+            options.Campaign.EndsAt = endsAt;
+            options.FreeLaunch = freeLaunch;
+        }
+    }
+
+    [Fact]
     public async Task Free_family_gets_three_scans_a_week_then_the_paywall_and_the_trial_unlocks_more()
     {
         var (owner, familyId) = await Family();

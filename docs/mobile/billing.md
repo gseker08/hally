@@ -20,14 +20,35 @@ Create the same two auto-renewing subscriptions in App Store Connect and Google 
 | Product id | Period | Note |
 |---|---|---|
 | `hally_plus_monthly` | 1 month | |
-| `hally_plus_yearly` | 1 year | about 41% less than 12 monthly payments (5 months free) |
+| `hally_plus_yearly` | 1 year | launch price ₺799,99 (33% less than 12 monthly payments), then ₺999,99 (17% less) |
 
 Ids are configurable with `Billing:Products` (each `{ Id, Period, FallbackPrices }`). Prices are set in the stores, per country;
-the paywall shows the store's localized price. **Türkiye prices (decided 2026-12-09, was ₺79,99 / ₺599,99): ₺99,99 a month, ₺699,99 a year.**
-The paywall's "save %" badge is computed from the two store prices (floor), so it shows 41% with these prices.
+the paywall shows the store's localized price. **Türkiye prices: ₺99,99 a month; yearly ₺799,99 launch price, then ₺999,99 (decided 2026-12-11; was ₺699,99, and ₺79,99 / ₺599,99 before 2026-12-09).**
+The paywall's "save %" badge is computed from the two store prices (floor); during the launch campaign the yearly card shows "Lansman fiyatı" instead.
 `FallbackPrices` (default TRY values above) is only for display before the store answers.
 
 In Play Console each subscription needs one auto-renewing **base plan** (monthly: `monthly`, yearly: `yearly`).
+
+## Launch price campaign ("Lansman fiyatı", decided 2026-12-11)
+
+The yearly plan sells at a **launch price (₺799,99)** until one real end date, then goes up to **₺999,99**. Families who
+started at the launch price keep it on every renewal. There is no fake urgency: the app counts down to that one date for
+everyone, the timer never restarts, and once the date passes the campaign is gone from the app.
+
+1. Pick the end date and set it on the server: `BILLING_CAMPAIGN_ENDS_AT=2027-01-31T23:59:59+03:00` in `.env`
+   (empty = no campaign). While `BILLING_FREE_LAUNCH=true` the campaign stays hidden, because nothing is sold yet.
+2. In the stores, set `hally_plus_yearly` to ₺799,99 for Türkiye now.
+3. Right after the end date, raise the store price to ₺999,99 and keep existing subscribers on their price:
+   - **Google Play:** change the base plan price and choose to keep existing subscribers on the old price (legacy price cohort).
+   - **App Store:** change the price and choose **Keep current price for existing subscribers**.
+4. Then set the fallback to the new price (`Billing:Products` or the default in `BillingOptions`) and clear
+   `BILLING_CAMPAIGN_ENDS_AT`.
+
+The server sends `campaign { endsAt, productId, pricesAfter }` in `GET /billing/catalog` only while the campaign runs
+(`Billing:Campaign`, see `CampaignOptions`). The yearly fallback price shown before the store answers is
+`Campaign:LaunchPrices` during the campaign. The app shows the countdown on the paywall (days/hours/minutes, then
+hours/minutes/seconds on the last day in apricot) and a small card on a parent's Today (only for someone who can buy;
+closing it hides it for 7 days on that phone). The monthly plan (₺99,99) is not part of the campaign.
 
 ## 7-day free trial (once per family)
 

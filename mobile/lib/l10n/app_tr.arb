@@ -6358,5 +6358,120 @@
       }
     }
   },
-  "kidAskedFamily": "Ailene soruldu"
+  "kidAskedFamily": "Ailene soruldu",
+  "campaignTitle": "Lansman fiyatı",
+  "campaignEndsOn": "Bitiş: {date}",
+  "@campaignEndsOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "campaignBody": "Yıllık paket {price}. Bu fiyatla başlayan aile, abone kaldıkça hep aynı fiyatı öder.",
+  "@campaignBody": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "campaignBodyShort": "Yıllık pakette lansman fiyatı. Bu fiyatla başlayan aile, abone kaldıkça hep aynı fiyatı öder.",
+  "campaignLastDayTitle": "Lansman fiyatı bugün bitiyor",
+  "campaignLastDayPill": "Son gün",
+  "campaignLastDayBody": "Bugün saat {time} itibarıyla yıllık paket {price} olur. Bu fiyatla başlayanlar abone kaldıkça aynı fiyatı öder.",
+  "@campaignLastDayBody": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "campaignLastDayBodyShort": "Lansman fiyatı bugün saat {time} itibarıyla biter. Bu fiyatla başlayanlar abone kaldıkça aynı fiyatı öder.",
+  "@campaignLastDayBodyShort": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "campaignUnitDays": "gün",
+  "campaignUnitHours": "saat",
+  "campaignUnitMinutes": "dakika",
+  "campaignUnitSeconds": "saniye",
+  "campaignPriceAfter": "{date} itibarıyla {price}",
+  "@campaignPriceAfter": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "campaignLockTitle": "Fiyatın sabit kalır.",
+  "campaignLockBody": "Lansmanda başlarsan yenilemelerde de {price} ödersin; sonradan gelen fiyat artışı sana yansımaz.",
+  "@campaignLockBody": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "campaignLockBodyShort": "Lansmanda başlarsan yenilemelerde de aynı fiyatı ödersin; sonradan gelen fiyat artışı sana yansımaz.",
+  "campaignStartTrial": "Lansman fiyatıyla başla · {days} gün ücretsiz",
+  "@campaignStartTrial": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "campaignStartTrialLastDay": "Bugün bitmeden başla · {days} gün ücretsiz",
+  "@campaignStartTrialLastDay": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "campaignBuy": "Lansman fiyatıyla başla",
+  "campaignBuyLastDay": "Bugün bitmeden başla",
+  "campaignDismiss": "Kapat",
+  "campaignSee": "İncele",
+  "campaignTodayBody": "Hally Plus yıllık {price}, tüm aile için. {date} itibarıyla {after}.",
+  "@campaignTodayBody": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      }
+    }
+  },
+  "campaignTodayBodyShort": "Hally Plus yıllık pakette lansman fiyatı, tüm aile için.",
+  "campaignDaysLeft": "{count, plural, other{{count} gün kaldı}}",
+  "@campaignDaysLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "campaignHoursLeft": "{count, plural, other{{count} saat kaldı}}",
+  "@campaignHoursLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

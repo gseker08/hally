@@ -36,6 +36,7 @@ import '../profile/profile_screen.dart';
 import '../profile/theme_sheet.dart' show ThemeToggleButton;
 import '../school/school_screens.dart' show TodayBagCards;
 import '../setup/focus.dart';
+import '../billing/launch_campaign.dart' show LaunchCampaignTodayCard;
 import '../streak/streak.dart' show StreakCelebrationListener, StreakPill;
 import '../sharing/weekly_card_screen.dart' show WeeklyStoryPrompt;
 import '../setup/setup_wizard.dart';
@@ -225,6 +226,7 @@ class TodayScreen extends ConsumerWidget {
       ElderAlertsCard(familyId: familyId),
       ElderStatusStrip(familyId: familyId),
       LiveNowStrip(familyId: familyId),
+      const LaunchCampaignTodayCard(),
       KeyedSubtree(key: const Key('today.nextUp'), child: NextUpCard(familyId: familyId, data: d)),
       TodayShelf(familyId: familyId, proposals: d.waiting),
       HallySectionHeader(title: l10n.todayFlow, color: HallyModule.tasks, count: flowCount),
