@@ -2739,6 +2739,8 @@
   "kidsCardAllDone": "Tudo feito hoje",
   "kidsCardLeft": "{count, plural, =1{Falta 1 coisa hoje} other{Faltam {count} coisas hoje}}",
   "kidAskedFamily": "Sua família foi avisada",
+  "widgetHideNames": "Ocultar nomes das crianças nos widgets",
+  "widgetHideNamesBody": "Os widgets da tela inicial mostram só a inicial. Só neste celular.",
   "campaignTitle": "Preço de lançamento",
   "campaignEndsOn": "Termina em {date}",
   "campaignBody": "Plano anual {price}. Famílias que começam com esse preço o mantêm enquanto continuarem assinantes.",

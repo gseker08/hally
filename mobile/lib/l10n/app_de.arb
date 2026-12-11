@@ -2803,6 +2803,8 @@
   "kidsCardAllDone": "Heute alles erledigt",
   "kidsCardLeft": "{count, plural, =1{Heute noch 1 Sache} other{Heute noch {count} Sachen}}",
   "kidAskedFamily": "Deine Familie ist gefragt",
+  "widgetHideNames": "Kindernamen im Widget ausblenden",
+  "widgetHideNamesBody": "Widgets auf dem Startbildschirm zeigen nur den Anfangsbuchstaben. Nur auf diesem Handy.",
   "campaignTitle": "Startpreis",
   "campaignEndsOn": "Endet am {date}",
   "campaignBody": "Jahresabo {price}. Familien, die zu diesem Preis starten, behalten ihn, solange sie Abonnent bleiben.",

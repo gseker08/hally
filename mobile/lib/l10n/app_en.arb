@@ -2872,6 +2872,8 @@
   "kidsCardAllDone": "Today's done",
   "kidsCardLeft": "{count, plural, =1{1 thing left today} other{{count} things left today}}",
   "kidAskedFamily": "Asked your family",
+  "widgetHideNames": "Hide children's names on widgets",
+  "widgetHideNamesBody": "Home screen widgets show an initial instead of the name. This phone only.",
   "campaignTitle": "Launch price",
   "campaignEndsOn": "Ends {date}",
   "campaignBody": "Yearly plan {price}. Families who start at this price keep it for as long as they stay subscribed.",

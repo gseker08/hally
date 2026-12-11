@@ -2739,6 +2739,8 @@
   "kidsCardAllDone": "Hari ini beres",
   "kidsCardLeft": "{count, plural, other{{count} hal tersisa hari ini}}",
   "kidAskedFamily": "Sudah ditanyakan ke keluargamu",
+  "widgetHideNames": "Sembunyikan nama anak di widget",
+  "widgetHideNamesBody": "Widget layar utama hanya menampilkan inisial. Hanya di ponsel ini.",
   "campaignTitle": "Harga peluncuran",
   "campaignEndsOn": "Berakhir {date}",
   "campaignBody": "Paket tahunan {price}. Keluarga yang mulai dengan harga ini tetap membayar harga yang sama selama berlangganan.",

@@ -2803,6 +2803,8 @@
   "kidsCardAllDone": "今日の分は完了",
   "kidsCardLeft": "{count, plural, other{今日はあと{count}件}}",
   "kidAskedFamily": "家族に確認中",
+  "widgetHideNames": "ウィジェットで子どもの名前を隠す",
+  "widgetHideNamesBody": "ホーム画面のウィジェットで名前の代わりに頭文字を表示します。この端末のみ。",
   "campaignTitle": "ローンチ価格",
   "campaignEndsOn": "{date}まで",
   "campaignBody": "年額プラン {price}。この価格で始めたご家族は、継続中ずっと同じ価格です。",
