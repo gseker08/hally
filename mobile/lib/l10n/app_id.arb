@@ -2737,5 +2737,6 @@
   "demoOwnPaper": "Coba kertas saya sendiri",
   "kidsCardFree": "Tidak ada hari ini",
   "kidsCardAllDone": "Hari ini beres",
-  "kidsCardLeft": "{count, plural, other{{count} hal tersisa hari ini}}"
+  "kidsCardLeft": "{count, plural, other{{count} hal tersisa hari ini}}",
+  "kidAskedFamily": "Sudah ditanyakan ke keluargamu"
 }

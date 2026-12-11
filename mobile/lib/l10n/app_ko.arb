@@ -2801,5 +2801,6 @@
   "demoOwnPaper": "내 종이로 해 보기",
   "kidsCardFree": "오늘은 할 일 없음",
   "kidsCardAllDone": "오늘 할 일 끝",
-  "kidsCardLeft": "{count, plural, other{오늘 {count}개 남음}}"
+  "kidsCardLeft": "{count, plural, other{오늘 {count}개 남음}}",
+  "kidAskedFamily": "가족에게 물어봤어요"
 }

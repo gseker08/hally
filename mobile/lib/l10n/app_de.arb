@@ -2801,5 +2801,6 @@
   "demoOwnPaper": "Eigenes Blatt ausprobieren",
   "kidsCardFree": "Heute nichts",
   "kidsCardAllDone": "Heute alles erledigt",
-  "kidsCardLeft": "{count, plural, =1{Heute noch 1 Sache} other{Heute noch {count} Sachen}}"
+  "kidsCardLeft": "{count, plural, =1{Heute noch 1 Sache} other{Heute noch {count} Sachen}}",
+  "kidAskedFamily": "Deine Familie ist gefragt"
 }

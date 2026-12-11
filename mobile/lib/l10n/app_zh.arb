@@ -2801,5 +2801,6 @@
   "demoOwnPaper": "试试我自己的通知",
   "kidsCardFree": "今天没有安排",
   "kidsCardAllDone": "今天都完成了",
-  "kidsCardLeft": "{count, plural, other{今天还剩 {count} 件}}"
+  "kidsCardLeft": "{count, plural, other{今天还剩 {count} 件}}",
+  "kidAskedFamily": "已请家人确认"
 }

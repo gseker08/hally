@@ -216,10 +216,13 @@ void main() {
     expect(find.text('34'), findsWidgets);
     expect(find.text('Bir sonraki ödül: Park günü'), findsOneWidget);
 
+    // The jobs are big cards now, below the cherry card: scroll to them.
+    await tester.scrollUntilVisible(find.text('Dişlerini fırçala'), 200, scrollable: find.byType(Scrollable).first);
+    expect(tester.getSize(find.byKey(const Key('kid.item.k1'))).height, greaterThanOrEqualTo(64));
     await tester.tap(find.text('Odanı topla'));
     await tester.pumpAndSettle();
     expect(api.calls, ['done k1']);
-    expect(find.text('Onay bekliyor'), findsOneWidget);
+    expect(find.text('Ailene soruldu'), findsOneWidget);
 
     // A done habit cannot be tapped again.
     await tester.tap(find.text('Dişlerini fırçala'));
