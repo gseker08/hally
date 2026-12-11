@@ -296,10 +296,13 @@ class VaultDocScreen extends ConsumerWidget {
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final caregiver = ref.watch(isCaregiverProvider);
     final unlocked = vaultUnlocked(ref.watch(vaultUnlockedAtProvider));
-    final docs = unlocked ? ref.watch(vaultProvider(familyId)).valueOrNull : null;
+    final docsAsync = unlocked ? ref.watch(vaultProvider(familyId)) : null;
+    final docs = docsAsync?.valueOrNull;
     final doc = docs?.where((d) => d.id == docId).firstOrNull;
     // Opened from "belgen doluyor" after the document was deleted, or it is not shared with this caregiver.
-    if (docs != null && doc == null) leaveForToday(context);
+    // Only judge a fresh list: right after a new document is saved the list is still reloading and holds the old
+    // documents, so the new one is missing for a moment (it used to bounce to Today with "Bu kayıt artık yok").
+    if (docs != null && doc == null && !docsAsync!.isLoading) leaveForToday(context);
     final children = watchPeople(ref, familyId);
     final members = ref.watch(familyProvider(familyId)).valueOrNull?.members ?? const <FamilyMember>[];
     final caregivers = members.where((m) => m.isCaregiver && !m.isRelative).toList();
