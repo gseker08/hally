@@ -10,7 +10,9 @@ import 'package:home_widget/home_widget.dart';
 import '../../core/auth/auth_repository.dart';
 import '../../core/locale/app_language.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../family/family_repository.dart';
 import '../planning/planning_repository.dart';
+import 'widget_privacy.dart';
 
 /// One row of the home screen "Today" widget (Android and iPhone).
 class TodayWidgetEntry {
@@ -143,9 +145,15 @@ final todayWidgetSyncProvider = Provider<void>((ref) {
   final locale = language.locale ?? resolveDeviceLocale(ref.watch(deviceLocaleProvider));
   final l10n = lookupAppLocalizations(locale);
 
+  final hideNames = ref.watch(widgetHideNamesProvider);
+  final names = hideNames ? [for (final c in ref.watch(familyProvider(familyId)).valueOrNull?.children ?? const <ChildProfile>[]) c.firstName] : const <String>[];
+
   void push(TodayData d) {
     final now = DateTime.now();
-    final entries = todayWidgetEntries(d, now);
+    final entries = [
+      for (final e in todayWidgetEntries(d, now))
+        names.isEmpty ? e : TodayWidgetEntry(title: hideChildNames(e.title, names), kind: e.kind, at: e.at, allDay: e.allDay),
+    ];
     unawaited(store
         .save(todayWidgetData(entries, now, l10n), todayWidgetRefreshTimes(entries, now))
         .catchError((Object e) => debugPrint('widget: $e')));

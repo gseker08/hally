@@ -2802,5 +2802,7 @@
   "kidsCardFree": "今天没有安排",
   "kidsCardAllDone": "今天都完成了",
   "kidsCardLeft": "{count, plural, other{今天还剩 {count} 件}}",
-  "kidAskedFamily": "已请家人确认"
+  "kidAskedFamily": "已请家人确认",
+  "widgetHideNames": "在小组件中隐藏孩子姓名",
+  "widgetHideNamesBody": "主屏幕小组件只显示首字母。仅限本机。"
 }
