@@ -6,7 +6,9 @@ import 'package:hally/core/auth/auth_repository.dart';
 import 'package:hally/core/design/theme.dart';
 import 'package:hally/features/family/family_repository.dart';
 import 'package:hally/features/insights/insights_repository.dart';
+import 'package:hally/features/kids/child_day_card.dart';
 import 'package:hally/features/kids/kids_screen.dart';
+import 'package:hally/features/planning/planning_repository.dart';
 import 'package:hally/l10n/gen/app_localizations.dart';
 
 const _me = Me(id: 'u1', displayName: 'Ayşe', locale: 'tr', families: [FamilyRef(id: 'f1', name: 'Yılmaz')]);
@@ -39,6 +41,13 @@ Widget _app(_FakeInsights repo, {List<ChildProfile> children = const [_ela, _den
       overrides: [
         meProvider.overrideWith((ref) async => _me),
         insightsRepositoryProvider.overrideWithValue(repo),
+        todayProvider.overrideWith((ref, id) async => TodayData(
+              overdue: const [],
+              dueToday: [TaskItem(id: 't1', title: 'Çanta', dueAt: _today, allDay: true, state: 'Open', childIds: const ['c1'])],
+              events: const [],
+              waiting: const [],
+              doneToday: [TaskItem(id: 't2', title: 'Kitap', dueAt: _today, allDay: true, state: 'Done', childIds: const ['c1'])],
+            )),
         familyProvider.overrideWith((ref, id) async => FamilyDetails(id: 'f1', name: 'Yılmaz', timeZoneId: 'Europe/Istanbul', members: const [], children: children)),
       ],
       child: MaterialApp(
@@ -69,13 +78,31 @@ void main() {
     expect(trackersForAge(8).contains(Tracker.feeding), isFalse);
   });
 
+  test('a child card counts that child\'s tasks once and events done after they end', () {
+    final now = DateTime(2026, 11, 23, 15);
+    TaskItem t(String id, List<String> kids, {String state = 'Open'}) => TaskItem(id: id, title: id, dueAt: now, allDay: true, state: state, childIds: kids);
+    EventItem e(String id, int h, List<String> kids) => EventItem(
+        id: id, title: id, startsAt: DateTime(2026, 11, 23, h), seriesStartsAt: DateTime(2026, 11, 23, h), allDay: false, childIds: kids);
+    final data = TodayData(
+      overdue: [t('late', ['c1'])],
+      dueToday: [t('bag', ['c1', 'c2']), t('mine', const [])],
+      events: [e('swim', 9, ['c1']), e('piano', 18, ['c1']), e('other', 9, ['c2'])],
+      waiting: const [],
+      doneToday: [t('read', ['c1'], state: 'Done'), t('bag', ['c1', 'c2'], state: 'Done')],
+    );
+    expect(childTodayCount(data, 'c1', now), (done: 2, total: 5));
+    expect(childTodayCount(data, 'c2', now), (done: 1, total: 2));
+  });
+
   testWidgets('a school-age child sees growth first with live values', (tester) async {
     _phone(tester);
     final repo = _FakeInsights();
     await tester.pumpWidget(_app(repo));
     await tester.pumpAndSettle();
 
-    expect(find.text('Bugün · Ela'), findsOneWidget);
+    expect(find.text('Bugün 1 iş kaldı'), findsOneWidget);
+    expect(find.text('1/2'), findsOneWidget);
+    expect(find.text('Bugün iş yok'), findsOneWidget);
     expect(find.text('8 yaş'), findsOneWidget);
     expect(find.text('Gelişim'), findsOneWidget);
     expect(find.byKey(const Key('kids.tile.study')), findsOneWidget);
@@ -99,7 +126,6 @@ void main() {
 
     await tester.tap(find.byKey(const Key('kids.child.c2')));
     await tester.pumpAndSettle();
-    expect(find.text('Bugün · Deniz'), findsOneWidget);
     expect(find.byKey(const Key('kids.tile.feeding')), findsOneWidget);
     expect(find.text('4 öğün'), findsWidgets);
     expect(find.byKey(const Key('kids.tile.study')), findsNothing);

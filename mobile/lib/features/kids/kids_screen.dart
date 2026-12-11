@@ -20,6 +20,7 @@ import '../exams/exams.dart';
 import '../school/school.dart';
 import '../profile/profile_screen.dart';
 import '../../core/locale/units.dart';
+import 'child_day_card.dart';
 import 'package:hally/core/design/icons.dart';
 
 /// The child picked on the Kids tab. Null means "the first child".
@@ -104,8 +105,8 @@ class KidsScreen extends ConsumerWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(HallySpace.md, 0, HallySpace.md, 120),
               children: [
-                _ChildSwitcher(family: f, selected: child),
-                const SizedBox(height: HallySpace.md),
+                _ChildSwitcher(family: f, selected: child, now: now ?? DateTime.now()),
+                const SizedBox(height: HallySpace.xs),
                 _ChildDay(familyId: f.id, child: child, siblings: f.children, now: now ?? DateTime.now()),
               ],
             ),
@@ -116,73 +117,57 @@ class KidsScreen extends ConsumerWidget {
   }
 }
 
+/// The children as their own pastel cards with today's ring; the picked one is wider and outlined.
 class _ChildSwitcher extends ConsumerWidget {
-  const _ChildSwitcher({required this.family, required this.selected});
+  const _ChildSwitcher({required this.family, required this.selected, required this.now});
 
   final FamilyDetails family;
   final ChildProfile selected;
+  final DateTime now;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final now = DateTime.now();
-    return SizedBox(
-      height: 56,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        children: [
-          for (final c in family.children)
-            Padding(
-              padding: const EdgeInsets.only(right: HallySpace.sm),
-              child: HallyPressable(
-                onTap: () => ref.read(kidsSelectedProvider.notifier).state = c.id,
-                child: AnimatedContainer(
+    final single = family.children.length == 1;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      clipBehavior: Clip.none,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final c in family.children)
+              Padding(
+                padding: const EdgeInsets.only(right: HallySpace.sm),
+                child: ChildDayCard(
                   key: Key('kids.child.${c.id}'),
-                  duration: HallyMotion.fast,
-                  padding: const EdgeInsets.fromLTRB(6, 6, 14, 6),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surface,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                      color: c.id == selected.id ? childColor(c.color) : theme.colorScheme.outlineVariant,
-                      width: c.id == selected.id ? 2 : 1,
+                  familyId: family.id,
+                  child: c,
+                  selected: c.id == selected.id,
+                  width: single ? 220 : (c.id == selected.id ? 170 : 144),
+                  subtitle: childAge(c, now) == null ? null : l10n.kidsAge(childAge(c, now)!),
+                  onTap: () => ref.read(kidsSelectedProvider.notifier).state = c.id,
+                ),
+              ),
+            if (!ref.watch(isCaregiverProvider))
+              Tooltip(
+                message: l10n.childAdd,
+                child: HallyPressable(
+                  key: const Key('kids.add'),
+                  onTap: () => showChildSheet(context, ref, familyId: family.id, siblings: family.children),
+                  child: Container(
+                    width: 52,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(HallyRadius.lg + 4),
+                      border: Border.all(color: theme.colorScheme.outlineVariant, width: 1.5),
                     ),
-                  ),
-                  child: Row(
-                    children: [
-                      ChildBadge(child: c, size: 34),
-                      const SizedBox(width: HallySpace.sm),
-                      Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(c.firstName, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                          if (childAge(c, now) case final age?) Text(l10n.kidsAge(age), style: theme.textTheme.bodySmall),
-                        ],
-                      ),
-                    ],
+                    child: Icon(HallyIcons.plus, color: theme.colorScheme.onSurfaceVariant),
                   ),
                 ),
               ),
-            ),
-          if (!ref.watch(isCaregiverProvider))
-            Tooltip(
-              message: l10n.childAdd,
-              child: HallyPressable(
-                key: const Key('kids.add'),
-                onTap: () => showChildSheet(context, ref, familyId: family.id, siblings: family.children),
-                child: Container(
-                  width: 52,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: theme.colorScheme.outlineVariant, width: 1.5),
-                  ),
-                  child: Icon(HallyIcons.plus, color: theme.colorScheme.onSurfaceVariant),
-                ),
-              ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -230,9 +215,7 @@ class _ChildDayState extends ConsumerState<_ChildDay> {
               value: bag == null || bag.items.isEmpty ? null : '${bag.packedCount}/${bag.items.length}', note: bag == null ? null : l10n.timetableTileBag),
           Tracker.habits => _TileData(t, HallyIcons.fire, HallyModule.habits, l10n.habitsTitle, '/habits',
               value: data == null || data.habits.isEmpty ? null : l10n.kidsStreakDays(data.habits.map((h) => h.streak).reduce(math.max)),
-              note: today == null || today.habitsScheduled == 0 ? null : l10n.kidsDoneOf(today.habitsDone, today.habitsScheduled),
-              ring: today == null || today.habitsScheduled == 0 ? null : '${today.habitsDone}/${today.habitsScheduled}',
-              ringProgress: today == null || today.habitsScheduled == 0 ? null : today.habitsDone / today.habitsScheduled),
+              note: today == null || today.habitsScheduled == 0 ? null : l10n.kidsDoneOf(today.habitsDone, today.habitsScheduled)),
           Tracker.stars =>
             _TileData(t, HallyIcons.star, HallyModule.rewards, l10n.pointsTitle, '/stars', value: data == null ? null : '${data.starBalance}'),
           Tracker.screenTime => _TileData(t, HallyIcons.deviceMobile, HallyModule.screenTime, l10n.screenTimeTitle, '/screen-time?child=${c.id}',
@@ -285,12 +268,8 @@ class _ChildDayState extends ConsumerState<_ChildDay> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Summary(
+        _Actions(
           child: c,
-          tiles: [
-            for (final t in (careFirst ? [Tracker.sleep, Tracker.feeding, Tracker.medications] : [Tracker.study, Tracker.screenTime, Tracker.habits]))
-              if (fits.contains(t)) tile(t)
-          ],
           onInsights: () => context.push('/child/${c.id}/insights'),
           onPhone: ref.watch(isCaregiverProvider) ? null : () => context.push('/family/${widget.familyId}/child/${c.id}/phone'),
           onAllowance: ref.watch(isCaregiverProvider)
@@ -302,7 +281,7 @@ class _ChildDayState extends ConsumerState<_ChildDay> {
         for (final (title, tiles) in ordered)
           if (tiles.isNotEmpty) ...[
             HallySectionHeader(title: title),
-            _Grid(tiles: tiles),
+            _TrackerList(tiles: tiles),
           ],
         if (more.isNotEmpty) ...[
           const SizedBox(height: HallySpace.sm),
@@ -312,7 +291,7 @@ class _ChildDayState extends ConsumerState<_ChildDay> {
             icon: Icon(_showMore ? HallyIcons.caretUp : HallyIcons.caretDown),
             label: Text(l10n.kidsMoreTrackers(more.length)),
           ),
-          if (_showMore) _Grid(tiles: more),
+          if (_showMore) _TrackerList(tiles: more),
         ],
       ],
     );
@@ -321,7 +300,7 @@ class _ChildDayState extends ConsumerState<_ChildDay> {
 
 class _TileData {
   const _TileData(this.tracker, this.icon, this.color, this.title, this.route,
-      {this.value, this.note, this.progress, this.overIsBad = false, this.warn = false, this.ring, this.ringProgress});
+      {this.value, this.note, this.progress, this.overIsBad = false, this.warn = false});
 
   final Tracker tracker;
   final IconData icon;
@@ -333,17 +312,13 @@ class _TileData {
   final double? progress;
   final bool overIsBad;
   final bool warn;
-
-  /// Shorter value and progress for the summary ring, when they differ from the tile.
-  final String? ring;
-  final double? ringProgress;
 }
 
-class _Summary extends StatelessWidget {
-  const _Summary({required this.child, required this.tiles, required this.onInsights, required this.onEdit, this.onPhone, this.onAllowance});
+/// Edit, Harçlık, child phone and insights for the picked child, right under the cards.
+class _Actions extends StatelessWidget {
+  const _Actions({required this.child, required this.onInsights, required this.onEdit, this.onPhone, this.onAllowance});
 
   final ChildProfile child;
-  final List<_TileData> tiles;
   final VoidCallback onInsights;
 
   /// Null for caregivers: editing a child is for parents.
@@ -358,160 +333,41 @@ class _Summary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.xs, HallySpace.md),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                Expanded(child: Text(l10n.kidsTodayOf(child.firstName), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
-                if (onEdit != null)
-                  IconButton(key: const Key('kids.edit'), tooltip: l10n.insightsEditChild, onPressed: onEdit, icon: const Icon(HallyIcons.pencilSimple, size: 20)),
-                if (onAllowance != null)
-                  IconButton(
-                      key: const Key('kids.allowance'),
-                      tooltip: l10n.allowanceTitle,
-                      onPressed: onAllowance,
-                      icon: const Icon(HallyIcons.piggyBank, size: 20)),
-                if (onPhone != null)
-                  IconButton(
-                      key: const Key('kids.phone'), tooltip: l10n.childPhoneConnect, onPressed: onPhone, icon: const Icon(HallyIcons.deviceMobile, size: 20)),
-                IconButton(
-                    key: const Key('kids.insights'), tooltip: l10n.insightsTitle, onPressed: onInsights, icon: const Icon(HallyIcons.chartLineUp, size: 22)),
-              ],
-            ),
-            const SizedBox(height: HallySpace.xs),
-            Row(
-              children: [
-                for (final t in tiles)
-                  Expanded(
-                    child: Column(
-                      children: [
-                        _Ring(value: t.ring ?? t.value ?? '–', progress: t.ringProgress ?? t.progress, color: t.color, overIsBad: t.overIsBad),
-                        const SizedBox(height: 6),
-                        Text(t.title, style: theme.textTheme.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ],
-        ),
-      ),
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        if (onEdit != null)
+          IconButton(key: const Key('kids.edit'), tooltip: l10n.insightsEditChild, onPressed: onEdit, icon: const Icon(HallyIcons.pencilSimple, size: 20)),
+        if (onAllowance != null)
+          IconButton(key: const Key('kids.allowance'), tooltip: l10n.allowanceTitle, onPressed: onAllowance, icon: const Icon(HallyIcons.piggyBank, size: 20)),
+        if (onPhone != null)
+          IconButton(key: const Key('kids.phone'), tooltip: l10n.childPhoneConnect, onPressed: onPhone, icon: const Icon(HallyIcons.deviceMobile, size: 20)),
+        IconButton(key: const Key('kids.insights'), tooltip: l10n.insightsTitle, onPressed: onInsights, icon: const Icon(HallyIcons.chartLineUp, size: 22)),
+      ],
     );
   }
 }
 
-class _Ring extends StatelessWidget {
-  const _Ring({required this.value, required this.progress, required this.color, this.overIsBad = false});
-
-  final String value;
-  final double? progress;
-  final Color color;
-  final bool overIsBad;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final p = progress;
-    final over = overIsBad && p != null && p > 1;
-    return SizedBox.square(
-      dimension: 68,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          SizedBox.expand(
-            child: CircularProgressIndicator(
-              value: p == null ? 1 : p.clamp(0, 1).toDouble(),
-              strokeWidth: 6,
-              strokeCap: StrokeCap.round,
-              backgroundColor: theme.colorScheme.outlineVariant,
-              color: over ? theme.colorScheme.error : (p == null ? HallyColors.softOf(color, theme.brightness) : HallyColors.accent(color, theme.brightness)),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(8),
-            child: FittedBox(child: Text(value, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Grid extends StatelessWidget {
-  const _Grid({required this.tiles});
+/// The trackers as one card of even rows: pastel icon badge, name, note, value on the right.
+class _TrackerList extends StatelessWidget {
+  const _TrackerList({required this.tiles});
 
   final List<_TileData> tiles;
 
   @override
-  Widget build(BuildContext context) => HallyTileGrid(children: [for (final t in tiles) _Tile(data: t)]);
-}
-
-class _Tile extends StatelessWidget {
-  const _Tile({required this.data});
-
-  final _TileData data;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final p = data.progress;
-    final over = data.overIsBad && p != null && p > 1;
-    final b = theme.brightness;
-    final fg = HallyColors.readableOn(data.color, b);
-    final noteColor = data.warn ? theme.colorScheme.error : fg;
-    return HallyPressable(
-      key: Key('kids.tile.${data.tracker.name}'),
-      onTap: () => context.push(data.route),
-      child: Container(
-        padding: const EdgeInsets.all(HallySpace.md - 2),
-        decoration: BoxDecoration(
-          color: HallyColors.softOf(data.color, b),
-          borderRadius: BorderRadius.circular(HallyRadius.lg),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                      color: theme.colorScheme.surface.withValues(alpha: b == Brightness.dark ? 0.35 : 0.7), borderRadius: BorderRadius.circular(12)),
-                  child: Icon(data.icon, size: 20, color: fg),
-                ),
-                const Spacer(),
-                Icon(HallyIcons.caretRight, size: 18, color: fg),
-              ],
+  Widget build(BuildContext context) => HallyListCard(
+        children: [
+          for (final t in tiles)
+            HallyModuleRow(
+              key: Key('kids.tile.${t.tracker.name}'),
+              icon: t.icon,
+              color: t.color,
+              title: t.title,
+              subtitle: t.note,
+              value: t.value,
+              warn: t.warn || (t.overIsBad && (t.progress ?? 0) > 1),
+              onTap: () => context.push(t.route),
             ),
-            const SizedBox(height: HallySpace.sm + 2),
-            const Spacer(),
-            if (data.value != null) Text(data.value!, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, height: 1.1)),
-            Text(data.title, style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700, color: fg), maxLines: 1, overflow: TextOverflow.ellipsis),
-            if (data.note != null)
-              Text(data.note!,
-                  style: theme.textTheme.labelSmall?.copyWith(color: noteColor, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
-            if (p != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(3),
-                  child: LinearProgressIndicator(
-                    value: p.clamp(0, 1).toDouble(),
-                    minHeight: 5,
-                    backgroundColor: theme.colorScheme.surface.withValues(alpha: b == Brightness.dark ? 0.3 : 0.75),
-                    color: over ? theme.colorScheme.error : HallyColors.accent(data.color, b),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
+        ],
+      );
 }

@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../core/auth/auth_repository.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
+import '../kids/child_day_card.dart';
+import '../kids/kids_screen.dart' show kidsSelectedProvider;
 import '../../l10n/gen/app_localizations.dart';
 import '../care/departure_screens.dart';
 import '../messages/messages_repository.dart';
@@ -44,6 +46,37 @@ class FamilyScreen extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.md, 120),
               children: [
                 HallyEntrance(child: _FamilyHero(family: f)),
+                const SizedBox(height: HallySpace.sm + 4),
+                // The weekly card is the family's own moment, pinned right under the family card.
+                HallyEntrance(index: 1, child: _WeeklyCardEntry(onTap: () => context.push('/weekly-report'))),
+                if (f.children.isNotEmpty) ...[
+                  HallySectionHeader(title: l10n.tabKids),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    clipBehavior: Clip.none,
+                    child: IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final c in f.children)
+                            Padding(
+                              padding: const EdgeInsets.only(right: HallySpace.sm),
+                              child: ChildDayCard(
+                                key: Key('family.child.${c.id}'),
+                                familyId: f.id,
+                                child: c,
+                                width: f.children.length == 1 ? 220 : 150,
+                                onTap: () {
+                                  ref.read(kidsSelectedProvider.notifier).state = c.id;
+                                  context.go('/kids');
+                                },
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
                 if (f.members.length > 1) ...[
                   const SizedBox(height: HallySpace.md),
                   Card(
@@ -132,31 +165,19 @@ class FamilyScreen extends ConsumerWidget {
                   ),
                 ),
                 HallySectionHeader(title: l10n.familyTogether),
-                HallyTileGrid(
+                HallyListCard(
                   children: [
-                    _SharedTile(key: const Key('family.map'), icon: HallyIcons.mapPin, color: HallyColors.cherry,
-                        title: l10n.locTitle, body: l10n.locTileBody, route: '/map'),
-                    _SharedTile(key: const Key('family.shopping'), icon: HallyIcons.basket, color: HallyModule.shopping,
-                        title: l10n.shoppingTitle, body: l10n.shoppingBody, route: '/shopping'),
-                    _SharedTile(key: const Key('family.schoolRun'), icon: HallyIcons.car, color: HallyModule.duties,
-                        title: l10n.dutiesTitle, body: l10n.dutiesBody, route: '/school-run'),
-                    _SharedTile(key: const Key('family.specialDays'), icon: HallyIcons.cake, color: HallyColors.cherry,
-                        title: l10n.specialDaysTitle, body: l10n.specialDaysTileBody, route: '/special-days'),
-                    _SharedTile(key: const Key('family.album'), icon: HallyIcons.images, color: HallyColors.mint,
-                        title: l10n.albumTitle, body: l10n.albumTileBody, route: '/album'),
-                    _SharedTile(key: const Key('family.prep'), icon: HallyIcons.backpack, color: HallyColors.apricot,
-                        title: l10n.prepTitle, body: l10n.prepTileBody, route: '/prep'),
+                    HallyModuleRow(key: const Key('family.map'), icon: HallyIcons.mapPin, color: HallyColors.cherry, title: l10n.locTitle, subtitle: l10n.locTileBody, onTap: () => context.push('/map')),
+                    HallyModuleRow(key: const Key('family.shopping'), icon: HallyIcons.basket, color: HallyModule.shopping, title: l10n.shoppingTitle, subtitle: l10n.shoppingBody, onTap: () => context.push('/shopping')),
+                    HallyModuleRow(key: const Key('family.schoolRun'), icon: HallyIcons.car, color: HallyModule.duties, title: l10n.dutiesTitle, subtitle: l10n.dutiesBody, onTap: () => context.push('/school-run')),
+                    HallyModuleRow(key: const Key('family.specialDays'), icon: HallyIcons.cake, color: HallyColors.cherry, title: l10n.specialDaysTitle, subtitle: l10n.specialDaysTileBody, onTap: () => context.push('/special-days')),
+                    HallyModuleRow(key: const Key('family.album'), icon: HallyIcons.images, color: HallyColors.mint, title: l10n.albumTitle, subtitle: l10n.albumTileBody, onTap: () => context.push('/album')),
+                    HallyModuleRow(key: const Key('family.prep'), icon: HallyIcons.backpack, color: HallyColors.apricot, title: l10n.prepTitle, subtitle: l10n.prepTileBody, onTap: () => context.push('/prep')),
                     if (!(ref.watch(meProvider).valueOrNull?.primaryFamily?.isRelative ?? false))
-                      _SharedTile(key: const Key('family.vault'), icon: HallyIcons.lock, color: HallyColors.cherry,
-                          title: l10n.vaultTitle, body: l10n.vaultTileBody, route: '/vault'),
-                    _SharedTile(key: const Key('family.expenses'), icon: HallyIcons.wallet, color: HallyModule.expenses,
-                        title: l10n.expensesTitle, body: l10n.expensesBody, route: '/expenses'),
-                    _SharedTile(key: const Key('family.weeklyCard'), icon: HallyIcons.sparkle, color: HallyColors.lavender,
-                        title: l10n.familyWeeklyCard, body: l10n.familyWeeklyReportBody, route: '/weekly-report'),
-                    _SharedTile(key: const Key('family.balance'), icon: HallyIcons.scales, color: HallyColors.lavender,
-                        title: l10n.balanceTileTitle, body: l10n.balanceTileBody, route: '/balance'),
-                    _SharedTile(key: const Key('family.goal'), icon: HallyIcons.flag, color: HallyColors.cherry,
-                        title: l10n.goalTitle, body: l10n.goalTileBody, route: '/family-goal?familyId=${f.id}'),
+                      HallyModuleRow(key: const Key('family.vault'), icon: HallyIcons.lock, color: HallyColors.cherry, title: l10n.vaultTitle, subtitle: l10n.vaultTileBody, onTap: () => context.push('/vault')),
+                    HallyModuleRow(key: const Key('family.expenses'), icon: HallyIcons.wallet, color: HallyModule.expenses, title: l10n.expensesTitle, subtitle: l10n.expensesBody, onTap: () => context.push('/expenses')),
+                    HallyModuleRow(key: const Key('family.balance'), icon: HallyIcons.scales, color: HallyColors.lavender, title: l10n.balanceTileTitle, subtitle: l10n.balanceTileBody, onTap: () => context.push('/balance')),
+                    HallyModuleRow(key: const Key('family.goal'), icon: HallyIcons.flag, color: HallyColors.cherry, title: l10n.goalTitle, subtitle: l10n.goalTileBody, onTap: () => context.push('/family-goal?familyId=${f.id}')),
                   ],
                 ),
                 const SizedBox(height: HallySpace.sm),
@@ -187,41 +208,44 @@ String _caregiverLine(BuildContext context, FamilyMember m, FamilyDetails f) {
   return '$names · ${l10n.caregiverEnds(formatShortDate(m.accessUntil!, Localizations.localeOf(context).toLanguageTag()))}';
 }
 
-class _SharedTile extends StatelessWidget {
-  const _SharedTile({super.key, required this.icon, required this.color, required this.title, required this.body, required this.route});
+/// "Bu haftanın kartı": a lavender row pinned under the family card.
+class _WeeklyCardEntry extends StatelessWidget {
+  const _WeeklyCardEntry({required this.onTap});
 
-  final IconData icon;
-  final Color color;
-  final String title;
-  final String body;
-  final String route;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final b = theme.brightness;
-    final fg = HallyColors.readableOn(color, b);
+    final fg = HallyColors.readableOn(HallyColors.lavender, b);
     return HallyPressable(
-      onTap: () => context.push(route),
+      key: const Key('family.weeklyCard'),
+      onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(HallySpace.md - 2),
-        decoration: BoxDecoration(
-          color: HallyColors.softOf(color, b),
-          borderRadius: BorderRadius.circular(HallyRadius.lg),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        padding: const EdgeInsets.symmetric(horizontal: HallySpace.md, vertical: HallySpace.sm + 4),
+        decoration: BoxDecoration(color: HallyColors.softOf(HallyColors.lavender, b), borderRadius: BorderRadius.circular(HallyRadius.lg)),
+        child: Row(
           children: [
             Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(color: theme.colorScheme.surface.withValues(alpha: b == Brightness.dark ? 0.35 : 0.7), borderRadius: BorderRadius.circular(12)),
-              child: Icon(icon, size: 20, color: fg),
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                  color: theme.colorScheme.surface.withValues(alpha: b == Brightness.dark ? 0.35 : 0.7), borderRadius: BorderRadius.circular(14)),
+              child: Icon(HallyIcons.sparkle, size: 20, color: fg),
             ),
-            const SizedBox(height: HallySpace.sm + 2),
-            const Spacer(),
-            Text(title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
-            Text(body, style: theme.textTheme.bodySmall?.copyWith(color: fg), maxLines: 2, overflow: TextOverflow.ellipsis),
+            const SizedBox(width: HallySpace.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l10n.familyWeeklyCard, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                  Text(l10n.familyWeeklyReportBody, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall?.copyWith(color: fg)),
+                ],
+              ),
+            ),
+            Icon(HallyIcons.caretRight, size: 16, color: fg),
           ],
         ),
       ),
