@@ -23,6 +23,7 @@ const _me = Me(id: 'u1', displayName: 'Ayşe', locale: 'tr', families: [FamilyRe
 class _FakeAssistant implements AssistantRepository {
   final sent = <(String, String?)>[];
   Object? error;
+  int? heavyUse;
 
   @override
   Future<AssistantReply> send(String familyId, String text, {String? conversationId}) async {
@@ -54,6 +55,7 @@ class _FakeAssistant implements AssistantRepository {
       );
     }
     return AssistantReply(
+      heavyUseNotice: heavyUse,
       conversationId: 'c1',
       reply: ChatEntry(
           id: 'm${sent.length}', fromUser: false, text: proposals.isEmpty ? 'Yarın: Okul gezisi (09:00)' : 'Ekledim, onayını bekliyor.', proposals: proposals),
@@ -166,12 +168,24 @@ class _FakeVoice implements VoiceInput {
   Future<void> cancel() async => _onDone = null;
 }
 
+class _MemoryNotes implements HeavyUseNoticeStore {
+  String? month;
+
+  @override
+  Future<String?> lastMonth() async => month;
+
+  @override
+  Future<void> remember(String value) async => month = value;
+}
+
 Widget _app(_FakeAssistant repo, _MemoryConsent consent,
-        {_FakePlanning? planning,
+        {_MemoryNotes? notes,
+        _FakePlanning? planning,
         _FakeVoice? voice, bool startVoice = false, _FakeBriefing? briefing, _FakeSpeaker? speaker, bool startBriefing = false}) =>
     ProviderScope(
       overrides: [
         planningRepositoryProvider.overrideWithValue(planning ?? _FakePlanning()),
+        heavyUseNoticeStoreProvider.overrideWithValue(notes ?? _MemoryNotes()),
         briefingRepositoryProvider.overrideWithValue(briefing ?? _FakeBriefing()),
         briefingSpeakerProvider.overrideWithValue(speaker ?? _FakeSpeaker()),
         voiceInputProvider.overrideWithValue(voice ?? _FakeVoice()),
@@ -197,23 +211,42 @@ Widget _app(_FakeAssistant repo, _MemoryConsent consent,
     );
 
 void main() {
-  testWidgets('Plus fair use: the 301st message this month says calmly when it renews, no paywall', (tester) async {
+  testWidgets('Plus after 300 messages: a calm note once a month, and Hally keeps answering', (tester) async {
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
 
-    final repo = _FakeAssistant()
-      ..error = ApiException(429, 'assistant.monthly_limit', 'used', limit: 300, resetsAt: DateTime(2027, 1, 1));
-    final consent = _MemoryConsent()..granted = true;
-    await tester.pumpWidget(_app(repo, consent));
+    final repo = _FakeAssistant()..heavyUse = 300;
+    final notes = _MemoryNotes();
+    await tester.pumpWidget(_app(repo, _MemoryConsent()..granted = true, notes: notes));
     await tester.pumpAndSettle();
 
+    for (final q in ['Cumartesi ne var?', 'Pazar ne var?']) {
+      await tester.enterText(find.byKey(const Key('assistant.input')), q);
+      await tester.tap(find.byKey(const Key('assistant.send')));
+      await tester.pumpAndSettle();
+    }
+
+    expect(find.text('Yarın: Okul gezisi (09:00)'), findsNWidgets(2), reason: 'nothing stops at 300');
+    expect(find.textContaining('Bu ay Hally\'yi çok kullandın: ailece 300 mesajı geçtiniz'), findsOneWidget, reason: 'once a month');
+    expect(find.textContaining('Hally Plus'), findsNothing, reason: 'no upsell, no ads');
+  });
+
+  testWidgets('Plus hidden cap: Hally says calmly when it reopens and never names the number', (tester) async {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    final repo = _FakeAssistant()..error = ApiException(429, 'assistant.monthly_limit', 'paused', resetsAt: DateTime(2027, 1, 1));
+    await tester.pumpWidget(_app(repo, _MemoryConsent()..granted = true));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('assistant.input')), 'Cumartesi ne var?');
     await tester.tap(find.byKey(const Key('assistant.send')));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Ailenin bu ayki 300 mesajlık Hally hakkı doldu. 1 Ocak tarihinde yenilenir'), findsOneWidget);
-    expect(find.textContaining('Hally Plus'), findsNothing, reason: 'the family already has Plus: nothing to sell');
+    expect(find.textContaining('asistan 1 Ocak tarihinde yeniden açılacak'), findsOneWidget);
+    expect(find.textContaining('1000'), findsNothing);
+    expect(find.textContaining('Hally Plus'), findsNothing);
   });
 
   testWidgets('starter question gets an answer and the conversation continues', (tester) async {

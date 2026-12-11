@@ -47,9 +47,14 @@ public class BillingOptions
         StrictDeviceControl = false,
     };
 
-    /// <summary>AssistantPerMonth = 300: fair use decided 2026-12-09 (AI cost plan), so one heavy family cannot cost more
-    /// than its subscription.</summary>
-    public PlanLimitOptions Plus { get; set; } = new() { MaxAdults = 6, ScansPerWeek = 0, ScansPerMonth = 100, ActiveShareLinks = 0, RemindersPerItem = 5, AssistantPerMonth = 300 };
+    /// <summary>Decided 2026-12-11: after 300 messages a month the family sees a calm note and keeps going (no extra
+    /// charge, no ads); a hidden cap of 1,000 stops abuse (at gpt-6-luna prices 1,000 messages stay within a yearly
+    /// family's net contribution).</summary>
+    public PlanLimitOptions Plus { get; set; } = new()
+    {
+        MaxAdults = 6, ScansPerWeek = 0, ScansPerMonth = 100, ActiveShareLinks = 0, RemindersPerItem = 5,
+        AssistantNoticePerMonth = 300, AssistantPerMonth = 1000,
+    };
 
     /// <summary>Store product ids. Empty = <see cref="DefaultProducts"/>.</summary>
     public List<ProductOptions> Products { get; set; } = [];
@@ -79,6 +84,7 @@ public class BillingOptions
         {
             AssistantPerWeek = o.AssistantPerWeek,
             AssistantPerMonth = o.AssistantPerMonth,
+            AssistantNoticePerMonth = o.AssistantNoticePerMonth,
             LockDaysPerWeek = o.LockDaysPerWeek,
             BlockedApps = o.BlockedApps,
             BlockedSites = o.BlockedSites,
@@ -100,6 +106,7 @@ public class PlanLimitOptions
     public int RemindersPerItem { get; set; }
     public int AssistantPerWeek { get; set; }
     public int AssistantPerMonth { get; set; }
+    public int AssistantNoticePerMonth { get; set; }
     public int LockDaysPerWeek { get; set; }
     public int BlockedApps { get; set; }
     public int BlockedSites { get; set; }

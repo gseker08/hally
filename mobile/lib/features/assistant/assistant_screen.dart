@@ -140,10 +140,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         _conversationId = reply.conversationId;
         _entries.add(reply.reply);
       });
+      await _maybeHeavyUseNote(reply.heavyUseNotice);
     } catch (e) {
       if (!mounted) return;
-      // The free plan's weekly messages are used: say so in the chat and offer Plus. Plus fair use (monthly): say
-      // when they renew, no paywall.
+      // The free plan's weekly messages are used: say so in the chat and offer Plus. Plus hidden monthly cap: say when
+      // Hally reopens, no paywall and no number.
       final limited = e is ApiException && e.needsPlus;
       final monthly = e is ApiException && e.monthlyLimitReached;
       final text = monthly ? assistantMonthlyLimitText(context, e) : limited ? l10n.assistantLimitReached : l10n.assistantError;
@@ -153,6 +154,19 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       if (mounted) setState(() => _sending = false);
       _toBottom();
     }
+  }
+
+  /// Plus: after 300 messages this month, a calm note once a month on this phone. No stop, no extra charge, no ads.
+  Future<void> _maybeHeavyUseNote(int? count) async {
+    if (count == null) return;
+    final now = DateTime.now();
+    final month = '${now.year}-${now.month.toString().padLeft(2, '0')}';
+    final store = ref.read(heavyUseNoticeStoreProvider);
+    if (await store.lastMonth() == month || !mounted) return;
+    await store.remember(month);
+    if (!mounted) return;
+    final text = AppLocalizations.of(context).assistantHeavyUseNotice(count);
+    setState(() => _entries.add(ChatEntry(id: 'note-${_entries.length}', fromUser: false, text: text)));
   }
 
   /// The day's summary from the family's own data, read aloud. No AI and no AI consent involved.
