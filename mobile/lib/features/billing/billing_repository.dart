@@ -203,8 +203,26 @@ class Product {
   bool get yearly => period == 'yearly';
 }
 
+/// "Lansman fiyatı": the store price of [productId] is lower until [endsAt] (one real date for everyone) and
+/// [pricesAfter] afterwards; families who subscribed before keep their price.
+class LaunchCampaign {
+  const LaunchCampaign({required this.endsAt, required this.productId, this.pricesAfter = const {}});
+
+  factory LaunchCampaign.fromJson(Map<String, dynamic> j) => LaunchCampaign(
+        endsAt: DateTime.parse(j['endsAt'] as String),
+        productId: j['productId'] as String,
+        pricesAfter: (j['pricesAfter'] as Map<String, dynamic>? ?? const {}).map((k, v) => MapEntry(k, v as String)),
+      );
+
+  final DateTime endsAt;
+  final String productId;
+  final Map<String, String> pricesAfter;
+
+  bool activeAt(DateTime now) => endsAt.isAfter(now);
+}
+
 class Catalog {
-  const Catalog({required this.products, required this.trialDays, required this.free, required this.plus, required this.stores});
+  const Catalog({required this.products, required this.trialDays, required this.free, required this.plus, required this.stores, this.campaign});
 
   factory Catalog.fromJson(Map<String, dynamic> j) => Catalog(
         products: [for (final p in j['products'] as List<dynamic>) Product.fromJson(p as Map<String, dynamic>)],
@@ -212,6 +230,7 @@ class Catalog {
         free: PlanLimits.fromJson(j['free'] as Map<String, dynamic>),
         plus: PlanLimits.fromJson(j['plus'] as Map<String, dynamic>),
         stores: [for (final s in j['stores'] as List<dynamic>? ?? const []) s as String],
+        campaign: j['campaign'] is Map<String, dynamic> ? LaunchCampaign.fromJson(j['campaign'] as Map<String, dynamic>) : null,
       );
 
   final List<Product> products;
@@ -221,6 +240,9 @@ class Catalog {
 
   /// Stores the server can verify purchases for (AppStore, GooglePlay).
   final List<String> stores;
+
+  /// The launch price campaign while it runs; null when there is none (or it already ended on the server).
+  final LaunchCampaign? campaign;
 }
 
 abstract interface class BillingRepository {

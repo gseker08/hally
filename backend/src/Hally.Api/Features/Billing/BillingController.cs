@@ -18,7 +18,9 @@ public record PlanLimitsDto(int MaxAdults, int ScansPerWeek, int ScansPerMonth, 
     int AssistantPerWeek = 0, int LockDaysPerWeek = 0, int BlockedApps = 0, int BlockedSites = 0, int AlbumPhotos = 0, int VaultDocuments = 0,
     bool WeeklyReport = true, bool CalendarSync = true, bool StrictDeviceControl = true, int AssistantPerMonth = 0);
 public record ProductDto(string Id, string Period, IReadOnlyDictionary<string, string> FallbackPrices);
-public record CatalogDto(IReadOnlyList<ProductDto> Products, int TrialDays, PlanLimitsDto Free, PlanLimitsDto Plus, IReadOnlyList<string> Stores);
+public record CampaignDto(DateTimeOffset EndsAt, string ProductId, IReadOnlyDictionary<string, string> PricesAfter);
+public record CatalogDto(IReadOnlyList<ProductDto> Products, int TrialDays, PlanLimitsDto Free, PlanLimitsDto Plus, IReadOnlyList<string> Stores,
+    CampaignDto? Campaign = null);
 public record UsageDto(int Adults, int ScansThisWeek, int ScansThisMonth, int ActiveShareLinks, int AssistantThisWeek = 0, int AlbumPhotos = 0, int VaultDocuments = 0, int AssistantThisMonth = 0);
 
 public record EntitlementDto(
@@ -68,12 +70,16 @@ public class BillingController(
             stores.Add(nameof(SubscriptionSource.GooglePlay));
         }
 
+        var c = o.Campaign;
+        var campaign = c.IsActive(clock.GetUtcNow(), o.FreeLaunch) ? new CampaignDto(c.EndsAt!.Value, c.ProductId, c.PricesAfter) : null;
         return new CatalogDto(
-            o.EffectiveProducts.Select(p => new ProductDto(p.Id, p.Period, p.FallbackPrices)).ToList(),
+            o.EffectiveProducts.Select(p => new ProductDto(p.Id, p.Period,
+                campaign is not null && p.Id == campaign.ProductId && c.LaunchPrices.Count > 0 ? c.LaunchPrices : p.FallbackPrices)).ToList(),
             o.TrialDays,
             ToDto(o.LimitsFor(Plan.Free)),
             ToDto(o.LimitsFor(Plan.Plus)),
-            stores);
+            stores,
+            campaign);
     }
 
     [CaregiverAllowed]
