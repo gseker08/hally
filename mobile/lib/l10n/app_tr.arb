@@ -6479,5 +6479,15 @@
         "type": "int"
       }
     }
-  }
+  },
+  "todayMoreOverdue": "{count, plural, other{+{count} eski geciken görev}}",
+  "@todayMoreOverdue": {
+    "description": "Today flow: the oldest overdue tasks are folded into this row; tapping opens Tasks.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "todayMoreOverdueAction": "Görevler'de gör"
 }

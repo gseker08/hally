@@ -228,6 +228,8 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.Property(x => x.State).HasConversion<string>().HasMaxLength(20);
             e.Property(x => x.ChildIds).HasDefaultValueSql("'{}'::uuid[]");
             e.HasIndex(x => new { x.FamilyId, x.State, x.DueAt });
+            // "Done today" on Today and the Done list (newest first) read finished tasks by completion time.
+            e.HasIndex(x => new { x.FamilyId, x.State, x.CompletedAt });
             e.HasIndex(x => x.SourceProposalId).IsUnique();
             e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
         });

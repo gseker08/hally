@@ -4475,6 +4475,9 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_tasks_source_proposal_id");
 
+                    b.HasIndex("FamilyId", "State", "CompletedAt")
+                        .HasDatabaseName("ix_tasks_family_id_state_completed_at");
+
                     b.HasIndex("FamilyId", "State", "DueAt")
                         .HasDatabaseName("ix_tasks_family_id_state_due_at");
 

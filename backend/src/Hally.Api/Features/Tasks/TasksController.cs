@@ -45,7 +45,8 @@ public class TasksController(HallyDbContext db, IAnalytics analytics, TimeProvid
         pageSize = Math.Clamp(pageSize, 1, 200);
         page = Math.Clamp(page, 1, 10_000);
         var query = db.Tasks.AsNoTracking().Where(t => t.FamilyId == familyId);
-        if (Enum.TryParse<TaskState>(state, true, out var s))
+        var byState = Enum.TryParse<TaskState>(state, true, out var s);
+        if (byState)
         {
             query = query.Where(t => t.State == s);
         }
@@ -60,11 +61,26 @@ public class TasksController(HallyDbContext db, IAnalytics analytics, TimeProvid
             query = query.Where(t => t.ChildIds.Contains(c));
         }
 
-        var items = await query.OrderBy(t => t.DueAt == null).ThenBy(t => t.DueAt).ThenBy(t => t.CreatedAt)
-            .Skip((Math.Max(page, 1) - 1) * pageSize).Take(pageSize).ToListAsync(ct);
-        var now = clock.GetUtcNow();
+        // A caregiver's filter goes into the query, before paging: filtering a page afterwards left short pages, and
+        // the app took a short page for the end of the list.
         var access = HttpContext.Access();
         var me = User.UserId();
+        if (!access.IsParent)
+        {
+            var scope = access.ChildScope?.ToList();
+            query = scope is null
+                ? query.Where(t => t.AssigneeUserId == me || t.CreatedByUserId == me || (t.AssigneeUserId == null && t.ChildIds.Count > 0))
+                : query.Where(t => t.AssigneeUserId == me || t.CreatedByUserId == me
+                                   || (t.AssigneeUserId == null && t.ChildIds.Any(id => scope.Contains(id))));
+        }
+
+        // Done: the most recently finished first (by due date the list began with tasks finished months ago).
+        var ordered = byState && s == TaskState.Done
+            ? query.OrderByDescending(t => t.CompletedAt).ThenByDescending(t => t.CreatedAt)
+            : query.OrderBy(t => t.DueAt == null).ThenBy(t => t.DueAt).ThenBy(t => t.CreatedAt);
+        var items = await ordered
+            .Skip((Math.Max(page, 1) - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+        var now = clock.GetUtcNow();
         return items.Where(t => access.SeesTask(t.ChildIds, t.AssigneeUserId, me, t.CreatedByUserId)).Select(t => ToDto(t, now)).ToList();
     }
 

@@ -57,6 +57,31 @@ public class RolesTests(HallyApiFactory api)
     }
 
     [Fact]
+    public async Task Caregiver_task_pages_are_full_when_parents_own_tasks_come_first()
+    {
+        // The caregiver filter used to run on a page after paging: the parents' own tasks (due first) filled page 1,
+        // the caregiver got an empty page and the app stopped there.
+        var (parent, caregiver, family) = await FamilyWithCaregiverAsync();
+        var f = $"/api/v1/families/{family.Id}";
+        var child = (await (await parent.PostIdempotentAsync($"{f}/children", new { firstName = "Ela" })).Content.ReadFromJsonAsync<ChildBody>())!;
+        var soon = DateTimeOffset.UtcNow.AddDays(1);
+        for (var i = 0; i < 3; i++)
+        {
+            await parent.PostIdempotentAsync($"{f}/tasks", new { title = $"Fatura {i}", dueAt = soon.AddMinutes(i), allDay = false });
+        }
+
+        foreach (var title in new[] { "Ela'yı okuldan al", "Ela'nın çantası" })
+        {
+            await parent.PostIdempotentAsync($"{f}/tasks", new { title, dueAt = soon.AddDays(1), allDay = false, childIds = new[] { child.Id } });
+        }
+
+        var page = await caregiver.GetFromJsonAsync<List<TaskBody>>($"{f}/tasks?state=Open&page=1&pageSize=2");
+        page!.Select(t => t.Title).Should().BeEquivalentTo("Ela'yı okuldan al", "Ela'nın çantası");
+        (await caregiver.GetFromJsonAsync<List<TaskBody>>($"{f}/tasks?state=Open&page=2&pageSize=2")).Should().BeEmpty();
+        (await parent.GetFromJsonAsync<List<TaskBody>>($"{f}/tasks?state=Open&pageSize=200")).Should().HaveCount(5);
+    }
+
+    [Fact]
     public async Task Caregiver_helps_with_the_day_but_cannot_manage_the_family()
     {
         var (parent, caregiver, family) = await FamilyWithCaregiverAsync();

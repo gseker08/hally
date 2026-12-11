@@ -2,8 +2,10 @@ using Hally.Api.Common;
 using Hally.Api.Features.Events;
 using Hally.Api.Features.Proposals;
 using Hally.Domain.Common;
+using Hally.Domain.Families;
 using Hally.Domain.Notifications;
 using Hally.Domain.Planning;
+using Hally.Domain.Users;
 using Hally.Infrastructure.Analytics;
 using Hally.Infrastructure.Persistence;
 using Hally.Infrastructure.Storage;
@@ -86,19 +88,32 @@ public class EveningPrepJob(HallyDbContext db, NotificationPublisher publisher, 
     public async Task<int> RunAsync(CancellationToken ct)
     {
         var now = clock.GetUtcNow();
-        var families = await db.Families.AsNoTracking().Select(f => new { f.Id, f.TimeZoneId }).ToListAsync(ct);
+        // Only the adults whose chosen hour it is now in their family's time zone: one query per local hour in use
+        // (usually one), not one per family every 15 minutes (performance test 2026-12-11).
+        var zones = await db.Families.AsNoTracking().Select(f => f.TimeZoneId).Distinct().ToListAsync(ct);
+        var candidates = new List<(Guid FamilyId, string TimeZoneId, User User, FamilyMember Member)>();
+        foreach (var byHour in zones.GroupBy(z => FamilyTimeZone.ToFamilyTime(now, z).Hour))
+        {
+            var hour = byHour.Key;
+            var zoneIds = byHour.ToList();
+            var rows = await db.FamilyMembers.AsNoTracking()
+                .Join(db.Users.AsNoTracking().Where(u => u.EveningPrepEnabled && u.EveningPrepHour == hour), m => m.UserId, u => u.Id,
+                    (m, u) => new { User = u, Member = m })
+                .Join(db.Families.AsNoTracking().Where(f => zoneIds.Contains(f.TimeZoneId)), x => x.Member.FamilyId, f => f.Id,
+                    (x, f) => new { x.User, x.Member, f.TimeZoneId })
+                .ToListAsync(ct);
+            candidates.AddRange(rows.Select(x => (x.Member.FamilyId, x.TimeZoneId, x.User, x.Member)));
+        }
+
+        var families = candidates
+            .GroupBy(x => (x.FamilyId, x.TimeZoneId))
+            .Select(g => (Id: g.Key.FamilyId, g.Key.TimeZoneId, Users: g.Select(x => new { x.User, x.Member }).ToList()))
+            .ToList();
         var sent = 0;
         foreach (var family in families)
         {
             var local = FamilyTimeZone.ToFamilyTime(now, family.TimeZoneId);
-            var users = await db.FamilyMembers.AsNoTracking().Where(m => m.FamilyId == family.Id)
-                .Join(db.Users.AsNoTracking(), m => m.UserId, u => u.Id, (m, u) => new { User = u, Member = m })
-                .Where(x => x.User.EveningPrepEnabled && x.User.EveningPrepHour == local.Hour).ToListAsync(ct);
-            if (users.Count == 0)
-            {
-                continue;
-            }
-
+            var users = family.Users;
             var zone = TimeZoneInfo.FindSystemTimeZoneById(family.TimeZoneId);
             var tomorrow = DateOnly.FromDateTime(local.DateTime).AddDays(1);
             var start = ProposalEngine.ToUtc(tomorrow.ToString("yyyy-MM-dd"), null, zone)!.Value;

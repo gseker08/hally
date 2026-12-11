@@ -196,7 +196,8 @@ class TodayScreen extends ConsumerWidget {
         ),
       if (rest.overdue.isNotEmpty) ...[
         HallySectionHeader(title: l10n.todayOverdue, color: HallyColors.apricot, count: rest.overdue.length),
-        for (final t in rest.overdue) HallyEntrance(index: i++, child: TaskTile(task: t, familyId: familyId, color: HallyColors.apricot)),
+        if (foldOverdue(rest.overdue) case (_, final folded) when folded > 0) FlowMoreOverdue(count: folded, onTap: () => context.push('/tasks')),
+        for (final t in foldOverdue(rest.overdue).$1) HallyEntrance(index: i++, child: TaskTile(task: t, familyId: familyId, color: HallyColors.apricot)),
       ],
       if (rest.dueToday.isNotEmpty) ...[
         HallySectionHeader(title: l10n.todayDue, color: HallyModule.tasks, count: rest.dueToday.length),
@@ -930,8 +931,10 @@ class TodayFlow extends StatelessWidget {
       for (final c in chores.where((c) => !c.done)) CherryChoreTile(familyId: familyId, item: c),
       for (final c in chores.where((c) => c.done)) CherryChoreTile(familyId: familyId, item: c),
     ];
+    final (overdue, folded) = foldOverdue(data.overdue);
     final rows = <(String, Color, Widget)>[
-      for (final t in data.overdue) (lateLabel(t), HallyColors.apricot, TaskTile(task: t, familyId: familyId, color: HallyColors.apricot)),
+      if (folded > 0) ('', HallyColors.apricot, FlowMoreOverdue(count: folded, onTap: () => context.push('/tasks'))),
+      for (final t in overdue) (lateLabel(t), HallyColors.apricot, TaskTile(task: t, familyId: familyId, color: HallyColors.apricot)),
       for (final r in timed) (r.$2, r.$3, r.$4),
     ];
     final total = rows.length + later.length;

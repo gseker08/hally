@@ -2832,5 +2832,7 @@
   "campaignTodayBody": "Hally Plus 연간 {price}, 가족 모두. {date}부터 {after}.",
   "campaignTodayBodyShort": "Hally Plus 연간 출시 가격, 가족 모두.",
   "campaignDaysLeft": "{count, plural, other{{count}일 남음}}",
-  "campaignHoursLeft": "{count, plural, other{{count}시간 남음}}"
+  "campaignHoursLeft": "{count, plural, other{{count}시간 남음}}",
+  "todayMoreOverdue": "{count, plural, other{지난 기한 할 일 {count}개 더}}",
+  "todayMoreOverdueAction": "할 일에서 보기"
 }

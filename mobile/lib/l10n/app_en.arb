@@ -2901,5 +2901,7 @@
   "campaignTodayBody": "Hally Plus yearly {price} for the whole family. {after} from {date}.",
   "campaignTodayBodyShort": "Launch price on Hally Plus yearly, for the whole family.",
   "campaignDaysLeft": "{count, plural, =1{1 day left} other{{count} days left}}",
-  "campaignHoursLeft": "{count, plural, =1{1 hour left} other{{count} hours left}}"
+  "campaignHoursLeft": "{count, plural, =1{1 hour left} other{{count} hours left}}",
+  "todayMoreOverdue": "{count, plural, =1{+1 older overdue task} other{+{count} older overdue tasks}}",
+  "todayMoreOverdueAction": "See in Tasks"
 }

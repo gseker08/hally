@@ -76,40 +76,56 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
             .Where(t => t.FamilyId == familyId && (t.Kind == MessageThreadKind.Family || t.UserA == me || t.UserB == me))
             .ToListAsync(ct);
         var threadIds = threads.Select(t => t.Id).ToList();
-        var reads = await db.MessageReadStates.AsNoTracking().Where(r => r.UserId == me && threadIds.Contains(r.ThreadId))
-            .ToDictionaryAsync(r => r.ThreadId, r => r.LastReadAt, ct);
         var names = Names(members, kids);
 
-        async Task<(MessageDto? Last, int Unread)> Stats(MessageThread? thread)
+        // Last message and unread count for every chat in two queries (was two per chat; performance test 2026-12-11).
+        // LATERAL: each chat reads one row from the (thread_id, created_at) index. EF's own translation numbered every
+        // message of every thread (ROW_NUMBER), which got slower as families wrote more.
+        var idArray = threadIds.ToArray();
+        var lastByThread = (await db.FamilyMessages
+                .FromSql($"""
+                    SELECT m.* FROM unnest({idArray}) AS t(id)
+                    CROSS JOIN LATERAL (SELECT * FROM family_messages f WHERE f.thread_id = t.id ORDER BY f.created_at DESC, f.id DESC LIMIT 1) AS m
+                    """)
+                .AsNoTracking().ToListAsync(ct))
+            .ToDictionary(m => m.ThreadId);
+        var unreadByThread = await (
+                from m in db.FamilyMessages.AsNoTracking()
+                where threadIds.Contains(m.ThreadId) && m.SenderUserId != me
+                join r in db.MessageReadStates.AsNoTracking().Where(r => r.UserId == me) on m.ThreadId equals r.ThreadId into rs
+                from r in rs.DefaultIfEmpty()
+                where m.CreatedAt > (r == null ? joinedAt : r.LastReadAt)
+                group m by m.ThreadId into g
+                select new { ThreadId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.ThreadId, x => x.Count, ct);
+
+        (MessageDto? Last, int Unread) Stats(MessageThread? thread)
         {
             if (thread is null)
             {
                 return (null, 0);
             }
 
-            var last = await db.FamilyMessages.AsNoTracking().Where(m => m.ThreadId == thread.Id)
-                .OrderByDescending(m => m.CreatedAt).ThenByDescending(m => m.Id).FirstOrDefaultAsync(ct);
-            var since = reads.TryGetValue(thread.Id, out var r) ? r : joinedAt;
-            var unread = await db.FamilyMessages.CountAsync(m => m.ThreadId == thread.Id && m.SenderUserId != me && m.CreatedAt > since, ct);
-            return (last is null ? null : ToDto(last, names, null), unread);
+            var last = lastByThread.GetValueOrDefault(thread.Id);
+            return (last is null ? null : ToDto(last, names, null), unreadByThread.GetValueOrDefault(thread.Id));
         }
 
         var chats = new List<ChatSummaryDto>();
-        var family = await Stats(threads.FirstOrDefault(t => t.Kind == MessageThreadKind.Family));
+        var family = Stats(threads.FirstOrDefault(t => t.Kind == MessageThreadKind.Family));
         chats.Add(new ChatSummaryDto(MessageThread.FamilyKey, nameof(MessageThreadKind.Family), null, null, family.Last, family.Unread));
 
         var direct = new List<ChatSummaryDto>();
         foreach (var other in members.Where(m => m.UserId != me))
         {
             var key = MessageThread.DirectKey(me, other.UserId);
-            var stats = await Stats(threads.FirstOrDefault(t => t.Key == key));
+            var stats = Stats(threads.FirstOrDefault(t => t.Key == key));
             direct.Add(new ChatSummaryDto(other.UserId.ToString(), nameof(MessageThreadKind.Direct), other.UserId, other.DisplayName, stats.Last, stats.Unread));
         }
 
         chats.AddRange(direct.OrderByDescending(c => c.LastMessage?.CreatedAt ?? DateTimeOffset.MinValue).ThenBy(c => c.OtherName, StringComparer.CurrentCulture));
         foreach (var kid in kids)
         {
-            var stats = await Stats(threads.FirstOrDefault(t => t.Key == MessageThread.ChildKey(me, kid.Id)));
+            var stats = Stats(threads.FirstOrDefault(t => t.Key == MessageThread.ChildKey(me, kid.Id)));
             chats.Add(new ChatSummaryDto(ChatRealtime.ChildChatKey(kid.Id), nameof(MessageThreadKind.Child), null, kid.Name, stats.Last, stats.Unread, kid.Id, kid.Paired));
         }
 
