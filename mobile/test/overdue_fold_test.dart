@@ -41,11 +41,11 @@ final _today = DateTime(2026, 12, 11, 9);
 /// 12 overdue tasks, oldest first (as the server sends them): 12 days late down to yesterday.
 final _overdue = [
   for (var i = 12; i >= 1; i--)
-    TaskItem(id: 'o$i', title: 'Geciken görev $i gün', dueAt: _today.subtract(Duration(days: i)), allDay: true, state: 'Open', assigneeUserId: i.isEven ? 'u1' : 'u2'),
+    TaskItem(id: 'o$i', title: 'Ödev $i', dueAt: _today.subtract(Duration(days: i)), allDay: true, state: 'Open', assigneeUserId: i.isEven ? 'u1' : 'u2'),
 ];
 
 final _dueToday = [
-  TaskItem(id: 'd1', title: 'Veli formunu imzala', dueAt: DateTime(2026, 12, 11, 16), allDay: false, state: 'Open', assigneeUserId: 'u1'),
+  TaskItem(id: 'd1', title: 'Veli formu', dueAt: DateTime(2026, 12, 11), allDay: true, state: 'Open', assigneeUserId: 'u1'),
 ];
 
 final _many = [
@@ -158,10 +158,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('+7 eski geciken görev'), findsOneWidget);
-      expect(find.text('Geciken görev 5 gün'), findsOneWidget);
-      expect(find.text('Geciken görev 6 gün'), findsNothing);
-      expect(find.text('Geciken görev 1 gün'), findsOneWidget);
-      expect(find.text('Veli formunu imzala'), findsOneWidget);
+      expect(find.text('Ödev 5'), findsOneWidget);
+      expect(find.text('Ödev 6'), findsNothing);
+      expect(find.text('Ödev 1'), findsOneWidget);
+      expect(find.text('Veli formu'), findsOneWidget);
       await _shot(tester, b == Brightness.light ? '1-bugun-acik' : '2-bugun-koyu');
 
       await tester.tap(find.byKey(const Key('today.moreOverdue')));
@@ -180,7 +180,12 @@ void main() {
     expect(find.byType(Card).evaluate().length, lessThan(40));
     await _shot(tester, '3-gorevler-ust');
 
-    await tester.scrollUntilVisible(find.text('Görev 260'), 600, scrollable: find.byType(Scrollable).last);
+    final list = find.byWidgetPredicate((w) => w is ListView && w.scrollDirection == Axis.vertical).last;
+    for (var i = 0; i < 40 && find.text('Görev 260').evaluate().isEmpty; i++) {
+      await tester.drag(list, const Offset(0, -2000));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
     expect(find.text('Görev 260'), findsOneWidget);
     await _shot(tester, '4-gorevler-son');
   });
