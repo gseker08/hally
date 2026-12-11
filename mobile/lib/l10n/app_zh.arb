@@ -2832,5 +2832,7 @@
   "campaignTodayBody": "Hally Plus 年度 {price}，全家共享。{date}起{after}。",
   "campaignTodayBodyShort": "Hally Plus 年度首发价，全家共享。",
   "campaignDaysLeft": "{count, plural, other{还剩{count}天}}",
-  "campaignHoursLeft": "{count, plural, other{还剩{count}小时}}"
+  "campaignHoursLeft": "{count, plural, other{还剩{count}小时}}",
+  "todayMoreOverdue": "{count, plural, other{另有 {count} 个更早的逾期任务}}",
+  "todayMoreOverdueAction": "在任务中查看"
 }

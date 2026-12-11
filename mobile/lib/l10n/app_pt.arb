@@ -2768,5 +2768,7 @@
   "campaignTodayBody": "Hally Plus anual {price} para toda a família. {after} a partir de {date}.",
   "campaignTodayBodyShort": "Preço de lançamento no Hally Plus anual, para toda a família.",
   "campaignDaysLeft": "{count, plural, =1{Falta 1 dia} other{Faltam {count} dias}}",
-  "campaignHoursLeft": "{count, plural, =1{Falta 1 hora} other{Faltam {count} horas}}"
+  "campaignHoursLeft": "{count, plural, =1{Falta 1 hora} other{Faltam {count} horas}}",
+  "todayMoreOverdue": "{count, plural, =1{+1 tarefa atrasada mais antiga} other{+{count} tarefas atrasadas mais antigas}}",
+  "todayMoreOverdueAction": "Ver em Tarefas"
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/design/icons.dart';
 import '../../core/design/tokens.dart';
 import '../../core/text/locale_case.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -66,7 +67,6 @@ class FlowRow extends StatelessWidget {
   }
 }
 
-
 /// "GÜN İÇİNDE": the rail's second part, for things without a time.
 class FlowLaterHeader extends StatelessWidget {
   const FlowLaterHeader({super.key});
@@ -78,6 +78,58 @@ class FlowLaterHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(FlowRow.railLeft, HallySpace.sm, 0, HallySpace.xs),
       child: Text(upperCaseFor(AppLocalizations.of(context).flowLater, Localizations.localeOf(context)),
           style: theme.textTheme.labelSmall?.copyWith(letterSpacing: 1, fontWeight: FontWeight.w800, color: theme.colorScheme.onSurfaceVariant)),
+    );
+  }
+}
+
+/// Today shows only the newest [todayOverdueShown] overdue tasks; older ones fold into this one row, which opens Tasks. A family
+/// that never ticks its tasks off would otherwise get hundreds of cards on Today (performance test 2026-12-11).
+const todayOverdueShown = 5;
+
+/// The overdue tasks Today draws: the newest [todayOverdueShown] (the list comes oldest first) and how many are folded.
+(List<T> shown, int folded) foldOverdue<T>(List<T> overdue) {
+  if (overdue.length <= todayOverdueShown) return (overdue, 0);
+  return (overdue.sublist(overdue.length - todayOverdueShown), overdue.length - todayOverdueShown);
+}
+
+/// "+12 eski geciken görev · Görevler'de gör".
+class FlowMoreOverdue extends StatelessWidget {
+  const FlowMoreOverdue({super.key, required this.count, required this.onTap});
+
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    final b = theme.brightness;
+    final accent = HallyColors.accent(HallyColors.apricot, b);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: HallySpace.xs),
+      child: Material(
+        color: accent.withValues(alpha: b == Brightness.dark ? 0.16 : 0.10),
+        borderRadius: BorderRadius.circular(HallyRadius.md),
+        child: InkWell(
+          key: const Key('today.moreOverdue'),
+          borderRadius: BorderRadius.circular(HallyRadius.md),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: HallySpace.md, vertical: HallySpace.sm + 2),
+            child: Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(l10n.todayMoreOverdue(count),
+                      style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700, color: theme.colorScheme.onSurface)),
+                  const SizedBox(height: 2),
+                  Text(l10n.todayMoreOverdueAction, style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700, color: accent)),
+                ]),
+              ),
+              Icon(HallyIcons.caretRight, size: 18, color: accent),
+            ]),
+          ),
+        ),
+      ),
     );
   }
 }

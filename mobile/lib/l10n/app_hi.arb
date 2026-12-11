@@ -2768,5 +2768,7 @@
   "campaignTodayBody": "Hally Plus सालाना {price}, पूरे परिवार के लिए। {date} से {after}।",
   "campaignTodayBodyShort": "Hally Plus सालाना पर लॉन्च कीमत, पूरे परिवार के लिए।",
   "campaignDaysLeft": "{count, plural, =1{1 दिन बाकी} other{{count} दिन बाकी}}",
-  "campaignHoursLeft": "{count, plural, =1{1 घंटा बाकी} other{{count} घंटे बाकी}}"
+  "campaignHoursLeft": "{count, plural, =1{1 घंटा बाकी} other{{count} घंटे बाकी}}",
+  "todayMoreOverdue": "{count, plural, other{+{count} पुराने बकाया काम}}",
+  "todayMoreOverdueAction": "कामों में देखें"
 }

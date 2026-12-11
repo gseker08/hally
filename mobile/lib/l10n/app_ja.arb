@@ -2832,5 +2832,7 @@
   "campaignTodayBody": "Hally Plus 年額 {price}、家族全員で。{date}から{after}。",
   "campaignTodayBodyShort": "Hally Plus 年額がローンチ価格、家族全員で。",
   "campaignDaysLeft": "{count, plural, other{残り{count}日}}",
-  "campaignHoursLeft": "{count, plural, other{残り{count}時間}}"
+  "campaignHoursLeft": "{count, plural, other{残り{count}時間}}",
+  "todayMoreOverdue": "{count, plural, other{期限切れのタスクがあと{count}件}}",
+  "todayMoreOverdueAction": "タスクで見る"
 }

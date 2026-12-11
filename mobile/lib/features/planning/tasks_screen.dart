@@ -126,9 +126,9 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                         ref.invalidate(pointsBoardProvider(familyId));
                         return ref.refresh(tasksProvider(args).future);
                       },
-                      child: ListView(
-                        padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.md, 120),
-                        children: [
+                      // Lazy: only the rows on screen are built, so a long list scrolls smoothly (performance test 2026-12-11).
+                      child: Builder(builder: (context) {
+                        final head = <Widget>[
                           if (newOnes.isNotEmpty) ...[
                             HallySectionHeader(title: l10n.changePending, color: HallyColors.apricot, count: newOnes.length),
                             for (final c in newOnes)
@@ -150,70 +150,82 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                             CherryChoresSection(familyId: familyId, showOpen: _state == 'Open', showDone: _state == 'Done'),
                             if (items.isNotEmpty) HallySectionHeader(title: l10n.tabTasks, color: HallyModule.tasks, count: items.length),
                           ],
-                          for (final t in items)
-                            Card(
-                              child: ListTile(
-                                key: Key('task.${t.id}'),
-                                // Tapping the row opens the task; only the checkbox completes it.
-                                onTap: ref.watch(isCaregiverProvider) ? null : () => showTaskSheet(context, ref, familyId: familyId, task: t),
-                                contentPadding: const EdgeInsets.only(left: HallySpace.xs, right: HallySpace.sm),
-                                leading: Builder(
-                                  builder: (box) => Checkbox(
-                                    key: Key('task.${t.id}.check'),
-                                    value: t.state == 'Done',
-                                    activeColor: HallyColors.mint,
-                                    onChanged: (_) {
-                                      final at = t.state == 'Done' ? null : centerOf(box);
-                                      if (at != null) showDoneBurst(box, center: at);
-                                      _toggle(familyId, t);
-                                    },
-                                  ),
-                                ),
-                                trailing: t.state == 'Done'
-                                    ? null
-                                    : Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          IconButton(
-                                            key: Key('task.${t.id}.share'),
-                                            icon: const Icon(HallyIcons.handHeart),
-                                            tooltip: l10n.helperShareTitle,
-                                            onPressed: () => showHelperShareSheet(context, ref,
-                                                subject: t.title, create: () => ref.read(sharingRepositoryProvider).shareTask(familyId, t.id)),
-                                          ),
-                                          IconButton(
-                                            key: Key('task.${t.id}.remind'),
-                                            icon: const Icon(HallyIcons.bellSimpleRinging),
-                                            tooltip: l10n.reminderTitle,
-                                            onPressed: () => showReminderSheet(context, ref,
-                                                familyId: familyId, target: 'Task', targetId: t.id, title: t.title, at: t.dueAt, allDay: t.allDay),
-                                          ),
-                                        ],
-                                      ),
-                                title: Row(
-                                  children: [
-                                    Expanded(child: Text(t.title)),
-                                    ChildBadges(familyId: familyId, childIds: t.childIds, size: 20),
-                                  ],
-                                ),
-                                subtitle: Wrap(spacing: HallySpace.sm, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                                  Text(t.dueAt == null
-                                      ? l10n.taskNoDate
-                                      : t.allDay
-                                          ? DateFormat.MMMEd(locale).format(t.dueAt!)
-                                          : DateFormat.MMMEd(locale).add_Hm().format(t.dueAt!)),
-                                  // Whose task it is (mother, father, caregiver).
-                                  AssigneeBadge(familyId: familyId, userId: t.assigneeUserId),
-                                  if (addedByCaregiver(family, t.createdByUserId) case final name?) AddedByPill(name: name),
-                                ]),
-                              ),
-                            ),
-                        ],
-                      ),
+                        ];
+                        final caregiver = ref.watch(isCaregiverProvider);
+                        return ListView.builder(
+                          padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.md, 120),
+                          itemCount: head.length + items.length,
+                          itemBuilder: (context, i) => i < head.length
+                              ? head[i]
+                              : _taskCard(context, familyId, items[i - head.length], family: family, caregiver: caregiver, locale: locale),
+                        );
+                      }),
                     ),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _taskCard(BuildContext context, String familyId, TaskItem t,
+      {required FamilyDetails? family, required bool caregiver, required String locale}) {
+    final l10n = AppLocalizations.of(context);
+    return Card(
+      child: ListTile(
+        key: Key('task.${t.id}'),
+        // Tapping the row opens the task; only the checkbox completes it.
+        onTap: caregiver ? null : () => showTaskSheet(context, ref, familyId: familyId, task: t),
+        contentPadding: const EdgeInsets.only(left: HallySpace.xs, right: HallySpace.sm),
+        leading: Builder(
+          builder: (box) => Checkbox(
+            key: Key('task.${t.id}.check'),
+            value: t.state == 'Done',
+            activeColor: HallyColors.mint,
+            onChanged: (_) {
+              final at = t.state == 'Done' ? null : centerOf(box);
+              if (at != null) showDoneBurst(box, center: at);
+              _toggle(familyId, t);
+            },
+          ),
+        ),
+        trailing: t.state == 'Done'
+            ? null
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    key: Key('task.${t.id}.share'),
+                    icon: const Icon(HallyIcons.handHeart),
+                    tooltip: l10n.helperShareTitle,
+                    onPressed: () => showHelperShareSheet(context, ref,
+                        subject: t.title, create: () => ref.read(sharingRepositoryProvider).shareTask(familyId, t.id)),
+                  ),
+                  IconButton(
+                    key: Key('task.${t.id}.remind'),
+                    icon: const Icon(HallyIcons.bellSimpleRinging),
+                    tooltip: l10n.reminderTitle,
+                    onPressed: () => showReminderSheet(context, ref,
+                        familyId: familyId, target: 'Task', targetId: t.id, title: t.title, at: t.dueAt, allDay: t.allDay),
+                  ),
+                ],
+              ),
+        title: Row(
+          children: [
+            Expanded(child: Text(t.title)),
+            ChildBadges(familyId: familyId, childIds: t.childIds, size: 20),
+          ],
+        ),
+        subtitle: Wrap(spacing: HallySpace.sm, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          Text(t.dueAt == null
+              ? l10n.taskNoDate
+              : t.allDay
+                  ? DateFormat.MMMEd(locale).format(t.dueAt!)
+                  : DateFormat.MMMEd(locale).add_Hm().format(t.dueAt!)),
+          // Whose task it is (mother, father, caregiver).
+          AssigneeBadge(familyId: familyId, userId: t.assigneeUserId),
+          if (addedByCaregiver(family, t.createdByUserId) case final name?) AddedByPill(name: name),
+        ]),
       ),
     );
   }

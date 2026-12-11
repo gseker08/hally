@@ -206,8 +206,19 @@ class ApiPlanningRepository implements PlanningRepository {
 
   @override
   Future<List<TaskItem>> tasks(String familyId, {required String state}) => _guard(() async {
-        final res = await _api.dio.get<List<dynamic>>('/api/v1/families/$familyId/tasks', queryParameters: {'state': state});
-        return [for (final t in res.data!) TaskItem.fromJson(t as Map<String, dynamic>)];
+        // The server sends pages (at most 200 tasks each); without asking for the next ones only the first 50 open
+        // tasks ever showed (performance test 2026-12-11). A short page is the last one. Done comes newest first and
+        // only its first page: finished tasks pile up for good.
+        const pageSize = 200;
+        final all = <TaskItem>[];
+        for (var page = 1; page <= (state == 'Done' ? 1 : 50); page++) {
+          final res = await _api.dio.get<List<dynamic>>('/api/v1/families/$familyId/tasks',
+              queryParameters: {'state': state, 'page': page, 'pageSize': pageSize});
+          final items = res.data!;
+          all.addAll([for (final t in items) TaskItem.fromJson(t as Map<String, dynamic>)]);
+          if (items.length < pageSize) break;
+        }
+        return all;
       });
 
   @override

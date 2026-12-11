@@ -2768,5 +2768,7 @@
   "campaignTodayBody": "Hally Plus tahunan {price} untuk seluruh keluarga. {after} mulai {date}.",
   "campaignTodayBodyShort": "Harga peluncuran Hally Plus tahunan, untuk seluruh keluarga.",
   "campaignDaysLeft": "{count, plural, other{{count} hari lagi}}",
-  "campaignHoursLeft": "{count, plural, other{{count} jam lagi}}"
+  "campaignHoursLeft": "{count, plural, other{{count} jam lagi}}",
+  "todayMoreOverdue": "{count, plural, other{+{count} tugas terlambat lainnya}}",
+  "todayMoreOverdueAction": "Lihat di Tugas"
 }

@@ -28,6 +28,28 @@ public class PlanningTests(HallyApiFactory api)
     }
 
     [Fact]
+    public async Task Done_tasks_list_the_most_recently_finished_first()
+    {
+        var (client, familyId) = await Family();
+        var f = $"/api/v1/families/{familyId}";
+        // Due oldest first, finished in the opposite order: the list follows when they were finished.
+        foreach (var (title, days) in new[] { ("Geçen ay", -30), ("Geçen hafta", -7), ("Dün", -1) })
+        {
+            await client.PostIdempotentAsync($"{f}/tasks", new { title, dueAt = DateTimeOffset.UtcNow.AddDays(days), allDay = false });
+        }
+
+        var open = (await client.GetFromJsonAsync<List<TaskBody>>($"{f}/tasks?state=Open"))!;
+        foreach (var t in open.AsEnumerable().Reverse())
+        {
+            await client.PostIdempotentAsync($"{f}/tasks/{t.Id}/complete", null);
+            await Task.Delay(20);
+        }
+
+        var done = await client.GetFromJsonAsync<List<TaskBody>>($"{f}/tasks?state=Done");
+        done!.Select(t => t.Title).Should().Equal("Geçen ay", "Geçen hafta", "Dün");
+    }
+
+    [Fact]
     public async Task Tasks_of_another_family_are_not_reachable_by_id()
     {
         var (a, familyA) = await Family();
