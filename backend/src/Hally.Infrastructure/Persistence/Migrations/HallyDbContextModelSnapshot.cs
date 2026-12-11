@@ -1462,6 +1462,11 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("token_hash");
 
+                    b.Property<string>("VoipToken")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("voip_token");
+
                     b.HasKey("Id")
                         .HasName("pk_child_devices");
 
@@ -3928,6 +3933,11 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid")
                         .HasColumnName("user_id");
+
+                    b.Property<string>("VoipToken")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("voip_token");
 
                     b.HasKey("Id")
                         .HasName("pk_devices");

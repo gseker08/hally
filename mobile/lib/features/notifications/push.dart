@@ -14,6 +14,7 @@ import '../../router.dart';
 import '../asks/asks.dart' show familyAsksProvider;
 import '../calls/call_controller.dart' show callControllerProvider;
 import '../calls/call_notifications.dart' show handleCallPush;
+import '../calls/callkit.dart';
 import '../messages/messages_repository.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'device_notifications.dart';
@@ -220,12 +221,24 @@ class PushController {
     if (!await _messaging.requestPermission() || _disposed) return;
     final token = await _messaging.token();
     if (token != null) await _register(token);
+    // iPhone: a new VoIP token (calls ring on the call screen when the app is closed) goes with the same device.
+    if (IosCallKit.supported) {
+      _subscriptions.add(IosCallKit.tokenChanges.listen((_) {
+        final current = _token;
+        if (current != null) unawaited(_register(current));
+      }));
+    }
   }
 
   Future<void> _register(String token) async {
     if (_disposed) return;
     try {
-      await _api.dio.put<void>('/api/v1/me/devices', data: {'platform': _platform, 'token': token});
+      final voip = await IosCallKit.waitForToken();
+      await _api.dio.put<void>('/api/v1/me/devices', data: {
+        'platform': _platform,
+        'token': token,
+        if (voip != null) 'voipToken': voip,
+      });
       _token = token;
     } catch (e) {
       // The next app start registers again.

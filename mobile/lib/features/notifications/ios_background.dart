@@ -4,6 +4,7 @@ import 'package:home_widget/home_widget.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/auth/token_storage.dart';
+import '../calls/call_notifications.dart' show declineCallFromNotification;
 import '../home/now_widget.dart';
 import 'device_notifications.dart';
 
@@ -29,6 +30,12 @@ Future<Map<String, String>?> hallyIosBackgroundAction(Uri uri) async {
   await HomeWidget.setAppGroupId(iosAppGroup);
   if (uri.host == 'timer') {
     await hallyWidgetAction(uri);
+    return null;
+  }
+  final call = callDeclineTarget(uri);
+  if (call != null) {
+    // Reddet on the iPhone call screen while Hally was closed (CallKitBridge.swift).
+    await declineCallFromNotification(call);
     return null;
   }
   final api = ApiClient(KeepSessionTokens(SecureTokenStorage()));
@@ -64,6 +71,15 @@ NotificationTarget? medGivenTarget(Uri uri) {
   final med = uri.queryParameters['med'];
   if (family == null || med == null) return null;
   return NotificationTarget(type: 'med', familyId: family, id: med);
+}
+
+/// `hally://call/decline?family=..&call=..`, from Reddet on the iPhone call screen (CallKitBridge.swift).
+NotificationTarget? callDeclineTarget(Uri uri) {
+  if (uri.host != 'call' || uri.path != '/decline') return null;
+  final family = uri.queryParameters['family'];
+  final call = uri.queryParameters['call'];
+  if (family == null || call == null) return null;
+  return NotificationTarget(type: 'call', familyId: family, id: call);
 }
 
 /// `hally://ask/answer?family=..&ask=..&yes=1|0`, from Evet/Hayır on a child's request push (AppDelegate.swift).

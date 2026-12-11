@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../core/auth/auth_repository.dart';
 import '../../core/design/tokens.dart';
@@ -10,11 +9,12 @@ import '../../core/design/widgets.dart';
 import '../../core/api/api_client.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../billing/paywall_screen.dart';
-import '../capture/capture_repository.dart';
 import '../bedtime/bedtime.dart';
 import '../privacy/ai_consent.dart';
 import 'assistant_repository.dart';
 import 'briefing.dart';
+import '../../core/text/locale_case.dart';
+import 'assistant_parts.dart';
 import 'task_done_card.dart';
 import 'voice_input.dart';
 import '../../core/design/time_picker.dart';
@@ -140,10 +140,12 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         _conversationId = reply.conversationId;
         _entries.add(reply.reply);
       });
+      if (ref.read(speakRepliesProvider) && reply.reply.text.isNotEmpty) unawaited(_speakText(reply.reply.id, reply.reply.text));
+      await _maybeHeavyUseNote(reply.heavyUseNotice);
     } catch (e) {
       if (!mounted) return;
-      // The free plan's weekly messages are used: say so in the chat and offer Plus. Plus fair use (monthly): say
-      // when they renew, no paywall.
+      // The free plan's weekly messages are used: say so in the chat and offer Plus. Plus hidden monthly cap: say when
+      // Hally reopens, no paywall and no number.
       final limited = e is ApiException && e.needsPlus;
       final monthly = e is ApiException && e.monthlyLimitReached;
       final text = monthly ? assistantMonthlyLimitText(context, e) : limited ? l10n.assistantLimitReached : l10n.assistantError;
@@ -153,6 +155,19 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       if (mounted) setState(() => _sending = false);
       _toBottom();
     }
+  }
+
+  /// Plus: after 300 messages this month, a calm note once a month on this phone. No stop, no extra charge, no ads.
+  Future<void> _maybeHeavyUseNote(int? count) async {
+    if (count == null) return;
+    final now = DateTime.now();
+    final month = '${now.year}-${now.month.toString().padLeft(2, '0')}';
+    final store = ref.read(heavyUseNoticeStoreProvider);
+    if (await store.lastMonth() == month || !mounted) return;
+    await store.remember(month);
+    if (!mounted) return;
+    final text = AppLocalizations.of(context).assistantHeavyUseNotice(count);
+    setState(() => _entries.add(ChatEntry(id: 'note-${_entries.length}', fromUser: false, text: text)));
   }
 
   /// The day's summary from the family's own data, read aloud. No AI and no AI consent involved.
@@ -196,38 +211,35 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     );
   }
 
+  /// "Cevapları sesli oku" is on: Hally's reply is read with the phone's voice (Durdur stops it like the briefing).
+  Future<void> _speakText(String id, String text) async {
+    await _speaker.stop();
+    if (!mounted) return;
+    setState(() => _speakingId = id);
+    await _speaker.speak(
+      text,
+      language: Localizations.localeOf(context).languageCode,
+      onDone: () {
+        if (mounted && _speakingId == id) setState(() => _speakingId = null);
+      },
+    );
+  }
+
   Future<void> _stopSpeaking() async {
     if (_speakingId == null) return;
     setState(() => _speakingId = null);
     await _speaker.stop();
   }
 
-  Future<void> _morningSettings(String familyId) async {
-    final l10n = AppLocalizations.of(context);
-    final repo = ref.read(briefingRepositoryProvider);
-    String? current;
-    try {
-      current = await repo.time(familyId);
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.briefingError)));
-      return;
-    }
-    if (!mounted) return;
-    final chosen = await showModalBottomSheet<_MorningChoice>(
-      context: context,
-      useSafeArea: true,
-      builder: (_) => _MorningSheet(time: current),
-    );
-    if (chosen == null || !mounted) return;
-    try {
-      final saved = await repo.setTime(familyId, chosen.time);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(saved == null ? l10n.briefingMorningOffDone : l10n.briefingMorningOnDone(saved))));
-      }
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.briefingError)));
-    }
-  }
+  /// The sliders icon: "Cevapları sesli oku" and "Sabah özeti".
+  Future<void> _settings(String familyId) => showModalBottomSheet<void>(
+        context: context,
+        useSafeArea: true,
+        builder: (sheet) => _ChatSettingsSheet(familyId: familyId, onMorning: () {
+          Navigator.of(sheet).pop();
+          editMorningBriefing(context, ref, familyId);
+        }),
+      );
 
   void _toBottom() => WidgetsBinding.instance.addPostFrameCallback((_) {
         if (_scroll.hasClients) _scroll.animateTo(_scroll.position.maxScrollExtent, duration: HallyMotion.medium, curve: HallyMotion.curve);
@@ -256,11 +268,18 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       appBar: AppBar(
         title: Text(l10n.tabAssistant),
         actions: [
+          if (_speakingId != null && _entries.every((e) => e.id != _speakingId || e.briefing == null))
+            IconButton(
+              key: const Key('assistant.stopSpeaking'),
+              tooltip: l10n.briefingStop,
+              onPressed: _stopSpeaking,
+              icon: const Icon(HallyIcons.stop),
+            ),
           IconButton(
             key: const Key('assistant.morning'),
-            tooltip: l10n.briefingMorningTitle,
-            onPressed: () => _morningSettings(familyId),
-            icon: const Icon(HallyIcons.sun),
+            tooltip: l10n.assistantSettings,
+            onPressed: () => _settings(familyId),
+            icon: const Icon(HallyIcons.slidersHorizontal),
           ),
         ],
       ),
@@ -269,13 +288,17 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           Expanded(
             child: _entries.isEmpty
                 ? ListView(
-                    padding: const EdgeInsets.all(HallySpace.lg),
+                    padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.md, HallySpace.lg),
                     children: [
-                      HallyEmptyState(
-                          icon: HallyIcons.sparkle, color: HallyModule.assistant, title: l10n.assistantEmptyTitle, body: l10n.assistantEmptyBody),
-                      const SizedBox(height: HallySpace.md),
+                      TodayBriefCard(familyId: familyId, onSpeak: () => _brief(familyId, BriefingDay.today, asked: l10n.briefingStarter)),
+                      const SizedBox(height: HallySpace.lg),
+                      Padding(
+                        padding: const EdgeInsets.only(left: HallySpace.xs, bottom: HallySpace.sm),
+                        child: Text(upperCaseFor(l10n.assistantQuickAsk, Localizations.localeOf(context)),
+                            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                fontWeight: FontWeight.w800, letterSpacing: 1, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                      ),
                       Wrap(
-                        alignment: WrapAlignment.center,
                         spacing: HallySpace.sm,
                         runSpacing: HallySpace.sm,
                         children: [
@@ -285,8 +308,19 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                             label: Text(l10n.briefingStarter),
                             onPressed: () => _brief(familyId, BriefingDay.today, asked: l10n.briefingStarter),
                           ),
+                          ActionChip(
+                            key: const Key('assistant.briefing.tomorrow'),
+                            avatar: const Icon(HallyIcons.calendarDots, size: 18),
+                            label: Text(l10n.assistantStarterTomorrowOn),
+                            onPressed: () => _brief(familyId, BriefingDay.tomorrow, asked: l10n.assistantStarterTomorrowOn),
+                          ),
                           for (final (i, s) in starters.indexed)
-                            ActionChip(key: Key('assistant.starter.$i'), label: Text(s), onPressed: () => i == 2 ? _input.text = s : _send(familyId, s)),
+                            ActionChip(
+                              key: Key('assistant.starter.$i'),
+                              avatar: Icon(i == 2 ? HallyIcons.plus : HallyIcons.sparkle, size: 18),
+                              label: Text(s),
+                              onPressed: () => i == 2 ? _input.text = s : _send(familyId, s),
+                            ),
                         ],
                       ),
                     ],
@@ -298,11 +332,15 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                     itemBuilder: (context, i) {
                       if (i == _entries.length) return const _Typing();
                       final e = _entries[i];
-                      if (e.briefing == null && e.taskSuggestions.isEmpty) return _Bubble(entry: e);
+                      if (e.briefing == null && e.taskSuggestions.isEmpty && e.proposals.isEmpty) return _Bubble(entry: e);
                       if (e.briefing == null) {
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [_Bubble(entry: e), TaskDoneCard(entryId: e.id, familyId: familyId, tasks: e.taskSuggestions)],
+                          children: [
+                            _Bubble(entry: e),
+                            for (final p in e.proposals) _Indented(child: ChatProposalCard(familyId: familyId, proposal: p)),
+                            if (e.taskSuggestions.isNotEmpty) TaskDoneCard(entryId: e.id, familyId: familyId, tasks: e.taskSuggestions),
+                          ],
                         );
                       }
                       return _BriefingBubble(
@@ -368,7 +406,6 @@ class _Bubble extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context);
     final mine = entry.fromUser;
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
@@ -378,8 +415,9 @@ class _Bubble extends ConsumerWidget {
           margin: const EdgeInsets.only(bottom: HallySpace.sm),
           padding: const EdgeInsets.symmetric(horizontal: HallySpace.md, vertical: HallySpace.sm + 2),
           decoration: BoxDecoration(
-            // Hally speaks on sage (the assistant's colour); the parent's own messages sit on a blush tint.
-            color: HallyColors.softOf(mine ? HallyColors.cherry : HallyModule.assistant, theme.brightness),
+            // Hally speaks on sage (the assistant's colour); the parent's own messages are plain white on the right.
+            color: mine ? theme.colorScheme.surface : HallyColors.softOf(HallyModule.assistant, theme.brightness),
+            border: mine ? Border.all(color: theme.brightness == Brightness.dark ? HallyColors.lineDark : HallyColors.line) : null,
             borderRadius: BorderRadius.only(
               topLeft: const Radius.circular(HallyRadius.md),
               topRight: const Radius.circular(HallyRadius.md),
@@ -391,33 +429,65 @@ class _Bubble extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SelectableText(entry.text, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurface, height: 1.4)),
-              if (entry.proposals.isNotEmpty) ...[
-                const SizedBox(height: HallySpace.sm),
-                for (final p in entry.proposals)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: HallySpace.xs),
-                    child: HallyPill(
-                      label: [p.payload.title, if (p.payload.date != null) p.payload.date!, if (p.payload.time != null) p.payload.time!].join(' · '),
-                      icon: p.isEvent ? HallyIcons.calendarBlank : HallyIcons.checkCircle,
-                      color: p.isEvent ? HallyModule.calendar : HallyModule.tasks,
-                    ),
-                  ),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    key: Key('assistant.review.${entry.id}'),
-                    onPressed: () {
-                      ref.read(lastCaptureProvider.notifier).state = null;
-                      context.push('/capture/review');
-                    },
-                    icon: const Icon(HallyIcons.listChecks),
-                    label: Text(l10n.assistantReview),
-                  ),
-                ),
-              ],
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Suggestion cards sit under Hally's bubble, a little in from the left like the bubble's own text.
+class _Indented extends StatelessWidget {
+  const _Indented({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Align(
+        alignment: Alignment.centerLeft,
+        child: ConstrainedBox(constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.88), child: child),
+      );
+}
+
+/// "Cevapları sesli oku" (off by default) and the morning summary.
+class _ChatSettingsSheet extends ConsumerWidget {
+  const _ChatSettingsSheet({required this.familyId, required this.onMorning});
+
+  final String familyId;
+  final VoidCallback onMorning;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final speak = ref.watch(speakRepliesProvider);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(HallySpace.lg, HallySpace.md, HallySpace.lg, HallySpace.lg),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l10n.assistantSettings, style: theme.textTheme.titleLarge),
+          const SizedBox(height: HallySpace.sm),
+          SwitchListTile(
+            key: const Key('assistant.settings.speak'),
+            contentPadding: EdgeInsets.zero,
+            secondary: const HallyIconBadge(icon: HallyIcons.speakerHigh, color: HallyModule.assistant, size: 40),
+            title: Text(l10n.assistantSpeakReplies),
+            subtitle: Text(l10n.assistantSpeakRepliesBody),
+            value: speak,
+            onChanged: (v) => ref.read(speakRepliesProvider.notifier).set(v),
+          ),
+          ListTile(
+            key: const Key('assistant.settings.morning'),
+            contentPadding: EdgeInsets.zero,
+            leading: const HallyIconBadge(icon: HallyIcons.sun, color: HallyModule.rewards, size: 40),
+            title: Text(l10n.briefingMorningTitle),
+            trailing: const Icon(HallyIcons.caretRight, size: 18),
+            onTap: onMorning,
+          ),
+        ],
       ),
     );
   }
@@ -515,6 +585,34 @@ class _BriefingBubble extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// The sun icon here and the "Sabah özeti" row in notification settings: turn the morning summary on or off.
+Future<void> editMorningBriefing(BuildContext context, WidgetRef ref, String familyId) async {
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final repo = ref.read(briefingRepositoryProvider);
+  String? current;
+  try {
+    current = await repo.time(familyId);
+  } catch (_) {
+    messenger.showSnackBar(SnackBar(content: Text(l10n.briefingError)));
+    return;
+  }
+  if (!context.mounted) return;
+  final chosen = await showModalBottomSheet<_MorningChoice>(
+    context: context,
+    useSafeArea: true,
+    builder: (_) => _MorningSheet(time: current),
+  );
+  if (chosen == null) return;
+  try {
+    final saved = await repo.setTime(familyId, chosen.time);
+    ref.invalidate(morningBriefingTimeProvider(familyId));
+    messenger.showSnackBar(SnackBar(content: Text(saved == null ? l10n.briefingMorningOffDone : l10n.briefingMorningOnDone(saved))));
+  } catch (_) {
+    messenger.showSnackBar(SnackBar(content: Text(l10n.briefingError)));
   }
 }
 

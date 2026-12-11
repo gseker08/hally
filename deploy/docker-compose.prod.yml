@@ -61,6 +61,7 @@ services:
       Push__FcmProjectId: ${FCM_PROJECT_ID:-}
       Push__FcmServiceAccountJson: ${FCM_SERVICE_ACCOUNT_JSON:-}
       Billing__FreeLaunch: ${BILLING_FREE_LAUNCH:-true}
+      Billing__Campaign__EndsAt: ${BILLING_CAMPAIGN_ENDS_AT:-}
       Billing__SandboxPurchases: "false"
       Privacy__AiProviderName: ${PRIVACY_AI_PROVIDER_NAME:-}
       Privacy__AiProviderNoTraining: ${PRIVACY_AI_NO_TRAINING:-false}
@@ -76,6 +77,10 @@ services:
       Calls__LiveKitUrl: ${LIVEKIT_URL:-}
       Calls__ApiKey: ${LIVEKIT_API_KEY:-}
       Calls__ApiSecret: ${LIVEKIT_API_SECRET:-}
+      # iPhone calls ring with CallKit when the app is closed: VoIP pushes straight to Apple (docs/calls.md).
+      Apns__KeyId: ${APNS_KEY_ID:-}
+      Apns__TeamId: ${APNS_TEAM_ID:-}
+      Apns__PrivateKey: ${APNS_PRIVATE_KEY:-}
     volumes: [documents:/data/documents]
 
   # Log search (docs/logging.md). Not reachable from the internet: the web page is published on the server's own

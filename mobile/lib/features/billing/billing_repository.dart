@@ -16,7 +16,6 @@ class PlanLimits {
     required this.activeShareLinks,
     required this.remindersPerItem,
     this.assistantPerWeek = 0,
-    this.assistantPerMonth = 0,
     this.lockDaysPerWeek = 0,
     this.blockedApps = 0,
     this.blockedSites = 0,
@@ -34,7 +33,6 @@ class PlanLimits {
         activeShareLinks: j['activeShareLinks'] as int,
         remindersPerItem: j['remindersPerItem'] as int,
         assistantPerWeek: j['assistantPerWeek'] as int? ?? 0,
-        assistantPerMonth: j['assistantPerMonth'] as int? ?? 0,
         lockDaysPerWeek: j['lockDaysPerWeek'] as int? ?? 0,
         blockedApps: j['blockedApps'] as int? ?? 0,
         blockedSites: j['blockedSites'] as int? ?? 0,
@@ -54,9 +52,6 @@ class PlanLimits {
 
   /// Messages to Hally (typed or spoken) per week for the whole family.
   final int assistantPerWeek;
-
-  /// Fair use on Plus: messages to Hally per calendar month for the whole family (0 = none).
-  final int assistantPerMonth;
 
   /// Days a week the "Süren doldu" lock closes a child's device.
   final int lockDaysPerWeek;
@@ -80,7 +75,6 @@ class Usage {
     required this.scansThisMonth,
     required this.activeShareLinks,
     this.assistantThisWeek = 0,
-    this.assistantThisMonth = 0,
     this.albumPhotos = 0,
     this.vaultDocuments = 0,
   });
@@ -91,7 +85,6 @@ class Usage {
         scansThisMonth: j['scansThisMonth'] as int,
         activeShareLinks: j['activeShareLinks'] as int,
         assistantThisWeek: j['assistantThisWeek'] as int? ?? 0,
-        assistantThisMonth: j['assistantThisMonth'] as int? ?? 0,
         albumPhotos: j['albumPhotos'] as int? ?? 0,
         vaultDocuments: j['vaultDocuments'] as int? ?? 0,
       );
@@ -101,7 +94,6 @@ class Usage {
   final int scansThisMonth;
   final int activeShareLinks;
   final int assistantThisWeek;
-  final int assistantThisMonth;
   final int albumPhotos;
   final int vaultDocuments;
 }
@@ -203,8 +195,26 @@ class Product {
   bool get yearly => period == 'yearly';
 }
 
+/// "Lansman fiyatı": the store price of [productId] is lower until [endsAt] (one real date for everyone) and
+/// [pricesAfter] afterwards; families who subscribed before keep their price.
+class LaunchCampaign {
+  const LaunchCampaign({required this.endsAt, required this.productId, this.pricesAfter = const {}});
+
+  factory LaunchCampaign.fromJson(Map<String, dynamic> j) => LaunchCampaign(
+        endsAt: DateTime.parse(j['endsAt'] as String),
+        productId: j['productId'] as String,
+        pricesAfter: (j['pricesAfter'] as Map<String, dynamic>? ?? const {}).map((k, v) => MapEntry(k, v as String)),
+      );
+
+  final DateTime endsAt;
+  final String productId;
+  final Map<String, String> pricesAfter;
+
+  bool activeAt(DateTime now) => endsAt.isAfter(now);
+}
+
 class Catalog {
-  const Catalog({required this.products, required this.trialDays, required this.free, required this.plus, required this.stores});
+  const Catalog({required this.products, required this.trialDays, required this.free, required this.plus, required this.stores, this.campaign});
 
   factory Catalog.fromJson(Map<String, dynamic> j) => Catalog(
         products: [for (final p in j['products'] as List<dynamic>) Product.fromJson(p as Map<String, dynamic>)],
@@ -212,6 +222,7 @@ class Catalog {
         free: PlanLimits.fromJson(j['free'] as Map<String, dynamic>),
         plus: PlanLimits.fromJson(j['plus'] as Map<String, dynamic>),
         stores: [for (final s in j['stores'] as List<dynamic>? ?? const []) s as String],
+        campaign: j['campaign'] is Map<String, dynamic> ? LaunchCampaign.fromJson(j['campaign'] as Map<String, dynamic>) : null,
       );
 
   final List<Product> products;
@@ -221,6 +232,9 @@ class Catalog {
 
   /// Stores the server can verify purchases for (AppStore, GooglePlay).
   final List<String> stores;
+
+  /// The launch price campaign while it runs; null when there is none (or it already ended on the server).
+  final LaunchCampaign? campaign;
 }
 
 abstract interface class BillingRepository {

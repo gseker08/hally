@@ -195,6 +195,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/capture/intake', builder: (_, __) => const IntakeScreen()),
       GoRoute(path: '/capture/review', builder: (_, __) => const ReviewScreen()),
       GoRoute(path: '/notifications', builder: (_, __) => const NotificationsScreen()),
+      GoRoute(path: '/notifications/settings', builder: (_, __) => const NotificationSettingsScreen()),
       GoRoute(path: '/tasks', builder: (_, s) => TasksScreen(openTaskId: s.uri.queryParameters['open'])),
       GoRoute(path: '/chats', builder: (_, __) => const ChatsScreen()),
       GoRoute(path: '/album', builder: (_, __) => const AlbumScreen()),

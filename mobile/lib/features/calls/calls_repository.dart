@@ -231,7 +231,9 @@ class ChildCallsApi extends _DioCallsApi {
   }
 
   /// Lets a parent's call ring this phone.
-  Future<void> registerPushToken(String? token) => _call(() => _dio.put<void>('/api/v1/child/push-token', data: {'token': token}));
+  /// [voipToken]: iPhone only, so calls ring on the call screen (CallKit) when the app is closed.
+  Future<void> registerPushToken(String? token, {String? voipToken}) =>
+      _call(() => _dio.put<void>('/api/v1/child/push-token', data: {'token': token, if (voipToken != null) 'voipToken': voipToken}));
 }
 
 final familyCallsApiProvider = Provider.family<FamilyCallsApi, String>((ref, familyId) => FamilyCallsApi(ref.watch(apiClientProvider), familyId));

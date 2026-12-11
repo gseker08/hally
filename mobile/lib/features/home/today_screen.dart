@@ -5,7 +5,6 @@ import 'package:intl/intl.dart';
 
 import '../../core/auth/auth_repository.dart';
 import '../../core/design/celebrate.dart';
-import '../../core/text/locale_case.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -24,6 +23,7 @@ import '../goal/goal_widgets.dart' show FamilyGoalCard;
 import '../messages/chats_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../planning/event_editor.dart';
+import '../planning/flow_rail.dart';
 import '../planning/planning_repository.dart';
 import '../planning/assignee_badge.dart';
 import '../planning/task_sheet.dart';
@@ -33,8 +33,10 @@ import 'next_up.dart';
 import 'today_bento.dart';
 import 'today_shelf.dart';
 import '../profile/profile_screen.dart';
+import '../profile/theme_sheet.dart' show ThemeToggleButton;
 import '../school/school_screens.dart' show TodayBagCards;
 import '../setup/focus.dart';
+import '../billing/launch_campaign.dart' show LaunchCampaignTodayCard;
 import '../streak/streak.dart' show StreakCelebrationListener, StreakPill;
 import '../sharing/weekly_card_screen.dart' show WeeklyStoryPrompt;
 import '../setup/setup_wizard.dart';
@@ -224,6 +226,7 @@ class TodayScreen extends ConsumerWidget {
       ElderAlertsCard(familyId: familyId),
       ElderStatusStrip(familyId: familyId),
       LiveNowStrip(familyId: familyId),
+      const LaunchCampaignTodayCard(),
       KeyedSubtree(key: const Key('today.nextUp'), child: NextUpCard(familyId: familyId, data: d)),
       TodayShelf(familyId: familyId, proposals: d.waiting),
       HallySectionHeader(title: l10n.todayFlow, color: HallyModule.tasks, count: flowCount),
@@ -299,6 +302,14 @@ class TodayHero extends StatelessWidget {
     final locale = Localizations.localeOf(context);
     final date = DateFormat('d MMMM EEEE', locale.toLanguageTag()).format(now);
     final ink = theme.colorScheme.onSurface;
+    final dateLine = Row(
+      children: [
+        Flexible(
+          child: Text(date, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: theme.colorScheme.onSurfaceVariant)),
+        ),
+        if (streak case final pill?) ...[const SizedBox(width: HallySpace.sm), pill],
+      ],
+    );
 
     return SafeArea(
       bottom: false,
@@ -307,37 +318,54 @@ class TodayHero extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                if (leading case final l?) Expanded(child: Align(alignment: Alignment.centerLeft, child: l)) else ...[
-                  const HallyWordmark(height: 26),
-                  if (streak case final pill?) ...[const SizedBox(width: HallySpace.sm), pill],
-                  const Spacer(),
-                ],
-                IconButton(
-                  key: const Key('today.tasks'),
-                  tooltip: l10n.todayAllTasks,
-                  onPressed: () => context.push('/tasks'),
-                  icon: Icon(HallyIcons.listChecks, color: ink),
+            // Five 44 pt buttons and the avatar take most of a small phone's width: the wordmark shrinks a little
+            // there instead of overflowing, and the streak pill sits by the date.
+            IconButtonTheme(
+              data: IconButtonThemeData(
+                style: IconButton.styleFrom(
+                  minimumSize: const Size.square(44),
+                  padding: const EdgeInsets.all(10),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-                ChatsButton(color: ink),
-                NotificationBell(color: ink),
-                const SizedBox(width: HallySpace.xs),
-                const ProfileButton(),
-              ],
+              ),
+              child: Row(
+                children: [
+                  if (leading case final l?)
+                    Expanded(child: Align(alignment: Alignment.centerLeft, child: l))
+                  else
+                    const Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: HallyWordmark(height: 26)),
+                      ),
+                    ),
+                  ThemeToggleButton(color: ink),
+                  IconButton(
+                    key: const Key('today.tasks'),
+                    tooltip: l10n.todayAllTasks,
+                    onPressed: () => context.push('/tasks'),
+                    icon: Icon(HallyIcons.listChecks, color: ink),
+                  ),
+                  ChatsButton(color: ink),
+                  NotificationBell(color: ink),
+                  const SizedBox(width: HallySpace.xs),
+                  const ProfileButton(),
+                ],
+              ),
             ),
             const SizedBox(height: HallySpace.sm),
             if (compact) ...[
-              Text(date, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: theme.colorScheme.onSurfaceVariant)),
+              dateLine,
               const SizedBox(height: 2),
               Text(greeting, key: const Key('today.greeting'), style: theme.textTheme.headlineSmall?.copyWith(height: 1.1)),
               const SizedBox(height: HallySpace.md - 2),
               const AskHallyBar(),
               const SizedBox(height: HallySpace.sm),
             ] else if (bento) ...[
+              if (streak case final pill?) Align(alignment: Alignment.centerLeft, child: pill),
               TodayGreetingCard(greeting: greeting, data: data, line: caregiverFor),
             ] else ...[
-              Text(date, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: theme.colorScheme.onSurfaceVariant)),
+              dateLine,
               const SizedBox(height: 2),
               Text(greeting, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.1)),
               const SizedBox(height: HallySpace.md),
@@ -911,77 +939,12 @@ class TodayFlow extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final r in rows) HallyEntrance(index: n, child: _FlowRow(time: r.$1, color: r.$2, first: n++ == 0, last: n == total, child: r.$3)),
+        for (final r in rows) HallyEntrance(index: n, child: FlowRow(time: r.$1, color: r.$2, first: n++ == 0, last: n == total, child: r.$3)),
         if (later.isNotEmpty) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(_FlowRow.railLeft, HallySpace.sm, 0, HallySpace.xs),
-            child: Text(upperCaseFor(l10n.flowLater, Localizations.localeOf(context)),
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(letterSpacing: 1, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurfaceVariant)),
-          ),
-          for (final w in later) HallyEntrance(index: n, child: _FlowRow(time: '', color: HallyModule.tasks, first: n++ == 0, last: n == total, child: w)),
+          const FlowLaterHeader(),
+          for (final w in later) HallyEntrance(index: n, child: FlowRow(time: '', color: HallyModule.tasks, first: n++ == 0, last: n == total, child: w)),
         ],
       ],
-    );
-  }
-}
-
-/// One timeline row: time on the left, the rail with its dot, then the card.
-class _FlowRow extends StatelessWidget {
-  const _FlowRow({required this.time, required this.color, required this.first, required this.last, required this.child});
-
-  static const timeWidth = 46.0;
-  static const railLeft = timeWidth + 26 + HallySpace.xs;
-
-  final String time;
-  final Color color;
-  final bool first;
-  final bool last;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final b = theme.brightness;
-    final line = b == Brightness.dark ? HallyColors.lineDark : HallyColors.line;
-    final late = color == HallyColors.apricot;
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            width: timeWidth,
-            child: Padding(
-              padding: const EdgeInsets.only(top: HallySpace.md + 2),
-              child: Text(time,
-                  textAlign: TextAlign.right,
-                  maxLines: 2,
-                  style: theme.textTheme.labelLarge?.copyWith(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                      color: late ? HallyColors.accent(HallyColors.error, b) : theme.colorScheme.onSurfaceVariant)),
-            ),
-          ),
-          SizedBox(
-            width: 26,
-            child: Column(children: [
-              Container(width: 2, height: HallySpace.md + 4, color: first ? Colors.transparent : line),
-              Container(
-                width: 12,
-                height: 12,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: HallyColors.accent(color, b),
-                  border: Border.all(color: theme.scaffoldBackgroundColor, width: 2),
-                ),
-              ),
-              Expanded(child: Container(width: 2, color: last ? Colors.transparent : line)),
-            ]),
-          ),
-          const SizedBox(width: HallySpace.xs),
-          Expanded(child: child),
-        ],
-      ),
     );
   }
 }

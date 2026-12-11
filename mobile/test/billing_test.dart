@@ -8,13 +8,14 @@ import 'package:hally/core/api/api_client.dart';
 import 'package:hally/core/auth/auth_repository.dart';
 import 'package:hally/core/design/theme.dart';
 import 'package:hally/features/billing/billing_repository.dart';
+import 'package:hally/features/billing/launch_campaign.dart';
 import 'package:hally/features/billing/paywall_screen.dart';
 import 'package:hally/l10n/gen/app_localizations.dart';
 
 const _me = Me(id: 'u1', displayName: 'Ayşe', locale: 'tr', families: [FamilyRef(id: 'f1', name: 'Yılmaz')]);
 
 const _free = PlanLimits(maxAdults: 2, scansPerWeek: 3, scansPerMonth: 0, activeShareLinks: 3, remindersPerItem: 1);
-const _plus = PlanLimits(maxAdults: 6, scansPerWeek: 0, scansPerMonth: 100, activeShareLinks: 0, remindersPerItem: 5, assistantPerMonth: 300);
+const _plus = PlanLimits(maxAdults: 6, scansPerWeek: 0, scansPerMonth: 100, activeShareLinks: 0, remindersPerItem: 5);
 
 Entitlement _entitlement({bool plus = false, bool trialAvailable = true, int scans = 3}) => Entitlement(
       plan: plus ? 'Plus' : 'Free',
@@ -46,11 +47,13 @@ Entitlement _coveredBy(String name, {bool payerInFamily = true}) => Entitlement(
       purchasedByInFamily: payerInFamily,
       canPurchase: !payerInFamily,
       limits: _plus,
-      usage: const Usage(adults: 2, scansThisWeek: 0, scansThisMonth: 12, activeShareLinks: 1, assistantThisMonth: 42),
+      usage: const Usage(adults: 2, scansThisWeek: 0, scansThisMonth: 12, activeShareLinks: 1),
     );
 
 class _FakeBilling implements BillingRepository {
-  _FakeBilling({this.trialAvailable = true, this.fixed});
+  _FakeBilling({this.trialAvailable = true, this.fixed, this.campaign});
+
+  final LaunchCampaign? campaign;
 
   final bool trialAvailable;
 
@@ -60,12 +63,16 @@ class _FakeBilling implements BillingRepository {
   final purchases = <String>[];
 
   @override
-  Future<Catalog> catalog() async => const Catalog(
-        products: [Product(id: 'hally_plus_monthly', period: 'monthly'), Product(id: 'hally_plus_yearly', period: 'yearly')],
+  Future<Catalog> catalog() async => Catalog(
+        products: const [
+          Product(id: 'hally_plus_monthly', period: 'monthly'),
+          Product(id: 'hally_plus_yearly', period: 'yearly', fallbackPrices: {'TRY': '₺799,99'}),
+        ],
         trialDays: 7,
         free: _free,
         plus: _plus,
-        stores: [],
+        stores: const [],
+        campaign: campaign,
       );
 
   @override
@@ -108,7 +115,7 @@ class _FakeStore implements StoreGateway {
 }
 
 /// Home has a button that fails with a 402 like the API does, so the paywall opens through the real helper.
-Widget _app(_FakeBilling billing, {StoreGateway? store, String start = '/'}) {
+Widget _app(_FakeBilling billing, {StoreGateway? store, String start = '/', DateTime Function()? clock, List<Override> extra = const []}) {
   final router = GoRouter(
     initialLocation: start,
     routes: [
@@ -126,6 +133,7 @@ Widget _app(_FakeBilling billing, {StoreGateway? store, String start = '/'}) {
       ),
       GoRoute(path: '/paywall', builder: (_, s) => PaywallScreen(trigger: s.uri.queryParameters['trigger']!)),
       GoRoute(path: '/plan', builder: (_, __) => const PlanScreen()),
+      GoRoute(path: '/today', builder: (_, __) => const Scaffold(body: Column(children: [LaunchCampaignTodayCard()]))),
     ],
   );
   return ProviderScope(
@@ -133,6 +141,8 @@ Widget _app(_FakeBilling billing, {StoreGateway? store, String start = '/'}) {
       meProvider.overrideWith((ref) async => _me),
       billingRepositoryProvider.overrideWithValue(billing),
       if (store != null) storeGatewayProvider.overrideWithValue(store),
+      if (clock != null) campaignClockProvider.overrideWithValue(clock),
+      ...extra,
     ],
     child: MaterialApp.router(
       theme: buildHallyTheme(Brightness.light),
@@ -306,31 +316,120 @@ void main() {
     expect(find.text('7 gün ücretsiz başla'), findsOneWidget);
   });
 
-  testWidgets('Plus shows its fair use: 300 messages to Hally a month, counted on the plan screen', (tester) async {
+  testWidgets('Plus shows Hally messages without a monthly number (the abuse cap stays hidden)', (tester) async {
     _phone(tester);
     await tester.pumpWidget(_app(_FakeBilling(fixed: _coveredBy('Ayşe')), start: '/plan'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.byKey(const Key('plan.assistant')), 200);
-    expect(find.text('42 / 300'), findsOneWidget);
-
-    await tester.pumpWidget(_app(_FakeBilling(), start: '/paywall?trigger=assistant_limit'));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Ayda 300'), 200);
-    expect(find.text('Ayda 300'), findsOneWidget);
+    expect(find.byKey(const Key('plan.assistant')), findsNothing);
+    expect(find.textContaining('300'), findsNothing);
+    expect(find.textContaining('1000'), findsNothing);
   });
 
-  test('a 429 fair-use answer carries the limit and the renewal day', () {
+  test('a 429 monthly-cap answer carries the reopening day', () {
     final e = ApiClient.toApiException(DioException(
       requestOptions: RequestOptions(path: '/x'),
       response: Response(
         requestOptions: RequestOptions(path: '/x'),
         statusCode: 429,
-        data: {'code': 'assistant.monthly_limit', 'title': 'used', 'limit': 300, 'resetsAt': '2026-12-31T21:00:00+00:00'},
+        data: {'code': 'assistant.monthly_limit', 'title': 'paused', 'resetsAt': '2026-12-31T21:00:00+00:00'},
       ),
     ));
     expect(e.monthlyLimitReached, isTrue);
     expect(e.needsPlus, isFalse);
-    expect(e.limit, 300);
     expect(e.resetsAt!.toUtc(), DateTime.utc(2026, 12, 31, 21));
   });
+
+  group('launch price campaign', () {
+    final now = DateTime(2027, 1, 19, 16, 17, 0);
+    final campaign = LaunchCampaign(
+        endsAt: DateTime(2027, 1, 31, 23, 59, 59), productId: 'hally_plus_yearly', pricesAfter: const {'TRY': '₺999,99'});
+
+    testWidgets('the paywall counts down to the one real end date, with the price after it and the price lock', (tester) async {
+      _phone(tester);
+      final store = _FakeStore();
+      await tester.pumpWidget(_app(_FakeBilling(campaign: campaign), store: store, start: '/paywall?trigger=campaign', clock: () => now));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('campaign.card')), findsOneWidget);
+      expect(find.text('Bitiş: 31 Ocak'), findsOneWidget);
+      expect(find.text('12'), findsOneWidget, reason: '12 days');
+      expect(find.text('07'), findsOneWidget, reason: '7 hours');
+      expect(find.text('42'), findsOneWidget, reason: '42 minutes');
+      expect(find.textContaining('1 Şubat itibarıyla ₺999,99'), findsOneWidget);
+      expect(find.text('Lansman fiyatı'), findsWidgets);
+      expect(find.text('Lansman fiyatıyla başla · 7 gün ücretsiz'), findsOneWidget);
+
+      // Monthly is not part of the campaign: the button goes back to the usual text.
+      await tester.ensureVisible(find.byKey(const Key('paywall.product.hally_plus_monthly')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('paywall.product.hally_plus_monthly')));
+      await tester.pumpAndSettle();
+      expect(find.text('7 gün ücretsiz başla'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('paywall.product.hally_plus_yearly')));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byKey(const Key('campaign.lock')), 200);
+      expect(find.byKey(const Key('campaign.lock')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('paywall.trial')));
+      await tester.pumpAndSettle();
+      expect(store.bought, ['hally_plus_yearly+trial'], reason: 'the store sells its own (launch) price');
+    });
+
+    testWidgets('on the last day it counts seconds in apricot, and the campaign disappears when the date passes', (tester) async {
+      _phone(tester);
+      var t = DateTime(2027, 1, 31, 16, 17, 41);
+      await tester.pumpWidget(_app(_FakeBilling(campaign: campaign), store: _FakeStore(), start: '/paywall?trigger=campaign', clock: () => t));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('campaign.lastDay')), findsOneWidget);
+      expect(find.text('Son gün'), findsOneWidget);
+      expect(find.text('07'), findsOneWidget);
+      expect(find.text('42'), findsOneWidget);
+      expect(find.text('18'), findsOneWidget);
+      expect(find.text('Bugün bitmeden başla · 7 gün ücretsiz'), findsOneWidget);
+
+      t = t.add(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('17'), findsOneWidget, reason: 'the countdown moves every second');
+
+      t = DateTime(2027, 2, 1, 0, 0, 1);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byKey(const Key('campaign.lastDay')), findsNothing, reason: 'never restarts: once the date passes it is gone');
+      expect(find.byKey(const Key('campaign.lock'), skipOffstage: false), findsNothing);
+      expect(find.text('7 gün ücretsiz başla'), findsOneWidget);
+    });
+
+    testWidgets('Today card: only for a parent who can buy, and closing it keeps it away for a week', (tester) async {
+      _phone(tester);
+      final dismiss = _FakeDismiss();
+      await tester.pumpWidget(_app(_FakeBilling(campaign: campaign),
+          start: '/today', clock: () => now, extra: [campaignDismissStoreProvider.overrideWithValue(dismiss)]));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('today.campaign')), findsOneWidget);
+      expect(find.text('12 gün kaldı'), findsOneWidget);
+      expect(find.text('Hally Plus yıllık ₺799,99, tüm aile için. 1 Şubat itibarıyla ₺999,99.'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('today.campaign.close')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('today.campaign')), findsNothing);
+      expect(dismiss.at, now);
+
+      // A family whose plan is already paid never sees it.
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(_app(_FakeBilling(campaign: campaign, fixed: _coveredBy('Ayşe')),
+          start: '/today', clock: () => now, extra: [campaignDismissStoreProvider.overrideWithValue(_FakeDismiss())]));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('today.campaign')), findsNothing);
+    });
+  });
+}
+
+class _FakeDismiss implements CampaignDismissStore {
+  DateTime? at;
+
+  @override
+  Future<DateTime?> dismissedAt() async => at;
+
+  @override
+  Future<void> dismiss(DateTime when) async => at = when;
 }

@@ -36,10 +36,11 @@ public class PlanLimitException(string code, string trigger, int limit, string m
     public int Limit { get; } = limit;
 }
 
-/// <summary>The family used its fair-use messages to Hally for this month (Plus). Not a paywall: mapped to 429 with
-/// <c>assistant.monthly_limit</c>, <c>limit</c> and <c>resetsAt</c> (the 1st of next month, family time).</summary>
+/// <summary>The family reached the hidden monthly cap on messages to Hally (Plus: 1,000). Not a paywall: mapped to 429
+/// with <c>assistant.monthly_limit</c> and <c>resetsAt</c> (the 1st of next month, family time). The app does not show
+/// the number.</summary>
 public class AssistantFairUseException(int limit, DateTimeOffset resetsAt)
-    : Exception($"The family has used this month's {limit} messages to Hally. They renew on the 1st.")
+    : Exception("Messages to Hally are paused for this family until the 1st of next month.")
 {
     public const string Code = "assistant.monthly_limit";
     public int Limit { get; } = limit;
@@ -94,13 +95,14 @@ public class EntitlementService(HallyDbContext db, IOptions<BillingOptions> opti
     public async Task<PlanLimits> CurrentLimitsAsync(Guid familyId, CancellationToken ct) => (await LimitsAsync(familyId, ct)).Limits;
 
     /// <summary>Before a message to Hally (typed or spoken). Counts the whole family's messages this week (free plan)
-    /// and this month (fair use on Plus).</summary>
-    public async Task EnsureCanAskAsync(Guid familyId, CancellationToken ct)
+    /// and this month (Plus: a note after 300, a hidden stop at 1,000). Returns the note threshold once it has been
+    /// reached this month, else null.</summary>
+    public async Task<int?> EnsureCanAskAsync(Guid familyId, CancellationToken ct)
     {
         var (plan, limits) = await LimitsAsync(familyId, ct);
-        if (limits.AssistantPerWeek <= 0 && limits.AssistantPerMonth <= 0)
+        if (limits.AssistantPerWeek <= 0 && limits.AssistantPerMonth <= 0 && limits.AssistantNoticePerMonth <= 0)
         {
-            return;
+            return null;
         }
 
         var (weekStart, monthStart) = await WindowsAsync(familyId, clock.GetUtcNow(), ct);
@@ -110,10 +112,18 @@ public class EntitlementService(HallyDbContext db, IOptions<BillingOptions> opti
                 $"The {plan} plan includes {limits.AssistantPerWeek} messages to Hally per week.");
         }
 
-        if (limits.AssistantPerMonth > 0 && !PlanLimits.Allows(limits.AssistantPerMonth, await AssistantSinceAsync(familyId, monthStart, ct)))
+        if (limits.AssistantPerMonth <= 0 && limits.AssistantNoticePerMonth <= 0)
+        {
+            return null;
+        }
+
+        var thisMonth = await AssistantSinceAsync(familyId, monthStart, ct);
+        if (!PlanLimits.Allows(limits.AssistantPerMonth, thisMonth))
         {
             throw new AssistantFairUseException(limits.AssistantPerMonth, await NextMonthStartAsync(familyId, ct));
         }
+
+        return limits.AssistantNoticePerMonth > 0 && thisMonth >= limits.AssistantNoticePerMonth ? limits.AssistantNoticePerMonth : null;
     }
 
     /// <summary>Before blocking one more app on a child's devices.</summary>

@@ -38,8 +38,9 @@ first); `Declined`. A direct call ends when either side leaves; a family call wh
 Signals:
 
 - Live channel (`/hubs/chat`): `CallChanged {familyId, call}` to every adult in the call on each change.
-- Push `CallIncoming` (Android: data message, the app shows a full-screen incoming call; iPhone: normal alert until
-  VoIP push/CallKit is set up), `CallEnded` (silent, stops ringing), `CallMissed` (missed call notification).
+- Push `CallIncoming` (Android: data message, the app shows a full-screen incoming call; iPhone with a VoIP token: a
+  VoIP push straight to Apple instead, see below; older iPhone apps: normal alert), `CallEnded` (silent, stops
+  ringing), `CallMissed` (missed call notification; on iPhone also `content-available`, so CallKit stops ringing).
 - LiveKit webhook `POST /api/v1/livekit/webhook` (signed with the API secret): `participant_left` and `room_finished`
   end calls that no app hung up. A minutely job (`call-sweep`) turns calls that rang too long into missed calls.
 
@@ -75,7 +76,24 @@ in `.env`. Without LiveKit settings the API answers 503 `call.unavailable`.
 - Media: `livekit_client` pinned below 2.14 (2.14 downloads a Rust library at build time).
 - Ringing: live channel `CallChanged`, `GET calls/open` when the app comes to the front, and the child's phone polls
   every 4 s while open. With the app closed, Android draws a full-screen ringing notification (Reddet / Kabul et);
-  iPhone shows the server's alert until CallKit/VoIP push is added (needs the Apple developer account).
+  iPhone rings on its own call screen (CallKit), see below.
+
+## iPhone: CallKit + VoIP push
+
+- `ios/Runner/CallKitBridge.swift` registers for PushKit VoIP pushes and shows each one as a CallKit call (lock
+  screen, Focus rules, Kabul et / Reddet like a phone call). iOS requires every VoIP push to show a call, so only
+  ringing calls go this way; "ended" and "missed" use the normal push.
+- The app sends the VoIP token with its device registration: `PUT /api/v1/me/devices {platform: "ios", token, voipToken}`
+  and, on a child's or Kolay mod phone, `PUT /api/v1/child/push-token {token, voipToken}` (columns `voip_token`).
+- The server sends VoIP pushes itself over APNs HTTP/2 (`VoipPush.cs`, topic `app.hally.voip`, push type `voip`,
+  expires after 45 s), signed with the APNs auth key (.p8) that Firebase already uses. Settings: `APNS_KEY_ID`,
+  `APNS_TEAM_ID`, `APNS_PRIVATE_KEY` (base64 of the .p8 on one line) in `deploy/.env`. Empty = iPhones get the
+  normal alert as before (rings only while Hally is open).
+- Hally closed: iOS starts it in the background without the Flutter screen. Reddet runs in the background engine
+  (`hally://call/decline`); after Kabul et the call is joined as soon as Hally opens (the Hally button on the call
+  screen); nobody opens it within 60 s → the call is declined. Hally running (also in the background): Kabul et
+  joins at once; a call answered on the call screen stays there until it ends.
+- Dart side: `lib/features/calls/callkit.dart` (`IosCallKit`), wired into `CallController`.
 
 ## Çocuklarla ve bakıcıyla iletişim (mesaj + arama)
 

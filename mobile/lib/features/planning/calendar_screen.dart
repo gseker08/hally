@@ -22,7 +22,9 @@ import '../exams/exams.dart';
 import '../rides/rides_widgets.dart' show EventRideRow;
 import '../notifications/notification_routes.dart';
 import '../../core/api/api_error_text.dart';
+import '../home/today_screen.dart' show TaskTile;
 import 'event_editor.dart';
+import 'flow_rail.dart';
 import 'planning_repository.dart';
 import 'package:hally/core/design/icons.dart';
 
@@ -137,7 +139,22 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     // Phone and shared calendars belong to the whole family view: a child filter hides them, like untagged events.
     final outside =
         caregiver || child != null ? const <OutsideEvent>[] : ref.watch(outsideEventsProvider(range)).valueOrNull ?? const <OutsideEvent>[];
-    bool hasEvents(DateTime d) => (events.valueOrNull?.any((e) => DateUtils.isSameDay(e.startsAt, d)) ?? false) || outside.any((e) => _onDay(e, d));
+    // Open tasks with a date join the day's rail and the dots; the API already hides what a caregiver may not see.
+    final tasks = filterForProfile(ref, familyId, ref.watch(tasksProvider((familyId, 'Open'))).valueOrNull ?? const <TaskItem>[], (t) => t.childIds)
+        .where((t) => t.dueAt != null)
+        .toList();
+    final colors = {for (final c in watchPeople(ref, familyId)) c.id: childColor(c.color)};
+    final muted = theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.55);
+    // One dot per item in the first tagged person's colour; whole-family and outside items are grey.
+    Color dotOf(List<String> childIds) => childIds.map((id) => colors[id]).whereType<Color>().firstOrNull ?? muted;
+    List<Color> dotsFor(DateTime d) => [
+          for (final e in events.valueOrNull ?? const <EventItem>[])
+            if (DateUtils.isSameDay(e.startsAt, d)) dotOf(e.childIds),
+          for (final t in tasks)
+            if (DateUtils.isSameDay(t.dueAt, d)) dotOf(t.childIds),
+          for (final e in outside)
+            if (_onDay(e, d)) muted,
+        ];
 
     return Scaffold(
       appBar: AppBar(
@@ -214,7 +231,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                         child: _DayChip(
                           day: d,
                           selected: DateUtils.isSameDay(d, _selected),
-                          hasEvents: hasEvents(d),
+                          dots: dotsFor(d),
                           locale: locale,
                           onTap: () => setState(() => _selected = d),
                         ),
@@ -230,7 +247,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 range: range,
                 month: _selected.month,
                 selected: _selected,
-                hasEvents: hasEvents,
+                dots: dotsFor,
                 locale: locale,
                 onTap: (d) => setState(() => _selected = d),
               ),
@@ -244,22 +261,23 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 final today = events.where((e) => DateUtils.isSameDay(e.startsAt, _selected)).toList();
                 final outsideToday = outside.where((e) => _onDay(e, _selected)).toList();
                 final studyRows = ExamStudyRows(familyId: familyId, day: _selected, childId: child);
-                if (today.isEmpty && outsideToday.isEmpty && !ref.watch(hasStudyRowsProvider((familyId, _selected, child)))) {
+                final tasksToday = tasks.where((t) => DateUtils.isSameDay(t.dueAt, _selected)).toList();
+                if (today.isEmpty && outsideToday.isEmpty && tasksToday.isEmpty && !ref.watch(hasStudyRowsProvider((familyId, _selected, child)))) {
                   return HallyEmptyState(icon: HallyIcons.calendarCheck, title: l10n.calendarEmpty, body: l10n.calendarEmptyBody);
                 }
-                final rows = <(DateTime, bool, Widget)>[
-                  for (final e in outsideToday) (e.start, e.allDay, _OutsideEventCard(event: e)),
+                final rows = <(DateTime, bool, Color, Widget)>[
+                  for (final e in outsideToday) (e.start, e.allDay, muted, _OutsideEventCard(event: e)),
                   for (final e in today)
                     (
                       e.startsAt,
                       e.allDay,
+                      e.examId != null ? HallyModule.study : HallyModule.calendar,
                       Card(
                         child: ListTile(
                           key: Key('event.${e.id}'),
                           onTap: ref.watch(isCaregiverProvider) ? null : () => _editEvent(familyId, e),
-                          leading: e.examId != null
-                              ? const HallyIconBadge(icon: HallyIcons.notePencil, color: HallyModule.study)
-                              : const HallyIconBadge(icon: HallyIcons.calendarBlank, color: HallyModule.calendar),
+                          // The rail's dot already says event (lavender) or exam (study): no icon badge, more room for the title.
+                          contentPadding: const EdgeInsets.only(left: HallySpace.md, right: HallySpace.xs),
                           title: Row(
                             children: [
                               Expanded(child: Text(e.title, style: theme.textTheme.titleSmall)),
@@ -284,12 +302,29 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                         ),
                       )
                     ),
+                  for (final t in tasksToday)
+                    if (!t.allDay) (t.dueAt!, false, HallyModule.tasks, TaskTile(key: ValueKey('calendar.task.${t.id}'), task: t, familyId: familyId, color: HallyColors.mint)),
                 ];
-                // All-day first, then by time; Hally and outside events interleave.
+                // All-day first, then by time; Hally and outside events and timed tasks interleave on one rail.
                 rows.sort((a, b) => a.$2 != b.$2 ? (a.$2 ? -1 : 1) : a.$1.compareTo(b.$1));
+                final later = [
+                  for (final t in tasksToday)
+                    if (t.allDay) TaskTile(key: ValueKey('calendar.task.${t.id}'), task: t, familyId: familyId, color: HallyColors.mint),
+                ];
+                final total = rows.length + later.length;
+                var n = 0;
+                String timeOf((DateTime, bool, Color, Widget) r) => r.$2 ? l10n.reviewAllDay : TimeOfDay.fromDateTime(r.$1).format(context);
                 return ListView(
                   padding: const EdgeInsets.fromLTRB(HallySpace.md, 0, HallySpace.md, 120),
-                  children: [studyRows, for (final r in rows) r.$3],
+                  children: [
+                    _DayHeader(day: _selected, count: rows.length + later.length, locale: locale),
+                    studyRows,
+                    for (final r in rows) FlowRow(time: timeOf(r), color: r.$3, first: n++ == 0, last: n == total, child: r.$4),
+                    if (later.isNotEmpty) ...[
+                      const FlowLaterHeader(),
+                      for (final w in later) FlowRow(time: '', color: HallyModule.tasks, first: n++ == 0, last: n == total, child: w),
+                    ],
+                  ],
                 );
               },
             ),
@@ -452,7 +487,7 @@ class _MonthGrid extends StatelessWidget {
     required this.range,
     required this.month,
     required this.selected,
-    required this.hasEvents,
+    required this.dots,
     required this.locale,
     required this.onTap,
   });
@@ -460,7 +495,7 @@ class _MonthGrid extends StatelessWidget {
   final CalendarRange range;
   final int month;
   final DateTime selected;
-  final bool Function(DateTime) hasEvents;
+  final List<Color> Function(DateTime) dots;
   final String locale;
   final ValueChanged<DateTime> onTap;
 
@@ -495,7 +530,7 @@ class _MonthGrid extends StatelessWidget {
                       inMonth: d.month == month,
                       isToday: d == today,
                       selected: DateUtils.isSameDay(d, selected),
-                      hasEvents: hasEvents(d),
+                      dots: dots(d),
                       onTap: () => onTap(d),
                     ),
                   ),
@@ -513,7 +548,7 @@ class _MonthCell extends StatelessWidget {
     required this.inMonth,
     required this.isToday,
     required this.selected,
-    required this.hasEvents,
+    required this.dots,
     required this.onTap,
   });
 
@@ -521,43 +556,23 @@ class _MonthCell extends StatelessWidget {
   final bool inMonth;
   final bool isToday;
   final bool selected;
-  final bool hasEvents;
+  final List<Color> dots;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final fg = selected
-        ? Colors.white
-        : inMonth
-            ? theme.colorScheme.onSurface
-            : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5);
     return InkWell(
       key: Key('calendar.day.${day.year}-${day.month}-${day.day}'),
       borderRadius: BorderRadius.circular(HallyRadius.sm),
       onTap: onTap,
-      child: Container(
-        margin: const EdgeInsets.all(2),
-        height: 44,
-        decoration: BoxDecoration(
-          gradient: selected ? HallyGradients.cherry : null,
-          borderRadius: BorderRadius.circular(HallyRadius.sm),
-          border: isToday && !selected ? Border.all(color: theme.colorScheme.primary) : null,
-        ),
+      child: SizedBox(
+        height: 52,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text('${day.day}', style: theme.textTheme.bodyMedium?.copyWith(color: fg, fontWeight: isToday ? FontWeight.w700 : null)),
-            const SizedBox(height: 2),
-            Container(
-              width: 5,
-              height: 5,
-              decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: hasEvents
-                      ? (selected ? Colors.white : HallyColors.accent(HallyModule.calendar, Theme.of(context).brightness))
-                      : Colors.transparent),
-            ),
+            _DayNumber(day: day, selected: selected, isToday: isToday, dimmed: !inMonth),
+            const SizedBox(height: 3),
+            DayDots(colors: dots),
           ],
         ),
       ),
@@ -565,19 +580,129 @@ class _MonthCell extends StatelessWidget {
   }
 }
 
-class _DayChip extends StatelessWidget {
-  const _DayChip({required this.day, required this.selected, required this.hasEvents, required this.locale, required this.onTap});
+/// The day number: the selected day in a dark (ink) circle, today with a thin cherry ring. Cherry stays for actions.
+class _DayNumber extends StatelessWidget {
+  const _DayNumber({required this.day, required this.selected, required this.isToday, this.dimmed = false});
 
   final DateTime day;
   final bool selected;
-  final bool hasEvents;
+  final bool isToday;
+  final bool dimmed;
+  static const double size = 32;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final b = theme.brightness;
+    final fg = selected
+        ? theme.colorScheme.surface
+        : isToday
+            ? HallyColors.readableOn(HallyColors.cherry, b)
+            : dimmed
+                ? theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5)
+                : theme.colorScheme.onSurface;
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: selected ? theme.colorScheme.onSurface : null,
+        border: isToday && !selected ? Border.all(color: HallyColors.accent(HallyColors.cherry, b), width: 1.5) : null,
+      ),
+      child: Text('${day.day}',
+          style: theme.textTheme.bodyMedium?.copyWith(
+              color: fg, fontWeight: selected || isToday ? FontWeight.w800 : FontWeight.w500, fontFeatures: const [FontFeature.tabularFigures()])),
+    );
+  }
+}
+
+/// Up to three dots in the items' colours, then "+N". Takes the same height when empty so rows line up.
+class DayDots extends StatelessWidget {
+  const DayDots({super.key, required this.colors, this.onDark = false});
+
+  final List<Color> colors;
+
+  /// On the selected (dark) chip the dots turn the chip's text colour.
+  final bool onDark;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final extra = colors.length - 3;
+    return SizedBox(
+      height: 8,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final c in colors.take(3))
+            Container(
+              width: 6,
+              height: 6,
+              margin: const EdgeInsets.symmetric(horizontal: 1.5),
+              decoration: BoxDecoration(shape: BoxShape.circle, color: onDark ? theme.colorScheme.surface : c),
+            ),
+          if (extra > 0)
+            Padding(
+              padding: const EdgeInsets.only(left: 1),
+              child: Text('+$extra',
+                  style: TextStyle(
+                      fontSize: 9, height: 1, fontWeight: FontWeight.w800, color: onDark ? theme.colorScheme.surface : theme.colorScheme.onSurfaceVariant)),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Bugün · 9 Aralık" (or the chosen day) above the rail, with how many things it holds.
+class _DayHeader extends StatelessWidget {
+  const _DayHeader({required this.day, required this.count, required this.locale});
+
+  final DateTime day;
+  final int count;
+  final String locale;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    final isToday = DateUtils.isSameDay(day, DateTime.now());
+    final label = isToday ? '${l10n.calendarToday} · ${DateFormat.MMMMd(locale).format(day)}' : DateFormat.MMMMEEEEd(locale).format(day);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(HallySpace.xs, HallySpace.sm, 0, HallySpace.sm),
+      child: Row(
+        children: [
+          Flexible(
+            child: Semantics(
+              header: true,
+              child: Text(label, key: const Key('calendar.dayHeader'), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+            ),
+          ),
+          if (count > 0) ...[
+            const SizedBox(width: HallySpace.sm),
+            HallyPill(label: '$count', color: theme.colorScheme.onSurfaceVariant),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _DayChip extends StatelessWidget {
+  const _DayChip({required this.day, required this.selected, required this.dots, required this.locale, required this.onTap});
+
+  final DateTime day;
+  final bool selected;
+  final List<Color> dots;
   final String locale;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final fg = selected ? Colors.white : theme.colorScheme.onSurface;
+    final isToday = DateUtils.isSameDay(day, DateTime.now());
+    final fg = selected ? theme.colorScheme.surface : theme.colorScheme.onSurface;
     return InkWell(
       borderRadius: BorderRadius.circular(HallyRadius.md),
       onTap: onTap,
@@ -586,24 +711,17 @@ class _DayChip extends StatelessWidget {
         margin: const EdgeInsets.all(2),
         padding: const EdgeInsets.symmetric(vertical: HallySpace.sm),
         decoration: BoxDecoration(
-          gradient: selected ? HallyGradients.cherry : null,
+          color: selected ? theme.colorScheme.onSurface : null,
           borderRadius: BorderRadius.circular(HallyRadius.md),
+          border: isToday && !selected ? Border.all(color: HallyColors.accent(HallyColors.cherry, theme.brightness), width: 1.5) : null,
         ),
         child: Column(
           children: [
             Text(DateFormat.E(locale).format(day), style: theme.textTheme.labelSmall?.copyWith(color: fg)),
             const SizedBox(height: 2),
-            Text('${day.day}', style: theme.textTheme.titleMedium?.copyWith(color: fg)),
-            const SizedBox(height: 2),
-            Container(
-              width: 5,
-              height: 5,
-              decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: hasEvents
-                      ? (selected ? Colors.white : HallyColors.accent(HallyModule.calendar, Theme.of(context).brightness))
-                      : Colors.transparent),
-            ),
+            Text('${day.day}', style: theme.textTheme.titleMedium?.copyWith(color: fg, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 3),
+            DayDots(colors: dots, onDark: selected),
           ],
         ),
       ),

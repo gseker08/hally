@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hally/features/home/today_widget.dart';
+import 'package:hally/features/home/widget_privacy.dart';
 import 'package:hally/features/planning/planning_repository.dart';
 import 'package:hally/l10n/gen/app_localizations.dart';
 import 'package:flutter/widgets.dart';
@@ -13,6 +14,15 @@ EventItem event(String title, DateTime at, {bool allDay = false}) =>
     EventItem(id: title, title: title, startsAt: at, allDay: allDay);
 
 void main() {
+  test('hidden names become initials, whole words only, any case and Turkish suffixes kept', () {
+    const names = ['Ela', 'Deniz', 'İpek'];
+    expect(hideChildNames("Ela'yı okuldan al", names), "E.'yı okuldan al");
+    expect(hideChildNames('Deniz ve ela yüzmede', names), 'D. ve E. yüzmede');
+    expect(hideChildNames('Elastik bant al', names), 'Elastik bant al');
+    expect(hideChildNames('İpek uyuyor', names), 'İ. uyuyor');
+    expect(hideChildNames('Ela ekranda', const []), 'Ela ekranda');
+  });
+
   final now = DateTime(2026, 11, 23, 14, 0);
 
   test('orders timed items first, then all-day events, then tasks without a time; drops what has passed', () {

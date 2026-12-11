@@ -41,6 +41,18 @@ class LiveTimer {
 
   String get key => '$type:$childId';
 
+  /// The same timer with another title (the widget's name-free one).
+  LiveTimer withTitle(String title) => LiveTimer(
+      type: type,
+      familyId: familyId,
+      childId: childId,
+      title: title,
+      body: body,
+      emoji: emoji,
+      countingSince: countingSince,
+      until: until,
+      startedByUserId: startedByUserId);
+
   Map<String, Object?> toJson() => {
         'type': type,
         'familyId': familyId,

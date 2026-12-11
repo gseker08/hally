@@ -34,6 +34,7 @@ import 'easy_messages.dart';
 import 'easy_mood.dart';
 import 'easy_voice.dart';
 import 'package:hally/core/design/icons.dart';
+import '../calls/callkit.dart';
 
 /// One planned medicine on the Kolay mod home.
 class EasyMedication {
@@ -314,7 +315,7 @@ class _EasyShellState extends ConsumerState<EasyShell> with WidgetsBindingObserv
           ref.invalidate(easyHomeProvider);
         });
         final token = await push.token();
-        if (token != null) await ref.read(childCallsApiProvider).registerPushToken(token);
+        if (token != null) await ref.read(childCallsApiProvider).registerPushToken(token, voipToken: await IosCallKit.waitForToken());
       }
     } catch (_) {
       // Next start tries again.
