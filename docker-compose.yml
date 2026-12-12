@@ -1,3 +1,7 @@
+# DEVELOPMENT ONLY. Never run this file on the production server (use deploy/docker-compose.prod.yml there):
+# it signs anyone in through the dev provider, has a public LiveKit secret and an open Seq.
+# Ports listen on this computer only (127.0.0.1); the Android emulator still reaches them at 10.0.2.2.
+# To test with a real phone on your Wi-Fi, set DEV_BIND=0.0.0.0 in .env.
 services:
   postgres:
     image: postgres:16-alpine
@@ -5,7 +9,7 @@ services:
       POSTGRES_DB: hally
       POSTGRES_USER: ${POSTGRES_USER:-hally}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
-    ports: ["${POSTGRES_PORT:-5432}:5432"]
+    ports: ["${DEV_BIND:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432"]
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-hally} -d hally"]
@@ -58,7 +62,7 @@ services:
       Calls__LiveKitUrl: ${LIVEKIT_URL:-ws://10.0.2.2:7880}
       Calls__ApiKey: devkey
       Calls__ApiSecret: dev-only-livekit-secret-change-me-0123456789
-    ports: ["${API_PORT:-8080}:8080"]
+    ports: ["${DEV_BIND:-127.0.0.1}:${API_PORT:-8080}:8080"]
     volumes: [documents:/data/documents]
 
   # Log search in development: http://localhost:5380 (no sign-in). docs/logging.md
@@ -67,13 +71,13 @@ services:
     environment:
       ACCEPT_EULA: "Y"
       SEQ_FIRSTRUN_NOAUTHENTICATION: "true"
-    ports: ["${SEQ_PORT:-5380}:80"]
+    ports: ["${DEV_BIND:-127.0.0.1}:${SEQ_PORT:-5380}:80"]
 
   # Calls in development (docs/calls.md). The Android emulator reaches it at ws://10.0.2.2:7880; for a real phone
   # set LIVEKIT_URL and LIVEKIT_NODE_IP to this computer's LAN address.
   livekit:
     image: livekit/livekit-server:v1.8.4
-    ports: ["7880:7880", "7881:7881", "7882:7882/udp"]
+    ports: ["${DEV_BIND:-127.0.0.1}:7880:7880", "${DEV_BIND:-127.0.0.1}:7881:7881", "${DEV_BIND:-127.0.0.1}:7882:7882/udp"]
     environment:
       LIVEKIT_CONFIG: |
         port: 7880

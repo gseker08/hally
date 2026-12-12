@@ -73,6 +73,8 @@ public sealed class HallyApiFactory : WebApplicationFactory<Program>, IAsyncLife
         builder.UseSetting("Calls:ApiSecret", HallyApiFactory.LiveKitSecret);
         // Every test pairs child phones from the same address; the limit itself is not what they test.
         builder.UseSetting("ChildMode:PairAttemptsPer10Minutes", "1000");
+        // Tests send hundreds of requests a second as one person; RateLimitTests turns the limits back on.
+        builder.UseSetting("RateLimit:Enabled", "false");
         builder.UseSetting("Storage:EncryptionKey", Convert.ToBase64String(new byte[32].Select((_, i) => (byte)i).ToArray()));
         builder.ConfigureServices(s =>
         {

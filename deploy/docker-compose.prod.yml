@@ -63,6 +63,19 @@ services:
       Billing__FreeLaunch: ${BILLING_FREE_LAUNCH:-true}
       Billing__Campaign__EndsAt: ${BILLING_CAMPAIGN_ENDS_AT:-}
       Billing__SandboxPurchases: "false"
+      # Store purchase checks (see deploy/.env.prod.example). Without these no purchase can be verified once FreeLaunch is off.
+      Billing__Apple__BundleId: ${APPLE_BUNDLE_ID:-}
+      Billing__Apple__IssuerId: ${APPLE_IAP_ISSUER_ID:-}
+      Billing__Apple__KeyId: ${APPLE_IAP_KEY_ID:-}
+      Billing__Apple__PrivateKey: ${APPLE_IAP_PRIVATE_KEY:-}
+      Billing__Apple__Environment: ${APPLE_IAP_ENVIRONMENT:-Production}
+      Billing__Google__PackageName: ${GOOGLE_PLAY_PACKAGE_NAME:-}
+      Billing__Google__ServiceAccountJson: ${GOOGLE_PLAY_SERVICE_ACCOUNT_JSON:-}
+      Billing__Google__NotificationToken: ${GOOGLE_PLAY_NOTIFICATION_TOKEN:-}
+      # Flood protection (Common/RateLimits.cs, docs/security.md): requests per minute.
+      RateLimit__UserPerMinute: ${RATE_LIMIT_USER_PER_MINUTE:-600}
+      RateLimit__AddressPerMinute: ${RATE_LIMIT_ADDRESS_PER_MINUTE:-300}
+      RateLimit__AuthPerMinute: ${RATE_LIMIT_AUTH_PER_MINUTE:-30}
       Privacy__AiProviderName: ${PRIVACY_AI_PROVIDER_NAME:-}
       Privacy__AiProviderNoTraining: ${PRIVACY_AI_NO_TRAINING:-false}
       Privacy__ContactEmail: ${PRIVACY_CONTACT_EMAIL:?set PRIVACY_CONTACT_EMAIL in deploy/.env}
