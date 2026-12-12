@@ -171,10 +171,20 @@ services:
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
+        set -o pipefail
         while true; do
+          # After a server reboot this container can start before PostgreSQL accepts connections.
+          until pg_isready -q; do sleep 5; done
           f=/backups/hally-$$(date +%Y-%m-%d).sql.gz
-          pg_dump --no-owner | gzip > "$$f.tmp" && mv "$$f.tmp" "$$f" && echo "backup ok: $$f"
-          find /backups -name 'hally-*.sql.gz' -mtime +$$KEEP_DAYS -delete
+          # pipefail: a failed pg_dump fails the whole line, so an empty file is never kept as a backup.
+          if pg_dump --no-owner | gzip > "$$f.tmp" && [ "$$(stat -c %s "$$f.tmp")" -gt 1024 ]; then
+            mv "$$f.tmp" "$$f" && echo "backup ok: $$f ($$(stat -c %s "$$f") bytes)"
+            # Old backups go only after a good one, so a broken week never empties the folder.
+            find /backups -name 'hally-*.sql.gz' -mtime +$$KEEP_DAYS -delete
+          else
+            rm -f "$$f.tmp"
+            echo "BACKUP FAILED: no usable dump, see the pg_dump error above" >&2
+          fi
           sleep 86400
         done
 
