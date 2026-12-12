@@ -31,6 +31,11 @@ final class BackgroundDart {
   private func start() {
     guard engine == nil else { return }
     let engine = FlutterEngine(name: "hally_background", project: nil, allowHeadlessExecution: true)
+    // Run first: Flutter aborts the app when a message handler is set on an engine that is not running yet
+    // ("Setting a message handler before the FlutterEngine has been run"). That crashed every Durdur, Verdim,
+    // Evet/Hayır and Reddet pressed outside the app. Dart's first message ("ready") comes later on this same main
+    // thread, so setting the handler right after run() misses nothing.
+    engine.run(withEntrypoint: "hallyIosBackgroundMain", libraryURI: "package:hally/features/notifications/ios_background.dart")
     let channel = FlutterMethodChannel(name: "app.hally/background", binaryMessenger: engine.binaryMessenger)
     channel.setMethodCallHandler { [weak self] call, result in
       guard call.method == "ready" else {
@@ -40,7 +45,6 @@ final class BackgroundDart {
       result(nil)
       Task { @MainActor in self?.markReady() }
     }
-    engine.run(withEntrypoint: "hallyIosBackgroundMain", libraryURI: "package:hally/features/notifications/ios_background.dart")
     // Only what the background code needs: the keychain (sign-in) and the widget storage.
     if let registrar = engine.registrar(forPlugin: "FlutterSecureStorageDarwinPlugin") {
       FlutterSecureStorageDarwinPlugin.register(with: registrar)
