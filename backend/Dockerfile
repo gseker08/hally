@@ -7,7 +7,7 @@ RUN dotnet restore backend/src/Hally.Api/Hally.Api.csproj
 COPY backend/src backend/src
 RUN dotnet publish backend/src/Hally.Api/Hally.Api.csproj -c Release -o /app --no-restore
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0
+FROM mcr.microsoft.com/dotnet/aspnet:11.0
 WORKDIR /app
 COPY --from=build /app .
 ENV ASPNETCORE_URLS=http://+:8080
