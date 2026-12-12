@@ -2770,5 +2770,11 @@
   "campaignDaysLeft": "{count, plural, =1{1 दिन बाकी} other{{count} दिन बाकी}}",
   "campaignHoursLeft": "{count, plural, =1{1 घंटा बाकी} other{{count} घंटे बाकी}}",
   "todayMoreOverdue": "{count, plural, other{+{count} पुराने बकाया काम}}",
-  "todayMoreOverdueAction": "कामों में देखें"
+  "todayMoreOverdueAction": "कामों में देखें",
+  "cameraFlashOff": "फ़्लैश बंद",
+  "cameraFlashAuto": "फ़्लैश ऑटो",
+  "cameraFlashOn": "फ़्लैश चालू",
+  "cameraFlashTorch": "टॉर्च चालू",
+  "cameraFlashChange": "फ़्लैश बदलें",
+  "cameraHint": "पूरा पन्ना फ़्रेम में रखें"
 }

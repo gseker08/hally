@@ -10,6 +10,7 @@ import 'package:hally/features/billing/billing_repository.dart';
 import 'package:hally/features/capture/capture_models.dart';
 import 'package:hally/features/capture/capture_repository.dart';
 import 'package:hally/features/capture/capture_studio.dart';
+import 'package:hally/features/capture/document_camera.dart';
 import 'package:hally/features/family/family_repository.dart';
 import 'package:hally/features/privacy/ai_consent.dart';
 import 'package:hally/l10n/gen/app_localizations.dart';
@@ -78,8 +79,9 @@ Entitlement _plan({required int used, bool selling = true}) => Entitlement(
       usage: Usage(adults: 1, scansThisWeek: used, scansThisMonth: used, activeShareLinks: 0),
     );
 
-Widget _app({required _Voice voice, required _Repo repo, Entitlement? plan, CaptureMode mode = CaptureMode.voice}) => ProviderScope(
+Widget _app({required _Voice voice, required _Repo repo, Entitlement? plan, CaptureMode mode = CaptureMode.voice, DocumentPhotoTaker? camera}) => ProviderScope(
       overrides: [
+        if (camera != null) documentPhotoTakerProvider.overrideWithValue(camera),
         meProvider.overrideWith((ref) async => _me),
         voiceInputProvider.overrideWithValue(voice),
         captureRepositoryProvider.overrideWithValue(repo),
@@ -156,6 +158,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Bu hafta kalan fotoğraf okuma: 2/3'), findsOneWidget);
     expect(find.byKey(const Key('capture.quotaOut')), findsNothing);
+  });
+
+  testWidgets('Fotoğraf çek opens Hally\'s own camera (with the flash choice), not the phone\'s camera app', (tester) async {
+    _phone(tester);
+    var opened = 0;
+    await tester.pumpWidget(_app(voice: _Voice(), repo: _Repo(), mode: CaptureMode.photo, camera: (_) async {
+      opened++;
+      return null;
+    }));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('capture.camera')));
+    await tester.pumpAndSettle();
+    expect(opened, 1);
   });
 
   testWidgets('no photo reads left: orange card, camera and gallery closed', (tester) async {

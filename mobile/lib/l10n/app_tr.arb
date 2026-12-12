@@ -6489,5 +6489,11 @@
       }
     }
   },
-  "todayMoreOverdueAction": "Görevler'de gör"
+  "todayMoreOverdueAction": "Görevler'de gör",
+  "cameraFlashOff": "Flaş kapalı",
+  "cameraFlashAuto": "Flaş otomatik",
+  "cameraFlashOn": "Flaş açık",
+  "cameraFlashTorch": "Fener açık",
+  "cameraFlashChange": "Flaşı değiştir",
+  "cameraHint": "Kâğıdın tamamını çerçeveye sığdır"
 }

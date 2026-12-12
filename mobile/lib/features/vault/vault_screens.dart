@@ -13,6 +13,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../family/children.dart';
 import '../family/family_repository.dart';
 import 'vault.dart';
+import '../capture/document_camera.dart';
 import '../billing/paywall_screen.dart';
 import 'package:hally/core/design/icons.dart';
 import '../notifications/notification_routes.dart' show leaveForToday;
@@ -254,7 +255,9 @@ class VaultDocScreen extends ConsumerWidget {
         if (files.isEmpty) return;
         await repo.addPage(familyId, doc.id, await files.first.readAsBytes(), files.first.name);
       } else {
-        final image = await ImagePicker().pickImage(source: source == 'camera' ? ImageSource.camera : ImageSource.gallery, imageQuality: 85, maxWidth: 2400);
+        final image = source == 'camera'
+            ? await ref.read(documentPhotoTakerProvider)(context)
+            : await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 85, maxWidth: 2400);
         if (image == null) return;
         await repo.addPage(familyId, doc.id, await image.readAsBytes(), image.name);
       }

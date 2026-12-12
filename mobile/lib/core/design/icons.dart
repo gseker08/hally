@@ -68,6 +68,7 @@ abstract final class HallyIcons {
   static const firstAid = IconData(0xe56e, fontFamily: 'PhosphorLight');
   static const firstAidKit = IconData(0xe570, fontFamily: 'PhosphorLight');
   static const flag = IconData(0xe244, fontFamily: 'PhosphorLight');
+  static const flashlight = IconData(0xe246, fontFamily: 'PhosphorLight');
   static const folder = IconData(0xe24a, fontFamily: 'PhosphorLight');
   static const forkKnife = IconData(0xe262, fontFamily: 'PhosphorLight');
   static const gift = IconData(0xe276, fontFamily: 'PhosphorLight');
@@ -92,6 +93,8 @@ abstract final class HallyIcons {
   static const key = IconData(0xe2d6, fontFamily: 'PhosphorLight');
   static const lightbulb = IconData(0xe2dc, fontFamily: 'PhosphorLight');
   static const lightning = IconData(0xe2de, fontFamily: 'PhosphorLight');
+  static const lightningA = IconData(0xea84, fontFamily: 'PhosphorLight');
+  static const lightningSlash = IconData(0xe2e0, fontFamily: 'PhosphorLight');
   static const link = IconData(0xe2e2, fontFamily: 'PhosphorLight');
   static const linkBreak = IconData(0xe2e4, fontFamily: 'PhosphorLight');
   static const listChecks = IconData(0xeadc, fontFamily: 'PhosphorLight');

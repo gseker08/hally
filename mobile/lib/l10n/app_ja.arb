@@ -2834,5 +2834,11 @@
   "campaignDaysLeft": "{count, plural, other{残り{count}日}}",
   "campaignHoursLeft": "{count, plural, other{残り{count}時間}}",
   "todayMoreOverdue": "{count, plural, other{期限切れのタスクがあと{count}件}}",
-  "todayMoreOverdueAction": "タスクで見る"
+  "todayMoreOverdueAction": "タスクで見る",
+  "cameraFlashOff": "フラッシュ オフ",
+  "cameraFlashAuto": "フラッシュ 自動",
+  "cameraFlashOn": "フラッシュ オン",
+  "cameraFlashTorch": "ライト オン",
+  "cameraFlashChange": "フラッシュを切り替え",
+  "cameraHint": "紙全体を枠に収めてください"
 }
