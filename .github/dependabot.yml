@@ -1,24 +1,45 @@
 # Monthly checks for vulnerable or outdated dependencies (docs/security.md). Security fixes come as their own PRs
 # once "Dependabot alerts" and "Dependabot security updates" are on in the repository settings.
+#
+# Keep the monthly batch small: minor/patch updates come as ONE grouped PR per ecosystem, major updates of
+# GitHub Actions come as one PR, and each ecosystem opens at most 2 PRs at a time. Major updates that need a
+# planned migration are ignored below (see the reason next to each).
 version: 2
 updates:
   - package-ecosystem: nuget
     directory: /
     schedule: { interval: monthly }
-    open-pull-requests-limit: 3
+    open-pull-requests-limit: 2
     groups:
       nuget-minor: { update-types: [minor, patch] }
+    ignore:
+      # Microsoft.* / EF Core majors follow the .NET version: move them together with the runtime (next LTS: .NET 12).
+      - dependency-name: "Microsoft.*"
+        update-types: [version-update:semver-major]
+      # FluentAssertions 8+ is commercial-only (Xceed license). Stay on 6.12.x.
+      - dependency-name: FluentAssertions
+        update-types: [version-update:semver-major]
   - package-ecosystem: pub
     directory: /mobile
     schedule: { interval: monthly }
-    open-pull-requests-limit: 3
+    open-pull-requests-limit: 2
     groups:
       pub-minor: { update-types: [minor, patch] }
+    ignore:
+      # Pinned below 2.14 on purpose: 2.14+ downloads a Rust library at build time (Native Assets), docs/calls.md.
+      - dependency-name: livekit_client
+        versions: [">=2.14.0"]
   - package-ecosystem: docker
     directory: /backend
     schedule: { interval: monthly }
-    open-pull-requests-limit: 2
+    open-pull-requests-limit: 1
+    ignore:
+      # The app targets net10.0 (LTS). A new .NET major means changing TargetFramework too, so it is done by hand.
+      - dependency-name: "dotnet/*"
+        update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
-    open-pull-requests-limit: 2
+    open-pull-requests-limit: 1
+    groups:
+      actions: { patterns: ["*"] }
