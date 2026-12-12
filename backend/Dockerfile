@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 COPY backend/src/Hally.Domain/Hally.Domain.csproj backend/src/Hally.Domain/
 COPY backend/src/Hally.Infrastructure/Hally.Infrastructure.csproj backend/src/Hally.Infrastructure/
