@@ -9,8 +9,8 @@ known to compile without anyone owning a Mac.
 | Piece | Where |
 |---|---|
 | Bundle id `app.hally`, iOS 15+, iPhone and iPad | `Runner.xcodeproj` |
-| Capabilities: Push (`aps-environment`), Sign in with Apple, App Group `group.app.hally` | `Runner/Runner.entitlements` |
-| Background push (`remote-notification`) | `Runner/Info.plist` |
+| Capabilities: Push (`aps-environment`), Sign in with Apple, Time Sensitive Notifications (Yardım alarm), App Group `group.app.hally` | `Runner/Runner.entitlements` |
+| Background modes: `remote-notification`, `audio`, `voip` (calls) | `Runner/Info.plist` |
 | Camera / photo permission texts in Turkish and English | `Runner/tr.lproj`, `Runner/en.lproj` (`InfoPlist.strings`) |
 | Share extension ("Paylaş → Hally" for text, links and one image) | `ShareExtension/` (see `share-extension.md`) |
 | Firebase config, copied into the app only if present | build phase "Copy GoogleService-Info.plist" |
@@ -52,10 +52,15 @@ the phone is locked and the tokens never move to another phone.
 
 ## Apple Developer account steps
 
-1. Identifiers → App IDs: `app.hally` with Push Notifications, Sign in with Apple and App Groups (`group.app.hally`).
+1. Identifiers → App IDs: `app.hally` with Push Notifications, Sign in with Apple, Time Sensitive Notifications and
+   App Groups (`group.app.hally`).
    Do the same for the extensions `app.hally.ShareExtension` and `app.hally.HallyWidgets`, each with the App Group.
 2. In Xcode (or Codemagic), set your Team for every target under Signing & Capabilities; automatic signing creates the
    profiles.
+   **Adding a capability to an entitlements file later?** Turn it on for the App ID too, then edit + save the
+   `app.hally` App Store profile (it turns "Invalid" when the App ID changes) and fetch it again in Codemagic.
+   Otherwise the build stops at "Build the signed app" with "could not code sign the application". (This happened
+   when PR #124 added Time Sensitive Notifications.)
 3. Before App Store builds, `aps-environment` is switched to `production` by Xcode's archive export automatically.
 
 ## Building without a Mac
