@@ -17,6 +17,9 @@ abstract final class HallyColors {
   /// Blush tint behind cherry accents.
   static const cherrySoft = Color(0xFFF3E4E7);
 
+  /// Warm white of the video-call "Işık" ring light (the screen lights the face on the front camera).
+  static const ringLight = Color(0xFFFFF5E6);
+
   /// Logo stem.
   static const cherryStem = Color(0xFF6E3A44);
 

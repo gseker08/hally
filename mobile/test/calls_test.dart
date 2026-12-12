@@ -19,8 +19,7 @@ import 'package:livekit_client/livekit_client.dart' show Room;
 
 const _me = Me(id: 'u1', displayName: 'Elif', locale: 'tr', families: [FamilyRef(id: 'f1', name: 'Yılmaz')]);
 
-CallInfo _call({String id = 'c1', String status = 'Ringing', String caller = 'u:u2', String callerName = 'Ayşe Babaanne', bool video = true}) =>
-    CallInfo(
+CallInfo _call({String id = 'c1', String status = 'Ringing', String caller = 'u:u2', String callerName = 'Ayşe Babaanne', bool video = true}) => CallInfo(
       id: id,
       familyId: 'f1',
       kind: 'Direct',
@@ -82,6 +81,18 @@ class _FakeCalls implements CallsApi {
 }
 
 class _NoMedia implements CallMedia {
+  _NoMedia({this.torch = true});
+
+  final bool torch;
+  final screenLight = <bool>[];
+  final torchSet = <bool>[];
+
+  @override
+  Future<bool> hasTorch(Room? room) async => torch;
+  @override
+  Future<void> setTorch(Room? room, bool on) async => torchSet.add(on);
+  @override
+  Future<void> setScreenLight(bool on) async => screenLight.add(on);
   @override
   Future<Room?> connect(CallJoin join, {required bool video}) async => null;
   @override
@@ -107,13 +118,13 @@ class _NoMessages implements MessagesRepository {
   Future<void> markRead(String familyId, String key) async {}
 }
 
-Widget _app(Widget child, _FakeCalls calls, {List<CallInfo> history = const []}) => ProviderScope(
+Widget _app(Widget child, _FakeCalls calls, {List<CallInfo> history = const [], _NoMedia? media}) => ProviderScope(
       overrides: [
         meProvider.overrideWith((ref) async => _me),
         childSessionProvider.overrideWith((ref) async => null),
         activeCallsApiProvider.overrideWithValue(calls),
         childCallsApiProvider.overrideWith((ref) => throw UnimplementedError()),
-        callMediaProvider.overrideWithValue(_NoMedia()),
+        callMediaProvider.overrideWithValue(media ?? _NoMedia()),
         chatRealtimeProvider.overrideWithValue(NoChatRealtime()),
         messagesRepositoryProvider.overrideWithValue(_NoMessages()),
         chatCallsProvider.overrideWith((ref, k) async => history),
@@ -180,6 +191,72 @@ void main() {
     expect(find.text('Görüşme bitti'), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
     expect(find.text('Görüşme bitti'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('"Işık" lights the screen on the front camera, the torch on the back, and lets go when the call ends', (tester) async {
+    _phone(tester);
+    final calls = _FakeCalls()..ringing = [_call()];
+    final media = _NoMedia();
+    await tester.pumpWidget(_app(const Scaffold(body: Text('Bugün')), calls, media: media));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('call.accept')));
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(tester.element(find.text('Bugün')));
+    final controller = container.read(callControllerProvider.notifier);
+    CallState s() => container.read(callControllerProvider);
+
+    // Front camera: the screen is the light.
+    expect(s().canLight, isTrue);
+    await controller.toggleLight();
+    expect(s().lightOn, isTrue);
+    expect(s().screenLight, isTrue);
+    expect(media.screenLight, [true]);
+
+    // Flip to the back camera: the screen light goes off and the torch takes over.
+    await controller.flipCamera();
+    expect(s().frontCamera, isFalse);
+    expect(s().screenLight, isFalse);
+    expect(media.screenLight, [true, false]);
+    expect(media.torchSet, [true]);
+    expect(s().lightOn, isTrue);
+
+    // Camera off: no light, no button.
+    await controller.toggleCamera();
+    expect(s().lightOn, isFalse);
+    expect(s().canLight, isFalse);
+    expect(media.torchSet, [true, false]);
+    await controller.toggleCamera();
+    await controller.flipCamera();
+
+    // Light on, then hang up: the phone's own brightness comes back.
+    await controller.toggleLight();
+    expect(media.screenLight.last, isTrue);
+    await controller.hangUp();
+    await tester.pump();
+    expect(media.screenLight.last, isFalse);
+    expect(s().lightOn, isFalse);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('without a torch the light button only works on the front camera', (tester) async {
+    _phone(tester);
+    final calls = _FakeCalls()..ringing = [_call()];
+    final media = _NoMedia(torch: false);
+    await tester.pumpWidget(_app(const Scaffold(body: Text('Bugün')), calls, media: media));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('call.accept')));
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(tester.element(find.text('Bugün')));
+    final controller = container.read(callControllerProvider.notifier);
+    await controller.flipCamera();
+    expect(container.read(callControllerProvider).canLight, isFalse);
+    await controller.toggleLight();
+    expect(container.read(callControllerProvider).lightOn, isFalse);
+    expect(media.torchSet, isEmpty);
+    await controller.hangUp();
+    await tester.pump(const Duration(seconds: 3));
     await tester.pumpWidget(const SizedBox());
   });
 

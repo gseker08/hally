@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:livekit_client/livekit_client.dart';
+import 'package:screen_brightness/screen_brightness.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/auth/auth_repository.dart';
@@ -42,6 +43,8 @@ class CallState {
     this.cameraOn = true,
     this.speakerOn = true,
     this.frontCamera = true,
+    this.lightOn = false,
+    this.torchAvailable = false,
     this.error,
   });
 
@@ -55,6 +58,18 @@ class CallState {
   final bool cameraOn;
   final bool speakerOn;
   final bool frontCamera;
+
+  /// "Işık": the screen ring light on the front camera, the phone's torch on the back camera.
+  final bool lightOn;
+
+  /// The back camera has a torch ("Fener"); the light button hides on the back camera without one.
+  final bool torchAvailable;
+
+  /// Whether the light button shows: front camera always (the screen is the light), back camera only with a torch.
+  bool get canLight => cameraOn && (frontCamera || torchAvailable);
+
+  /// The screen ring light shows (front camera, light on).
+  bool get screenLight => lightOn && cameraOn && frontCamera;
 
   /// An API error code (e.g. `call.unavailable`, `call.child_quiet_hours`) or `call.connect_failed`.
   final String? error;
@@ -70,6 +85,8 @@ class CallState {
     bool? cameraOn,
     bool? speakerOn,
     bool? frontCamera,
+    bool? lightOn,
+    bool? torchAvailable,
     String? error,
   }) =>
       CallState(
@@ -81,6 +98,8 @@ class CallState {
         cameraOn: cameraOn ?? this.cameraOn,
         speakerOn: speakerOn ?? this.speakerOn,
         frontCamera: frontCamera ?? this.frontCamera,
+        lightOn: lightOn ?? this.lightOn,
+        torchAvailable: torchAvailable ?? this.torchAvailable,
         error: error ?? this.error,
       );
 }
@@ -93,6 +112,13 @@ abstract interface class CallMedia {
   Future<void> setCamera(Room? room, bool on);
   Future<void> setSpeaker(bool on);
   Future<void> flipCamera(Room? room, bool front);
+
+  /// Whether the camera in use has a torch.
+  Future<bool> hasTorch(Room? room);
+  Future<void> setTorch(Room? room, bool on);
+
+  /// Screen brightness at full while the front-camera ring light is on; `false` gives the phone's own brightness back.
+  Future<void> setScreenLight(bool on);
   Future<void> disconnect(Room? room);
 }
 
@@ -127,6 +153,21 @@ class LiveKitCallMedia implements CallMedia {
     final track = room?.localParticipant?.videoTrackPublications.firstOrNull?.track;
     if (track is LocalVideoTrack) await track.setCameraPosition(front ? CameraPosition.front : CameraPosition.back);
   }
+
+  LocalVideoTrack? _camera(Room? room) {
+    final track = room?.localParticipant?.videoTrackPublications.where((p) => p.source == TrackSource.camera).firstOrNull?.track;
+    return track is LocalVideoTrack ? track : null;
+  }
+
+  @override
+  Future<bool> hasTorch(Room? room) async => await _camera(room)?.mediaStreamTrack.hasTorch() ?? false;
+
+  @override
+  Future<void> setTorch(Room? room, bool on) async => _camera(room)?.mediaStreamTrack.setTorch(on);
+
+  @override
+  Future<void> setScreenLight(bool on) =>
+      on ? ScreenBrightness.instance.setApplicationScreenBrightness(1) : ScreenBrightness.instance.resetApplicationScreenBrightness();
 
   @override
   Future<void> disconnect(Room? room) async {
@@ -375,6 +416,7 @@ class CallController extends Notifier<CallState> {
   Future<void> hangUp() async {
     final call = state.call;
     _ringTimeout?.cancel();
+    _releaseLight();
     final room = state.room;
     room?.removeListener(_onRoomChanged);
     if (call == null) {
@@ -400,8 +442,38 @@ class CallController extends Notifier<CallState> {
 
   Future<void> toggleCamera() async {
     final on = !state.cameraOn;
+    if (!on) await _lightOff();
     state = state.copyWith(cameraOn: on);
     await _media.setCamera(state.room, on).catchError((Object _) {});
+    if (on && !state.frontCamera) await _checkTorch();
+  }
+
+  /// "Işık" / "Fener": the screen lights the face on the front camera, the torch on the back camera.
+  Future<void> toggleLight() async {
+    final on = !state.lightOn;
+    if (on && !state.canLight) return;
+    state = state.copyWith(lightOn: on);
+    await _applyLight(on);
+  }
+
+  Future<void> _applyLight(bool on) async {
+    if (state.frontCamera) {
+      await _media.setScreenLight(on).catchError((Object _) {});
+    } else {
+      await _media.setTorch(state.room, on).catchError((Object _) {});
+    }
+  }
+
+  /// Turns the light off for the camera in use (before a flip, camera off or the end of the call).
+  Future<void> _lightOff() async {
+    if (!state.lightOn) return;
+    await _applyLight(false);
+    state = state.copyWith(lightOn: false);
+  }
+
+  Future<void> _checkTorch() async {
+    final has = await _media.hasTorch(state.room).catchError((Object _) => false);
+    state = state.copyWith(torchAvailable: has);
   }
 
   Future<void> toggleSpeaker() async {
@@ -411,13 +483,19 @@ class CallController extends Notifier<CallState> {
   }
 
   Future<void> flipCamera() async {
+    // The light follows the camera: screen light on the front, torch on the back.
+    final wasOn = state.lightOn;
+    await _lightOff();
     final front = !state.frontCamera;
-    state = state.copyWith(frontCamera: front);
+    state = state.copyWith(frontCamera: front, torchAvailable: false);
     await _media.flipCamera(state.room, front).catchError((Object _) {});
+    if (!front) await _checkTorch();
+    if (wasOn && state.canLight) await toggleLight();
   }
 
   void _finish(CallInfo call, {bool missed = false}) {
     _ringTimeout?.cancel();
+    _releaseLight();
     _endCallKit(call.id);
     final room = state.room;
     room?.removeListener(_onRoomChanged);
@@ -440,12 +518,20 @@ class CallController extends Notifier<CallState> {
 
   void _fail(String code) {
     _ringTimeout?.cancel();
+    _releaseLight();
     _endCallKit(state.call?.id);
     state = CallState(phase: CallPhase.ended, call: state.call, identity: state.identity, error: code);
     _endedTimer?.cancel();
     _endedTimer = Timer(const Duration(seconds: 3), () {
       if (state.phase == CallPhase.ended) state = const CallState();
     });
+  }
+
+  /// The call is ending: the phone's own brightness comes back (the torch goes off with the camera).
+  void _releaseLight() {
+    if (!state.lightOn) return;
+    if (state.frontCamera) unawaited(_media.setScreenLight(false).catchError((Object _) {}));
+    state = state.copyWith(lightOn: false);
   }
 
   /// Closes the "ended" page at once.

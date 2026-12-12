@@ -232,6 +232,22 @@ class _InRoomState extends ConsumerState<_InRoom> {
   Timer? _tick;
   Offset _pip = const Offset(16, 84);
 
+  /// The short note after the light comes on ("Ekran ışığı açık…" / "Fener açık").
+  String? _lightNote;
+  DateTime? _lightNoteUntil;
+
+  Future<void> _toggleLight(AppLocalizations l10n) async {
+    final controller = ref.read(callControllerProvider.notifier);
+    final front = widget.state.frontCamera;
+    await controller.toggleLight();
+    if (!mounted) return;
+    final on = ref.read(callControllerProvider).lightOn;
+    setState(() {
+      _lightNote = on ? (front ? l10n.callLightScreenOn : l10n.callLightTorchOn) : null;
+      _lightNoteUntil = on ? DateTime.now().add(const Duration(seconds: 3)) : null;
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -264,7 +280,10 @@ class _InRoomState extends ConsumerState<_InRoom> {
         final group = (s.call?.isFamily ?? false) || remotes.length > 1;
         final title = s.call?.isFamily == true ? l10n.callFamily : _otherName(s);
         final subtitle = group ? '${l10n.callPeople(remotes.length + 1)} · ${_clock()}' : _clock();
-        return Stack(
+        final note = _lightNoteUntil != null && DateTime.now().isBefore(_lightNoteUntil!) ? _lightNote : null;
+        // Front-camera light: the screen's edge glows warm white at full brightness; everything moves inside it.
+        final inset = s.screenLight ? 26.0 : 0.0;
+        final stack = Stack(
           children: [
             Positioned.fill(
               child: group
@@ -301,7 +320,8 @@ class _InRoomState extends ConsumerState<_InRoom> {
               top: 0,
               child: Container(
                 padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 16, 20, 24),
-                decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.black38, Colors.transparent])),
+                decoration: const BoxDecoration(
+                    gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.black38, Colors.transparent])),
                 child: Row(
                   children: [
                     Expanded(
@@ -331,44 +351,75 @@ class _InRoomState extends ConsumerState<_InRoom> {
               right: 12,
               bottom: MediaQuery.paddingOf(context).bottom + 16,
               child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+                padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 2),
                 decoration: BoxDecoration(color: const Color(0xB8281C22), borderRadius: BorderRadius.circular(30)),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _RoundButton(
-                        key: const Key('call.mic'),
-                        icon: s.micOn ? HallyIcons.microphone : HallyIcons.microphoneSlash,
-                        label: l10n.callMute,
-                        off: !s.micOn,
-                        onTap: controller.toggleMic),
-                    _RoundButton(
-                        key: const Key('call.camera'),
-                        icon: s.cameraOn ? HallyIcons.videoCamera : HallyIcons.videoCameraSlash,
-                        label: l10n.callCamera,
-                        off: !s.cameraOn,
-                        onTap: controller.toggleCamera),
-                    if (s.cameraOn) _RoundButton(icon: HallyIcons.cameraRotate, label: l10n.callFlip, onTap: controller.flipCamera),
-                    if (!group)
+                    for (final b in <_RoundButton>[
                       _RoundButton(
-                          icon: s.speakerOn ? HallyIcons.speakerHigh : HallyIcons.ear,
-                          label: l10n.callSpeaker,
-                          off: !s.speakerOn,
-                          onTap: controller.toggleSpeaker),
-                    _RoundButton(
-                      key: const Key('call.hangup'),
-                      icon: HallyIcons.phoneDisconnect,
-                      label: group ? l10n.callLeave : l10n.callEnd,
-                      color: _endGrey,
-                      border: true,
-                      onTap: controller.hangUp,
-                    ),
+                          key: const Key('call.mic'),
+                          icon: s.micOn ? HallyIcons.microphone : HallyIcons.microphoneSlash,
+                          label: l10n.callMute,
+                          off: !s.micOn,
+                          onTap: controller.toggleMic),
+                      _RoundButton(
+                          key: const Key('call.camera'),
+                          icon: s.cameraOn ? HallyIcons.videoCamera : HallyIcons.videoCameraSlash,
+                          label: l10n.callCamera,
+                          off: !s.cameraOn,
+                          onTap: controller.toggleCamera),
+                      if (s.cameraOn) _RoundButton(icon: HallyIcons.cameraRotate, label: l10n.callFlip, onTap: controller.flipCamera),
+                      if (!group)
+                        _RoundButton(
+                            icon: s.speakerOn ? HallyIcons.speakerHigh : HallyIcons.ear,
+                            label: l10n.callSpeaker,
+                            off: !s.speakerOn,
+                            onTap: controller.toggleSpeaker),
+                      if (s.canLight)
+                        _RoundButton(
+                            key: const Key('call.light'),
+                            icon: s.frontCamera ? HallyIcons.sun : HallyIcons.flashlight,
+                            label: s.frontCamera ? l10n.callLight : l10n.callTorch,
+                            glow: s.lightOn,
+                            onTap: () => _toggleLight(l10n)),
+                      _RoundButton(
+                        key: const Key('call.hangup'),
+                        icon: HallyIcons.phoneDisconnect,
+                        label: group ? l10n.callLeave : l10n.callEnd,
+                        color: _endGrey,
+                        border: true,
+                        onTap: controller.hangUp,
+                      ),
+                    ])
+                      Expanded(child: b),
                   ],
                 ),
               ),
             ),
+            if (note != null)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: MediaQuery.paddingOf(context).bottom + 124,
+                child: Center(
+                  child: Container(
+                    key: const Key('call.light.note'),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    decoration: BoxDecoration(color: const Color(0xD1281C22), borderRadius: BorderRadius.circular(14)),
+                    child: Text(note, style: const TextStyle(color: Colors.white, fontSize: 12.5)),
+                  ),
+                ),
+              ),
           ],
+        );
+        return AnimatedContainer(
+          key: const Key('call.ringLight'),
+          duration: const Duration(milliseconds: 220),
+          color: s.screenLight ? HallyColors.ringLight : _night,
+          padding: EdgeInsets.all(inset),
+          child: ClipRRect(borderRadius: BorderRadius.circular(inset > 0 ? 22 : 0), child: ColoredBox(color: _night, child: stack)),
         );
       },
     );
@@ -440,8 +491,10 @@ class _Tile extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                     decoration: BoxDecoration(color: Colors.black38, borderRadius: BorderRadius.circular(10)),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      if (participant.isMuted) const Padding(padding: EdgeInsets.only(right: 4), child: Icon(HallyIcons.microphoneSlash, color: Colors.white, size: 14)),
-                      Text(showVideo ? name : l10n.callCameraOff(name), style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                      if (participant.isMuted)
+                        const Padding(padding: EdgeInsets.only(right: 4), child: Icon(HallyIcons.microphoneSlash, color: Colors.white, size: 14)),
+                      Text(showVideo ? name : l10n.callCameraOff(name),
+                          style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w700)),
                     ]),
                   ),
                 ),
@@ -462,6 +515,7 @@ class _RoundButton extends StatelessWidget {
     this.color,
     this.border = false,
     this.off = false,
+    this.glow = false,
     this.size = 58,
   });
 
@@ -473,6 +527,9 @@ class _RoundButton extends StatelessWidget {
 
   /// Switched off (mute, camera off): white circle with a dark icon.
   final bool off;
+
+  /// Switched on and lighting ("Işık", "Fener"): warm white circle with a soft glow.
+  final bool glow;
   final double size;
 
   @override
@@ -489,13 +546,20 @@ class _RoundButton extends StatelessWidget {
                 height: size,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: off ? Colors.white : (color ?? Colors.white.withValues(alpha: 0.16)),
+                  color: glow ? HallyColors.ringLight : (off ? Colors.white : (color ?? Colors.white.withValues(alpha: 0.16))),
                   border: border ? Border.all(color: Colors.white54, width: 2) : null,
+                  boxShadow: glow ? [BoxShadow(color: HallyColors.ringLight.withValues(alpha: 0.7), blurRadius: 22, spreadRadius: 3)] : null,
                 ),
-                child: Icon(icon, color: off ? _deep : Colors.white, size: size * 0.42),
+                child: Icon(icon, color: off || glow ? _deep : Colors.white, size: size * 0.42),
               ),
               const SizedBox(height: 8),
-              ExcludeSemantics(child: Text(label, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600))),
+              ExcludeSemantics(
+                // Six buttons share a narrow bar: a long label ("Hoparlör", "Lautsprecher") shrinks to fit.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(label, maxLines: 1, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
+                ),
+              ),
             ],
           ),
         ),
@@ -568,8 +632,7 @@ class CallCard extends ConsumerWidget {
                 ],
               ),
             ),
-            if (missedByMe && onCallBack != null)
-              TextButton(key: const Key('call.callBack'), onPressed: onCallBack, child: Text(l10n.callCallBack)),
+            if (missedByMe && onCallBack != null) TextButton(key: const Key('call.callBack'), onPressed: onCallBack, child: Text(l10n.callCallBack)),
           ],
         ),
       ),
