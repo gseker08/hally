@@ -32,6 +32,7 @@ import 'live_now.dart';
 import 'next_up.dart';
 import 'today_bento.dart';
 import 'today_shelf.dart';
+import 'widget_add.dart' show WidgetHintCard;
 import '../profile/profile_screen.dart';
 import '../profile/theme_sheet.dart' show ThemeToggleButton;
 import '../school/school_screens.dart' show TodayBagCards;
@@ -210,6 +211,7 @@ class TodayScreen extends ConsumerWidget {
         HallySectionHeader(title: l10n.todayEvents, color: HallyModule.calendar, count: rest.events.length),
         for (final (n, e) in rest.events.indexed) HallyEntrance(index: i++, child: TodayEventTile(event: e, familyId: familyId, last: n == rest.events.length - 1)),
       ],
+      const WidgetHintCard(),
     ];
   }
 
@@ -242,6 +244,7 @@ class TodayScreen extends ConsumerWidget {
       ] else
         TodayFlow(key: const Key('today.flow'), familyId: familyId, data: rest, chores: chores),
       ...todayModuleCards(ref, familyId, focus),
+      const WidgetHintCard(),
     ];
   }
 }
