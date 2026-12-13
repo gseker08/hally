@@ -25,6 +25,9 @@ class NotificationsScreen extends ConsumerStatefulWidget {
 class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   bool _markedRead = false;
 
+  /// Opened from this list: shown as read right away (the list itself is the one loaded when the screen opened).
+  final _opened = <String>{};
+
   /// Deleted on screen; deleted on the server once the undo snackbar closes.
   final _hidden = <String>{};
 
@@ -202,12 +205,18 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                               n,
                               _InboxRow(
                                 item: n,
+                                read: n.read || _opened.contains(n.id),
                                 time: _timeLabel(n.createdAt, group, locale),
                                 icon: _iconFor(n),
                                 color: _colorFor(n),
                                 selecting: selecting,
                                 selected: _selected.contains(n.id),
-                                onTap: selecting ? () => _toggle(n.id) : _tapFor(context, n, ref.read(meProvider).valueOrNull?.primaryFamily?.id),
+                                onTap: selecting
+                                    ? () => _toggle(n.id)
+                                    : () {
+                                        setState(() => _opened.add(n.id));
+                                        _tapFor(context, n, ref.read(meProvider).valueOrNull?.primaryFamily?.id)();
+                                      },
                                 onLongPress: selecting ? null : () => _startSelecting(n.id),
                               ),
                             ),
@@ -340,6 +349,7 @@ class _InboxRow extends StatelessWidget {
     required this.icon,
     required this.color,
     required this.onTap,
+    required this.read,
     this.onLongPress,
     this.selecting = false,
     this.selected = false,
@@ -350,6 +360,7 @@ class _InboxRow extends StatelessWidget {
   final IconData icon;
   final Color color;
   final VoidCallback onTap;
+  final bool read;
   final VoidCallback? onLongPress;
   final bool selecting;
   final bool selected;
@@ -358,7 +369,7 @@ class _InboxRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
-    final unread = !item.read;
+    final unread = !read;
     final cherry = theme.brightness == Brightness.dark ? HallyColors.cherryDark : HallyColors.cherry;
     return Semantics(
       label: unread ? l10n.notificationsUnread : null,

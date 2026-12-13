@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:hally/features/assistant/briefing.dart';
 import 'package:hally/core/auth/auth_repository.dart';
 import 'package:hally/core/design/theme.dart';
@@ -180,6 +181,32 @@ void main() {
       InboxItem(id: 'e', kind: 'StudyGoal', title: 'Öykü: günlük hedef tamam', body: 'Bugünkü 30 dk ödev/okuma tamamlandı.', createdAt: today.subtract(const Duration(hours: 5)), read: false),
     ];
   }
+
+  testWidgets('a tapped notification loses its unread dot when you come back', (tester) async {
+    final repo = _FakeNotifications()..items = unreadInbox();
+    final router = GoRouter(routes: [
+      GoRoute(path: '/', builder: (_, __) => const NotificationsScreen()),
+      GoRoute(path: '/timetable', builder: (_, __) => const Scaffold(body: Text('Ders programı'))),
+      GoRoute(path: '/today', builder: (_, __) => const Scaffold(body: Text('Bugün'))),
+    ]);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [meProvider.overrideWith((ref) async => _me), notificationsRepositoryProvider.overrideWithValue(repo)],
+      child: MaterialApp.router(
+        routerConfig: router,
+        locale: const Locale('tr'),
+        localizationsDelegates: const [AppLocalizations.delegate, GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
+        supportedLocales: AppLocalizations.supportedLocales,
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('notifications.unread.a')), findsOneWidget);
+    await tester.tap(find.text('🎒 Yarın çantaya · Öykü'));
+    await tester.pumpAndSettle();
+    if (router.canPop()) router.pop();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('notifications.unread.a')), findsNothing);
+    expect(find.byKey(const Key('notifications.unread.b')), findsOneWidget);
+  });
 
   testWidgets('unread notifications can be swiped away too, with undo', (tester) async {
     final repo = _FakeNotifications()..items = unreadInbox();
