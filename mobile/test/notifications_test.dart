@@ -1,4 +1,9 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,7 +23,8 @@ class _FakeNotifications implements NotificationsRepository {
   var readAllCalls = 0;
   final reminders = <(String, String, DateTime, bool)>[];
   final deleted = <String>[];
-  var deleteReadCalls = 0;
+  final deletedMany = <List<String>>[];
+  var deleteAllCalls = 0;
   var items = [
     InboxItem(id: 'n1', kind: 'EveningPrep', title: 'Yarın için hazırlık', body: '1 etkinlik: Yüzme 09:00', createdAt: DateTime(2026, 11, 12, 20), read: false),
   ];
@@ -30,8 +36,15 @@ class _FakeNotifications implements NotificationsRepository {
   Future<void> delete(String id) async => deleted.add(id);
 
   @override
-  Future<int> deleteRead() async {
-    deleteReadCalls++;
+  Future<int> deleteMany(List<String> ids) async {
+    deletedMany.add(ids);
+    items = items.where((i) => !ids.contains(i.id)).toList();
+    return ids.length;
+  }
+
+  @override
+  Future<int> deleteAll() async {
+    deleteAllCalls++;
     final n = items.length;
     items = [];
     return n;
@@ -68,10 +81,12 @@ class _OneTask implements PlanningRepository {
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
-Widget _app(Widget child, List<Override> overrides) => ProviderScope(
+Widget _app(Widget child, List<Override> overrides, {Brightness brightness = Brightness.light}) => ProviderScope(
       overrides: [meProvider.overrideWith((ref) async => _me), ...overrides],
       child: MaterialApp(
-        theme: buildHallyTheme(Brightness.light),
+        debugShowCheckedModeBanner: false,
+        theme: buildHallyTheme(brightness),
+        builder: (context, child) => RepaintBoundary(child: child!),
         locale: const Locale('tr'),
         localizationsDelegates: const [
           AppLocalizations.delegate,
@@ -154,22 +169,31 @@ void main() {
     expect(groups[2].$2.map((n) => n.id), ['old']);
   });
 
-  testWidgets('read notifications can be swiped away with undo, or all deleted at once', (tester) async {
-    final repo = _FakeNotifications()
-      ..items = [
-        InboxItem(id: 'a', kind: 'Reminder', title: 'Veli toplantısı', body: 'Yarın 18:00', createdAt: DateTime(2026, 12, 6, 9), read: true),
-        InboxItem(id: 'b', kind: 'ExamStudy', title: 'Matematik sınavı', body: 'Perşembe', createdAt: DateTime(2026, 12, 5, 9), read: true),
-      ];
+  List<InboxItem> unreadInbox() {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return [
+      InboxItem(id: 'a', kind: 'SchoolBag', title: '🎒 Yarın çantaya · Öykü', body: '📝 Sosyal sınavına 2 gün var.', createdAt: today.add(const Duration(hours: 7)), read: false),
+      InboxItem(id: 'b', kind: 'WeeklyReport', title: '📊 Haftanın özeti hazır', body: '1 iş bitti, 2 etkinlik geçti. Gelecek hafta 2 sınav var.', createdAt: today.add(const Duration(hours: 6)), read: false),
+      InboxItem(id: 'c', kind: 'ExamStudy', title: '📚 Çalışma zamanı · Öykü', body: 'Sosyal sınavına 2 gün kaldı. 20 dk göz atalım mı?', createdAt: today.add(const Duration(hours: 5)), read: false),
+      InboxItem(id: 'd', kind: 'EveningPrep', title: 'Yarın için hazırlık', body: '1 etkinlik, 1 görev: Voleybol kursuna katıl 14:00', createdAt: today.subtract(const Duration(hours: 4)), read: false),
+      InboxItem(id: 'e', kind: 'StudyGoal', title: 'Öykü: günlük hedef tamam', body: 'Bugünkü 30 dk ödev/okuma tamamlandı.', createdAt: today.subtract(const Duration(hours: 5)), read: false),
+    ];
+  }
+
+  testWidgets('unread notifications can be swiped away too, with undo', (tester) async {
+    final repo = _FakeNotifications()..items = unreadInbox();
     await tester.pumpWidget(_app(const NotificationsScreen(), [notificationsRepositoryProvider.overrideWithValue(repo)]));
     await tester.pumpAndSettle();
+    expect(find.byKey(const Key('notifications.hint')), findsOneWidget);
 
-    // Swipe, then undo: nothing is deleted.
+    // Swipe an unread one, then undo: nothing is deleted.
     await tester.drag(find.byKey(const Key('notifications.item.a')), const Offset(-600, 0));
     await tester.pumpAndSettle();
-    expect(find.text('Veli toplantısı'), findsNothing);
+    expect(find.text('🎒 Yarın çantaya · Öykü'), findsNothing);
     await tester.tap(find.byKey(const Key('notifications.undo')));
     await tester.pumpAndSettle();
-    expect(find.text('Veli toplantısı'), findsOneWidget);
+    expect(find.text('🎒 Yarın çantaya · Öykü'), findsOneWidget);
     expect(repo.deleted, isEmpty);
 
     // Swipe and let the snackbar go: deleted on the server.
@@ -178,16 +202,105 @@ void main() {
     ScaffoldMessenger.of(tester.element(find.byType(NotificationsScreen))).hideCurrentSnackBar();
     await tester.pumpAndSettle();
     expect(repo.deleted, ['a']);
+  });
 
-    // Delete all read ones after confirming.
-    await tester.tap(find.byKey(const Key('notifications.deleteRead')));
+  testWidgets('long-press starts choosing; the chosen ones are deleted together', (tester) async {
+    final repo = _FakeNotifications()..items = unreadInbox();
+    await tester.pumpWidget(_app(const NotificationsScreen(), [notificationsRepositoryProvider.overrideWithValue(repo)]));
     await tester.pumpAndSettle();
-    expect(find.text('Okunan 1 bildirim silinsin mi?'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('notifications.deleteReadConfirm')));
+
+    await tester.longPress(find.text('📊 Haftanın özeti hazır'));
     await tester.pumpAndSettle();
-    expect(repo.deleteReadCalls, 1);
-    expect(find.text('Matematik sınavı'), findsNothing);
-    expect(find.byKey(const Key('notifications.deleteRead')), findsNothing);
+    expect(find.text('1 seçildi'), findsOneWidget);
+    await tester.tap(find.text('Öykü: günlük hedef tamam'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 seçildi'), findsOneWidget);
+    expect(find.text('2 bildirimi sil'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('notifications.deleteSelected')));
+    await tester.pumpAndSettle();
+    expect(find.text('📊 Haftanın özeti hazır'), findsNothing);
+    expect(find.text('2 bildirim silindi'), findsOneWidget);
+    ScaffoldMessenger.of(tester.element(find.byType(NotificationsScreen))).hideCurrentSnackBar();
+    await tester.pumpAndSettle();
+    expect(repo.deletedMany.single.toSet(), {'b', 'e'});
+    expect(find.byKey(const Key('notifications.select')), findsOneWidget, reason: 'back to the normal list');
+  });
+
+  testWidgets('Seç → Tümünü seç deletes everything after asking; Tümünü sil at the bottom does the same', (tester) async {
+    final repo = _FakeNotifications()..items = unreadInbox();
+    await tester.pumpWidget(_app(const NotificationsScreen(), [notificationsRepositoryProvider.overrideWithValue(repo)]));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('notifications.select')));
+    await tester.pumpAndSettle();
+    expect(find.text('0 seçildi'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('notifications.selectAll')));
+    await tester.pumpAndSettle();
+    expect(find.text('Tümünü sil (5)'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('notifications.deleteSelected')));
+    await tester.pumpAndSettle();
+    expect(find.text('5 bildirimin hepsi silinsin mi?'), findsOneWidget);
+    await tester.tap(find.text('Vazgeç').last);
+    await tester.pumpAndSettle();
+    expect(repo.deleteAllCalls, 0);
+
+    // Close the selection, then use the bottom "Tümünü sil".
+    await tester.tap(find.byKey(const Key('notifications.selectClose')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('notifications.deleteAll')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('notifications.deleteAll')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('notifications.deleteAllConfirm')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('notifications.select')), findsNothing);
+    ScaffoldMessenger.of(tester.element(find.byType(NotificationsScreen))).hideCurrentSnackBar();
+    await tester.pumpAndSettle();
+    expect(repo.deleteAllCalls, 1);
+  });
+
+  testWidgets('screens for review (SHOTS=dir)', (tester) async {
+    if (Platform.environment['SHOTS'] == null) return;
+    await _loadFonts();
+    tester.view.physicalSize = const Size(393 * 3, 852 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    for (final b in Brightness.values) {
+      final tag = b == Brightness.dark ? 'koyu' : 'acik';
+      final repo = _FakeNotifications()..items = unreadInbox();
+      await tester.pumpWidget(_app(const NotificationsScreen(), [notificationsRepositoryProvider.overrideWithValue(repo)], brightness: b));
+      await tester.pumpAndSettle();
+      await _shot(tester, '1-liste-$tag');
+
+      await tester.drag(find.byKey(const Key('notifications.item.b')), const Offset(-140, 0));
+      await tester.pump(const Duration(milliseconds: 100));
+      await _shot(tester, '2-kaydir-$tag');
+      await tester.pumpAndSettle();
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(_app(const NotificationsScreen(), [notificationsRepositoryProvider.overrideWithValue(_FakeNotifications()..items = unreadInbox())], brightness: b));
+      await tester.pumpAndSettle();
+      await tester.longPress(find.text('📊 Haftanın özeti hazır'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Yarın için hazırlık'));
+      await tester.pumpAndSettle();
+      await _shot(tester, '3-sec-$tag');
+
+      await tester.tap(find.byKey(const Key('notifications.deleteSelected')));
+      await tester.pumpAndSettle();
+      await _shot(tester, '4-geri-al-$tag');
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(_app(const NotificationsScreen(), [notificationsRepositoryProvider.overrideWithValue(_FakeNotifications()..items = unreadInbox())], brightness: b));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('notifications.deleteAll')));
+      await tester.pumpAndSettle();
+      await _shot(tester, '5-tumunu-sil-$tag');
+      await tester.tap(find.text('Vazgeç').last);
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 
   testWidgets('a task reminder can be set for every adult', (tester) async {
@@ -213,4 +326,32 @@ void main() {
     expect(at, due.subtract(const Duration(hours: 1)));
     expect(find.text('Hatırlatma kuruldu'), findsOneWidget);
   });
+}
+
+/// With SHOTS=dir, saves a PNG of the screen for review.
+Future<void> _shot(WidgetTester tester, String name) async {
+  final dir = Platform.environment['SHOTS'];
+  if (dir == null) return;
+  await tester.runAsync(() async {
+    final render = tester.renderObject<RenderRepaintBoundary>(find.byType(RepaintBoundary).first);
+    final image = await render.toImage(pixelRatio: 2);
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    File('$dir/$name.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+  });
+}
+
+Future<void> _loadFonts() async {
+  Future<void> family(String name, List<String> files) async {
+    final loader = FontLoader(name);
+    for (final f in files) {
+      loader.addFont(Future.value(ByteData.sublistView(File(f).readAsBytesSync())));
+    }
+    await loader.load();
+  }
+
+  await family('Plus Jakarta Sans', [
+    for (final w in [400, 500, 600, 700, 800]) 'assets/fonts/PlusJakartaSans-$w.ttf'
+  ]);
+  await family('PhosphorLight', ['assets/fonts/PhosphorLight.ttf']);
+  await family('Bricolage Grotesque', ['assets/fonts/BricolageGrotesque-800.ttf']);
 }

@@ -25,56 +25,77 @@ class NotificationsScreen extends ConsumerStatefulWidget {
 class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   bool _markedRead = false;
 
-  /// True once the server has marked everything that was on screen as read, so those can be deleted too.
-  bool _readAllDone = false;
-
-  /// Swiped away; deleted on the server once the undo snackbar closes.
+  /// Deleted on screen; deleted on the server once the undo snackbar closes.
   final _hidden = <String>{};
 
-  bool _deletable(InboxItem n) => n.read || _readAllDone;
+  /// "Seç" mode: long-press a row or tap Seç, then tick rows and delete them together.
+  bool _selecting = false;
+  final _selected = <String>{};
 
-  void _swiped(InboxItem n) {
+  void _startSelecting([String? id]) => setState(() {
+        _selecting = true;
+        if (id != null) _selected.add(id);
+      });
+
+  void _stopSelecting() => setState(() {
+        _selecting = false;
+        _selected.clear();
+      });
+
+  void _toggle(String id) => setState(() => _selected.contains(id) ? _selected.remove(id) : _selected.add(id));
+
+  /// Hides [ids] at once and shows "Geri al"; [commit] runs on the server only if the user lets the snackbar go.
+  void _deleteWithUndo(Set<String> ids, Future<void> Function() commit) {
     final l10n = AppLocalizations.of(context);
-    final repo = ref.read(notificationsRepositoryProvider);
-    setState(() => _hidden.add(n.id));
+    setState(() {
+      _hidden.addAll(ids);
+      _selecting = false;
+      _selected.clear();
+    });
     final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
     messenger
         .showSnackBar(SnackBar(
-          content: Text(l10n.notificationDeleted),
+          content: Text(ids.length == 1 ? l10n.notificationDeleted : l10n.notificationsDeletedCount(ids.length)),
           action: SnackBarAction(key: const Key('notifications.undo'), label: l10n.notificationsUndo, onPressed: () {}),
         ))
         .closed
         .then((reason) {
       if (reason == SnackBarClosedReason.action) {
-        if (mounted) setState(() => _hidden.remove(n.id));
+        if (mounted) setState(() => _hidden.removeAll(ids));
       } else {
-        repo.delete(n.id).ignore();
+        commit().ignore();
       }
     });
   }
 
-  Future<void> _deleteRead(int count) async {
+  void _swiped(InboxItem n) => _deleteWithUndo({n.id}, () => ref.read(notificationsRepositoryProvider).delete(n.id));
+
+  void _deleteSelected(List<InboxItem> visible) {
+    final ids = _selected.where((id) => visible.any((n) => n.id == id)).toSet();
+    if (ids.isEmpty) return;
+    if (ids.length == visible.length) {
+      _confirmDeleteAll(visible);
+      return;
+    }
+    _deleteWithUndo(ids, () => ref.read(notificationsRepositoryProvider).deleteMany(ids.toList()));
+  }
+
+  /// "Tümünü sil": asks first, unread ones go too; still undoable for a few seconds.
+  Future<void> _confirmDeleteAll(List<InboxItem> visible) async {
     final l10n = AppLocalizations.of(context);
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(l10n.notificationsDeleteReadTitle(count)),
-        content: Text(l10n.notificationsDeleteReadBody),
+        title: Text(l10n.notificationsDeleteAllTitle(visible.length)),
+        content: Text(l10n.notificationsDeleteAllBody),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.cancel)),
-          FilledButton(key: const Key('notifications.deleteReadConfirm'), onPressed: () => Navigator.pop(ctx, true), child: Text(l10n.notificationsDelete)),
+          FilledButton(key: const Key('notifications.deleteAllConfirm'), onPressed: () => Navigator.pop(ctx, true), child: Text(l10n.notificationsDelete)),
         ],
       ),
     );
     if (ok != true || !mounted) return;
-    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
-    try {
-      final deleted = await ref.read(notificationsRepositoryProvider).deleteRead();
-      ref.invalidate(inboxProvider);
-      messenger.showSnackBar(SnackBar(content: Text(l10n.notificationsDeletedCount(deleted))));
-    } catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
-    }
+    _deleteWithUndo({for (final n in visible) n.id}, () => ref.read(notificationsRepositoryProvider).deleteAll());
   }
 
   @override
@@ -88,81 +109,130 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       final unread = next.valueOrNull?.unread ?? 0;
       if (!_markedRead && unread > 0) {
         _markedRead = true;
-        ref.read(notificationsRepositoryProvider).readAll().then((_) {
-          if (mounted) setState(() => _readAllDone = true);
-        }).ignore();
+        ref.read(notificationsRepositoryProvider).readAll().ignore();
       }
     });
 
     final visible = inbox.valueOrNull?.items.where((n) => !_hidden.contains(n.id)).toList() ?? const <InboxItem>[];
-    final deletable = visible.where(_deletable).length;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.notificationsTitle),
-        actions: [
-          IconButton(
-            key: const Key('notifications.settings'),
-            tooltip: l10n.notificationSettingsTitle,
-            onPressed: () => context.push('/notifications/settings'),
-            icon: const Icon(HallyIcons.slidersHorizontal),
-          ),
-          const SizedBox(width: HallySpace.xs),
-        ],
-      ),
-      body: inbox.when(
-        loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(inboxProvider)),
-        data: (data) => RefreshIndicator(
-          onRefresh: () => ref.refresh(inboxProvider.future),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.xs, HallySpace.md, HallySpace.xl),
-            children: [
-              if (visible.isEmpty)
-                HallyEmptyState(icon: HallyIcons.bell, title: l10n.notificationsEmpty, body: l10n.notificationsEmptyBody)
-              else
-                for (final (group, items) in groupInbox(visible, DateTime.now())) ...[
-                  _GroupHeader(label: switch (group) {
-                    InboxGroup.today => l10n.notificationsGroupToday,
-                    InboxGroup.week => l10n.notificationsGroupWeek,
-                    InboxGroup.older => l10n.notificationsGroupOlder,
-                  }),
-                  Card(
-                    key: Key('notifications.group.${group.name}'),
-                    margin: EdgeInsets.zero,
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      children: [
-                        for (final (i, n) in items.indexed) ...[
-                          if (i > 0) Divider(height: 1, indent: 70, color: theme.dividerColor),
-                          _swipeToDelete(
-                            n,
-                            _InboxRow(
-                              item: n,
-                              time: _timeLabel(n.createdAt, group, locale),
-                              icon: _iconFor(n),
-                              color: _colorFor(n),
-                              onTap: _tapFor(context, n, ref.read(meProvider).valueOrNull?.primaryFamily?.id),
+    final selecting = _selecting && visible.isNotEmpty;
+    final allSelected = selecting && visible.every((n) => _selected.contains(n.id));
+    final selectedCount = visible.where((n) => _selected.contains(n.id)).length;
+    return PopScope(
+      canPop: !selecting,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _stopSelecting();
+      },
+      child: Scaffold(
+        appBar: selecting
+            ? AppBar(
+                leading: IconButton(
+                  key: const Key('notifications.selectClose'),
+                  tooltip: l10n.notificationsSelectClose,
+                  onPressed: _stopSelecting,
+                  icon: const Icon(HallyIcons.x),
+                ),
+                title: Text(l10n.notificationsSelectedCount(selectedCount)),
+                actions: [
+                  TextButton(
+                    key: const Key('notifications.selectAll'),
+                    onPressed: () => setState(() => allSelected ? _selected.clear() : _selected.addAll(visible.map((n) => n.id))),
+                    child: Text(allSelected ? l10n.notificationsSelectNone : l10n.notificationsSelectAll),
+                  ),
+                  const SizedBox(width: HallySpace.xs),
+                ],
+              )
+            : AppBar(
+                title: Text(l10n.notificationsTitle),
+                actions: [
+                  if (visible.isNotEmpty)
+                    TextButton(
+                      key: const Key('notifications.select'),
+                      onPressed: _startSelecting,
+                      child: Text(l10n.notificationsSelect),
+                    ),
+                  IconButton(
+                    key: const Key('notifications.settings'),
+                    tooltip: l10n.notificationSettingsTitle,
+                    onPressed: () => context.push('/notifications/settings'),
+                    icon: const Icon(HallyIcons.slidersHorizontal),
+                  ),
+                  const SizedBox(width: HallySpace.xs),
+                ],
+              ),
+        bottomNavigationBar: !selecting
+            ? null
+            : SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.md, HallySpace.sm),
+                  child: FilledButton.icon(
+                    key: const Key('notifications.deleteSelected'),
+                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                    onPressed: selectedCount == 0 ? null : () => _deleteSelected(visible),
+                    icon: const Icon(HallyIcons.trash, size: 20),
+                    label: Text(allSelected ? l10n.notificationsDeleteAllCount(selectedCount) : l10n.notificationsDeleteSelected(selectedCount)),
+                  ),
+                ),
+              ),
+        body: inbox.when(
+          loading: () => const HallyLoading(),
+          error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(inboxProvider)),
+          data: (data) => RefreshIndicator(
+            onRefresh: () => ref.refresh(inboxProvider.future),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.xs, HallySpace.md, HallySpace.xl),
+              children: [
+                if (visible.isEmpty)
+                  HallyEmptyState(icon: HallyIcons.bell, title: l10n.notificationsEmpty, body: l10n.notificationsEmptyBody)
+                else
+                  for (final (group, items) in groupInbox(visible, DateTime.now())) ...[
+                    _GroupHeader(label: switch (group) {
+                      InboxGroup.today => l10n.notificationsGroupToday,
+                      InboxGroup.week => l10n.notificationsGroupWeek,
+                      InboxGroup.older => l10n.notificationsGroupOlder,
+                    }),
+                    Card(
+                      key: Key('notifications.group.${group.name}'),
+                      margin: EdgeInsets.zero,
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        children: [
+                          for (final (i, n) in items.indexed) ...[
+                            if (i > 0) Divider(height: 1, indent: 70, color: theme.dividerColor),
+                            _swipeToDelete(
+                              n,
+                              _InboxRow(
+                                item: n,
+                                time: _timeLabel(n.createdAt, group, locale),
+                                icon: _iconFor(n),
+                                color: _colorFor(n),
+                                selecting: selecting,
+                                selected: _selected.contains(n.id),
+                                onTap: selecting ? () => _toggle(n.id) : _tapFor(context, n, ref.read(meProvider).valueOrNull?.primaryFamily?.id),
+                                onLongPress: selecting ? null : () => _startSelecting(n.id),
+                              ),
                             ),
-                          ),
+                          ],
                         ],
-                      ],
+                      ),
+                    ),
+                  ],
+                if (visible.isNotEmpty && !selecting) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(top: HallySpace.md),
+                    child: Text(l10n.notificationsDeleteHint, key: const Key('notifications.hint'), textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
+                  ),
+                  Center(
+                    child: TextButton.icon(
+                      key: const Key('notifications.deleteAll'),
+                      style: TextButton.styleFrom(minimumSize: const Size(44, 44), foregroundColor: theme.colorScheme.onSurfaceVariant),
+                      onPressed: () => _confirmDeleteAll(visible),
+                      icon: const Icon(HallyIcons.trash, size: 18),
+                      label: Text(l10n.notificationsDeleteAll),
                     ),
                   ),
                 ],
-              if (deletable > 0)
-                Padding(
-                  padding: const EdgeInsets.only(top: HallySpace.md),
-                  child: Center(
-                    child: TextButton.icon(
-                      key: const Key('notifications.deleteRead'),
-                      style: TextButton.styleFrom(minimumSize: const Size(44, 44), foregroundColor: theme.colorScheme.onSurfaceVariant),
-                      onPressed: () => _deleteRead(deletable),
-                      icon: const Icon(HallyIcons.trash, size: 18),
-                      label: Text(l10n.notificationsDeleteRead),
-                    ),
-                  ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -262,41 +332,76 @@ class _GroupHeader extends StatelessWidget {
 }
 
 /// One notification: a thin cherry dot when unread (no red counters), the module's icon badge, title, body, time.
+/// In "Seç" mode the dot becomes a round tick box.
 class _InboxRow extends StatelessWidget {
-  const _InboxRow({required this.item, required this.time, required this.icon, required this.color, required this.onTap});
+  const _InboxRow({
+    required this.item,
+    required this.time,
+    required this.icon,
+    required this.color,
+    required this.onTap,
+    this.onLongPress,
+    this.selecting = false,
+    this.selected = false,
+  });
 
   final InboxItem item;
   final String time;
   final IconData icon;
   final Color color;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+  final bool selecting;
+  final bool selected;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
     final unread = !item.read;
+    final cherry = theme.brightness == Brightness.dark ? HallyColors.cherryDark : HallyColors.cherry;
     return Semantics(
       label: unread ? l10n.notificationsUnread : null,
+      selected: selecting ? selected : null,
       child: InkWell(
         onTap: onTap,
-        child: ConstrainedBox(
+        onLongPress: onLongPress,
+        child: ColoredBox(
+          color: selected ? theme.colorScheme.primary.withValues(alpha: 0.10) : Colors.transparent,
+          child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 68),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(HallySpace.sm, HallySpace.sm + 4, HallySpace.md, HallySpace.sm + 4),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 16),
-                  child: Container(
-                    key: unread ? Key('notifications.unread.${item.id}') : null,
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: unread ? (theme.brightness == Brightness.dark ? HallyColors.cherryDark : HallyColors.cherry) : Colors.transparent),
+                if (selecting)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 9),
+                    child: AnimatedContainer(
+                      key: Key('notifications.check.${item.id}'),
+                      duration: const Duration(milliseconds: 150),
+                      width: 22,
+                      height: 22,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: selected ? cherry : Colors.transparent,
+                        border: Border.all(color: selected ? cherry : theme.colorScheme.onSurfaceVariant, width: 1.5),
+                      ),
+                      child: selected ? Icon(HallyIcons.check, size: 14, color: theme.colorScheme.onPrimary) : null,
+                    ),
+                  )
+                else
+                  Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: Container(
+                      key: unread ? Key('notifications.unread.${item.id}') : null,
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: unread ? cherry : Colors.transparent),
+                    ),
                   ),
-                ),
-                const SizedBox(width: HallySpace.sm),
+                SizedBox(width: selecting ? HallySpace.sm + 2 : HallySpace.sm),
                 HallyIconBadge(icon: icon, color: color, size: 40),
                 const SizedBox(width: HallySpace.sm + 4),
                 Expanded(
@@ -317,14 +422,15 @@ class _InboxRow extends StatelessWidget {
             ),
           ),
         ),
+        ),
       ),
     );
   }
 }
 
 extension on _NotificationsScreenState {
-  /// Read notifications can be swiped left to delete; unread ones stay put.
-  Widget _swipeToDelete(InboxItem n, Widget child) => !_deletable(n)
+  /// Any notification, read or not, can be swiped left to delete (with "Geri al"); not while choosing in "Seç" mode.
+  Widget _swipeToDelete(InboxItem n, Widget child) => _selecting
       ? child
       : Dismissible(
           key: Key('notifications.item.${n.id}'),
