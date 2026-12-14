@@ -9,6 +9,8 @@ import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../care/departure_screens.dart';
+import '../expecting/pregnancy.dart';
+import '../expecting/pregnancy_screens.dart' show PregnancyWeeksScreen;
 import '../elder/elder.dart';
 import '../elder/elder_screens.dart';
 import '../family/children.dart';
@@ -64,6 +66,8 @@ class KidsScreen extends ConsumerWidget {
     if (familyId == null) return const Scaffold(body: HallyLoading());
     // A relative's profile: the second tab is their page.
     if (ref.watch(activeElderProvider(familyId)) != null) return const ElderProfileScreen(asTab: true);
+    // "Bebeğimiz": the second tab is week by week.
+    if (ref.watch(activePregnancyProvider(familyId)) case final p?) return PregnancyWeeksScreen(familyId: familyId, pregnancyId: p.id, asTab: true);
     final family = ref.watch(familyProvider(familyId));
 
     return Scaffold(

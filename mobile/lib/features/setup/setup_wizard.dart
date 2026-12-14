@@ -8,6 +8,8 @@ import '../../l10n/gen/app_localizations.dart';
 import '../assistant/briefing.dart';
 import '../elder/elder.dart';
 import '../elder/elder_screens.dart' show ElderFields;
+import '../expecting/pregnancy.dart';
+import '../expecting/pregnancy_screens.dart' show PregnancyDraft, PregnancyFields;
 import '../family/children.dart';
 import '../family/family_repository.dart';
 import 'focus.dart';
@@ -32,7 +34,7 @@ class _ElderDraft {
   String? consentMode;
 }
 
-enum _Step { who, people, focus, preview }
+enum _Step { who, people, baby, focus, preview }
 
 /// "İlk kurulum": short, skippable steps after a family is created (or later from Today/Profile).
 /// 1 · "Hally ile kime bakıyorsun?" (children, a relative or both), 2 · the people (only those not added yet),
@@ -62,6 +64,11 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
   bool _forKids = true;
   bool _forElders = false;
 
+  /// "Bebek bekliyoruz": a step to add the parent's own pregnancy (skipped when they already have one).
+  bool _forBaby = false;
+  bool _hasPregnancy = false;
+  final _baby = PregnancyDraft();
+
   @override
   void initState() {
     super.initState();
@@ -77,6 +84,7 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
     for (final e in _elders) {
       e.name.dispose();
     }
+    _baby.dispose();
     super.dispose();
   }
 
@@ -84,6 +92,7 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
   List<_Step> _steps(FamilyDetails? f) => [
         _Step.who,
         if (_needsKids(f) || _needsElders(f)) _Step.people,
+        if (_forBaby && !_hasPregnancy) _Step.baby,
         _Step.focus,
         _Step.preview,
       ];
@@ -165,6 +174,26 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
         await _savePeople(family);
         _areas = [];
         _go(steps, 1);
+      } else if (_step == _Step.baby) {
+        final due = _baby.due;
+        if (due == null || !_baby.consent) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(due == null ? l10n.pregnancyDatePick : l10n.pregnancyConsentRequired)));
+          return;
+        }
+        final nickname = _baby.nickname.text.trim();
+        final added = await ref
+            .read(pregnancyRepositoryProvider)
+            .create(widget.familyId, nickname: nickname.isEmpty ? null : nickname, dueDate: due, consent: true);
+        ref.invalidate(pregnanciesProvider(widget.familyId));
+        // With no children yet, the app opens on the baby's day.
+        final kids = (family?.children.isNotEmpty ?? false) || _kids.any((k) => k.name.text.trim().isNotEmpty);
+        if (!kids) ref.read(careProfileProvider.notifier).select(added.id);
+        final next = steps[steps.indexOf(_Step.baby) + 1];
+        _areas ??= [];
+        setState(() {
+          _hasPregnancy = true;
+          _step = next;
+        });
       } else if (_step == _Step.focus) {
         _go(steps, 1);
       } else {
@@ -204,6 +233,7 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
         _areas ??= [];
       }
     }
+    _hasPregnancy = _hasPregnancy || (_step != _Step.baby && ref.watch(myPregnancyProvider(widget.familyId)) != null);
     final steps = _steps(f);
     if (!steps.contains(_step)) _step = steps.last;
     final index = steps.indexOf(_step);
@@ -213,10 +243,21 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
       _Step.who => _WhoStep(
           kids: _forKids,
           elders: _forElders,
+          baby: _forBaby,
+          onBaby: (v) => setState(() => _forBaby = v),
           onChanged: (kids, elders) => setState(() {
             _forKids = kids;
             _forElders = elders;
           })),
+      _Step.baby => ListView(
+          key: const Key('setup.baby'),
+          padding: const EdgeInsets.symmetric(horizontal: HallySpace.md + 4),
+          children: [
+            _StepTitle(title: l10n.pregnancyFormTitle, body: l10n.setupBabyBody),
+            PregnancyFields(draft: _baby, onChanged: () => setState(() {})),
+            const SizedBox(height: HallySpace.lg),
+          ],
+        ),
       _Step.people => _PeopleStep(
           kids: _needsKids(f) ? _kids : const [],
           elders: _needsElders(f) ? _elders : const [],
@@ -304,7 +345,7 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
                   child: _busy
                       ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
                       : Text(switch (_step) {
-                          _Step.who || _Step.people => l10n.setupContinue,
+                          _Step.who || _Step.people || _Step.baby => l10n.setupContinue,
                           _Step.focus => areas.isEmpty ? l10n.setupContinue : l10n.setupContinueCount(areas.length),
                           _Step.preview => l10n.setupStart,
                         }),
@@ -361,10 +402,14 @@ class _StepTitle extends StatelessWidget {
 
 /// "Hally ile kime bakıyorsun?": children, a relative ("Yakınım") or both.
 class _WhoStep extends StatelessWidget {
-  const _WhoStep({required this.kids, required this.elders, required this.onChanged});
+  const _WhoStep({required this.kids, required this.elders, required this.onChanged, this.baby = false, this.onBaby});
 
   final bool kids;
   final bool elders;
+
+  /// "Bebek bekliyoruz": a separate yes/no next to the three choices, since a pregnancy can come with any of them.
+  final bool baby;
+  final ValueChanged<bool>? onBaby;
   final void Function(bool kids, bool elders) onChanged;
 
   @override
@@ -422,6 +467,12 @@ class _WhoStep extends StatelessWidget {
               Expanded(child: Text(l10n.setupWhoSiblings, style: theme.textTheme.bodyMedium)),
             ]),
           ),
+        if (onBaby != null) ...[
+          const SizedBox(height: HallySpace.md),
+          Text(l10n.setupWhoAlso, style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant, fontWeight: FontWeight.w700)),
+          const SizedBox(height: HallySpace.sm),
+          option('baby', HallyIcons.babyCarriage, HallyModule.health, l10n.setupWhoBaby, l10n.setupWhoBabyBody, baby, () => onBaby!(!baby)),
+        ],
         const SizedBox(height: HallySpace.lg),
       ],
     );

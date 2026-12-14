@@ -9,6 +9,7 @@ import '../calendar_sync/calendar_sync_screens.dart';
 import '../capture/capture_sheet.dart';
 import '../../core/auth/auth_repository.dart';
 import '../elder/elder.dart';
+import '../expecting/pregnancy.dart';
 import '../family/family_repository.dart';
 import '../location/location_screens.dart';
 import '../share/share_listener.dart';
@@ -28,6 +29,7 @@ class HomeShell extends ConsumerWidget {
     final caregiver = ref.watch(isCaregiverProvider);
     final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
     final elder = familyId == null ? null : ref.watch(activeElderProvider(familyId));
+    final pregnancy = familyId == null ? null : ref.watch(activePregnancyProvider(familyId));
     void go(int branch) {
       HapticFeedback.selectionClick();
       shell.goBranch(branch, initialLocation: branch == shell.currentIndex);
@@ -41,7 +43,9 @@ class HomeShell extends ConsumerWidget {
         items: [
           HallyNavItem(icon: HallyIcons.sun, activeIcon: HallyIcons.sun, label: l10n.tabToday),
           HallyNavItem(icon: HallyIcons.calendarDots, activeIcon: HallyIcons.calendarDots, label: l10n.tabCalendar),
-          if (elder != null)
+          if (pregnancy != null)
+            HallyNavItem(icon: HallyIcons.babyCarriage, activeIcon: HallyIcons.babyCarriage, label: pregnancyName(l10n, pregnancy))
+          else if (elder != null)
             HallyNavItem(icon: HallyIcons.heart, activeIcon: HallyIcons.heart, label: elderName(l10n, elder))
           else
             HallyNavItem(icon: HallyIcons.baby, activeIcon: HallyIcons.baby, label: l10n.tabKids),
