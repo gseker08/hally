@@ -6,6 +6,7 @@ import '../../core/api/api_client.dart';
 import '../../core/auth/token_storage.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../family/children.dart';
+import '../expecting/pregnancy.dart';
 import '../family/family_repository.dart';
 
 /// How a "Yakınım" profile can be related to the family member who adds them. "Aile büyüğü" is never used.
@@ -199,18 +200,26 @@ final activeElderProvider = Provider.family<ChildProfile?, String>((ref, familyI
   final id = ref.watch(careProfileProvider).elderId;
   final picked = elders.where((e) => e.id == id).firstOrNull;
   if (picked != null) return picked;
+  // "Bebeğimiz" is picked instead.
+  if (ref.watch(activePregnancyProvider(familyId)) != null) return null;
   if (family.children.isEmpty) return elders.first;
   return null;
 });
 
-/// Whether the profile switcher is worth showing: there is a relative and something else to switch to.
-bool showsCareSwitcher(FamilyDetails family) => family.elders.isNotEmpty && (family.children.isNotEmpty || family.elders.length > 1);
+/// Whether the profile switcher is worth showing: there is a relative or a pregnancy ("Bebeğimiz", [pregnancies]
+/// profiles) and something else to switch to.
+bool showsCareSwitcher(FamilyDetails family, [int pregnancies = 0]) {
+  if (pregnancies == 0) return family.elders.isNotEmpty && (family.children.isNotEmpty || family.elders.length > 1);
+  return (family.children.isNotEmpty ? 1 : 0) + family.elders.length + pregnancies > 1;
+}
 
 /// Today, Calendar and Tasks for the chosen profile, then the child filter chip. A relative's profile shows what is
 /// tagged with them plus whole-family items; the children's profile leaves out what only concerns a relative.
 List<T> filterForProfile<T>(WidgetRef ref, String familyId, List<T> items, List<String> Function(T) idsOf) {
   final family = ref.watch(familyProvider(familyId)).value;
   final child = ref.watch(childFilterProvider);
+  // "Bebeğimiz": what concerns the whole family (nothing tagged with a child or relative).
+  if (ref.watch(activePregnancyProvider(familyId)) != null) return items.where((i) => idsOf(i).isEmpty).toList();
   if (family == null || family.elders.isEmpty) return filterByChild(items, idsOf, child);
   final elder = ref.watch(activeElderProvider(familyId));
   if (elder != null) {

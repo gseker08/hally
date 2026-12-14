@@ -47,6 +47,8 @@ import '../prep/prep_screens.dart' show PrepTodayCard;
 import '../vault/vault_screens.dart' show SharedVaultCard;
 import '../rides/rides_widgets.dart' show EventRideRow, TomorrowRidesCard;
 import '../special_days/special_days_screen.dart' show SpecialDayTodayCard;
+import '../expecting/pregnancy.dart';
+import '../expecting/pregnancy_screens.dart';
 import '../tips/tips.dart' show TodayTipCard, tipsProvider;
 import '../../core/api/api_error_text.dart';
 import 'package:hally/core/design/icons.dart';
@@ -59,6 +61,8 @@ class TodayScreen extends ConsumerWidget {
     final me = ref.watch(meProvider).value;
     final familyId = me?.primaryFamily?.id;
     if (me == null || familyId == null) return const Scaffold(body: HallyLoading());
+    final pregnancy = ref.watch(activePregnancyProvider(familyId));
+    if (pregnancy != null) return PregnancyTodayScreen(familyId: familyId, pregnancy: pregnancy);
     final elder = ref.watch(activeElderProvider(familyId));
     if (elder != null) return ElderTodayScreen(familyId: familyId, elder: elder);
     final today = ref.watch(todayProvider(familyId));
@@ -86,7 +90,9 @@ class TodayScreen extends ConsumerWidget {
                 // v4: a parent's Today opens with the date, the greeting and "Hally'ye sor"; a caregiver keeps the bento.
                 bento: ref.watch(isCaregiverProvider),
                 compact: !ref.watch(isCaregiverProvider),
-                leading: family != null && showsCareSwitcher(family) ? CareProfilePill(familyId: familyId) : null,
+                leading: family != null && showsCareSwitcher(family, ref.watch(pregnancyProfilesProvider(familyId)).length)
+                    ? CareProfilePill(familyId: familyId)
+                    : null,
               ),
             ),
             ...today.when(
@@ -156,6 +162,7 @@ class TodayScreen extends ConsumerWidget {
       WeeklyStoryPrompt(familyId: familyId),
       ElderAlertsCard(familyId: familyId),
       ElderStatusStrip(familyId: familyId),
+      PregnancyStatusStrip(familyId: familyId),
       LiveNowStrip(familyId: familyId),
       ChildFilterBar(familyId: familyId, padding: EdgeInsets.zero),
       if (!ref.watch(isCaregiverProvider)) ParentAsksCard(familyId: familyId),
@@ -228,6 +235,7 @@ class TodayScreen extends ConsumerWidget {
       StreakCelebrationListener(familyId: familyId),
       ElderAlertsCard(familyId: familyId),
       ElderStatusStrip(familyId: familyId),
+      PregnancyStatusStrip(familyId: familyId),
       LiveNowStrip(familyId: familyId),
       const LaunchCampaignTodayCard(),
       KeyedSubtree(key: const Key('today.nextUp'), child: NextUpCard(familyId: familyId, data: d)),

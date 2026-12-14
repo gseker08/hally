@@ -1,0 +1,1044 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+
+import '../../core/api/api_client.dart';
+import '../../core/api/api_error_text.dart';
+import '../../core/auth/auth_repository.dart';
+import '../../core/design/icons.dart';
+import '../../core/design/tokens.dart';
+import '../../core/design/widgets.dart';
+import '../../l10n/gen/app_localizations.dart';
+import '../elder/elder.dart';
+import '../elder/elder_screens.dart' show CareProfilePill;
+import '../family/family_repository.dart';
+import '../home/today_screen.dart' show TaskTile, TodayEventTile;
+import '../messages/chats_screen.dart' show ChatsButton;
+import '../notifications/notifications_screen.dart' show NotificationBell;
+import '../planning/planning_repository.dart';
+import '../profile/profile_screen.dart' show ProfileButton;
+import 'pregnancy.dart';
+
+/// The snackbar text for a failed pregnancy call.
+String pregnancyErrorText(AppLocalizations l10n, Object error) => switch (error is ApiException ? error.code : null) {
+      'pregnancy.due_date_invalid' || 'pregnancy.born_on_invalid' => l10n.pregnancyDateInvalid,
+      'pregnancy.consent_required' => l10n.pregnancyConsentRequired,
+      'health.consent_required' => l10n.pregnancyBornHealthConsentRequired,
+      'pregnancy.exists' => l10n.pregnancyExists,
+      _ => apiErrorText(l10n, error),
+    };
+
+String _greeting(AppLocalizations l10n, String name) {
+  final h = DateTime.now().hour;
+  return h < 12
+      ? l10n.todayGreetingMorning(name)
+      : h < 18
+          ? l10n.todayGreetingAfternoon(name)
+          : l10n.todayGreetingEvening(name);
+}
+
+String _longDate(BuildContext context, DateTime d) => DateFormat('d MMMM y', Localizations.localeOf(context).toLanguageTag()).format(d);
+
+// ---------------------------------------------------------------------------------------------------------------
+// Add / edit
+// ---------------------------------------------------------------------------------------------------------------
+
+/// "Bebeğimiz yolda": adds the signed-in parent's own pregnancy (or edits it). Returns the saved pregnancy.
+Future<Pregnancy?> showPregnancySheet(BuildContext context, WidgetRef ref, {required String familyId, Pregnancy? pregnancy}) =>
+    showModalBottomSheet<Pregnancy>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _PregnancySheet(familyId: familyId, pregnancy: pregnancy),
+    );
+
+/// What [PregnancyFields] collects.
+class PregnancyDraft {
+  PregnancyDraft({String? nickname, this.dueDate, this.fromLastPeriod = false, this.lastPeriod, this.consent = false})
+      : nickname = TextEditingController(text: nickname ?? '');
+
+  final TextEditingController nickname;
+  DateTime? dueDate;
+  bool fromLastPeriod;
+  DateTime? lastPeriod;
+  bool consent;
+
+  /// The due date to send: the doctor's date, or 280 days after the last period.
+  DateTime? get due => fromLastPeriod ? (lastPeriod == null ? null : dueDateFromLastPeriod(lastPeriod!)) : dueDate;
+
+  void dispose() => nickname.dispose();
+}
+
+class _PregnancySheet extends ConsumerStatefulWidget {
+  const _PregnancySheet({required this.familyId, this.pregnancy});
+
+  final String familyId;
+  final Pregnancy? pregnancy;
+
+  @override
+  ConsumerState<_PregnancySheet> createState() => _PregnancySheetState();
+}
+
+class _PregnancySheetState extends ConsumerState<_PregnancySheet> {
+  late final _draft = PregnancyDraft(nickname: widget.pregnancy?.nickname, dueDate: widget.pregnancy?.dueDate);
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _draft.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final l10n = AppLocalizations.of(context);
+    final due = _draft.due;
+    if (due == null) return;
+    final editing = widget.pregnancy;
+    if (editing == null && !_draft.consent) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.pregnancyConsentRequired)));
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final repo = ref.read(pregnancyRepositoryProvider);
+      final nickname = _draft.nickname.text.trim().isEmpty ? null : _draft.nickname.text.trim();
+      final saved = editing == null
+          ? await repo.create(widget.familyId, nickname: nickname, dueDate: due, consent: true)
+          : await repo.update(widget.familyId, editing.id, nickname: nickname, dueDate: due);
+      ref.invalidate(pregnanciesProvider(widget.familyId));
+      if (editing == null) ref.read(careProfileProvider.notifier).select(saved.id);
+      if (mounted) Navigator.of(context).pop(saved);
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(pregnancyErrorText(l10n, e))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final editing = widget.pregnancy != null;
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(HallySpace.md + 4, 0, HallySpace.md + 4, HallySpace.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(editing ? l10n.pregnancyFormEditTitle : l10n.pregnancyFormTitle,
+                  style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+              const SizedBox(height: HallySpace.md),
+              PregnancyFields(draft: _draft, askConsent: !editing, onChanged: () => setState(() {})),
+              const SizedBox(height: HallySpace.md),
+              FilledButton(
+                key: const Key('pregnancy.save'),
+                onPressed: _busy || _draft.due == null || (!editing && !_draft.consent) ? null : _save,
+                child: Text(l10n.pregnancySave),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The pregnancy form, shared by the sheet and the setup wizard: whose record it is, a nickname, the date (the
+/// doctor's due date or the last period) and, when adding, the KVKK consent.
+class PregnancyFields extends StatelessWidget {
+  const PregnancyFields({super.key, required this.draft, required this.onChanged, this.askConsent = true});
+
+  final PregnancyDraft draft;
+  final VoidCallback onChanged;
+  final bool askConsent;
+
+  Future<void> _pick(BuildContext context) async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final last = draft.fromLastPeriod;
+    final initial = last ? (draft.lastPeriod ?? today.subtract(const Duration(days: 70))) : (draft.dueDate ?? today.add(const Duration(days: 180)));
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      // The server accepts due dates from six weeks ago to 287 days ahead.
+      firstDate: last ? today.subtract(const Duration(days: 320)) : today.subtract(const Duration(days: 42)),
+      lastDate: last ? today : today.add(const Duration(days: 287)),
+    );
+    if (picked == null) return;
+    if (last) {
+      draft.lastPeriod = picked;
+    } else {
+      draft.dueDate = picked;
+    }
+    onChanged();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final b = theme.brightness;
+    final label = theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant, fontWeight: FontWeight.w700);
+    final chosen = draft.fromLastPeriod ? draft.lastPeriod : draft.dueDate;
+    final due = draft.due;
+    final now = DateTime.now();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          key: const Key('pregnancy.ownNote'),
+          padding: const EdgeInsets.all(HallySpace.sm + 4),
+          decoration: BoxDecoration(color: HallyColors.softOf(HallyModule.health, b), borderRadius: BorderRadius.circular(HallyRadius.md)),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(HallyIcons.lockKey, size: 20, color: HallyColors.readableOn(HallyModule.health, b)),
+            const SizedBox(width: HallySpace.sm),
+            Expanded(child: Text(l10n.pregnancyOwnNote, style: theme.textTheme.bodyMedium)),
+          ]),
+        ),
+        const SizedBox(height: HallySpace.md),
+        Text(l10n.pregnancyNicknameLabel, style: label),
+        const SizedBox(height: 6),
+        TextField(
+          key: const Key('pregnancy.nickname'),
+          controller: draft.nickname,
+          maxLength: 30,
+          textCapitalization: TextCapitalization.words,
+          onChanged: (_) => onChanged(),
+          decoration: InputDecoration(hintText: l10n.pregnancyNicknameHint, counterText: ''),
+        ),
+        const SizedBox(height: HallySpace.sm),
+        Text(l10n.pregnancyDateLabel, style: label),
+        const SizedBox(height: 6),
+        SegmentedButton<bool>(
+          key: const Key('pregnancy.dateMode'),
+          showSelectedIcon: false,
+          segments: [
+            ButtonSegment(value: false, label: Text(l10n.pregnancyDateDue)),
+            ButtonSegment(value: true, label: Text(l10n.pregnancyDateLmp)),
+          ],
+          selected: {draft.fromLastPeriod},
+          onSelectionChanged: (s) {
+            draft.fromLastPeriod = s.first;
+            onChanged();
+          },
+        ),
+        const SizedBox(height: HallySpace.sm),
+        Card(
+          margin: EdgeInsets.zero,
+          child: ListTile(
+            key: const Key('pregnancy.date'),
+            leading: const Icon(HallyIcons.calendarBlank),
+            title: Text(draft.fromLastPeriod ? l10n.pregnancyLmpHint : l10n.pregnancyDueHint, style: theme.textTheme.bodySmall),
+            subtitle: Text(chosen == null ? l10n.pregnancyDatePick : _longDate(context, chosen),
+                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+            trailing: const Icon(HallyIcons.caretRight),
+            onTap: () => _pick(context),
+          ),
+        ),
+        if (due != null) ...[
+          const SizedBox(height: 6),
+          Text(l10n.pregnancyComputed(_longDate(context, due), pregnancyWeekOn(due, now)),
+              key: const Key('pregnancy.computed'), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        ],
+        if (askConsent) ...[
+          const SizedBox(height: HallySpace.md),
+          Card(
+            margin: EdgeInsets.zero,
+            child: CheckboxListTile(
+              key: const Key('pregnancy.consent'),
+              value: draft.consent,
+              controlAffinity: ListTileControlAffinity.leading,
+              onChanged: (v) {
+                draft.consent = v ?? false;
+                onChanged();
+              },
+              title: Text(l10n.pregnancyConsent, style: theme.textTheme.bodyMedium),
+              subtitle: Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  key: const Key('pregnancy.consentLink'),
+                  style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(44, 36)),
+                  onPressed: () => context.push('/privacy'),
+                  child: Text(l10n.pregnancyConsentLink),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Today
+// ---------------------------------------------------------------------------------------------------------------
+
+/// The pregnancy card: week, countdown and the three trimesters.
+class PregnancyHero extends StatelessWidget {
+  const PregnancyHero({super.key, required this.pregnancy, this.footer});
+
+  final Pregnancy pregnancy;
+  final Widget? footer;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final b = theme.brightness;
+    final p = pregnancy;
+    final week = p.week ?? 0;
+    final strong = HallyColors.accent(HallyColors.cherryStrong, b);
+    final progress = ((pregnancyTermDays - p.daysLeft) / pregnancyTermDays).clamp(0.0, 1.0);
+    return Container(
+      key: const Key('pregnancy.hero'),
+      padding: const EdgeInsets.fromLTRB(HallySpace.md + 2, HallySpace.md, HallySpace.md + 2, HallySpace.md),
+      decoration: BoxDecoration(color: HallyColors.softOf(HallyModule.health, b), borderRadius: BorderRadius.circular(HallyRadius.lg)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(l10n.pregnancyHeroLabel(pregnancyName(l10n, p)), style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 2),
+                  Text(l10n.pregnancyWeek(week), style: theme.textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800, color: strong, height: 1.1)),
+                  if (p.dueDate != null)
+                    Text(l10n.pregnancyDue(_longDate(context, p.dueDate!)),
+                        style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                ]),
+              ),
+              Container(
+                key: const Key('pregnancy.countdown'),
+                padding: const EdgeInsets.symmetric(horizontal: HallySpace.sm + 4, vertical: HallySpace.sm),
+                decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(HallyRadius.md)),
+                child: Column(children: [
+                  Text('${p.daysLeft < 0 ? 0 : p.daysLeft}', style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, height: 1)),
+                  Text(l10n.pregnancyDaysLeftUnit, style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                ]),
+              ),
+            ],
+          ),
+          const SizedBox(height: HallySpace.sm + 4),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 10,
+              color: HallyColors.accent(HallyColors.cherry, b),
+              backgroundColor: theme.colorScheme.surface.withValues(alpha: 0.7),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              for (var t = 1; t <= 3; t++)
+                Expanded(
+                  child: Text(t == p.trimester ? l10n.pregnancyTrimesterNow(t) : l10n.pregnancyTrimester(t),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: t == 1 ? TextAlign.start : t == 2 ? TextAlign.center : TextAlign.end,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant, fontWeight: t == p.trimester ? FontWeight.w700 : FontWeight.w500)),
+                ),
+            ],
+          ),
+          if (p.daysLeft <= 0) ...[
+            const SizedBox(height: HallySpace.sm),
+            Text(p.daysLeft == 0 ? l10n.pregnancyDueToday : l10n.pregnancyOverdue(-p.daysLeft), style: theme.textTheme.bodyMedium),
+          ],
+          if (footer != null) ...[const SizedBox(height: HallySpace.sm), footer!],
+        ],
+      ),
+    );
+  }
+}
+
+/// Today when "Bebeğimiz" is the chosen profile: the week card, shortcuts and what concerns the whole family today.
+class PregnancyTodayScreen extends ConsumerWidget {
+  const PregnancyTodayScreen({super.key, required this.familyId, required this.pregnancy});
+
+  final String familyId;
+  final Pregnancy pregnancy;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final ink = theme.colorScheme.onSurface;
+    final me = ref.watch(meProvider).value;
+    final today = ref.watch(todayProvider(familyId)).value;
+    final tasks = today == null ? const <TaskItem>[] : filterForProfile(ref, familyId, [...today.overdue, ...today.dueToday], (t) => t.childIds);
+    final events = today == null ? const <EventItem>[] : filterForProfile(ref, familyId, today.events, (e) => e.childIds);
+    final date = DateFormat('d MMMM EEEE', Localizations.localeOf(context).toLanguageTag()).format(DateTime.now());
+    final p = pregnancy;
+
+    return Scaffold(
+      body: RefreshIndicator(
+        onRefresh: () {
+          ref.invalidate(pregnanciesProvider(familyId));
+          return ref.refresh(todayProvider(familyId).future);
+        },
+        child: ListView(
+          key: const Key('pregnancyToday'),
+          padding: const EdgeInsets.fromLTRB(HallySpace.md + 4, 0, HallySpace.md, 120),
+          children: [
+            SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.only(top: HallySpace.sm),
+                child: Row(children: [
+                  Expanded(child: Align(alignment: Alignment.centerLeft, child: CareProfilePill(familyId: familyId))),
+                  ChatsButton(color: ink),
+                  NotificationBell(color: ink),
+                  PregnancyMenuButton(familyId: familyId, pregnancy: p),
+                  const ProfileButton(),
+                ]),
+              ),
+            ),
+            const SizedBox(height: HallySpace.md),
+            Text(date, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 2),
+            Text(_greeting(l10n, me?.displayName ?? ''), style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700, height: 1.1)),
+            const SizedBox(height: HallySpace.md),
+            PregnancyHero(
+              pregnancy: p,
+              footer: InkWell(
+                key: const Key('pregnancyToday.weeks'),
+                onTap: () => context.push('/pregnancy/${p.id}/weeks'),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Text(l10n.pregnancySeeWeeks,
+                      style: theme.textTheme.labelLarge?.copyWith(color: HallyColors.accent(HallyColors.cherryStrong, theme.brightness))),
+                ),
+              ),
+            ),
+            const SizedBox(height: HallySpace.md),
+            _Shortcuts(items: [
+              _Shortcut('weeks', HallyIcons.babyCarriage, HallyModule.health, l10n.pregnancyShortcutWeeks, '/pregnancy/${p.id}/weeks'),
+              _Shortcut('prep', HallyIcons.listChecks, HallyModule.tasks, l10n.pregnancyShortcutPrep, '/prep'),
+              _Shortcut('calendar', HallyIcons.calendarCheck, HallyModule.calendar, l10n.pregnancyShortcutCalendar, '/calendar'),
+              if (p.mine) _Shortcut('sharing', HallyIcons.eye, HallyModule.messages, l10n.pregnancySharingTitle, '/pregnancy/${p.id}/sharing'),
+            ]),
+            HallySectionHeader(title: l10n.pregnancyTodaySection, color: HallyModule.tasks, count: tasks.length + events.length),
+            if (tasks.isEmpty && events.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: HallySpace.sm),
+                child: Text(l10n.pregnancyTodayEmpty, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              ),
+            for (final t in tasks) TaskTile(task: t, familyId: familyId, color: HallyColors.mint),
+            for (final (n, e) in events.indexed) TodayEventTile(event: e, familyId: familyId, last: n == events.length - 1),
+            const SizedBox(height: HallySpace.md),
+            Text(l10n.pregnancyNoMedical, key: const Key('pregnancy.noMedical'),
+                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Shortcut {
+  const _Shortcut(this.key, this.icon, this.color, this.label, this.route);
+
+  final String key;
+  final IconData icon;
+  final Color color;
+  final String label;
+  final String route;
+}
+
+class _Shortcuts extends StatelessWidget {
+  const _Shortcuts({required this.items});
+
+  final List<_Shortcut> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final b = theme.brightness;
+    Widget tile(_Shortcut s) => HallyPressable(
+          key: Key('pregnancyToday.shortcut.${s.key}'),
+          onTap: () => context.push(s.route),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 56),
+            padding: const EdgeInsets.symmetric(horizontal: HallySpace.sm + 4, vertical: HallySpace.sm),
+            decoration: BoxDecoration(color: HallyColors.softOf(s.color, b), borderRadius: BorderRadius.circular(HallyRadius.md)),
+            child: Row(children: [
+              Icon(s.icon, size: 22, color: HallyColors.readableOn(s.color, b)),
+              const SizedBox(width: HallySpace.sm),
+              Expanded(
+                child: Text(s.label, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
+              ),
+            ]),
+          ),
+        );
+    // Two per row, so longer words ("Kontroller") never break.
+    return Padding(
+      padding: const EdgeInsets.only(bottom: HallySpace.sm),
+      child: Column(
+        children: [
+          for (var i = 0; i < items.length; i += 2) ...[
+            if (i > 0) const SizedBox(height: HallySpace.sm),
+            IntrinsicHeight(
+              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Expanded(child: tile(items[i])),
+                const SizedBox(width: HallySpace.sm),
+                Expanded(child: i + 1 < items.length ? tile(items[i + 1]) : const SizedBox()),
+              ]),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// "⋯" on the pregnancy's day: Bebek doğdu, edit, delete (the last two only for the pregnant person).
+class PregnancyMenuButton extends ConsumerWidget {
+  const PregnancyMenuButton({super.key, required this.familyId, required this.pregnancy});
+
+  final String familyId;
+  final Pregnancy pregnancy;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return PopupMenuButton<String>(
+      key: const Key('pregnancy.menu'),
+      icon: Icon(HallyIcons.dotsThreeVertical, color: Theme.of(context).colorScheme.onSurface),
+      tooltip: l10n.pregnancyMenu,
+      onSelected: (v) async {
+        switch (v) {
+          case 'born':
+            await showPregnancyBornSheet(context, ref, familyId: familyId, pregnancy: pregnancy);
+          case 'edit':
+            await showPregnancySheet(context, ref, familyId: familyId, pregnancy: pregnancy);
+          case 'sharing':
+            if (context.mounted) await context.push('/pregnancy/${pregnancy.id}/sharing');
+          case 'delete':
+            await _confirmDelete(context, ref);
+        }
+      },
+      itemBuilder: (_) => [
+        PopupMenuItem(key: const Key('pregnancy.menu.born'), value: 'born', child: Text(l10n.pregnancyMenuBorn)),
+        if (pregnancy.mine) ...[
+          PopupMenuItem(key: const Key('pregnancy.menu.edit'), value: 'edit', child: Text(l10n.pregnancyFormEditTitle)),
+          PopupMenuItem(key: const Key('pregnancy.menu.sharing'), value: 'sharing', child: Text(l10n.pregnancySharingTitle)),
+          PopupMenuItem(key: const Key('pregnancy.menu.delete'), value: 'delete', child: Text(l10n.pregnancyMenuDelete)),
+        ],
+      ],
+    );
+  }
+
+  Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(l10n.pregnancyDeleteTitle),
+        content: Text(l10n.pregnancyDeleteBody),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(c).pop(false), child: Text(l10n.cancel)),
+          FilledButton(key: const Key('pregnancy.delete.confirm'), onPressed: () => Navigator.of(c).pop(true), child: Text(l10n.pregnancyMenuDelete)),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await ref.read(pregnancyRepositoryProvider).delete(familyId, pregnancy.id);
+      ref.read(careProfileProvider.notifier).select(null);
+      ref.invalidate(pregnanciesProvider(familyId));
+    } catch (e) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(pregnancyErrorText(l10n, e))));
+    }
+  }
+}
+
+/// On the children's (or a relative's) Today: "Fıstık · 24. hafta · 112 gün kaldı ›". For someone who sees only the
+/// countdown it is the whole of what they see.
+class PregnancyStatusStrip extends ConsumerWidget {
+  const PregnancyStatusStrip({super.key, required this.familyId});
+
+  final String familyId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(activePregnancyProvider(familyId)) != null) return const SizedBox.shrink();
+    final list = (ref.watch(pregnanciesProvider(familyId)).value ?? const <Pregnancy>[]).where((p) => p.bornAt == null).toList();
+    if (list.isEmpty) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Column(
+      children: [
+        for (final p in list)
+          Card(
+            key: Key('pregnancyStrip.${p.id}'),
+            margin: const EdgeInsets.only(top: HallySpace.sm),
+            child: ListTile(
+              dense: true,
+              leading: const HallyIconBadge(icon: HallyIcons.babyCarriage, color: HallyModule.health, size: 30),
+              title: Text(pregnancyName(l10n, p), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+              subtitle: Text(p.full
+                  ? l10n.pregnancyProfileLine(p.week ?? 0, p.daysLeft < 0 ? 0 : p.daysLeft)
+                  : l10n.pregnancyCountdownLine(p.carrierName ?? '', p.daysLeft < 0 ? 0 : p.daysLeft)),
+              trailing: p.full
+                  ? Text(l10n.careProfileSwitch, style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary))
+                  : null,
+              onTap: p.full ? () => ref.read(careProfileProvider.notifier).select(p.id) : null,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Week by week
+// ---------------------------------------------------------------------------------------------------------------
+
+/// "Hafta hafta": a strip of weeks around now and the chosen week's card. No medical content: weeks, trimester and
+/// the countdown only.
+class PregnancyWeeksScreen extends ConsumerStatefulWidget {
+  const PregnancyWeeksScreen({super.key, required this.familyId, required this.pregnancyId, this.asTab = false});
+
+  final String familyId;
+  final String pregnancyId;
+  final bool asTab;
+
+  @override
+  ConsumerState<PregnancyWeeksScreen> createState() => _PregnancyWeeksScreenState();
+}
+
+class _PregnancyWeeksScreenState extends ConsumerState<PregnancyWeeksScreen> {
+  int? _week;
+  final _strip = ScrollController();
+
+  static const _chip = 54.0;
+
+  @override
+  void dispose() {
+    _strip.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final list = ref.watch(pregnanciesProvider(widget.familyId));
+    final p = list.value?.where((x) => x.id == widget.pregnancyId).firstOrNull;
+    final actions = [if (p != null) PregnancyMenuButton(familyId: widget.familyId, pregnancy: p), const ProfileButton(), const SizedBox(width: HallySpace.sm)];
+    if (p == null) {
+      return Scaffold(
+        appBar: AppBar(title: Text(l10n.pregnancyWeeksTitle), automaticallyImplyLeading: !widget.asTab, actions: actions),
+        body: list.isLoading ? const HallyLoading() : HallyErrorState(onRetry: () => ref.invalidate(pregnanciesProvider(widget.familyId))),
+      );
+    }
+    final now = p.week ?? 0;
+    final week = _week ?? now;
+    if (_week == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_strip.hasClients) _strip.jumpTo(((now - 2) * (_chip + 6)).clamp(0, _strip.position.maxScrollExtent).toDouble());
+      });
+    }
+    final daysAtWeek = p.daysLeft - (week - now) * 7;
+    final b = theme.brightness;
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.pregnancyWeeksTitle), automaticallyImplyLeading: !widget.asTab, actions: actions),
+      body: ListView(
+        key: const Key('pregnancyWeeks'),
+        padding: const EdgeInsets.fromLTRB(HallySpace.md + 4, 0, HallySpace.md + 4, 120),
+        children: [
+          SizedBox(
+            height: 64,
+            child: ListView.separated(
+              controller: _strip,
+              scrollDirection: Axis.horizontal,
+              itemCount: 42,
+              separatorBuilder: (_, __) => const SizedBox(width: 6),
+              itemBuilder: (_, i) {
+                final w = i + 1;
+                final selected = w == week;
+                return Semantics(
+                  selected: selected,
+                  button: true,
+                  child: InkWell(
+                    key: Key('pregnancyWeeks.week.$w'),
+                    borderRadius: BorderRadius.circular(HallyRadius.md),
+                    onTap: () => setState(() => _week = w),
+                    child: Container(
+                      width: _chip,
+                      decoration: BoxDecoration(
+                        color: selected ? theme.colorScheme.primary : theme.colorScheme.surface,
+                        borderRadius: BorderRadius.circular(HallyRadius.md),
+                        border: Border.all(color: w == now && !selected ? theme.colorScheme.primary : theme.colorScheme.outlineVariant),
+                      ),
+                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        Text('$w',
+                            style: theme.textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w800, color: selected ? theme.colorScheme.onPrimary : theme.colorScheme.onSurface)),
+                        Text(l10n.pregnancyWeekShort,
+                            style: theme.textTheme.labelSmall?.copyWith(color: selected ? theme.colorScheme.onPrimary : theme.colorScheme.onSurfaceVariant)),
+                      ]),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: HallySpace.md),
+          Container(
+            key: const Key('pregnancyWeeks.card'),
+            padding: const EdgeInsets.all(HallySpace.md + 2),
+            decoration: BoxDecoration(color: HallyColors.softOf(HallyModule.health, b), borderRadius: BorderRadius.circular(HallyRadius.lg)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(l10n.pregnancyWeek(week),
+                  style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800, color: HallyColors.accent(HallyColors.cherryStrong, b))),
+              const SizedBox(height: 4),
+              Text(l10n.pregnancyWeekDetail(trimesterOfWeek(week), daysAtWeek < 0 ? 0 : daysAtWeek), style: theme.textTheme.bodyMedium),
+              const SizedBox(height: HallySpace.sm),
+              HallyPill(
+                label: week == now
+                    ? l10n.pregnancyWeekThis
+                    : week < now
+                        ? l10n.pregnancyWeekPast
+                        : l10n.pregnancyWeekAhead(week - now),
+                color: week == now ? HallyModule.tasks : HallyModule.calendar,
+              ),
+            ]),
+          ),
+          const SizedBox(height: HallySpace.md),
+          if (p.dueDate != null)
+            Card(
+              margin: EdgeInsets.zero,
+              child: ListTile(
+                leading: const Icon(HallyIcons.calendarCheck),
+                title: Text(l10n.pregnancyDue(_longDate(context, p.dueDate!))),
+                subtitle: Text(l10n.pregnancyProfileLine(now, p.daysLeft < 0 ? 0 : p.daysLeft)),
+                trailing: p.mine ? const Icon(HallyIcons.pencilSimple) : null,
+                onTap: p.mine ? () => showPregnancySheet(context, ref, familyId: widget.familyId, pregnancy: p) : null,
+              ),
+            ),
+          const SizedBox(height: HallySpace.md),
+          Text(l10n.pregnancyNoMedical, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Kimler görsün?
+// ---------------------------------------------------------------------------------------------------------------
+
+/// "Kimler görsün?": for each other adult, what they see. Default is nothing. Parents can see everything; caregivers
+/// and "Aile üyesi" at most the countdown. The children's phones can show "Kardeşin geliyor".
+class PregnancySharingScreen extends ConsumerStatefulWidget {
+  const PregnancySharingScreen({super.key, required this.familyId, required this.pregnancyId});
+
+  final String familyId;
+  final String pregnancyId;
+
+  @override
+  ConsumerState<PregnancySharingScreen> createState() => _PregnancySharingScreenState();
+}
+
+class _PregnancySharingScreenState extends ConsumerState<PregnancySharingScreen> {
+  Map<String, PregnancyView>? _viewers;
+  bool? _children;
+  bool _busy = false;
+
+  Future<void> _save(Pregnancy p) async {
+    final l10n = AppLocalizations.of(context);
+    setState(() => _busy = true);
+    try {
+      await ref.read(pregnancyRepositoryProvider).share(widget.familyId, p.id, viewers: _viewers!, showToChildren: _children!);
+      ref.invalidate(pregnanciesProvider(widget.familyId));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.pregnancySharingSaved)));
+      if (context.canPop()) context.pop();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(pregnancyErrorText(l10n, e))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final p = ref.watch(pregnanciesProvider(widget.familyId)).value?.where((x) => x.id == widget.pregnancyId && x.mine).firstOrNull;
+    final family = ref.watch(familyProvider(widget.familyId)).value;
+    final me = ref.watch(meProvider).value;
+    if (p == null || family == null || me == null) {
+      return Scaffold(appBar: AppBar(title: Text(l10n.pregnancySharingTitle)), body: const HallyLoading());
+    }
+    _viewers ??= Map.of(p.sharing ?? const {});
+    _children ??= p.showToChildren;
+    final others = family.members.where((m) => m.userId != me.id).toList();
+    final kids = family.children;
+
+    String describe(PregnancyView? v) => switch (v) {
+          PregnancyView.full => l10n.pregnancyViewFullBody,
+          PregnancyView.countdown => l10n.pregnancyViewCountdownBody,
+          null => l10n.pregnancyViewNoneBody,
+        };
+
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.pregnancySharingTitle)),
+      body: ListView(
+        key: const Key('pregnancySharing'),
+        padding: const EdgeInsets.fromLTRB(HallySpace.md + 4, 0, HallySpace.md + 4, HallySpace.xl),
+        children: [
+          Text(l10n.pregnancySharingIntro, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          const SizedBox(height: HallySpace.md),
+          if (others.isEmpty)
+            Card(margin: EdgeInsets.zero, child: Padding(padding: const EdgeInsets.all(HallySpace.md), child: Text(l10n.pregnancyNoMembers))),
+          for (final m in others)
+            Card(
+              key: Key('pregnancySharing.member.${m.userId}'),
+              margin: const EdgeInsets.only(bottom: HallySpace.sm),
+              child: Padding(
+                padding: const EdgeInsets.all(HallySpace.sm + 4),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    HallyAvatar(name: m.displayName, size: 36),
+                    const SizedBox(width: HallySpace.sm),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(m.displayName, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                        Text(describe(_viewers![m.userId]), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                      ]),
+                    ),
+                  ]),
+                  const SizedBox(height: HallySpace.sm),
+                  SizedBox(
+                    width: double.infinity,
+                    child: SegmentedButton<PregnancyView?>(
+                      key: Key('pregnancySharing.view.${m.userId}'),
+                      showSelectedIcon: false,
+                      segments: [
+                        ButtonSegment(value: null, label: Text(l10n.pregnancyViewNone)),
+                        ButtonSegment(value: PregnancyView.countdown, label: Text(l10n.pregnancyViewCountdown)),
+                        // Everything is for parents only.
+                        if (m.role != 'Caregiver') ButtonSegment(value: PregnancyView.full, label: Text(l10n.pregnancyViewFull)),
+                      ],
+                      selected: {_viewers![m.userId]},
+                      onSelectionChanged: (s) => setState(() {
+                        final v = s.first;
+                        if (v == null) {
+                          _viewers!.remove(m.userId);
+                        } else {
+                          _viewers![m.userId] = v;
+                        }
+                      }),
+                    ),
+                  ),
+                ]),
+              ),
+            ),
+          if (kids.isNotEmpty)
+            Card(
+              margin: const EdgeInsets.only(bottom: HallySpace.sm),
+              child: SwitchListTile(
+                key: const Key('pregnancySharing.children'),
+                value: _children!,
+                onChanged: (v) => setState(() => _children = v),
+                title: Text(l10n.pregnancyChildrenTitle(kids.map((c) => c.firstName).join(', '))),
+                subtitle: Text(l10n.pregnancyChildrenBody),
+              ),
+            ),
+          if (family.elders.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: HallySpace.sm),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Icon(HallyIcons.info, size: 18, color: theme.colorScheme.onSurfaceVariant),
+                const SizedBox(width: HallySpace.sm),
+                Expanded(child: Text(l10n.pregnancyEasyModeNote, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant))),
+              ]),
+            ),
+          const SizedBox(height: HallySpace.md),
+          FilledButton(key: const Key('pregnancySharing.save'), onPressed: _busy ? null : () => _save(p), child: Text(l10n.pregnancySave)),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Bebek doğdu
+// ---------------------------------------------------------------------------------------------------------------
+
+/// "Hoş geldin bebeğim": the baby becomes a child profile; the Bebeğimiz profile closes.
+Future<void> showPregnancyBornSheet(BuildContext context, WidgetRef ref, {required String familyId, required Pregnancy pregnancy}) =>
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _BornSheet(familyId: familyId, pregnancy: pregnancy),
+    );
+
+class _BornSheet extends ConsumerStatefulWidget {
+  const _BornSheet({required this.familyId, required this.pregnancy});
+
+  final String familyId;
+  final Pregnancy pregnancy;
+
+  @override
+  ConsumerState<_BornSheet> createState() => _BornSheetState();
+}
+
+class _BornSheetState extends ConsumerState<_BornSheet> {
+  final _name = TextEditingController();
+  final _weight = TextEditingController();
+  DateTime _bornOn = DateTime.now();
+  bool _keep = true;
+  bool _consent = false;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _weight.dispose();
+    super.dispose();
+  }
+
+  double? get _kg => double.tryParse(_weight.text.trim().replaceAll(',', '.'));
+
+  Future<void> _save() async {
+    final l10n = AppLocalizations.of(context);
+    final name = _name.text.trim();
+    if (name.isEmpty) return;
+    final kg = _kg;
+    if (kg != null && !_consent) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.pregnancyBornHealthConsentRequired)));
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await ref.read(pregnancyRepositoryProvider).born(widget.familyId, widget.pregnancy.id,
+          firstName: name, bornOn: _bornOn, weightKg: kg, keepRecords: _keep, healthConsent: _consent);
+      ref.read(careProfileProvider.notifier).select(null);
+      ref.invalidate(pregnanciesProvider(widget.familyId));
+      ref.invalidate(familyProvider(widget.familyId));
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.of(context).pop();
+      messenger.showSnackBar(SnackBar(content: Text(l10n.pregnancyBornDone(name))));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(pregnancyErrorText(l10n, e))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final now = DateTime.now();
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(HallySpace.md + 4, 0, HallySpace.md + 4, HallySpace.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(l10n.pregnancyBornTitle, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 4),
+              Text(l10n.pregnancyBornBody(pregnancyName(l10n, widget.pregnancy)),
+                  style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              const SizedBox(height: HallySpace.md),
+              TextField(
+                key: const Key('pregnancyBorn.name'),
+                controller: _name,
+                maxLength: 40,
+                textCapitalization: TextCapitalization.words,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(labelText: l10n.pregnancyBornName, counterText: ''),
+              ),
+              const SizedBox(height: HallySpace.sm),
+              Row(children: [
+                Expanded(
+                  child: Card(
+                    margin: EdgeInsets.zero,
+                    child: ListTile(
+                      key: const Key('pregnancyBorn.date'),
+                      title: Text(l10n.pregnancyBornDate, style: theme.textTheme.bodySmall),
+                      subtitle: Text(DateFormat('d MMM y', Localizations.localeOf(context).toLanguageTag()).format(_bornOn),
+                          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                      onTap: () async {
+                        final d = await showDatePicker(
+                            context: context, initialDate: _bornOn, firstDate: now.subtract(const Duration(days: 60)), lastDate: now);
+                        if (d != null) setState(() => _bornOn = d);
+                      },
+                    ),
+                  ),
+                ),
+                const SizedBox(width: HallySpace.sm),
+                Expanded(
+                  child: TextField(
+                    key: const Key('pregnancyBorn.weight'),
+                    controller: _weight,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(labelText: l10n.pregnancyBornWeight),
+                  ),
+                ),
+              ]),
+              if (_kg != null)
+                CheckboxListTile(
+                  key: const Key('pregnancyBorn.healthConsent'),
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: _consent,
+                  onChanged: (v) => setState(() => _consent = v ?? false),
+                  title: Text(l10n.pregnancyBornHealthConsent, style: theme.textTheme.bodyMedium),
+                ),
+              SwitchListTile(
+                key: const Key('pregnancyBorn.keep'),
+                contentPadding: EdgeInsets.zero,
+                value: _keep,
+                onChanged: (v) => setState(() => _keep = v),
+                title: Text(l10n.pregnancyBornKeep),
+                subtitle: Text(_keep ? l10n.pregnancyBornKeepBody : l10n.pregnancyBornDeleteBody),
+              ),
+              const SizedBox(height: HallySpace.sm),
+              FilledButton(
+                key: const Key('pregnancyBorn.save'),
+                onPressed: _busy || _name.text.trim().isEmpty ? null : _save,
+                child: Text(l10n.pregnancyBornAdd),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// `/pregnancy/:id/weeks` and `/pregnancy/:id/sharing`: the screens for the user's primary family.
+class PregnancyRoute extends ConsumerWidget {
+  const PregnancyRoute({super.key, required this.pregnancyId, this.sharing = false});
+
+  final String pregnancyId;
+  final bool sharing;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
+    if (familyId == null) return const Scaffold(body: HallyLoading());
+    return sharing
+        ? PregnancySharingScreen(familyId: familyId, pregnancyId: pregnancyId)
+        : PregnancyWeeksScreen(familyId: familyId, pregnancyId: pregnancyId);
+  }
+}

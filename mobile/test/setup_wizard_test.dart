@@ -13,6 +13,7 @@ import 'package:hally/features/assistant/briefing.dart';
 import 'package:hally/features/elder/elder.dart';
 import 'package:hally/core/analytics/analytics.dart';
 import 'package:hally/core/auth/auth_repository.dart';
+import 'package:hally/features/expecting/pregnancy.dart';
 import 'package:hally/features/family/family_repository.dart';
 import 'package:hally/features/family/family_setup_screen.dart';
 import 'package:hally/features/setup/focus.dart';
@@ -469,4 +470,99 @@ void main() {
     expect(find.text('Hally ile kime bakıyorsun?'), findsOneWidget);
     expect(find.byKey(const Key('setup.back')), findsOneWidget);
   });
+
+  testWidgets('"Bebek bekliyoruz": an extra step adds her own pregnancy, with consent', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final pregnancies = _Pregnancies();
+    final c = ProviderContainer(overrides: [
+      familyRepositoryProvider.overrideWithValue(_Family()),
+      elderRepositoryProvider.overrideWithValue(_Elders()),
+      careProfileStoreProvider.overrideWithValue(MemoryCareProfileStore()),
+      pregnancyRepositoryProvider.overrideWithValue(pregnancies),
+      familyProvider.overrideWith((ref, id) async => FamilyDetails(
+          id: id,
+          name: 'Yılmaz',
+          timeZoneId: 'Europe/Istanbul',
+          members: const [],
+          children: const [ChildProfile(id: 'c1', firstName: 'Ela', birthYear: 2018, color: 'mint')])),
+      focusRepositoryProvider.overrideWithValue(_Focus()),
+      briefingRepositoryProvider.overrideWithValue(_Briefing()),
+    ]);
+    addTearDown(c.dispose);
+    final router = GoRouter(initialLocation: '/setup', routes: [
+      GoRoute(path: '/setup', builder: (_, __) => const SetupWizardScreen(familyId: 'f1', next: '/invite')),
+      GoRoute(path: '/invite', builder: (_, __) => const Scaffold(body: Text('INVITE'))),
+    ]);
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: c,
+      child: MaterialApp.router(
+        debugShowCheckedModeBanner: false,
+        theme: buildHallyTheme(Brightness.light),
+        locale: const Locale('tr'),
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        routerConfig: router,
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(find.byKey(const Key('setup.who.baby')), 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.byKey(const Key('setup.who.baby')));
+    await tester.pumpAndSettle();
+    await _shot(tester, 'bebek-kurulum-kim');
+    await tester.tap(find.byKey(const Key('setup.next')));
+    await tester.pumpAndSettle();
+
+    // Ela is already in the family, so the next step is the baby's.
+    expect(find.byKey(const Key('setup.baby')), findsOneWidget);
+    expect(find.byKey(const Key('pregnancy.ownNote')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('setup.next')));
+    await tester.pumpAndSettle();
+    expect(pregnancies.created, isEmpty, reason: 'no date yet');
+    tester.state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger)).removeCurrentSnackBar();
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const Key('pregnancy.date')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('pregnancy.date')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tamam'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('setup.next')));
+    await tester.pumpAndSettle();
+    expect(pregnancies.created, isEmpty, reason: 'no consent yet');
+    tester.state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger)).removeCurrentSnackBar();
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(find.byKey(const Key('pregnancy.consent')), 200, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('pregnancy.consent')));
+    await tester.pumpAndSettle();
+    await _shot(tester, 'bebek-kurulum-tarih');
+    await tester.tap(find.byKey(const Key('setup.next')));
+    await tester.pumpAndSettle();
+    expect(pregnancies.created, hasLength(1));
+    expect(find.text('Hally en çok neyde yardım etsin?'), findsOneWidget);
+    expect(c.read(careProfileProvider).elderId, isNull, reason: 'with children, the app still opens on them');
+  });
+}
+
+class _Pregnancies extends Fake implements PregnancyRepository {
+  final created = <DateTime>[];
+
+  @override
+  Future<List<Pregnancy>> list(String familyId, {bool archived = false}) async => const [];
+
+  @override
+  Future<Pregnancy> create(String familyId, {String? nickname, required DateTime dueDate, required bool consent}) async {
+    created.add(dueDate);
+    return Pregnancy(id: 'p1', view: PregnancyView.full, mine: true, carrierUserId: 'u1', dueMonth: '', daysLeft: 180, dueDate: dueDate);
+  }
 }

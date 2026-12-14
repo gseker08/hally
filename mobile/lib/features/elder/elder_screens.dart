@@ -8,6 +8,8 @@ import '../../core/auth/auth_repository.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../expecting/pregnancy.dart';
+import '../expecting/pregnancy_screens.dart' show showPregnancySheet;
 import '../family/children.dart';
 import '../family/family_repository.dart';
 import '../home/today_screen.dart' show TaskTile, TodayEventTile;
@@ -35,10 +37,11 @@ class CareProfilePill extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final family = ref.watch(familyProvider(familyId)).value;
-    if (family == null || !showsCareSwitcher(family)) return const SizedBox.shrink();
+    if (family == null || !showsCareSwitcher(family, ref.watch(pregnancyProfilesProvider(familyId)).length)) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final elder = ref.watch(activeElderProvider(familyId));
+    final pregnancy = ref.watch(activePregnancyProvider(familyId));
     final kids = family.children;
     return Semantics(
       button: true,
@@ -57,7 +60,9 @@ class CareProfilePill extends ConsumerWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (elder != null)
+              if (pregnancy != null)
+                const HallyIconBadge(icon: HallyIcons.babyCarriage, color: HallyModule.health, size: 28)
+              else if (elder != null)
                 ChildBadge(child: elder, size: 28)
               else
                 SizedBox(
@@ -69,7 +74,7 @@ class CareProfilePill extends ConsumerWidget {
                 ),
               const SizedBox(width: HallySpace.sm),
               Flexible(
-                child: Text(elder != null ? elderName(l10n, elder) : l10n.careProfileKids,
+                child: Text(pregnancy != null ? pregnancyName(l10n, pregnancy) : elder != null ? elderName(l10n, elder) : l10n.careProfileKids,
                     maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
               ),
               const SizedBox(width: 2),
@@ -101,6 +106,8 @@ class _CareProfileSheet extends ConsumerWidget {
     final family = ref.watch(familyProvider(familyId)).value;
     if (family == null) return const SizedBox(height: 200, child: HallyLoading());
     final active = ref.watch(activeElderProvider(familyId));
+    final pregnancy = ref.watch(activePregnancyProvider(familyId));
+    final pregnancies = ref.watch(pregnancyProfilesProvider(familyId));
     final profile = ref.watch(careProfileProvider);
     void pick(String? id) {
       ref.read(careProfileProvider.notifier).select(id);
@@ -128,13 +135,22 @@ class _CareProfileSheet extends ConsumerWidget {
           children: [
             Text(l10n.careProfileTitle, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: HallySpace.sm),
+            for (final p in pregnancies)
+              option(
+                key: Key('careProfile.pregnancy.${p.id}'),
+                avatar: const HallyIconBadge(icon: HallyIcons.babyCarriage, color: HallyModule.health, size: 44),
+                title: pregnancyName(l10n, p),
+                subtitle: l10n.pregnancyProfileLine(p.week ?? 0, p.daysLeft < 0 ? 0 : p.daysLeft),
+                selected: pregnancy?.id == p.id,
+                onTap: () => pick(p.id),
+              ),
             if (family.children.isNotEmpty)
               option(
                 key: const Key('careProfile.kids'),
                 avatar: const HallyIconBadge(icon: HallyIcons.baby, color: HallyModule.kids, size: 44),
                 title: l10n.careProfileKids,
                 subtitle: family.children.map((c) => c.firstName).join(', '),
-                selected: active == null,
+                selected: active == null && pregnancy == null,
                 onTap: () => pick(null),
               ),
             for (final e in family.elders)
@@ -169,6 +185,16 @@ class _CareProfileSheet extends ConsumerWidget {
                 label: Text(l10n.elderAdd),
               ),
             ],
+            if (!ref.watch(isCaregiverProvider) && ref.watch(myPregnancyProvider(familyId)) == null)
+              TextButton.icon(
+                key: const Key('careProfile.addPregnancy'),
+                onPressed: () async {
+                  Navigator.of(context).pop();
+                  await showPregnancySheet(context, ref, familyId: familyId);
+                },
+                icon: const Icon(HallyIcons.babyCarriage),
+                label: Text(l10n.pregnancyAdd),
+              ),
           ],
         ),
       ),

@@ -1,0 +1,380 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:hally/core/auth/auth_repository.dart';
+import 'package:hally/core/design/theme.dart';
+import 'package:hally/features/elder/elder.dart';
+import 'package:hally/features/elder/elder_screens.dart';
+import 'package:hally/features/expecting/pregnancy.dart';
+import 'package:hally/features/expecting/pregnancy_screens.dart';
+import 'package:hally/features/family/family_repository.dart';
+import 'package:hally/features/messages/chat_realtime.dart';
+import 'package:hally/features/messages/messages_repository.dart';
+import 'package:hally/features/notifications/notifications_repository.dart';
+import 'package:hally/features/planning/planning_repository.dart';
+import 'package:hally/features/setup/focus.dart';
+import 'package:hally/l10n/gen/app_localizations.dart';
+
+const _me = Me(id: 'u1', displayName: 'Güler', locale: 'tr', families: [FamilyRef(id: 'f1', name: 'Yılmaz')]);
+const _ela = ChildProfile(id: 'c1', firstName: 'Ela', birthYear: 2018, color: 'mint');
+const _ayten = ChildProfile(id: 'e1', firstName: 'Ayten', birthYear: 1948, color: 'sky', kind: 'Elder', relation: 'Mother');
+const _members = [
+  FamilyMember(userId: 'u1', displayName: 'Güler', role: 'Parent'),
+  FamilyMember(userId: 'u2', displayName: 'Mert', role: 'Parent'),
+  FamilyMember(userId: 'u3', displayName: 'Selin', role: 'Caregiver'),
+];
+const _family = FamilyDetails(
+    id: 'f1', name: 'Yılmaz', timeZoneId: 'Europe/Istanbul', members: _members, children: [_ayten, _ela], caresForChildren: true, caresForElders: true);
+
+Pregnancy _mine({Map<String, PregnancyView>? sharing}) => Pregnancy(
+      id: 'p1',
+      view: PregnancyView.full,
+      mine: true,
+      carrierUserId: 'u1',
+      carrierName: 'Güler',
+      nickname: 'Fıstık',
+      dueDate: DateTime.now().add(const Duration(days: 112)),
+      dueMonth: '2027-04',
+      daysLeft: 112,
+      week: 24,
+      dayOfWeek: 0,
+      trimester: 2,
+      sharing: sharing ?? const {'u2': PregnancyView.full},
+    );
+
+final _today = TodayData(
+  overdue: const [],
+  dueToday: const [
+    TaskItem(id: 't1', title: 'Annemin reçetesini al', allDay: true, state: 'Open', childIds: ['e1']),
+    TaskItem(id: 't2', title: 'Ela okul formu', allDay: true, state: 'Open', childIds: ['c1']),
+    TaskItem(id: 't3', title: 'Ekmek al', allDay: true, state: 'Open'),
+  ],
+  events: const [],
+  waiting: const [],
+);
+
+class _FakeRepo implements PregnancyRepository {
+  _FakeRepo(this.items);
+
+  List<Pregnancy> items;
+  Map<String, PregnancyView>? sharedWith;
+  bool? sharedChildren;
+  ({DateTime due, bool consent, String? nickname})? created;
+
+  @override
+  Future<List<Pregnancy>> list(String familyId, {bool archived = false}) async => items;
+
+  @override
+  Future<Pregnancy> create(String familyId, {String? nickname, required DateTime dueDate, required bool consent}) async {
+    created = (due: dueDate, consent: consent, nickname: nickname);
+    final p = _mine(sharing: const {});
+    items = [p];
+    return p;
+  }
+
+  @override
+  Future<Pregnancy> update(String familyId, String id, {String? nickname, required DateTime dueDate}) async => items.first;
+
+  @override
+  Future<Pregnancy> share(String familyId, String id, {required Map<String, PregnancyView> viewers, required bool showToChildren}) async {
+    sharedWith = viewers;
+    sharedChildren = showToChildren;
+    return items.first;
+  }
+
+  @override
+  Future<ChildProfile> born(String familyId, String id,
+          {required String firstName, required DateTime bornOn, double? weightKg, bool keepRecords = true, bool healthConsent = false}) async =>
+      ChildProfile(id: 'b1', firstName: firstName, birthYear: bornOn.year, color: 'peach');
+
+  @override
+  Future<void> delete(String familyId, String id) async => items = [];
+}
+
+List<Override> _overrides(MemoryCareProfileStore store, _FakeRepo repo, {FamilyDetails family = _family}) => [
+      meProvider.overrideWith((ref) async => _me),
+      familyProvider.overrideWith((ref, id) async => family),
+      careProfileStoreProvider.overrideWithValue(store),
+      pregnancyRepositoryProvider.overrideWithValue(repo),
+      todayProvider.overrideWith((ref, id) async => _today),
+      focusProvider.overrideWith((ref, id) async => const FocusSettings(areas: [FocusArea.school], setupDone: true)),
+      chatRealtimeProvider.overrideWithValue(NoChatRealtime()),
+      chatListProvider.overrideWith((ref, id) async => const ChatList(chats: [], totalUnread: 0)),
+      inboxProvider.overrideWith((ref) async => const Inbox(unread: 0, items: [])),
+    ];
+
+Widget _app(ProviderContainer c, Widget home, {Brightness brightness = Brightness.light}) => UncontrolledProviderScope(
+      container: c,
+      child: RepaintBoundary(
+        key: const Key('shotRoot'),
+        child: MaterialApp.router(
+          debugShowCheckedModeBanner: false,
+        theme: buildHallyTheme(brightness),
+        locale: const Locale('tr'),
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        routerConfig: GoRouter(routes: [
+          GoRoute(path: '/', builder: (_, __) => home),
+          GoRoute(path: '/privacy', builder: (_, __) => const Scaffold(body: Text('PRIVACY'))),
+        ]),
+      ),
+      ),
+    );
+
+void _phone(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1080, 2340);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+}
+
+/// With SHOTS=dir, saves a PNG of the screen for review.
+Future<void> _shot(WidgetTester tester, String name) async {
+  final dir = Platform.environment['SHOTS'];
+  if (dir == null) return;
+  await tester.runAsync(() async {
+    final render = tester.renderObject<RenderRepaintBoundary>(find.byKey(const Key('shotRoot')));
+    final image = await render.toImage(pixelRatio: 2);
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    File('$dir/$name.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+  });
+}
+
+Future<void> _loadFonts() async {
+  if (Platform.environment['SHOTS'] == null) return;
+  Future<void> family(String name, List<String> files) async {
+    final loader = FontLoader(name);
+    for (final f in files) {
+      loader.addFont(Future.value(ByteData.sublistView(File(f).readAsBytesSync())));
+    }
+    await loader.load();
+  }
+
+  await family('Plus Jakarta Sans', [for (final w in [400, 500, 600, 700, 800]) 'assets/fonts/PlusJakartaSans-$w.ttf']);
+  await family('Bricolage Grotesque', ['assets/fonts/BricolageGrotesque-800.ttf']);
+  await family('PhosphorLight', ['assets/fonts/PhosphorLight.ttf']);
+  final flutterRoot = Platform.environment['FLUTTER_ROOT'];
+  if (flutterRoot != null) {
+    await family('MaterialIcons', ['$flutterRoot/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);
+  }
+}
+
+void main() {
+  setUpAll(_loadFonts);
+
+  test('due date and weeks are plain arithmetic', () {
+    expect(dueDateFromLastPeriod(DateTime(2026, 7, 1)), DateTime(2027, 4, 7));
+    expect(pregnancyWeekOn(DateTime(2027, 4, 7), DateTime(2026, 7, 1)), 0);
+    expect(pregnancyWeekOn(DateTime(2027, 4, 7), DateTime(2026, 12, 16)), 24);
+    expect(pregnancyWeekOn(DateTime(2027, 4, 7), DateTime(2026, 12, 15)), 23);
+    expect(trimesterOfWeek(13), 1);
+    expect(trimesterOfWeek(14), 2);
+    expect(trimesterOfWeek(28), 3);
+  });
+
+  test('a countdown viewer gets no profile; the date never reaches them', () async {
+    final countdown = Pregnancy.fromJson(const {
+      'id': 'p9',
+      'view': 'Countdown',
+      'mine': false,
+      'carrierUserId': 'u2',
+      'carrierName': 'Mert',
+      'dueMonth': '2027-04',
+      'daysLeft': 112,
+    });
+    expect(countdown.dueDate, isNull);
+    expect(countdown.week, isNull);
+    final c = ProviderContainer(overrides: _overrides(MemoryCareProfileStore(), _FakeRepo([countdown])));
+    addTearDown(c.dispose);
+    await c.read(pregnanciesProvider('f1').future);
+    expect(c.read(pregnancyProfilesProvider('f1')), isEmpty);
+    expect(c.read(myPregnancyProvider('f1')), isNull);
+  });
+
+  test('picking "Bebeğimiz" shows the pregnancy, not a relative, and only untagged family items', () async {
+    final store = MemoryCareProfileStore();
+    final c = ProviderContainer(overrides: _overrides(store, _FakeRepo([_mine()])));
+    addTearDown(c.dispose);
+    await c.read(familyProvider('f1').future);
+    await c.read(pregnanciesProvider('f1').future);
+    expect(c.read(activePregnancyProvider('f1')), isNull, reason: 'a family with children opens on the children');
+    expect(c.read(myPregnancyProvider('f1'))?.id, 'p1');
+
+    c.read(careProfileProvider.notifier).select('p1');
+    expect(c.read(activePregnancyProvider('f1'))?.nickname, 'Fıstık');
+    expect(c.read(activeElderProvider('f1')), isNull);
+    expect(store.elderId, 'p1');
+  });
+
+  test('a family with no children or relatives opens on the pregnancy', () async {
+    const empty = FamilyDetails(id: 'f1', name: 'Yılmaz', timeZoneId: 'Europe/Istanbul', members: _members, children: []);
+    final c = ProviderContainer(overrides: _overrides(MemoryCareProfileStore(), _FakeRepo([_mine()]), family: empty));
+    addTearDown(c.dispose);
+    await c.read(familyProvider('f1').future);
+    await c.read(pregnanciesProvider('f1').future);
+    expect(c.read(activePregnancyProvider('f1'))?.id, 'p1');
+    expect(showsCareSwitcher(empty, 1), isFalse, reason: 'one profile needs no switcher');
+    expect(showsCareSwitcher(const FamilyDetails(id: 'f1', name: 'Y', timeZoneId: 'Europe/Istanbul', members: [], children: [_ela]), 1), isTrue);
+  });
+
+  testWidgets('the switcher lists "Bebeğimiz" next to the children and Annem', (tester) async {
+    _phone(tester);
+    final store = MemoryCareProfileStore();
+    final c = ProviderContainer(overrides: _overrides(store, _FakeRepo([_mine()])));
+    addTearDown(c.dispose);
+    await tester.pumpWidget(_app(c, const Scaffold(body: SafeArea(child: CareProfilePill(familyId: 'f1')))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('careProfile.pill')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('careProfile.pregnancy.p1')), findsOneWidget);
+    expect(find.text('Fıstık'), findsOneWidget);
+    expect(find.byKey(const Key('careProfile.addPregnancy')), findsNothing, reason: 'she already has one');
+    await tester.tap(find.byKey(const Key('careProfile.pregnancy.p1')));
+    await tester.pumpAndSettle();
+    expect(store.elderId, 'p1');
+  });
+
+  testWidgets('Bebeğimiz Today: countdown, week, untagged tasks, no medical advice', (tester) async {
+    _phone(tester);
+    final store = MemoryCareProfileStore('p1');
+    final c = ProviderContainer(overrides: _overrides(store, _FakeRepo([_mine()])));
+    addTearDown(c.dispose);
+    await c.read(familyProvider('f1').future);
+    await c.read(pregnanciesProvider('f1').future);
+    await tester.pumpWidget(_app(c, PregnancyTodayScreen(familyId: 'f1', pregnancy: _mine())));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('pregnancy.hero')), findsOneWidget);
+    expect(find.text('112'), findsOneWidget);
+    expect(find.textContaining('24. hafta'), findsWidgets);
+    expect(find.text('Ekmek al'), findsOneWidget);
+    expect(find.text('Ela okul formu'), findsNothing);
+    expect(find.text('Annemin reçetesini al'), findsNothing);
+    await tester.scrollUntilVisible(find.byKey(const Key('pregnancy.noMedical')), 200);
+    expect(find.byKey(const Key('pregnancy.noMedical')), findsOneWidget);
+  });
+
+  testWidgets('the add sheet needs consent and turns a last period into a due date', (tester) async {
+    _phone(tester);
+    final repo = _FakeRepo([]);
+    final c = ProviderContainer(overrides: _overrides(MemoryCareProfileStore(), repo));
+    addTearDown(c.dispose);
+    await tester.pumpWidget(_app(
+        c,
+        Consumer(
+            builder: (context, ref, _) => Scaffold(
+                body: Center(
+                    child: TextButton(
+                        key: const Key('open'), onPressed: () => showPregnancySheet(context, ref, familyId: 'f1'), child: const Text('open')))))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('pregnancy.ownNote')), findsOneWidget);
+    expect(find.textContaining('Kim bekliyor'), findsNothing, reason: 'no picker for someone else');
+    await tester.enterText(find.byKey(const Key('pregnancy.nickname')), 'Fıstık');
+    await tester.ensureVisible(find.byKey(const Key('pregnancy.save')));
+    await tester.tap(find.byKey(const Key('pregnancy.save')));
+    await tester.pumpAndSettle();
+    expect(repo.created, isNull, reason: 'no date and no consent yet');
+  });
+
+  testWidgets('sharing: a caregiver can get the countdown but never everything', (tester) async {
+    _phone(tester);
+    final repo = _FakeRepo([_mine()]);
+    final c = ProviderContainer(overrides: _overrides(MemoryCareProfileStore(), repo));
+    addTearDown(c.dispose);
+    await tester.pumpWidget(_app(c, const PregnancySharingScreen(familyId: 'f1', pregnancyId: 'p1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('pregnancySharing.member.u1')), findsNothing, reason: 'not herself');
+    expect(find.byKey(const Key('pregnancySharing.member.u2')), findsOneWidget);
+    expect(find.byKey(const Key('pregnancySharing.member.u3')), findsOneWidget);
+    final selin = find.byKey(const Key('pregnancySharing.view.u3'));
+    expect(find.descendant(of: selin, matching: find.text('Her şey')), findsNothing);
+    await tester.tap(find.descendant(of: selin, matching: find.text('Geri sayım')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('pregnancySharing.save')), 200);
+    await tester.tap(find.byKey(const Key('pregnancySharing.save')));
+    await tester.pumpAndSettle();
+    expect(repo.sharedWith, {'u2': PregnancyView.full, 'u3': PregnancyView.countdown});
+    expect(repo.sharedChildren, isFalse);
+  });
+
+  for (final b in Brightness.values) {
+    final suffix = b == Brightness.dark ? '-koyu' : '';
+    testWidgets('screens render in ${b.name} mode', (tester) async {
+      _phone(tester);
+      final repo = _FakeRepo([_mine(sharing: const {'u2': PregnancyView.full, 'u3': PregnancyView.countdown})]);
+      final c = ProviderContainer(overrides: _overrides(MemoryCareProfileStore('p1'), repo));
+      addTearDown(c.dispose);
+      await c.read(familyProvider('f1').future);
+      await c.read(pregnanciesProvider('f1').future);
+
+      await tester.pumpWidget(_app(c, PregnancyTodayScreen(familyId: 'f1', pregnancy: _mine()), brightness: b));
+      await tester.pumpAndSettle();
+      await _shot(tester, '1-bugun$suffix');
+
+      await tester.pumpWidget(_app(c, const PregnancyWeeksScreen(familyId: 'f1', pregnancyId: 'p1'), brightness: b));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('pregnancyWeeks.card')), findsOneWidget);
+      await _shot(tester, '2-hafta-hafta$suffix');
+
+      await tester.pumpWidget(_app(c, const PregnancySharingScreen(familyId: 'f1', pregnancyId: 'p1'), brightness: b));
+      await tester.pumpAndSettle();
+      await _shot(tester, '3-kimler-gorsun$suffix');
+
+      await tester.pumpWidget(_app(
+          c,
+          Consumer(
+              builder: (context, ref, _) => Scaffold(
+                  body: SafeArea(
+                      child: Column(children: [
+                    const CareProfilePill(familyId: 'f1'),
+                    TextButton(key: const Key('born'), onPressed: () => showPregnancyBornSheet(context, ref, familyId: 'f1', pregnancy: _mine()), child: const Text('born')),
+                    TextButton(key: const Key('add'), onPressed: () => showPregnancySheet(context, ref, familyId: 'f1'), child: const Text('add')),
+                  ])))),
+          brightness: b));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('careProfile.pill')));
+      await tester.pumpAndSettle();
+      await _shot(tester, '4-profil-secici$suffix');
+      await tester.tapAt(const Offset(20, 20));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('add')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('pregnancy.nickname')), 'Fıstık');
+      await tester.tap(find.byKey(const Key('pregnancy.date')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tamam'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('pregnancy.computed')), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('pregnancy.consent')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('pregnancy.consent')));
+      await tester.pumpAndSettle();
+      await _shot(tester, '5-ekle$suffix');
+      await tester.ensureVisible(find.byKey(const Key('pregnancy.save')));
+      await tester.tap(find.byKey(const Key('pregnancy.save')));
+      await tester.pumpAndSettle();
+      expect(repo.created?.consent, isTrue);
+      expect(repo.created?.nickname, 'Fıstık');
+
+      await tester.tap(find.byKey(const Key('born')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('pregnancyBorn.name')), 'Defne');
+      await tester.pumpAndSettle();
+      await _shot(tester, '6-bebek-dogdu$suffix');
+    });
+  }
+}

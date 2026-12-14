@@ -29,8 +29,8 @@ class _WidgetPicker extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final installed = ref.watch(installedWidgetsProvider).valueOrNull ?? const {};
-    final mode = ref.watch(widgetAddModeProvider).valueOrNull ?? WidgetAddMode.none;
+    final installed = ref.watch(installedWidgetsProvider).value ?? const {};
+    final mode = ref.watch(widgetAddModeProvider).value ?? WidgetAddMode.none;
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(HallySpace.lg, 0, HallySpace.lg, HallySpace.md),
@@ -327,7 +327,7 @@ class WidgetAddTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final mode = ref.watch(widgetAddModeProvider).valueOrNull ?? WidgetAddMode.none;
+    final mode = ref.watch(widgetAddModeProvider).value ?? WidgetAddMode.none;
     if (mode == WidgetAddMode.none) return const SizedBox.shrink();
     return ListTile(
       key: const Key('profile.addWidget'),
@@ -346,8 +346,8 @@ class WidgetHintCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final mode = ref.watch(widgetAddModeProvider).valueOrNull ?? WidgetAddMode.none;
-    final installed = ref.watch(installedWidgetsProvider).valueOrNull;
+    final mode = ref.watch(widgetAddModeProvider).value ?? WidgetAddMode.none;
+    final installed = ref.watch(installedWidgetsProvider).value;
     if (mode == WidgetAddMode.none ||
         ref.watch(widgetHintClosedProvider) ||
         installed == null ||
