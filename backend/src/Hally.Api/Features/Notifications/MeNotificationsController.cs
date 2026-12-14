@@ -14,6 +14,7 @@ public record RegisterDeviceRequest(string Platform, string Token, string? VoipT
 public record NotificationDto(Guid Id, Guid FamilyId, string Kind, string Title, string Body, string? TargetKind, Guid? TargetId, DateTimeOffset CreatedAt, bool Read);
 public record InboxDto(int Unread, IReadOnlyList<NotificationDto> Items);
 public record DeletedNotificationsDto(int Deleted);
+public record DeleteNotificationsRequest(IReadOnlyList<Guid> Ids);
 public record NotificationSettingsDto(bool EveningPrepEnabled, int EveningPrepHour);
 
 public class RegisterDeviceRequestValidator : AbstractValidator<RegisterDeviceRequest>
@@ -24,6 +25,12 @@ public class RegisterDeviceRequestValidator : AbstractValidator<RegisterDeviceRe
         RuleFor(x => x.Token).NotEmpty().MaximumLength(512);
         RuleFor(x => x.VoipToken).MaximumLength(200);
     }
+}
+
+public class DeleteNotificationsRequestValidator : AbstractValidator<DeleteNotificationsRequest>
+{
+    public DeleteNotificationsRequestValidator() => RuleFor(x => x.Ids).NotNull().Must(ids => ids.Count is > 0 and <= 200)
+        .WithMessage("Choose between 1 and 200 notifications.");
 }
 
 public class NotificationSettingsValidator : AbstractValidator<NotificationSettingsDto>
@@ -89,17 +96,32 @@ public class MeNotificationsController(HallyDbContext db, TimeProvider clock) : 
         return NoContent();
     }
 
-    /// <summary>Deletes one of the caller's own notifications. Unread ones stay, so nothing is lost before it is seen.</summary>
+    /// <summary>Deletes one of the caller's own notifications, read or not (the app offers undo before it calls this).</summary>
     [HttpDelete("notifications/{id:guid}")]
     public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
     {
         var userId = User.UserId();
-        var n = await db.Notifications.AsNoTracking().Where(x => x.Id == id && x.UserId == userId)
-            .Select(x => new { x.ReadAt }).FirstOrDefaultAsync(ct);
-        if (n is null) return NotFound();
-        if (n.ReadAt is null) return Conflict();
-        await db.Notifications.Where(x => x.Id == id && x.UserId == userId).ExecuteDeleteAsync(ct);
-        return NoContent();
+        var deleted = await db.Notifications.Where(x => x.Id == id && x.UserId == userId).ExecuteDeleteAsync(ct);
+        return deleted == 0 ? NotFound() : NoContent();
+    }
+
+    /// <summary>Deletes the chosen notifications of the caller ("Seç" mode). Ids that are not the caller's are skipped.</summary>
+    [HttpPost("notifications/delete")]
+    public async Task<ActionResult<DeletedNotificationsDto>> DeleteMany(DeleteNotificationsRequest request, CancellationToken ct)
+    {
+        var userId = User.UserId();
+        var ids = request.Ids.Distinct().ToList();
+        var deleted = await db.Notifications.Where(n => n.UserId == userId && ids.Contains(n.Id)).ExecuteDeleteAsync(ct);
+        return new DeletedNotificationsDto(deleted);
+    }
+
+    /// <summary>Deletes every notification of the caller, read or not ("Tümünü sil").</summary>
+    [HttpDelete("notifications")]
+    public async Task<ActionResult<DeletedNotificationsDto>> DeleteAll(CancellationToken ct)
+    {
+        var userId = User.UserId();
+        var deleted = await db.Notifications.Where(n => n.UserId == userId).ExecuteDeleteAsync(ct);
+        return new DeletedNotificationsDto(deleted);
     }
 
     /// <summary>Deletes all of the caller's read notifications; unread ones stay.</summary>

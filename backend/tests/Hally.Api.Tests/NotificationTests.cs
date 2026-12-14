@@ -88,11 +88,11 @@ public class NotificationTests(HallyApiFactory api)
     }
 
     [Fact]
-    public async Task Read_notifications_can_be_deleted_one_by_one_or_all_at_once_but_unread_ones_stay()
+    public async Task Notifications_can_be_deleted_one_by_one_chosen_or_all_at_once_read_or_not()
     {
         var (owner, partner, familyId) = await TwoAdults();
         var tasks = new List<TaskBody>();
-        for (var i = 0; i < 3; i++)
+        for (var i = 0; i < 5; i++)
         {
             var task = await CreateTask(owner, familyId, $"Görev {i}", api.Clock.GetUtcNow().AddHours(3));
             await owner.PostIdempotentAsync($"/api/v1/families/{familyId}/reminders",
@@ -103,25 +103,35 @@ public class NotificationTests(HallyApiFactory api)
         await WithClockAdvanced(TimeSpan.FromHours(1).Add(TimeSpan.FromMinutes(1)), async () => await Dispatch());
         var inbox = (await owner.GetFromJsonAsync<InboxBody>("/api/v1/me/notifications"))!;
         var mine = inbox.Items.Where(n => tasks.Any(t => t.Id == n.TargetId)).ToList();
-        mine.Should().HaveCount(3);
+        mine.Should().HaveCount(5);
+        mine.Should().OnlyContain(n => !n.Read);
 
-        // Unread: refused, and someone else's: not found.
-        (await owner.DeleteAsync($"/api/v1/me/notifications/{mine[0].Id}")).StatusCode.Should().Be(HttpStatusCode.Conflict);
-        await owner.PostIdempotentAsync("/api/v1/me/notifications/read-all", null);
+        // Unread ones can go too; someone else's: not found.
         (await partner.DeleteAsync($"/api/v1/me/notifications/{mine[0].Id}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
-
         (await owner.DeleteAsync($"/api/v1/me/notifications/{mine[0].Id}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await owner.DeleteAsync($"/api/v1/me/notifications/{mine[0].Id}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await owner.GetFromJsonAsync<InboxBody>("/api/v1/me/notifications"))!.Items.Should().NotContain(n => n.Id == mine[0].Id);
 
-        var res = await owner.DeleteAsync("/api/v1/me/notifications/read");
-        res.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await res.Content.ReadFromJsonAsync<DeletedNotificationsDto>())!.Deleted.Should().Be(2);
+        // Chosen ones: the partner's ids in the same list are skipped, not deleted.
+        var partnerItems = (await partner.GetFromJsonAsync<InboxBody>("/api/v1/me/notifications"))!.Items;
+        var chosen = await owner.PostIdempotentAsync("/api/v1/me/notifications/delete",
+            new { ids = new[] { mine[1].Id, mine[2].Id, partnerItems[0].Id } });
+        chosen.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await chosen.Content.ReadFromJsonAsync<DeletedNotificationsDto>())!.Deleted.Should().Be(2);
+        (await owner.PostIdempotentAsync("/api/v1/me/notifications/delete", new { ids = Array.Empty<Guid>() }))
+            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        // Read ones only (older app builds still call this).
+        await owner.PostIdempotentAsync("/api/v1/me/notifications/read-all", null);
+        var read = await owner.DeleteAsync("/api/v1/me/notifications/read");
+        (await read.Content.ReadFromJsonAsync<DeletedNotificationsDto>())!.Deleted.Should().BeGreaterThanOrEqualTo(2);
         (await owner.GetFromJsonAsync<InboxBody>("/api/v1/me/notifications"))!.Items.Should().BeEmpty();
 
-        // The partner's own (unread) copies are untouched.
-        (await partner.GetFromJsonAsync<InboxBody>("/api/v1/me/notifications"))!.Items.Count(n => tasks.Any(t => t.Id == n.TargetId)).Should().Be(3);
-        var none = await partner.DeleteAsync("/api/v1/me/notifications/read");
-        (await none.Content.ReadFromJsonAsync<DeletedNotificationsDto>())!.Deleted.Should().Be(0);
+        // Everything, unread included, and only the caller's.
+        var all = await partner.DeleteAsync("/api/v1/me/notifications");
+        all.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await all.Content.ReadFromJsonAsync<DeletedNotificationsDto>())!.Deleted.Should().Be(partnerItems.Count);
+        (await partner.GetFromJsonAsync<InboxBody>("/api/v1/me/notifications"))!.Items.Should().BeEmpty();
     }
 
     [Fact]
