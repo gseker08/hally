@@ -58,17 +58,56 @@ public class FcmPushSender(HttpClient http, IOptions<PushOptions> options, ILogg
             };
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
             using var response = await http.SendAsync(request, ct);
-            if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.BadRequest)
+            if (response.IsSuccessStatusCode)
             {
-                invalid.Add(token); // UNREGISTERED / INVALID_ARGUMENT: the app was removed or the token rotated
+                continue;
             }
-            else if (!response.IsSuccessStatusCode)
+
+            var error = await ErrorAsync(response, ct);
+            if (IsDeadToken(response.StatusCode, error))
             {
-                logger.LogWarning("FCM send failed with {Status}", (int)response.StatusCode);
+                invalid.Add(token); // the app was removed or the token rotated
+            }
+            else
+            {
+                // A message FCM did not like (e.g. a bad APNs payload) says nothing about the phone: keep its token.
+                logger.LogWarning("FCM send failed with {Status} {Error} (kind {Kind})", (int)response.StatusCode, error, message.Data.GetValueOrDefault("kind"));
             }
         }
 
         return invalid;
+    }
+
+    /// <summary>Only a token FCM no longer knows is forgotten: 404 UNREGISTERED, or 400 about the registration token
+    /// itself. Any other 400 (INVALID_ARGUMENT for the message, e.g. an APNs payload) used to delete a working phone,
+    /// which then got no pushes at all, calls included, until the app was opened again.</summary>
+    public static bool IsDeadToken(HttpStatusCode status, string? error) =>
+        status == HttpStatusCode.NotFound
+        || (error ?? "").Contains("UNREGISTERED", StringComparison.Ordinal)
+        || (status == HttpStatusCode.BadRequest && (error ?? "").Contains("registration token", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>"STATUS: message" from FCM's error body (no token or content in it), for the log and <see cref="IsDeadToken"/>.</summary>
+    private static async Task<string?> ErrorAsync(HttpResponseMessage response, CancellationToken ct)
+    {
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
+            if (!doc.RootElement.TryGetProperty("error", out var e))
+            {
+                return null;
+            }
+
+            var status = e.TryGetProperty("status", out var s) ? s.GetString() : null;
+            var text = e.TryGetProperty("message", out var m) ? m.GetString() : null;
+            var code = e.TryGetProperty("details", out var d) && d.ValueKind == System.Text.Json.JsonValueKind.Array
+                ? d.EnumerateArray().Select(x => x.TryGetProperty("errorCode", out var c) ? c.GetString() : null).FirstOrDefault(c => c is not null)
+                : null;
+            return $"{status} {code}: {text}";
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return null;
+        }
     }
 
     /// <summary>iOS action category of the medication reminder: the app registers it with a "Verdim" button.</summary>

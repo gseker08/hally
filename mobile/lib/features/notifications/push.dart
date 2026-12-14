@@ -218,9 +218,18 @@ class PushController {
     final initial = await _messaging.initialOpened();
     if (initial != null && !_disposed) _open(pushRoute(initial.data));
 
-    if (!await _messaging.requestPermission() || _disposed) return;
-    final token = await _messaging.token();
-    if (token != null) await _register(token);
+    // Registered even when the user said no to notifications: an iPhone's call screen (VoIP) still rings without
+    // that permission, and the server then knows the phone.
+    await _messaging.requestPermission();
+    if (_disposed) return;
+    // iPhone: Apple's token can come later than the first wait; try again a few times instead of never registering.
+    String? token;
+    for (var attempt = 0; attempt < 5 && !_disposed; attempt++) {
+      token = await _messaging.token();
+      if (token != null) break;
+      await Future<void>.delayed(Duration(seconds: 5 * (attempt + 1)));
+    }
+    if (token != null && !_disposed) await _register(token);
     // iPhone: a new VoIP token (calls ring on the call screen when the app is closed) goes with the same device.
     if (IosCallKit.supported) {
       _subscriptions.add(IosCallKit.tokenChanges.listen((_) {
