@@ -20,6 +20,7 @@ import '../notifications/notifications_screen.dart' show NotificationBell;
 import '../planning/planning_repository.dart';
 import '../profile/profile_screen.dart' show ProfileButton;
 import '../setup/focus.dart';
+import '../shopping/elder_needs_card.dart';
 import '../setup/setup_wizard.dart' show FocusShortcutRow;
 import 'elder.dart';
 import '../easy_mode/easy_mood.dart' show easyMoodEmoji, easyMoodLabel;
@@ -310,6 +311,7 @@ class ElderTodayScreen extends ConsumerWidget {
             const SizedBox(height: 2),
             Text(l10n.elderTodayTitle(name), style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700, height: 1.1)),
             ElderAlertsCard(familyId: familyId, personId: elder.id),
+            if (!caregiver) ElderNeedsCard(familyId: familyId, personId: elder.id),
             const SizedBox(height: HallySpace.md),
             if (!caregiver) ...[
               Text(l10n.focusShortcutsTitle, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),

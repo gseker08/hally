@@ -23,6 +23,7 @@ import '../calls/call_notifications.dart' show acceptCallAction, callToAcceptOnO
 import '../medications/medications_repository.dart';
 import '../elder/elder_care_repository.dart' show ApiElderCareRepository;
 import '../rides/rides.dart' show ApiRidesRepository;
+import '../shopping/shopping_repository.dart' show ApiShoppingRepository;
 import '../study/study_repository.dart' show ApiStudyRepository;
 
 /// What a notification belongs to and what its buttons act on. Travels as the notification payload (JSON), so
@@ -53,6 +54,7 @@ class NotificationTarget {
         'ask' => '/asks',
         'call' => '/chats',
         'ride' => '/today',
+        'need' => '/shopping',
         'help' => '/help?id=$id',
         'push' when id.startsWith('/') => id,
         _ => '/notifications',
@@ -102,6 +104,10 @@ abstract interface class DeviceNotifications {
   /// "Yarın götüren yok" from the server (`kind=RideMissing`, data-only on Android) with "Ben alırım".
   Future<void> showRideMissing(NotificationTarget target, String title, String body, AppLocalizations l10n);
 
+  /// "Dede ekledi, kim alacak?" from the server (`kind=ElderNeedAdded/ElderNeedOpen`, data-only on Android) with
+  /// "Ben alırım".
+  Future<void> showNeed(NotificationTarget target, String title, String body, AppLocalizations l10n);
+
   /// "Annem yardım istiyor" (`kind=HelpCall`, data-only on Android): rings like an alarm, even on silent, until
   /// someone says "Ben ilgileniyorum" or two minutes pass.
   Future<void> showHelpCall(NotificationTarget target, String title, String body, AppLocalizations l10n);
@@ -130,6 +136,8 @@ class NoDeviceNotifications implements DeviceNotifications {
   @override
   Future<void> showRideMissing(NotificationTarget target, String title, String body, AppLocalizations l10n) async {}
   @override
+  Future<void> showNeed(NotificationTarget target, String title, String body, AppLocalizations l10n) async {}
+  @override
   Future<void> showHelpCall(NotificationTarget target, String title, String body, AppLocalizations l10n) async {}
   @override
   Future<void> showPush(String route, String title, String body, AppLocalizations l10n, {bool message = false}) async {}
@@ -151,6 +159,7 @@ const giveMedicationAction = 'med.given';
 const askYesAction = 'ask.yes';
 const askNoAction = 'ask.no';
 const takeRideAction = 'ride.take';
+const takeNeedAction = 'need.take';
 
 /// "Devam ediyor" / "Bitir" on "Hâlâ okuyor mu?"; iPhone category PushSender.StudyCategory on the server.
 const continueStudyAction = 'study.continue';
@@ -166,14 +175,17 @@ const messagesChannelId = 'messages';
 Future<void> createPushChannels(FlutterLocalNotificationsPlugin plugin, AppLocalizations l10n) async {
   final android = plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
   if (android == null) return;
-  await android.createNotificationChannel(AndroidNotificationChannel(remindersChannelId, l10n.pushChannelReminders,
-      description: l10n.pushChannelRemindersBody, importance: Importance.high));
-  await android.createNotificationChannel(AndroidNotificationChannel(messagesChannelId, l10n.pushChannelMessages,
-      description: l10n.pushChannelMessagesBody, importance: Importance.high));
+  await android.createNotificationChannel(
+      AndroidNotificationChannel(remindersChannelId, l10n.pushChannelReminders, description: l10n.pushChannelRemindersBody, importance: Importance.high));
+  await android.createNotificationChannel(
+      AndroidNotificationChannel(messagesChannelId, l10n.pushChannelMessages, description: l10n.pushChannelMessagesBody, importance: Importance.high));
 }
 
 /// iPhone action category of "götüren yok" (PushSender.RideCategory on the server).
 const rideCategory = 'hally.ride';
+
+/// iPhone action category of a relative's need (PushSender.NeedCategory on the server).
+const needCategory = 'hally.need';
 
 /// iPhone action category of a child's request (PushSender.AskCategory on the server).
 const askCategory = 'hally.ask';
@@ -400,6 +412,30 @@ class LocalDeviceNotifications implements DeviceNotifications {
   }
 
   @override
+  Future<void> showNeed(NotificationTarget target, String title, String body, AppLocalizations l10n) async {
+    await _ready;
+    await _plugin.show(
+      id: notificationIdFor(target.type, target.id),
+      title: title,
+      body: body,
+      payload: target.toPayload(),
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          remindersChannelId,
+          l10n.pushChannelReminders,
+          channelDescription: l10n.pushChannelRemindersBody,
+          icon: notificationIcon,
+          color: _cherry,
+          importance: Importance.high,
+          priority: Priority.high,
+          category: AndroidNotificationCategory.reminder,
+          actions: [AndroidNotificationAction(takeNeedAction, l10n.shoppingTake, cancelNotification: false)],
+        ),
+      ),
+    );
+  }
+
+  @override
   Future<void> showHelpCall(NotificationTarget target, String title, String body, AppLocalizations l10n) async {
     await _ready;
     await _plugin.show(
@@ -480,6 +516,7 @@ class IosDeviceNotifications implements DeviceNotifications {
                   DarwinNotificationAction.plain(askNoAction, l10n.askNo),
                 ]),
                 DarwinNotificationCategory(rideCategory, actions: [DarwinNotificationAction.plain(takeRideAction, l10n.ridesTake)]),
+                DarwinNotificationCategory(needCategory, actions: [DarwinNotificationAction.plain(takeNeedAction, l10n.shoppingTake)]),
                 DarwinNotificationCategory(studyCategory, actions: [
                   DarwinNotificationAction.plain(continueStudyAction, l10n.studyNoticeContinue),
                   DarwinNotificationAction.plain(finishStudyAction, l10n.studyNoticeFinish),
@@ -550,6 +587,18 @@ class IosDeviceNotifications implements DeviceNotifications {
       body: body,
       payload: target.toPayload(),
       notificationDetails: const NotificationDetails(iOS: DarwinNotificationDetails(categoryIdentifier: rideCategory)),
+    );
+  }
+
+  @override
+  Future<void> showNeed(NotificationTarget target, String title, String body, AppLocalizations l10n) async {
+    await _ready;
+    await _plugin.show(
+      id: notificationIdFor(target.type, target.id),
+      title: title,
+      body: body,
+      payload: target.toPayload(),
+      notificationDetails: const NotificationDetails(iOS: DarwinNotificationDetails(categoryIdentifier: needCategory)),
     );
   }
 
@@ -750,6 +799,14 @@ Future<ActionResult> runNotificationAction(ApiClient api, String actionId, Notif
       case takeRideAction:
         await ApiRidesRepository(api).claimOpen(target.familyId, target.id);
         return const ActionDone();
+      case takeNeedAction:
+        try {
+          await ApiShoppingRepository(api).take(target.familyId, target.id);
+        } on ApiException catch (e) {
+          // Someone else took it (or bought it) first: nothing left to do here.
+          if (e.status != 409) rethrow;
+        }
+        return const ActionDone();
       case continueStudyAction:
         try {
           await ApiStudyRepository(api).keepGoing(target.familyId, target.id);
@@ -853,6 +910,21 @@ Future<bool> handleNotificationPush(Map<String, dynamic> data, DeviceNotificatio
     }
     return false;
   }
+  final shoppingItemId = data['shoppingItemId'];
+  if (familyId is String && shoppingItemId is String) {
+    final target = NotificationTarget(type: 'need', familyId: familyId, id: shoppingItemId);
+    switch (data['kind']) {
+      case 'ElderNeedAdded' || 'ElderNeedOpen':
+        await notifications.showNeed(target, '${data['title'] ?? ''}', '${data['body'] ?? ''}', l10n);
+        return true;
+      case 'ElderNeedTaken':
+        // Someone took it: the "Ben alırım" notification goes, a quiet line says who.
+        await notifications.cancel(target);
+        await notifications.showPush(target.route, '${data['title'] ?? ''}', '${data['body'] ?? ''}', l10n);
+        return true;
+    }
+    return false;
+  }
   final medicationId = data['medicationId'];
   if (familyId is! String || medicationId is! String) return false;
   final target = NotificationTarget(type: 'med', familyId: familyId, id: medicationId);
@@ -898,7 +970,8 @@ Future<void> hallyNotificationAction(NotificationResponse response) async {
     payload: target.toPayload(),
     notificationDetails: NotificationDetails(
       // High: this one must be seen on a locked phone ("Durdur" did not go through); "actions" was created quiet.
-      android: AndroidNotificationDetails('actions_v2', notice.channel, icon: notificationIcon, color: _cherry, importance: Importance.high, priority: Priority.high),
+      android: AndroidNotificationDetails('actions_v2', notice.channel,
+          icon: notificationIcon, color: _cherry, importance: Importance.high, priority: Priority.high),
       iOS: const DarwinNotificationDetails(),
     ),
   );

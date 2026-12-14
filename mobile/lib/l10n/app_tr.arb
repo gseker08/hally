@@ -6619,24 +6619,78 @@
   "pregnancyOurBaby": "Bebeğimiz",
   "pregnancyAdd": "Bebek bekliyoruz",
   "pregnancyProfileLine": "{week}. hafta · {days} gün kaldı",
-  "@pregnancyProfileLine": {"placeholders": {"week": {"type": "int"}, "days": {"type": "int"}}},
+  "@pregnancyProfileLine": {
+    "placeholders": {
+      "week": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "pregnancyCountdownLine": "{name} · {days} gün kaldı",
-  "@pregnancyCountdownLine": {"placeholders": {"name": {"type": "String"}, "days": {"type": "int"}}},
+  "@pregnancyCountdownLine": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "pregnancyHeroLabel": "{name} · Bebeğimiz yolda",
-  "@pregnancyHeroLabel": {"placeholders": {"name": {"type": "String"}}},
+  "@pregnancyHeroLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "pregnancyWeek": "{week}. hafta",
-  "@pregnancyWeek": {"placeholders": {"week": {"type": "int"}}},
+  "@pregnancyWeek": {
+    "placeholders": {
+      "week": {
+        "type": "int"
+      }
+    }
+  },
   "pregnancyWeekShort": "hf",
   "pregnancyDue": "Tahmini doğum: {date}",
-  "@pregnancyDue": {"placeholders": {"date": {"type": "String"}}},
+  "@pregnancyDue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "pregnancyDaysLeftUnit": "gün kaldı",
   "pregnancyDueToday": "Bugün tahmini doğum günü.",
   "pregnancyOverdue": "Tahmini tarih {days} gün önceydi.",
-  "@pregnancyOverdue": {"placeholders": {"days": {"type": "int"}}},
+  "@pregnancyOverdue": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "pregnancyTrimester": "{n}. üç ay",
-  "@pregnancyTrimester": {"placeholders": {"n": {"type": "int"}}},
+  "@pregnancyTrimester": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "pregnancyTrimesterNow": "{n}. üç ay · şimdi",
-  "@pregnancyTrimesterNow": {"placeholders": {"n": {"type": "int"}}},
+  "@pregnancyTrimesterNow": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "pregnancySeeWeeks": "Haftaya bak ›",
   "pregnancyShortcutWeeks": "Hafta hafta",
   "pregnancyShortcutPrep": "Hazırlık",
@@ -6661,7 +6715,16 @@
   "pregnancyLmpHint": "Son adetinin ilk günü",
   "pregnancyDatePick": "Tarih seç",
   "pregnancyComputed": "Tahmini doğum: {date} · {week}. hafta",
-  "@pregnancyComputed": {"placeholders": {"date": {"type": "String"}, "week": {"type": "int"}}},
+  "@pregnancyComputed": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "week": {
+        "type": "int"
+      }
+    }
+  },
   "pregnancyConsent": "Sağlık verimin saklanmasına açık rıza veriyorum. Hafta, kontrol ve sonuçlar yalnız seçtiğim kişilere görünür.",
   "pregnancyConsentLink": "Aydınlatma metni",
   "pregnancyConsentRequired": "Kaydetmek için onay kutusunu işaretle.",
@@ -6677,21 +6740,48 @@
   "pregnancyViewCountdownBody": "Geri sayım ve yardım listesi",
   "pregnancyViewFullBody": "Hafta, kontroller, sonuçlar",
   "pregnancyChildrenTitle": "{names}: \"Kardeşin geliyor\" sayacı",
-  "@pregnancyChildrenTitle": {"placeholders": {"names": {"type": "String"}}},
+  "@pregnancyChildrenTitle": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
   "pregnancyChildrenBody": "Çocukların telefonunda sadece kalan gün görünür.",
   "pregnancyEasyModeNote": "Kolay mod telefonları bunu görmez. İstersen bir fotoğraf gönderebilirsin.",
   "pregnancyNoMembers": "Ailede henüz başka yetişkin yok. Davet ettiğinde burada seçebilirsin.",
   "pregnancySharingSaved": "Kaydedildi",
   "pregnancyWeeksTitle": "Hafta hafta",
   "pregnancyWeekDetail": "{trimester}. üç ay · {days} gün kaldı",
-  "@pregnancyWeekDetail": {"placeholders": {"trimester": {"type": "int"}, "days": {"type": "int"}}},
+  "@pregnancyWeekDetail": {
+    "placeholders": {
+      "trimester": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "pregnancyWeekThis": "Bu hafta",
   "pregnancyWeekPast": "Geçti",
   "pregnancyWeekAhead": "{n} hafta sonra",
-  "@pregnancyWeekAhead": {"placeholders": {"n": {"type": "int"}}},
+  "@pregnancyWeekAhead": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "pregnancyBornTitle": "Hoş geldin bebeğim",
   "pregnancyBornBody": "{name} artık bir çocuk profili olacak. Kayıtlar onunla birlikte gelir.",
-  "@pregnancyBornBody": {"placeholders": {"name": {"type": "String"}}},
+  "@pregnancyBornBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "pregnancyBornName": "Adı",
   "pregnancyBornDate": "Doğum tarihi",
   "pregnancyBornWeight": "Kilo (kg)",
@@ -6702,9 +6792,212 @@
   "pregnancyBornDeleteBody": "Hamilelik kaydı şimdi silinir.",
   "pregnancyBornAdd": "Bebeği ekle",
   "pregnancyBornDone": "{name} aileye katıldı",
-  "@pregnancyBornDone": {"placeholders": {"name": {"type": "String"}}},
+  "@pregnancyBornDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "setupWhoAlso": "Ayrıca",
   "setupWhoBaby": "Bebek bekliyoruz",
   "setupWhoBabyBody": "Hafta hafta, kontroller, hazırlık",
-  "setupBabyBody": "Tarihi sonra da değiştirebilirsin."
+  "setupBabyBody": "Tarihi sonra da değiştirebilirsin.",
+  "careCostCanSee": "{name} de görebilsin",
+  "@careCostCanSee": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "careCostCanSeeHint": "Payı olmaz, sadece görür",
+  "careCostCategory": "Kategori",
+  "careCostEqual": "Eşit",
+  "careCostEqualHint": "Her masraf paylaşanlar arasında eşit bölünür.",
+  "careCostEven": "Bu ay hesap denk, kimse kimseye borçlu değil.",
+  "careCostHowSplit": "Nasıl bölüşülsün?",
+  "careCostLast6": "Son 6 ay",
+  "careCostLeft": "Denkleşmek için",
+  "careCostMonthTotal": "Bu ayki bakım masrafı",
+  "careCostNeverSee": "Çocuklar, bakıcılar ve Kolay mod telefonu masrafları hiç görmez.",
+  "careCostNotSharing": "Paylaşmıyor",
+  "careCostPaid": "Ödedi",
+  "careCostPercent": "Yüzdeyle",
+  "careCostPercentHint": "Yüzdelerin toplamı 100 olmalı.",
+  "careCostPercentInvalid": "Yüzdeler toplamı 100 değil, bir bakar mısın?",
+  "careCostPickSharer": "En az bir kişi paylaşmalı.",
+  "careCostPrevMonth": "Geçen ay: {amount}",
+  "@careCostPrevMonth": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "careCostSaved": "Kaydedildi",
+  "careCostSettings": "Masraf ayarları",
+  "careCostSettingsTitle": "Bakım masrafları · {name}",
+  "@careCostSettingsTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "careCostShare": "Payı",
+  "careCostShareEach": "Kişi başı {amount}",
+  "@careCostShareEach": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "careCostSharePdf": "PDF olarak paylaş",
+  "careCostSharersSee": "Paylaşanlar görür: {names}",
+  "@careCostSharersSee": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "careCostSplitNote": "{count} kardeş arasında bölüşülüyor",
+  "@careCostSplitNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "careCostSummary": "Aylık özet",
+  "careCostSummaryTitle": "{name} · bakım masrafları",
+  "@careCostSummaryTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "careCostWhoPaid": "Kim ne ödedi",
+  "careCostWhoSees": "Kimler görür?",
+  "careCostWhoShares": "Kimler paylaşır?",
+  "elderCostsLine": "Bu ay bakım: {amount}",
+  "@elderCostsLine": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "elderCostsMyShare": "Senin payın {amount}",
+  "@elderCostsMyShare": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "elderNeedsSeeAll": "Tümü",
+  "elderNeedsTitle": "İhtiyaçlar · {count}",
+  "@elderNeedsTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "expensesCatCareStaff": "Bakıcı",
+  "expensesCatCareSupplies": "Bakım malzemesi",
+  "expensesCatDoctor": "Doktor",
+  "expensesCatMarket": "Market",
+  "expensesCatMedicine": "İlaç",
+  "expensesFilterAll": "Hepsi",
+  "expensesFilterHome": "Ev",
+  "expensesForWhom": "Kimin için?",
+  "expensesPersonHidden": "Bu masrafları görmüyorsun",
+  "expensesPersonHiddenBody": "Paylaşan kardeşlerden biri ayarlardan açarsa görebilirsin.",
+  "expensesRepeat": "Her ay tekrarla",
+  "expensesRepeatHint": "Bakıcı ücreti gibi: her ay aynı gün kendiliğinden eklenir.",
+  "expensesRepeats": "Her ay",
+  "expensesStopRepeat": "Tekrarı durdur",
+  "expensesStopRepeatBody": "Bu masraf gelecek aylarda eklenmez. Eklenmiş olanlar kalır.",
+  "shoppingAddCost": "Masrafa ekle",
+  "shoppingAddCostQuestion": "Bakım masrafına ekleyelim mi?",
+  "shoppingAlreadyTaken": "Bunu az önce başkası aldı.",
+  "shoppingBoughtNote": "Bakım listesinden: {name}",
+  "@shoppingBoughtNote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingBoughtTitle": "Aldın: {item}",
+  "@shoppingBoughtTitle": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingCostAdded": "Masrafa eklendi · {amount}",
+  "@shoppingCostAdded": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingCostSharers": "Paylaşanlar: {names}",
+  "@shoppingCostSharers": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingFilterAll": "Hepsi",
+  "shoppingFilterHome": "Ev",
+  "shoppingForHint": "İhtiyaç ekle · {name}",
+  "@shoppingForHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingForPerson": "Kimin için: {name}",
+  "@shoppingForPerson": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingJustBought": "Sadece aldım",
+  "shoppingNoTaker": "Kim alacak?",
+  "shoppingPersonEmpty": "Şu an ihtiyaç yok · {name}",
+  "@shoppingPersonEmpty": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingPersonEmptyBody": "Kolay mod telefonundan eklenenler de burada görünür.",
+  "shoppingRelease": "Vazgeç",
+  "shoppingTake": "Ben alırım",
+  "shoppingTakenBy": "Alacak: {name}",
+  "@shoppingTakenBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingTakenByMe": "Sen alacaksın",
+  "shoppingToBuy": "Alınacak",
+  "shoppingToday": "Bugün lazım"
 }

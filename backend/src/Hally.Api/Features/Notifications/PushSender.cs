@@ -83,6 +83,9 @@ public class FcmPushSender(HttpClient http, IOptions<PushOptions> options, ILogg
     /// <summary>iOS action category of "götüren yok": a "Ben alırım" button.</summary>
     public const string RideCategory = "hally.ride";
 
+    /// <summary>iOS action category of a relative's need: a "Ben alırım" button.</summary>
+    public const string NeedCategory = "hally.need";
+
     /// <summary>iPhone category of "Hâlâ okuyor mu?", with "Devam ediyor" and "Bitir" (AppDelegate.swift).</summary>
     public const string StudyCategory = "hally.study";
 
@@ -204,6 +207,17 @@ public class FcmPushSender(HttpClient http, IOptions<PushOptions> options, ILogg
             {
                 headers = new Dictionary<string, string> { ["apns-collapse-id"] = $"study-{studyChildId}" },
                 payload = new { aps = Aps(message, studyKind == "StudyCheckIn" ? StudyCategory : null) },
+            };
+        }
+
+        if (message.Data.TryGetValue("shoppingItemId", out var shoppingItemId))
+        {
+            // "Mert alıyor" replaces the open "Dede ekledi, kim alacak?" on the lock screen.
+            var needKind = message.Data.GetValueOrDefault("kind");
+            return new
+            {
+                headers = new Dictionary<string, string> { ["apns-collapse-id"] = $"need-{shoppingItemId}" },
+                payload = new { aps = Aps(message, needKind is "ElderNeedAdded" or "ElderNeedOpen" ? NeedCategory : null) },
             };
         }
 
