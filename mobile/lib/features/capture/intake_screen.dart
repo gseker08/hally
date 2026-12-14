@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/analytics/analytics.dart';
@@ -51,7 +52,7 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
   @override
   void initState() {
     super.initState();
-    final familyId = ref.read(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.read(meProvider).value?.primaryFamily?.id;
     if (familyId != null) {
       ref.read(captureMemoryProvider).lastChildIds(familyId).then((ids) {
         if (mounted) setState(() => _childIds ??= ids ?? const []);
@@ -104,11 +105,11 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final request = ref.watch(pendingIntakeProvider);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (request == null || familyId == null) {
       return Scaffold(appBar: AppBar(), body: const HallyLoading());
     }
-    final children = ref.watch(familyProvider(familyId)).valueOrNull?.people ?? const <ChildProfile>[];
+    final children = ref.watch(familyProvider(familyId)).value?.people ?? const <ChildProfile>[];
     final parts = <Widget>[];
     for (final item in request.items) {
       switch (item) {

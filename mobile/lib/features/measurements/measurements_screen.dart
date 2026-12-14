@@ -87,7 +87,7 @@ class _MeasurementsScreenState extends ConsumerState<MeasurementsScreen> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final people = watchPeople(ref, familyId);
     final person = _person(familyId, people);
@@ -105,7 +105,7 @@ class _MeasurementsScreenState extends ConsumerState<MeasurementsScreen> {
       appBar: AppBar(
         title: Text(l10n.measureTitleFor(personName(l10n, person))),
         actions: [
-          if (data.valueOrNull case final d? when d.items.isNotEmpty)
+          if (data.value case final d? when d.items.isNotEmpty)
             IconButton(
               key: const Key('measure.pdf'),
               tooltip: l10n.measurePdf,

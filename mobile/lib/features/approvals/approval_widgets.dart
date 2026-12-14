@@ -101,7 +101,7 @@ class ParentApprovalsCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final changes = ref.watch(pendingChangesProvider(familyId)).valueOrNull ?? const <PendingChange>[];
+    final changes = ref.watch(pendingChangesProvider(familyId)).value ?? const <PendingChange>[];
     if (changes.isEmpty) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     return Column(
@@ -254,7 +254,7 @@ class MyPendingChangesCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final changes = ref.watch(pendingChangesProvider(familyId)).valueOrNull ?? const <PendingChange>[];
+    final changes = ref.watch(pendingChangesProvider(familyId)).value ?? const <PendingChange>[];
     if (changes.isEmpty) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);

@@ -124,7 +124,7 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final b = theme.brightness;
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final caregiver = ref.watch(isCaregiverProvider);
     final unlocked = vaultUnlocked(ref.watch(vaultUnlockedAtProvider));
@@ -295,19 +295,19 @@ class VaultDocScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final caregiver = ref.watch(isCaregiverProvider);
     final unlocked = vaultUnlocked(ref.watch(vaultUnlockedAtProvider));
     final docsAsync = unlocked ? ref.watch(vaultProvider(familyId)) : null;
-    final docs = docsAsync?.valueOrNull;
+    final docs = docsAsync?.value;
     final doc = docs?.where((d) => d.id == docId).firstOrNull;
     // Opened from "belgen doluyor" after the document was deleted, or it is not shared with this caregiver.
     // Only judge a fresh list: right after a new document is saved the list is still reloading and holds the old
     // documents, so the new one is missing for a moment (it used to bounce to Today with "Bu kayıt artık yok").
     if (docs != null && doc == null && !docsAsync!.isLoading) leaveForToday(context);
     final children = watchPeople(ref, familyId);
-    final members = ref.watch(familyProvider(familyId)).valueOrNull?.members ?? const <FamilyMember>[];
+    final members = ref.watch(familyProvider(familyId)).value?.members ?? const <FamilyMember>[];
     final caregivers = members.where((m) => m.isCaregiver && !m.isRelative).toList();
     final repo = ref.read(vaultRepositoryProvider);
 
@@ -615,9 +615,9 @@ class HealthVaultSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final member = ref.watch(meProvider).valueOrNull?.primaryFamily;
+    final member = ref.watch(meProvider).value?.primaryFamily;
     if (member?.isRelative ?? false) return const SizedBox.shrink();
-    final docs = (ref.watch(vaultProvider(familyId)).valueOrNull ?? const <VaultDoc>[]).where((d) => d.childId == childId && d.onHealthCard).toList();
+    final docs = (ref.watch(vaultProvider(familyId)).value ?? const <VaultDoc>[]).where((d) => d.childId == childId && d.onHealthCard).toList();
     if (docs.isEmpty) return const SizedBox.shrink();
     final b = Theme.of(context).brightness;
     return Card(
@@ -653,8 +653,8 @@ class SharedVaultCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    if (ref.watch(meProvider).valueOrNull?.primaryFamily?.isRelative ?? true) return const SizedBox.shrink();
-    final docs = ref.watch(vaultProvider(familyId)).valueOrNull ?? const <VaultDoc>[];
+    if (ref.watch(meProvider).value?.primaryFamily?.isRelative ?? true) return const SizedBox.shrink();
+    final docs = ref.watch(vaultProvider(familyId)).value ?? const <VaultDoc>[];
     if (docs.isEmpty) return const SizedBox.shrink();
     return Card(
       key: const Key('today.sharedVault'),

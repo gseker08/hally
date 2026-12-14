@@ -65,7 +65,7 @@ class _MedicationsScreenState extends ConsumerState<MedicationsScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final children = watchPeople(ref, familyId);
     final meds = ref.watch(medicationsProvider(familyId));
@@ -177,7 +177,7 @@ class _MedicationCardState extends ConsumerState<MedicationCard> {
 
   Future<void> _whoBuys() async {
     final l10n = AppLocalizations.of(context);
-    final me = ref.read(meProvider).valueOrNull?.id;
+    final me = ref.read(meProvider).value?.id;
     final title = l10n.medicationRefillTask(widget.medication.name);
     try {
       await ref

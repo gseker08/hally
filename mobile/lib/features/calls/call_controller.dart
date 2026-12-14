@@ -180,9 +180,9 @@ final callMediaProvider = Provider<CallMedia>((ref) => LiveKitCallMedia());
 
 /// The calls API of whoever uses this phone: the child's phone in child mode, otherwise the signed-in adult's family.
 final activeCallsApiProvider = Provider<CallsApi?>((ref) {
-  final child = ref.watch(childSessionProvider).valueOrNull;
+  final child = ref.watch(childSessionProvider).value;
   if (child != null) return ref.watch(childCallsApiProvider);
-  final familyId = ref.watch(meProvider.select((me) => me.valueOrNull?.primaryFamily?.id));
+  final familyId = ref.watch(meProvider.select((me) => me.value?.primaryFamily?.id));
   return familyId == null ? null : ref.watch(familyCallsApiProvider(familyId));
 });
 
@@ -337,9 +337,9 @@ class CallController extends Notifier<CallState> {
 
   /// This phone's identity among the call's invitees: the child's on a child's phone, otherwise the user's.
   String? _myIdentity(CallInfo call) {
-    final child = ref.read(childSessionProvider).valueOrNull;
+    final child = ref.read(childSessionProvider).value;
     if (child != null) return 'c:${child.childId.replaceAll('-', '')}';
-    final userId = ref.read(meProvider).valueOrNull?.id;
+    final userId = ref.read(meProvider).value?.id;
     return userId == null ? null : 'u:${userId.replaceAll('-', '')}';
   }
 

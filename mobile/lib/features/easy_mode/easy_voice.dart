@@ -231,7 +231,7 @@ class _EasyVoiceScreenState extends ConsumerState<EasyVoiceScreen> {
       _confirmMessage(to, words.trim());
       return;
     }
-    final contacts = ref.read(kidCallContactsProvider).valueOrNull ?? const <CallContact>[];
+    final contacts = ref.read(kidCallContactsProvider).value ?? const <CallContact>[];
     final cmd = parseEasyCommand(words, lang, meds: widget.home.medications, contacts: contacts);
     switch (cmd) {
       case VoiceHelp():
@@ -383,7 +383,7 @@ class _EasyVoiceScreenState extends ConsumerState<EasyVoiceScreen> {
   }
 
   List<CallContact> _messageable(bool forMessage) {
-    final all = ref.read(kidCallContactsProvider).valueOrNull ?? const <CallContact>[];
+    final all = ref.read(kidCallContactsProvider).value ?? const <CallContact>[];
     return [for (final c in all) if (!forMessage || c.party.userId != null) c];
   }
 

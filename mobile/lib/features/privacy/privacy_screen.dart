@@ -95,11 +95,11 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final info = ref.watch(privacyInfoProvider).valueOrNull;
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
-    final family = familyId == null ? null : ref.watch(familyProvider(familyId)).valueOrNull;
+    final info = ref.watch(privacyInfoProvider).value;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
+    final family = familyId == null ? null : ref.watch(familyProvider(familyId)).value;
     final theme = Theme.of(context);
-    final aiConsent = ref.watch(aiConsentProvider).valueOrNull ?? false;
+    final aiConsent = ref.watch(aiConsentProvider).value ?? false;
 
     final points = [
       (HallyIcons.shieldCheck, HallyColors.cherry, l10n.privacyPointApproval),

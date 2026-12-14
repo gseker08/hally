@@ -248,12 +248,12 @@ class _LaunchCampaignTodayCardState extends ConsumerState<LaunchCampaignTodayCar
   @override
   Widget build(BuildContext context) {
     if (_hidden != false) return const SizedBox.shrink();
-    final entitlement = ref.watch(entitlementProvider).valueOrNull;
+    final entitlement = ref.watch(entitlementProvider).value;
     if (entitlement == null || !entitlement.canPurchase || entitlement.isPlus || !entitlement.sellingEnabled) return const SizedBox.shrink();
-    final campaign = ref.watch(catalogProvider).valueOrNull?.campaign;
+    final campaign = ref.watch(catalogProvider).value?.campaign;
     final now = ref.watch(campaignClockProvider)();
     if (campaign == null || !campaign.activeAt(now)) return const SizedBox.shrink();
-    final product = ref.watch(catalogProvider).valueOrNull?.products.where((p) => p.id == campaign.productId).firstOrNull;
+    final product = ref.watch(catalogProvider).value?.products.where((p) => p.id == campaign.productId).firstOrNull;
 
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);

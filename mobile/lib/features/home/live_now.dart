@@ -65,9 +65,9 @@ class _LiveNowStripState extends ConsumerState<LiveNowStrip> {
     final now = DateTime.now();
     final children = watchChildren(ref, widget.familyId);
     if (children.isEmpty) return const SizedBox.shrink();
-    final sleep = ref.watch(sleepStatusProvider(widget.familyId)).valueOrNull ?? const {};
-    final screen = ref.watch(screenTimeProvider(widget.familyId)).valueOrNull ?? const {};
-    final study = ref.watch(studyStatusProvider(widget.familyId)).valueOrNull ?? const {};
+    final sleep = ref.watch(sleepStatusProvider(widget.familyId)).value ?? const {};
+    final screen = ref.watch(screenTimeProvider(widget.familyId)).value ?? const {};
+    final study = ref.watch(studyStatusProvider(widget.familyId)).value ?? const {};
 
     final items = <LiveItem>[
       for (final c in children) ...[
@@ -92,7 +92,7 @@ class _LiveNowStripState extends ConsumerState<LiveNowStrip> {
           ),
         // The child's own phone (child mode): time left today, extra time included, refreshed every 30 seconds.
         if (!(screen[c.id]?.isRunning ?? false))
-          if (ref.watch(childDeviceScreenProvider((widget.familyId, c.id))).valueOrNull case final d?
+          if (ref.watch(childDeviceScreenProvider((widget.familyId, c.id))).value case final d?
               when d.devices > 0 && d.limitMinutes != null && d.lockRunningAt(now))
             LiveItem(
               key: 'phone.${c.id}',

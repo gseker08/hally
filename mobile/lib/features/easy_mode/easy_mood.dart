@@ -239,7 +239,7 @@ class _EasyUnwellViewState extends ConsumerState<EasyUnwellView> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final b = theme.brightness;
-    final contacts = ref.watch(kidCallContactsProvider).valueOrNull ?? const <CallContact>[];
+    final contacts = ref.watch(kidCallContactsProvider).value ?? const <CallContact>[];
     final callee = easyMoodCallee(contacts, widget.home.relationOfUserId);
     final peach = HallyColors.accent(HallyColors.peach, b);
     return Scaffold(

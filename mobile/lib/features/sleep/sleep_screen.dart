@@ -67,7 +67,7 @@ class _SleepScreenState extends ConsumerState<SleepScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final children = watchChildren(ref, familyId);
     final status = ref.watch(sleepStatusProvider(familyId));

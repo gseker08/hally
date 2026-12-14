@@ -36,7 +36,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final child = watchChildren(ref, familyId).where((c) => c.id == widget.childId).firstOrNull;
     final locale = Localizations.localeOf(context).toLanguageTag();
@@ -87,7 +87,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
               trailing: const Icon(HallyIcons.caretRight),
               onTap: () => context.push('/child/${widget.childId}/moods'),
             ),
-          if (ref.watch(familyProvider(familyId)).valueOrNull?.members.any((m) => m.isCaregiver) ?? false)
+          if (ref.watch(familyProvider(familyId)).value?.members.any((m) => m.isCaregiver) ?? false)
             ListTile(
               key: const Key('insights.handoffs'),
               contentPadding: EdgeInsets.zero,

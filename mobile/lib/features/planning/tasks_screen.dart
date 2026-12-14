@@ -73,20 +73,20 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final args = (familyId, _state);
     final tasks = ref.watch(tasksProvider(args)).whenData((all) => filterForProfile(ref, familyId, all, (t) => t.childIds));
     // Today's cherry chores (from Kirazlar) sit on top: open ones under "Açık", ticked ones under "Tamamlanan".
     final chores = choresToday(ref, familyId).where((c) => c.done == (_state == 'Done')).toList();
     final mode = ref.watch(editModeProvider);
-    final family = ref.watch(familyProvider(familyId)).valueOrNull;
+    final family = ref.watch(familyProvider(familyId)).value;
     final filter = ref.watch(childFilterProvider);
     // A caregiver's new tasks that wait for a parent ("Onay bekliyor").
     final newOnes = _state != 'Open'
         ? const <PendingChange>[]
         : [
-            for (final c in pendingOf(ref.watch(pendingChangesProvider(familyId)).valueOrNull, {ChangeKind.taskCreate}))
+            for (final c in pendingOf(ref.watch(pendingChangesProvider(familyId)).value, {ChangeKind.taskCreate}))
               if (filter == null || c.childId == filter) c,
           ];
 
@@ -269,7 +269,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
   Future<void> _addTask(String familyId) async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final children = ref.read(familyProvider(familyId)).valueOrNull?.children ?? const <ChildProfile>[];
+    final children = ref.read(familyProvider(familyId)).value?.children ?? const <ChildProfile>[];
     final filtered = ref.read(childFilterProvider) ?? (children.length == 1 ? children.first.id : null);
     final suggest = ref.read(editModeProvider) == EditMode.suggest;
     final result = await showDialog<(String, DateTime?, List<String>)>(

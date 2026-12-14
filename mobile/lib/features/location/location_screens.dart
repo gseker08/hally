@@ -349,7 +349,7 @@ class _FamilyMapScreenState extends ConsumerState<FamilyMapScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final parent = !ref.watch(isCaregiverProvider);
     final data = ref.watch(familyLocationsProvider(familyId));
@@ -721,7 +721,7 @@ class _MyLocationScreenState extends ConsumerState<MyLocationScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final data = ref.watch(familyLocationsProvider(familyId));
     return Scaffold(
@@ -967,9 +967,9 @@ class _PlaceEditScreenState extends ConsumerState<PlaceEditScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
-    final map = ref.watch(familyLocationsProvider(familyId)).valueOrNull ?? const FamilyLocations();
+    final map = ref.watch(familyLocationsProvider(familyId)).value ?? const FamilyLocations();
     final start = _start ?? _centerOf(map);
     final center = _center ?? start;
     final draft = SavedPlace(name: '', latitude: center.lat, longitude: center.lng, radiusMeters: _radius);
@@ -1087,7 +1087,7 @@ class KidLocationCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final view = ref.watch(childLocationProvider).valueOrNull;
+    final view = ref.watch(childLocationProvider).value;
     if (view == null || !view.sharing) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final b = Theme.of(context).brightness;
@@ -1162,7 +1162,7 @@ class _LocationReporterScopeState extends ConsumerState<LocationReporterScope> w
         ref.invalidate(childLocationProvider);
         sharing = (await ref.read(childLocationProvider.future)).sharing;
       } else {
-        final familyId = ref.read(meProvider).valueOrNull?.primaryFamily?.id;
+        final familyId = ref.read(meProvider).value?.primaryFamily?.id;
         if (familyId == null) return;
         sharing = (await ref.read(locationRepositoryProvider).map(familyId)).me?.sharing ?? false;
       }
@@ -1182,7 +1182,7 @@ class _LocationReporterScopeState extends ConsumerState<LocationReporterScope> w
 }
 
 final adultLocationReporterProvider = Provider<LocationReporter?>((ref) {
-  final familyId = ref.watch(meProvider.select((m) => m.valueOrNull?.primaryFamily?.id));
+  final familyId = ref.watch(meProvider.select((m) => m.value?.primaryFamily?.id));
   if (familyId == null) return null;
   final reporter = LocationReporter(ref.watch(positionSourceProvider), (fix) => ref.read(locationRepositoryProvider).report(familyId, fix));
   ref.onDispose(reporter.stop);

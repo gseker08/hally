@@ -175,7 +175,7 @@ class ChildAppsScreen extends StatelessWidget {
       initialIndex: sites ? 1 : 0,
       child: Consumer(
         builder: (context, ref, _) {
-          final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+          final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
           final child = familyId == null ? null : watchChildren(ref, familyId).where((c) => c.id == childId).firstOrNull;
           return Scaffold(
             appBar: AppBar(

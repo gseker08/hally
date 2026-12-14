@@ -109,14 +109,14 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final inbox = ref.watch(inboxProvider);
 
     ref.listen(inboxProvider, (_, next) {
-      final unread = next.valueOrNull?.unread ?? 0;
+      final unread = next.value?.unread ?? 0;
       if (!_markedRead && unread > 0) {
         _markedRead = true;
         ref.read(notificationsRepositoryProvider).readAll().ignore();
       }
     });
 
-    final visible = inbox.valueOrNull?.items.where((n) => !_hidden.contains(n.id)).toList() ?? const <InboxItem>[];
+    final visible = inbox.value?.items.where((n) => !_hidden.contains(n.id)).toList() ?? const <InboxItem>[];
     final selecting = _selecting && visible.isNotEmpty;
     final allSelected = selecting && visible.every((n) => _selected.contains(n.id));
     final selectedCount = visible.where((n) => _selected.contains(n.id)).length;
@@ -215,7 +215,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                     ? () => _toggle(n.id)
                                     : () {
                                         setState(() => _opened.add(n.id));
-                                        _tapFor(context, n, ref.read(meProvider).valueOrNull?.primaryFamily?.id)();
+                                        _tapFor(context, n, ref.read(meProvider).value?.primaryFamily?.id)();
                                       },
                                 onLongPress: selecting ? null : () => _startSelecting(n.id),
                               ),
@@ -468,7 +468,7 @@ class NotificationSettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.notificationSettingsTitle)),
       body: ListView(
@@ -498,7 +498,7 @@ class _EveningPrepCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final settings = ref.watch(notificationSettingsProvider).valueOrNull;
+    final settings = ref.watch(notificationSettingsProvider).value;
     if (settings == null) return const SizedBox(height: 120, child: HallyLoading());
     return Card(
       margin: EdgeInsets.zero,
@@ -589,7 +589,7 @@ class _MorningRow extends ConsumerWidget {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(time.valueOrNull ?? (time.isLoading ? '' : l10n.notificationSettingsOff), style: theme.textTheme.bodyMedium),
+            Text(time.value ?? (time.isLoading ? '' : l10n.notificationSettingsOff), style: theme.textTheme.bodyMedium),
             const SizedBox(width: HallySpace.xs),
             Icon(HallyIcons.caretRight, size: 16, color: theme.colorScheme.onSurfaceVariant),
           ],
@@ -608,7 +608,7 @@ class NotificationBell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final unread = ref.watch(inboxProvider).valueOrNull?.unread ?? 0;
+    final unread = ref.watch(inboxProvider).value?.unread ?? 0;
     return IconButton(
       key: const Key('today.notifications'),
       tooltip: unread > 0 ? AppLocalizations.of(context).notificationsBellUnread(unread) : AppLocalizations.of(context).notificationsTitle,

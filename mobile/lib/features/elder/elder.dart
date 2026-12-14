@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../core/api/api_client.dart';
@@ -191,7 +192,7 @@ final careProfileProvider = StateNotifierProvider<CareProfileNotifier, CareProfi
 /// The relative whose day the app shows, or null for the children's. A family with no children always shows a
 /// relative; the choice is only kept while that relative is still in the family.
 final activeElderProvider = Provider.family<ChildProfile?, String>((ref, familyId) {
-  final family = ref.watch(familyProvider(familyId)).valueOrNull;
+  final family = ref.watch(familyProvider(familyId)).value;
   if (family == null) return null;
   final elders = family.elders;
   if (elders.isEmpty) return null;
@@ -208,7 +209,7 @@ bool showsCareSwitcher(FamilyDetails family) => family.elders.isNotEmpty && (fam
 /// Today, Calendar and Tasks for the chosen profile, then the child filter chip. A relative's profile shows what is
 /// tagged with them plus whole-family items; the children's profile leaves out what only concerns a relative.
 List<T> filterForProfile<T>(WidgetRef ref, String familyId, List<T> items, List<String> Function(T) idsOf) {
-  final family = ref.watch(familyProvider(familyId)).valueOrNull;
+  final family = ref.watch(familyProvider(familyId)).value;
   final child = ref.watch(childFilterProvider);
   if (family == null || family.elders.isEmpty) return filterByChild(items, idsOf, child);
   final elder = ref.watch(activeElderProvider(familyId));

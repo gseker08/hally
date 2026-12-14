@@ -295,9 +295,15 @@ final schoolRepositoryProvider = Provider<SchoolRepository>((ref) => ApiSchoolRe
 /// The family's timetables, settings and tomorrow's bags. Screens write the server's answer back with [SchoolNotifier.set].
 final schoolProvider = AsyncNotifierProvider.autoDispose.family<SchoolNotifier, SchoolState, String>(SchoolNotifier.new);
 
-class SchoolNotifier extends AutoDisposeFamilyAsyncNotifier<SchoolState, String> {
+class SchoolNotifier extends AsyncNotifier<SchoolState> {
+  SchoolNotifier(this.arg);
+
+  /// The family id (the provider family argument).
+  final String arg;
+
   @override
-  Future<SchoolState> build(String familyId) {
+  Future<SchoolState> build() {
+    final familyId = arg;
     // A caregiver's timetable suggestion was decided: an approved one changed the grid.
     final changes = ref.watch(chatRealtimeProvider).changesEvents.where((e) => e['familyId'] == familyId).listen((_) => ref.invalidateSelf());
     ref.onDispose(changes.cancel);

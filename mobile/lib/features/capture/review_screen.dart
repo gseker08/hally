@@ -253,15 +253,15 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
 
     final capture = ref.watch(lastCaptureProvider);
     final proposals = ref.watch(pendingProposalsProvider(familyId));
-    final family = ref.watch(familyProvider(familyId)).valueOrNull;
+    final family = ref.watch(familyProvider(familyId)).value;
     final members = family?.members ?? const <FamilyMember>[];
     final children = family?.people ?? const <ChildProfile>[];
-    final all = proposals.valueOrNull ?? const <Proposal>[];
+    final all = proposals.value ?? const <Proposal>[];
     final (sourceIcon, sourceLabel) = shelfSource(l10n, all.firstOrNull?.source);
 
     return Scaffold(

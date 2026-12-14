@@ -358,7 +358,7 @@ class NoChatRealtime implements ChatRealtime {
 /// One connection per signed-in user; a new sign-in rebuilds it and the old one is closed.
 final chatRealtimeProvider = Provider<ChatRealtime>((ref) {
   // Only the user id matters: refreshing the profile must not reconnect.
-  final userId = ref.watch(meProvider.select((me) => me.valueOrNull?.id));
+  final userId = ref.watch(meProvider.select((me) => me.value?.id));
   if (userId == null) return NoChatRealtime();
   final realtime = SignalRChatRealtime(ref.watch(tokenStorageProvider), ref.watch(apiClientProvider));
   ref.onDispose(realtime.dispose);

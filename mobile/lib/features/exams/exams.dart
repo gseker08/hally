@@ -225,6 +225,6 @@ final examsProvider = FutureProvider.autoDispose.family<List<Exam>, String>((ref
 
 /// Whether the calendar day has "Çalışma zamanı" rows (so the day is not shown as empty).
 final hasStudyRowsProvider = Provider.autoDispose.family<bool, (String, DateTime, String?)>((ref, key) {
-  final exams = ref.watch(examsProvider(key.$1)).valueOrNull ?? const <Exam>[];
+  final exams = ref.watch(examsProvider(key.$1)).value ?? const <Exam>[];
   return exams.any((e) => e.isStudyDay(key.$2) && (key.$3 == null || e.childId == key.$3));
 });

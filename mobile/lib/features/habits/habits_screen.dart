@@ -44,15 +44,15 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final children = watchChildren(ref, familyId);
     final board = ref.watch(habitsProvider(familyId));
     final locale = Localizations.localeOf(context).toLanguageTag();
     final mode = ref.watch(editModeProvider);
     final canDelete = ref.watch(canDeleteRecordsProvider);
-    final family = ref.watch(familyProvider(familyId)).valueOrNull;
-    final pending = ref.watch(pendingChangesProvider(familyId)).valueOrNull;
+    final family = ref.watch(familyProvider(familyId)).value;
+    final pending = ref.watch(pendingChangesProvider(familyId)).value;
     final byTarget = pendingByTarget(pending);
     final newOnes = pendingOf(pending, {ChangeKind.habitCreate});
 

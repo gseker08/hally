@@ -30,7 +30,7 @@ class FamilyTodayCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final family = ref.watch(familyProvider(familyId)).valueOrNull;
+    final family = ref.watch(familyProvider(familyId)).value;
     if (family == null) return const SizedBox.shrink();
     final caregiver = ref.watch(isCaregiverProvider);
     final adults = caregiver ? const <FamilyMember>[] : family.members;

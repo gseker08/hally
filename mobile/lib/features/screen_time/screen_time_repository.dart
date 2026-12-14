@@ -173,14 +173,20 @@ final screenTimeRepositoryProvider = Provider<ScreenTimeRepository>((ref) => Api
 
 /// Today's screen time per child id. Loads once, then follows live updates from the other parent's taps
 /// (SignalR), and refreshes every minute when the live connection is down.
-class ScreenTimeController extends AutoDisposeFamilyAsyncNotifier<Map<String, ChildScreenTime>, String> {
+class ScreenTimeController extends AsyncNotifier<Map<String, ChildScreenTime>> {
+  ScreenTimeController(this.arg);
+
+  /// The family id (the provider family argument).
+  final String arg;
+
   StreamSubscription<Map<String, dynamic>>? _live;
   Timer? _poll;
 
   ScreenTimeRepository get _repo => ref.read(screenTimeRepositoryProvider);
 
   @override
-  Future<Map<String, ChildScreenTime>> build(String familyId) async {
+  Future<Map<String, ChildScreenTime>> build() async {
+    final familyId = arg;
     final realtime = ref.watch(chatRealtimeProvider);
     _live = realtime.screenTimeEvents.listen((e) {
       if (e['familyId'] != familyId || e['status'] is! Map) return;
@@ -216,7 +222,7 @@ class ScreenTimeController extends AutoDisposeFamilyAsyncNotifier<Map<String, Ch
   }
 
   void _apply(ChildScreenTime status) {
-    final current = state.valueOrNull ?? const {};
+    final current = state.value ?? const {};
     state = AsyncData({...current, status.childId: status});
   }
 

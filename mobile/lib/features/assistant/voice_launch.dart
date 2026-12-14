@@ -47,7 +47,7 @@ final voiceLaunchProvider = Provider<void>((ref) {
   Future<void> setItems() async {
     final language = ref.read(languageProvider);
     final l10n = lookupAppLocalizations(language.locale ?? resolveDeviceLocale(ref.read(deviceLocaleProvider)));
-    final caregiver = ref.read(meProvider).valueOrNull?.primaryFamily?.isCaregiver ?? false;
+    final caregiver = ref.read(meProvider).value?.primaryFamily?.isCaregiver ?? false;
     await actions.setShortcutItems(shortcutItemsFor(l10n, caregiver: caregiver));
   }
 
@@ -62,7 +62,7 @@ final voiceLaunchProvider = Provider<void>((ref) {
       pending = null; // Signed out: the welcome screen stays, nothing to open.
       return;
     }
-    final family = me.valueOrNull?.primaryFamily;
+    final family = me.value?.primaryFamily;
     if (family == null) return;
     pending = null;
     if (family.isCaregiver && (target.route.startsWith('/assistant') || target.route.startsWith('/capture'))) return;

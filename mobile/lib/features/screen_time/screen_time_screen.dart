@@ -75,7 +75,7 @@ class ScreenTimeCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (children.isEmpty) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
-    final status = ref.watch(screenTimeProvider(familyId)).valueOrNull ?? const {};
+    final status = ref.watch(screenTimeProvider(familyId)).value ?? const {};
     return Card(
       key: const Key('screenTime.card'),
       child: Column(
@@ -130,10 +130,10 @@ class _ScreenTimeRowState extends ConsumerState<ScreenTimeRow> {
     final status = widget.status;
     final running = status?.isRunning ?? false;
     final color = childColor(widget.child.color);
-    final me = ref.watch(meProvider).valueOrNull?.id;
+    final me = ref.watch(meProvider).value?.id;
     // With a paired phone and extra time today, the bar runs to goal + extra, and "goal reached" only shows once
     // the phone really locked.
-    final device = ref.watch(childDeviceScreenProvider((widget.familyId, widget.child.id))).valueOrNull;
+    final device = ref.watch(childDeviceScreenProvider((widget.familyId, widget.child.id))).value;
     final bonus = device != null && device.devices > 0 ? device.bonusMinutes : 0;
     return _Ticker(
       running: running,
@@ -215,7 +215,7 @@ class ScreenTimeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final children = watchChildren(ref, familyId);
     final today = ref.watch(screenTimeProvider(familyId));
@@ -248,7 +248,7 @@ class ScreenTimeScreen extends ConsumerWidget {
                           children: [
                             ScreenTimeRow(familyId: familyId, child: c, status: status[c.id]),
                             _ChildActions(familyId: familyId, child: c, status: status[c.id]),
-                            if (week.valueOrNull?.children.where((w) => w.childId == c.id).firstOrNull case final w?)
+                            if (week.value?.children.where((w) => w.childId == c.id).firstOrNull case final w?)
                               _WeekBars(week: w, start: week.value!.start, color: childColor(c.color)),
                             const SizedBox(height: HallySpace.sm),
                           ],
@@ -274,7 +274,7 @@ class _ChildActions extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final goal = status?.dailyGoalMinutes;
     final parent = !ref.watch(isCaregiverProvider);
-    final device = ref.watch(childDeviceScreenProvider((familyId, child.id))).valueOrNull;
+    final device = ref.watch(childDeviceScreenProvider((familyId, child.id))).value;
     // A start/stop or new goal changes what the device may use.
     ref.listen(screenTimeProvider(familyId), (_, __) => ref.invalidate(childDeviceScreenProvider((familyId, child.id))));
     return Padding(

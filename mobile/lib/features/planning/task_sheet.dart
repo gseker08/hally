@@ -156,7 +156,7 @@ class _TaskSheetState extends ConsumerState<_TaskSheet> {
     final theme = Theme.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
     final done = widget.task.state == 'Done';
-    final children = ref.watch(familyProvider(widget.familyId)).valueOrNull?.people ?? const <ChildProfile>[];
+    final children = ref.watch(familyProvider(widget.familyId)).value?.people ?? const <ChildProfile>[];
 
     return Padding(
       // Keep the fields above the keyboard.

@@ -220,7 +220,7 @@ class _Host extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final home = ref.watch(easyHomeProvider).valueOrNull;
+    final home = ref.watch(easyHomeProvider).value;
     return home == null ? const SizedBox() : EasyHomeView(home: home, onHelp: () async {});
   }
 }

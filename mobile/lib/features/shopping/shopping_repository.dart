@@ -120,11 +120,17 @@ final shoppingRepositoryProvider = Provider<ShoppingRepository>((ref) => ApiShop
 
 /// The family's list. Each change answers with the whole list, which replaces the state at once; changes from
 /// the other parent arrive live, and the list reloads every 30 seconds while the live connection is down.
-class ShoppingController extends AutoDisposeFamilyAsyncNotifier<ShoppingList, String> {
+class ShoppingController extends AsyncNotifier<ShoppingList> {
+  ShoppingController(this.arg);
+
+  /// The family id (the provider family argument).
+  final String arg;
+
   ShoppingRepository get _repo => ref.read(shoppingRepositoryProvider);
 
   @override
-  Future<ShoppingList> build(String familyId) async {
+  Future<ShoppingList> build() async {
+    final familyId = arg;
     final realtime = ref.watch(chatRealtimeProvider);
     final live = realtime.shoppingEvents.where((e) => e['familyId'] == familyId).listen((_) => refresh());
     final poll = Timer.periodic(const Duration(seconds: 30), (_) {
@@ -153,7 +159,7 @@ class ShoppingController extends AutoDisposeFamilyAsyncNotifier<ShoppingList, St
 
   /// Ticks the box at once (the shop has bad signal) and puts it back if the server says no.
   Future<void> toggle(ShoppingItem item) async {
-    final before = state.valueOrNull;
+    final before = state.value;
     if (before != null) {
       final now = DateTime.now();
       final flipped = ShoppingItem(id: item.id, text: item.text, quantity: item.quantity, addedByName: item.addedByName, checkedAt: item.isChecked ? null : now);

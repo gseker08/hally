@@ -24,7 +24,7 @@ class FamilyScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     // A caregiver's fourth tab is Messages: family settings, invites and money are for parents.
     if (ref.watch(isCaregiverProvider)) return const ChatsScreen();
@@ -39,7 +39,7 @@ class FamilyScreen extends ConsumerWidget {
         loading: () => const HallyLoading(),
         error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(familyProvider(familyId))),
         data: (f) {
-          final unread = ref.watch(chatListProvider(f.id)).valueOrNull?.totalUnread ?? 0;
+          final unread = ref.watch(chatListProvider(f.id)).value?.totalUnread ?? 0;
           return RefreshIndicator(
             onRefresh: () => ref.refresh(familyProvider(familyId).future),
             child: ListView(
@@ -173,7 +173,7 @@ class FamilyScreen extends ConsumerWidget {
                     HallyModuleRow(key: const Key('family.specialDays'), icon: HallyIcons.cake, color: HallyColors.cherry, title: l10n.specialDaysTitle, subtitle: l10n.specialDaysTileBody, onTap: () => context.push('/special-days')),
                     HallyModuleRow(key: const Key('family.album'), icon: HallyIcons.images, color: HallyColors.mint, title: l10n.albumTitle, subtitle: l10n.albumTileBody, onTap: () => context.push('/album')),
                     HallyModuleRow(key: const Key('family.prep'), icon: HallyIcons.backpack, color: HallyColors.apricot, title: l10n.prepTitle, subtitle: l10n.prepTileBody, onTap: () => context.push('/prep')),
-                    if (!(ref.watch(meProvider).valueOrNull?.primaryFamily?.isRelative ?? false))
+                    if (!(ref.watch(meProvider).value?.primaryFamily?.isRelative ?? false))
                       HallyModuleRow(key: const Key('family.vault'), icon: HallyIcons.lock, color: HallyColors.cherry, title: l10n.vaultTitle, subtitle: l10n.vaultTileBody, onTap: () => context.push('/vault')),
                     HallyModuleRow(key: const Key('family.expenses'), icon: HallyIcons.wallet, color: HallyModule.expenses, title: l10n.expensesTitle, subtitle: l10n.expensesBody, onTap: () => context.push('/expenses')),
                     HallyModuleRow(key: const Key('family.balance'), icon: HallyIcons.scales, color: HallyColors.lavender, title: l10n.balanceTileTitle, subtitle: l10n.balanceTileBody, onTap: () => context.push('/balance')),

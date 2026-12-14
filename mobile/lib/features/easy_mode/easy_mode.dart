@@ -401,7 +401,7 @@ class EasyHomeView extends ConsumerWidget {
     final theme = Theme.of(context);
     final b = theme.brightness;
     final now = DateTime.now();
-    final contacts = ref.watch(kidCallContactsProvider).valueOrNull ?? const <CallContact>[];
+    final contacts = ref.watch(kidCallContactsProvider).value ?? const <CallContact>[];
     final healthOff = home.consent == 'declined';
     final meds = [
       if (!healthOff)

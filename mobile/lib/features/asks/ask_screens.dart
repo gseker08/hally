@@ -43,7 +43,7 @@ class KidAskCard extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final b = theme.brightness;
-    final latest = ref.watch(kidAsksProvider(_lang(context))).valueOrNull?.asks.firstOrNull;
+    final latest = ref.watch(kidAsksProvider(_lang(context))).value?.asks.firstOrNull;
     return Card(
       key: const Key('kid.ask'),
       margin: const EdgeInsets.only(bottom: HallySpace.md),
@@ -97,7 +97,7 @@ class _KidAsksScreenState extends ConsumerState<KidAsksScreen> {
     _poll = Timer.periodic(const Duration(seconds: 10), (_) {
       if (!mounted) return;
       final lang = _lang(context);
-      if (ref.read(kidAsksProvider(lang)).valueOrNull?.anyPending ?? false) ref.invalidate(kidAsksProvider(lang));
+      if (ref.read(kidAsksProvider(lang)).value?.anyPending ?? false) ref.invalidate(kidAsksProvider(lang));
     });
   }
 
@@ -500,7 +500,7 @@ class ParentAsksCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final open = (ref.watch(familyAsksProvider(familyId)).valueOrNull ?? const []).where((a) => a.isPending).toList();
+    final open = (ref.watch(familyAsksProvider(familyId)).value ?? const []).where((a) => a.isPending).toList();
     if (open.isEmpty) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     return Column(
@@ -523,7 +523,7 @@ class AsksScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final id = familyId ?? ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final id = familyId ?? ref.watch(meProvider).value?.primaryFamily?.id;
     if (id == null) return const Scaffold(body: HallyLoading());
     final asks = ref.watch(familyAsksProvider(id));
     return Scaffold(

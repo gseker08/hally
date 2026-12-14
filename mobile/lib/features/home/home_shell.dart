@@ -26,7 +26,7 @@ class HomeShell extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     // Caregivers get no Add button (planning and AI capture are for parents) and Messages in place of Family.
     final caregiver = ref.watch(isCaregiverProvider);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     final elder = familyId == null ? null : ref.watch(activeElderProvider(familyId));
     void go(int branch) {
       HapticFeedback.selectionClick();

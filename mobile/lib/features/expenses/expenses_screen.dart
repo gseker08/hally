@@ -96,7 +96,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final me = ref.watch(meProvider).valueOrNull;
+    final me = ref.watch(meProvider).value;
     final familyId = me?.primaryFamily?.id;
     if (me == null || familyId == null) return const Scaffold(body: HallyLoading());
     final key = (familyId, _monthKey(_month));
@@ -111,7 +111,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('expenses.add'),
         onPressed: () async {
-          final m = data.valueOrNull;
+          final m = data.value;
           final added = await showAddExpenseSheet(context,
               familyId: familyId,
               meId: me.id,

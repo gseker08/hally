@@ -61,7 +61,7 @@ class TodayBriefCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final data = ref.watch(todayProvider(familyId)).valueOrNull;
+    final data = ref.watch(todayProvider(familyId)).value;
     final names = {for (final c in watchPeople(ref, familyId)) c.id: c.firstName};
     final lines = data == null ? const <(IconData, Color, String)>[] : briefLines(l10n, context, data, names, now ?? DateTime.now());
     return Card(

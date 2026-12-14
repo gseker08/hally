@@ -104,7 +104,7 @@ class StreakPill extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = ref.watch(streakProvider(familyId)).valueOrNull;
+    final s = ref.watch(streakProvider(familyId)).value;
     if (s == null || s.days < 2) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     return Semantics(
@@ -200,7 +200,7 @@ class _StreakCelebrationListenerState extends ConsumerState<StreakCelebrationLis
   @override
   Widget build(BuildContext context) {
     ref.listen(streakProvider(widget.familyId), (_, next) {
-      final s = next.valueOrNull;
+      final s = next.value;
       if (s != null) _maybeCelebrate(s);
     });
     return const SizedBox.shrink();

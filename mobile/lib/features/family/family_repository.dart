@@ -440,39 +440,39 @@ class ApiFamilyRepository implements FamilyRepository {
 final familyRepositoryProvider = Provider<FamilyRepository>((ref) => ApiFamilyRepository(ref.watch(apiClientProvider)));
 
 final familyProvider = FutureProvider.family<FamilyDetails, String>(
-    (ref, id) async => (await ref.watch(familyRepositoryProvider).get(id)).forViewer(ref.read(meProvider).valueOrNull?.id));
+    (ref, id) async => (await ref.watch(familyRepositoryProvider).get(id)).forViewer(ref.read(meProvider).value?.id));
 
 /// True when the signed-in person is a caregiver in their family: parent-only actions are hidden then.
 /// Parents (mother, father) have equal rights.
-final isCaregiverProvider = Provider<bool>((ref) => ref.watch(meProvider).valueOrNull?.primaryFamily?.isCaregiver ?? false);
+final isCaregiverProvider = Provider<bool>((ref) => ref.watch(meProvider).value?.primaryFamily?.isCaregiver ?? false);
 
 /// True when the signed-in person is a relative (a caregiver with a kinship): only labels differ.
-final isRelativeProvider = Provider<bool>((ref) => ref.watch(meProvider).valueOrNull?.primaryFamily?.isRelative ?? false);
+final isRelativeProvider = Provider<bool>((ref) => ref.watch(meProvider).value?.primaryFamily?.isRelative ?? false);
 
 /// Whether the family has someone who hands the day over (a caregiver or a family member such as a grandmother).
 /// Without one, "Devir teslim" is hidden. A caregiver themselves always has one: themselves.
 final familyHasCaregiverProvider = Provider<bool>((ref) {
-  final family = ref.watch(meProvider).valueOrNull?.primaryFamily;
+  final family = ref.watch(meProvider).value?.primaryFamily;
   if (family == null) return false;
   if (family.isCaregiver) return true;
-  return ref.watch(familyProvider(family.id)).valueOrNull?.members.any((m) => m.isCaregiver) ?? false;
+  return ref.watch(familyProvider(family.id)).value?.members.any((m) => m.isCaregiver) ?? false;
 });
 
 /// Whether the signed-in person may read the health card: parents always, caregivers when a parent allowed it.
 final canSeeHealthProvider = Provider<bool>((ref) {
-  final me = ref.watch(meProvider).valueOrNull;
+  final me = ref.watch(meProvider).value;
   final family = me?.primaryFamily;
   if (family == null || !family.isCaregiver) return true;
-  final details = ref.watch(familyProvider(family.id)).valueOrNull;
+  final details = ref.watch(familyProvider(family.id)).value;
   return details?.members.where((m) => m.userId == me!.id).firstOrNull?.canSeeHealth ?? false;
 });
 
 /// The signed-in person's own member row in their family (null while loading).
 final myMemberProvider = Provider<FamilyMember?>((ref) {
-  final me = ref.watch(meProvider).valueOrNull;
+  final me = ref.watch(meProvider).value;
   final family = me?.primaryFamily;
   if (family == null) return null;
-  return ref.watch(familyProvider(family.id)).valueOrNull?.members.where((m) => m.userId == me!.id).firstOrNull;
+  return ref.watch(familyProvider(family.id)).value?.members.where((m) => m.userId == me!.id).firstOrNull;
 });
 
 /// How the signed-in person changes timetable, exam, habit, task and chore records: parents directly; a caregiver by

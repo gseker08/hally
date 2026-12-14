@@ -156,7 +156,7 @@ class FamilyGoalScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final id = familyId ?? ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final id = familyId ?? ref.watch(meProvider).value?.primaryFamily?.id;
     if (id == null) return const Scaffold(body: HallyLoading());
     return _FamilyGoalView(familyId: id);
   }
@@ -171,7 +171,7 @@ class _FamilyGoalView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(familyGoalProvider(familyId));
-    final goal = state.valueOrNull?.goal;
+    final goal = state.value?.goal;
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.goalTitle),
@@ -373,7 +373,7 @@ class FamilyGoalCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final goal = ref.watch(familyGoalProvider(familyId)).valueOrNull?.goal;
+    final goal = ref.watch(familyGoalProvider(familyId)).value?.goal;
     if (goal == null) return const SizedBox.shrink();
     return GoalMiniCard(goal: goal, onTap: () => context.push('/family-goal?familyId=$familyId'));
   }

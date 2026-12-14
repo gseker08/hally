@@ -31,8 +31,8 @@ class _ParentLockScreenState extends ConsumerState<ParentLockScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final enabled = ref.watch(parentLockEnabledProvider).valueOrNull;
-    final available = ref.watch(parentLockAvailableProvider).valueOrNull ?? true;
+    final enabled = ref.watch(parentLockEnabledProvider).value;
+    final available = ref.watch(parentLockAvailableProvider).value ?? true;
     final muted = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.4);
 
     Widget area(IconData icon, Color color, String text) => Padding(

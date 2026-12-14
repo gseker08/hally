@@ -51,7 +51,7 @@ class KidSavingsSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final savings = ref.watch(kidSavingsProvider).valueOrNull;
+    final savings = ref.watch(kidSavingsProvider).value;
     if (savings == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
@@ -437,7 +437,7 @@ class ParentAllowanceCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final open = ref.watch(allowanceRequestsProvider(familyId)).valueOrNull ?? const [];
+    final open = ref.watch(allowanceRequestsProvider(familyId)).value ?? const [];
     if (open.isEmpty) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     return Column(

@@ -262,7 +262,7 @@ class _CalendarConnectScreenState extends ConsumerState<CalendarConnectScreen> {
     } else if (calendars == null || calendars.isEmpty) {
       body = NoAccountHelp(provider: widget.provider, onRetry: () => _load());
     } else {
-      final first = ref.watch(meProvider).valueOrNull?.displayName.split(' ').first ?? '';
+      final first = ref.watch(meProvider).value?.displayName.split(' ').first ?? '';
       final byAccount = <String, List<PhoneCalendar>>{};
       for (final c in calendars) {
         byAccount.putIfAbsent(c.accountName ?? name, () => []).add(c);
@@ -590,10 +590,10 @@ class _ConnectedCalendarsScreenState extends ConsumerState<ConnectedCalendarsScr
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final settings = ref.watch(calendarSyncSettingsProvider).valueOrNull ?? const CalendarSyncSettings();
+    final settings = ref.watch(calendarSyncSettingsProvider).value ?? const CalendarSyncSettings();
     final calendars = _calendars;
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
-    final children = familyId == null ? const <ChildProfile>[] : ref.watch(familyProvider(familyId)).valueOrNull?.children ?? const [];
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
+    final children = familyId == null ? const <ChildProfile>[] : ref.watch(familyProvider(familyId)).value?.children ?? const [];
     final hasOther = calendars?.any((c) => c.provider == CalendarProvider.other && c.id != settings.hallyCalendarId) ?? false;
 
     Widget providerRow(CalendarProvider p) {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hally/core/api/api_client.dart';
 import 'package:hally/features/notifications/notification_routes.dart';
@@ -286,6 +287,7 @@ void main() {
       GoRoute(path: '/tasks', builder: (_, s) => TasksScreen(openTaskId: s.uri.queryParameters['open'])),
     ]);
     await tester.pumpWidget(ProviderScope(
+      retry: (retryCount, error) => null, // as in main.dart: a failed lookup is final, not retried
       overrides: [
         meProvider.overrideWith((ref) async => _me),
         familyProvider.overrideWith((ref, id) async => const FamilyDetails(id: 'f1', name: 'Yılmaz', timeZoneId: 'Europe/Istanbul', members: [])),

@@ -21,7 +21,7 @@ class EventRideRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final slots = ref.watch(ridesProvider(ridesKey(familyId, day))).valueOrNull ?? const <RideSlot>[];
+    final slots = ref.watch(ridesProvider(ridesKey(familyId, day))).value ?? const <RideSlot>[];
     final slot = slots.where((s) => s.eventId == eventId).firstOrNull;
     if (slot == null) return const SizedBox.shrink();
     return Padding(
@@ -143,9 +143,9 @@ class _RidesSheetState extends ConsumerState<_RidesSheet> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final me = ref.watch(meProvider).valueOrNull;
+    final me = ref.watch(meProvider).value;
     final parent = !ref.watch(isCaregiverProvider);
-    final members = ref.watch(familyProvider(widget.familyId)).valueOrNull?.members ?? const <FamilyMember>[];
+    final members = ref.watch(familyProvider(widget.familyId)).value?.members ?? const <FamilyMember>[];
 
     Widget leg(RideLeg leg) {
       final holder = _slot.holder(leg);
@@ -234,7 +234,7 @@ class TomorrowRidesCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final b = theme.brightness;
     final tomorrow = DateUtils.dateOnly(DateTime.now()).add(const Duration(days: 1));
-    final slots = ref.watch(ridesProvider(ridesKey(familyId, tomorrow))).valueOrNull ?? const <RideSlot>[];
+    final slots = ref.watch(ridesProvider(ridesKey(familyId, tomorrow))).value ?? const <RideSlot>[];
     if (slots.isEmpty) return const SizedBox.shrink();
     final open = slots.where((s) => s.hasOpenLeg).toList();
 
