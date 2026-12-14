@@ -153,6 +153,8 @@ Future<void> _loadFonts() async {
   await family('Plus Jakarta Sans', [for (final w in [400, 500, 600, 700, 800]) 'assets/fonts/PlusJakartaSans-$w.ttf']);
   await family('Bricolage Grotesque', ['assets/fonts/BricolageGrotesque-800.ttf']);
   await family('PhosphorLight', ['assets/fonts/PhosphorLight.ttf']);
+  const emoji = '/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf';
+  if (File(emoji).existsSync()) await family('Noto Color Emoji', [emoji]);
   final flutterRoot = Platform.environment['FLUTTER_ROOT'];
   if (flutterRoot != null) await family('MaterialIcons', ['$flutterRoot/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);
 }

@@ -16,6 +16,15 @@ import 'easy_voice_parser.dart';
 
 const _easyText = TextStyle(fontFamily: HallyFonts.body, fontWeight: FontWeight.w800);
 
+/// The pictures on the tiles are emoji: the phone's own emoji font draws them.
+const _emoji = TextStyle(fontFamilyFallback: ['Noto Color Emoji', 'Apple Color Emoji']);
+
+/// The tile picture for a need that matches a tile ("Bez" → 🧻), else null.
+String? easyNeedEmoji(AppLocalizations l10n, String text) {
+  final t = text.trim().toLowerCase();
+  return easyNeedTiles(l10n, health: true).where((x) => x.$4.toLowerCase() == t || x.$3.toLowerCase() == t).firstOrNull?.$2;
+}
+
 /// One thing the relative asked the family for ("Bez · Mert getiriyor"). No price or cost ever reaches this phone.
 class EasyNeed {
   const EasyNeed({required this.id, required this.text, this.neededToday = false, this.health = false, this.state = 'Open', this.by, this.at});
@@ -114,9 +123,7 @@ class EasyNeedsRow extends ConsumerWidget {
                 else
                   for (final line in lines)
                     Text(line,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               ]),
             ),
             const Icon(HallyIcons.caretRight, size: 32),
@@ -182,13 +189,24 @@ class EasyNeedsScreen extends ConsumerWidget {
                             constraints: const BoxConstraints(minHeight: 72),
                             child: Padding(
                               padding: const EdgeInsets.all(HallySpace.md),
-                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                Text(n.text, style: _easyText.copyWith(fontSize: 22, color: theme.colorScheme.onSurface)),
-                                Text(easyNeedStatus(l10n, n),
-                                    style: theme.textTheme.titleMedium?.copyWith(
-                                        color: n.state == 'Open'
-                                            ? theme.colorScheme.onSurfaceVariant
-                                            : HallyColors.readableOn(n.bought ? HallyColors.mint : HallyColors.cherry, b))),
+                              child: Row(children: [
+                                SizedBox(
+                                  width: 48,
+                                  child: easyNeedEmoji(l10n, n.text) != null
+                                      ? Text(easyNeedEmoji(l10n, n.text)!, textAlign: TextAlign.center, style: _emoji.copyWith(fontSize: 34))
+                                      : Icon(HallyIcons.basket, size: 32, color: HallyColors.readableOn(HallyModule.shopping, b)),
+                                ),
+                                const SizedBox(width: HallySpace.sm + 2),
+                                Expanded(
+                                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                    Text(n.text, style: _easyText.copyWith(fontSize: 22, color: theme.colorScheme.onSurface)),
+                                    Text(easyNeedStatus(l10n, n),
+                                        style: theme.textTheme.titleMedium?.copyWith(
+                                            color: n.state == 'Open'
+                                                ? theme.colorScheme.onSurfaceVariant
+                                                : HallyColors.readableOn(n.bought ? HallyColors.mint : HallyColors.cherry, b))),
+                                  ]),
+                                ),
                               ]),
                             ),
                           ),
@@ -400,7 +418,7 @@ class _EasyNeedAddScreenState extends ConsumerState<EasyNeedAddScreen> {
                         _toggle(text, health);
                       },
                       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Text(emoji, style: const TextStyle(fontSize: 38)),
+                        Text(emoji, style: _emoji.copyWith(fontSize: 38)),
                         const SizedBox(height: 4),
                         Text(label,
                             textAlign: TextAlign.center,
@@ -481,8 +499,14 @@ class _EasyNeedWhenScreenState extends ConsumerState<EasyNeedWhenScreen> {
     setState(() => _busy = true);
     try {
       final api = ref.read(easyApiProvider);
-      final plain = [for (final i in widget.items) if (!i.$2) i.$1];
-      final health = [for (final i in widget.items) if (i.$2) i.$1];
+      final plain = [
+        for (final i in widget.items)
+          if (!i.$2) i.$1
+      ];
+      final health = [
+        for (final i in widget.items)
+          if (i.$2) i.$1
+      ];
       // Commas split items on the server; a comma inside a typed item would split it, which is fine for a list.
       if (plain.isNotEmpty) await api.addNeed(plain.join(', '), neededToday: today);
       if (health.isNotEmpty) await api.addNeed(health.join(', '), neededToday: today, health: true);
@@ -491,8 +515,8 @@ class _EasyNeedWhenScreenState extends ConsumerState<EasyNeedWhenScreen> {
       if (mounted) setState(() => _sent = true);
     } catch (e) {
       messenger.showSnackBar(SnackBar(
-          content: Text(e is ApiException && e.code == 'shopping.too_many' ? l10n.easyNeedTooMany : l10n.easyVoiceFailed,
-              style: const TextStyle(fontSize: 18))));
+          content:
+              Text(e is ApiException && e.code == 'shopping.too_many' ? l10n.easyNeedTooMany : l10n.easyVoiceFailed, style: const TextStyle(fontSize: 18))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -554,7 +578,7 @@ class _EasyNeedWhenScreenState extends ConsumerState<EasyNeedWhenScreen> {
           children: [
             Align(alignment: Alignment.centerLeft, child: _back(context)),
             const SizedBox(height: HallySpace.md),
-            if (widget.items.length == 1 && emoji != null) Text(emoji, textAlign: TextAlign.center, style: const TextStyle(fontSize: 64)),
+            if (widget.items.length == 1 && emoji != null) Text(emoji, textAlign: TextAlign.center, style: _emoji.copyWith(fontSize: 64)),
             Text(widget.items.map((i) => i.$1).join(', '),
                 textAlign: TextAlign.center, style: _easyText.copyWith(fontSize: 28, color: theme.colorScheme.onSurface)),
             const SizedBox(height: HallySpace.lg),
