@@ -15,17 +15,17 @@ import 'package:hally/core/design/icons.dart';
 
 /// The signed-in person's own photo URL in their family, or null.
 final myPhotoUrlProvider = Provider<String?>((ref) {
-  final me = ref.watch(meProvider).valueOrNull;
+  final me = ref.watch(meProvider).value;
   final familyId = me?.primaryFamily?.id;
   if (familyId == null) return null;
-  return ref.watch(familyProvider(familyId)).valueOrNull?.photoOf(me!.id);
+  return ref.watch(familyProvider(familyId)).value?.photoOf(me!.id);
 });
 
 /// A family member's photo URL by user id (in the signed-in person's family), or null.
 final memberPhotoUrlProvider = Provider.family<String?, String?>((ref, userId) {
-  final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+  final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
   if (familyId == null || userId == null) return null;
-  return ref.watch(familyProvider(familyId)).valueOrNull?.photoOf(userId);
+  return ref.watch(familyProvider(familyId)).value?.photoOf(userId);
 });
 
 /// A photo in a circle, loaded by URL; [fallback] shows while it loads or when there is none.
@@ -42,7 +42,7 @@ class PhotoCircle extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final url = this.url;
-    final Uint8List? bytes = url == null ? null : ref.watch(childPhotoProvider(url)).valueOrNull;
+    final Uint8List? bytes = url == null ? null : ref.watch(childPhotoProvider(url)).value;
     if (bytes == null) return fallback;
     final decode = (size * MediaQuery.devicePixelRatioOf(context)).ceil();
     return Container(

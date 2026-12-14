@@ -41,18 +41,18 @@ class _TodayFocusScreenState extends ConsumerState<TodayFocusScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final focus = ref.watch(focusProvider(familyId));
     if (_order == null) {
-      final f = focus.valueOrNull;
+      final f = focus.value;
       if (f == null) {
         return Scaffold(
           appBar: AppBar(title: Text(l10n.focusSettingsTitle)),
           body: focus.hasError ? HallyErrorState(onRetry: () => ref.invalidate(focusProvider(familyId))) : const HallyLoading(),
         );
       }
-      final fits = areasForFamily(ref.read(familyProvider(familyId)).valueOrNull);
+      final fits = areasForFamily(ref.read(familyProvider(familyId)).value);
       _order = [...f.areas, ...fits.where((a) => !f.areas.contains(a))];
       _on = f.areas.toSet();
     }
@@ -129,14 +129,14 @@ class AllFeaturesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     return Scaffold(
       appBar: AppBar(title: Text(l10n.allFeaturesTitle)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.md, 48),
         children: [
-          for (final a in areasForFamily(ref.watch(familyProvider(familyId)).valueOrNull,
+          for (final a in areasForFamily(ref.watch(familyProvider(familyId)).value,
               elderProfile: ref.watch(activeElderProvider(familyId)) != null)) ...[
             Padding(
               padding: const EdgeInsets.only(top: HallySpace.md, bottom: HallySpace.sm),

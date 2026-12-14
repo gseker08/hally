@@ -128,10 +128,10 @@ List<LiveTimer> liveTimers({
 /// The family's running timers, kept live (the three sources follow the other parent's taps over the hub).
 /// Null until all three have loaded, so nothing is removed from the tray or the widget by a half-loaded list.
 final liveTimersProvider = Provider.autoDispose.family<List<LiveTimer>?, ({String familyId, String language})>((ref, arg) {
-  final screen = ref.watch(screenTimeProvider(arg.familyId)).valueOrNull;
-  final study = ref.watch(studyStatusProvider(arg.familyId)).valueOrNull;
-  final sleep = ref.watch(sleepStatusProvider(arg.familyId)).valueOrNull;
-  final children = ref.watch(familyProvider(arg.familyId)).valueOrNull?.children;
+  final screen = ref.watch(screenTimeProvider(arg.familyId)).value;
+  final study = ref.watch(studyStatusProvider(arg.familyId)).value;
+  final sleep = ref.watch(sleepStatusProvider(arg.familyId)).value;
+  final children = ref.watch(familyProvider(arg.familyId)).value?.children;
   if (screen == null || study == null || sleep == null || children == null) return null;
   return liveTimers(
     familyId: arg.familyId,

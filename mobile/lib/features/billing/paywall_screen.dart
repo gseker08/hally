@@ -74,7 +74,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     ref.read(analyticsProvider).track(AnalyticsEvent.paywallViewed, {'trigger': widget.trigger});
     _loadPrices();
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
-      final campaign = ref.read(catalogProvider).valueOrNull?.campaign;
+      final campaign = ref.read(catalogProvider).value?.campaign;
       if (mounted && campaign != null) setState(() {});
     });
   }
@@ -95,7 +95,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     }
   }
 
-  String? _familyId() => ref.read(meProvider).valueOrNull?.primaryFamily?.id;
+  String? _familyId() => ref.read(meProvider).value?.primaryFamily?.id;
 
   Future<void> _run(Future<void> Function() action) async {
     setState(() => _busy = true);
@@ -114,7 +114,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
         ref.read(analyticsProvider).track(AnalyticsEvent.purchaseStarted, {'product': product.id});
         try {
           final purchase = await ref.read(storeGatewayProvider).buy(product.id,
-              withTrial: withTrial, accountToken: ref.read(entitlementProvider).valueOrNull?.storeAccountToken);
+              withTrial: withTrial, accountToken: ref.read(entitlementProvider).value?.storeAccountToken);
           if (purchase == null) return; // cancelled in the store sheet
           await ref.read(billingRepositoryProvider)
               .registerPurchase(familyId, store: purchase.store, productId: purchase.productId, token: purchase.token);
@@ -179,7 +179,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final catalog = ref.watch(catalogProvider);
-    final entitlement = ref.watch(entitlementProvider).valueOrNull;
+    final entitlement = ref.watch(entitlementProvider).value;
     final store = ref.watch(storeGatewayProvider);
 
     return Scaffold(
@@ -497,9 +497,9 @@ class _Covered extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const SizedBox.shrink();
-    final family = ref.watch(familyProvider(familyId)).valueOrNull;
+    final family = ref.watch(familyProvider(familyId)).value;
     if (family == null) return const SizedBox(height: 74);
     final b = Theme.of(context).brightness;
     String first(String name) => name.trim().split(' ').first;
@@ -1127,7 +1127,7 @@ class PlanScreen extends ConsumerWidget {
                   FilledButton(
                     key: const Key('plan.upgrade'),
                     onPressed: () => context.push('/paywall?trigger=plan_screen'),
-                    child: Text(e.trialAvailable ? l10n.paywallStartTrial(ref.watch(catalogProvider).valueOrNull?.trialDays ?? 7) : l10n.paywallSubscribe),
+                    child: Text(e.trialAvailable ? l10n.paywallStartTrial(ref.watch(catalogProvider).value?.trialDays ?? 7) : l10n.paywallSubscribe),
                   )
                 else if (!e.isPlus && !e.canPurchase)
                   Text(l10n.paywallParentsOnly, style: theme.textTheme.bodySmall, textAlign: TextAlign.center)
@@ -1170,8 +1170,8 @@ class _CoveredMembers extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
-    final members = familyId == null ? null : ref.watch(familyProvider(familyId)).valueOrNull?.members;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
+    final members = familyId == null ? null : ref.watch(familyProvider(familyId)).value?.members;
     if (members == null || members.isEmpty) return const SizedBox.shrink();
     final theme = Theme.of(context);
     return Wrap(

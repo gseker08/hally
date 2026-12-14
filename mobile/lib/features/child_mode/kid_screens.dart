@@ -169,7 +169,7 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
       // New messages without push (no Google services, or push not allowed): check now and then.
       if (t.tick % 5 == 0) ref.invalidate(kidChatListProvider);
       // Something waits for a parent's approval: its cherries show up without pulling the page down.
-      if (t.tick % 5 == 0 && (ref.read(childHomeProvider).valueOrNull?.today.any((i) => i.isPending) ?? false)) {
+      if (t.tick % 5 == 0 && (ref.read(childHomeProvider).value?.today.any((i) => i.isPending) ?? false)) {
         ref.invalidate(childHomeProvider);
       }
     });
@@ -252,7 +252,7 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final home = ref.watch(childHomeProvider);
-    ref.listen(childLockStatusProvider, (_, next) => _startLock(next.valueOrNull));
+    ref.listen(childLockStatusProvider, (_, next) => _startLock(next.value));
     return LocationReporterScope(
         kid: true,
         child: home.when(
@@ -268,7 +268,7 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
               return KidNightView(home: h, onClose: () => setState(() => _nightClosed = true));
             }
             final pages = [_ApprovalCelebration(home: h, child: _KidToday(home: h)), const KidFamilyPage(), _KidJar(home: h), _KidRewards(home: h)];
-            final unread = ref.watch(kidChatListProvider).valueOrNull?.totalUnread ?? 0;
+            final unread = ref.watch(kidChatListProvider).value?.totalUnread ?? 0;
             return Scaffold(
               body: SafeArea(
                 child: RefreshIndicator(
@@ -891,7 +891,7 @@ class _KidGoal extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final goal = ref.watch(kidGoalProvider).valueOrNull?.goal;
+    final goal = ref.watch(kidGoalProvider).value?.goal;
     if (goal == null) return const SizedBox.shrink();
     return GoalMiniCard(
       goal: goal,
@@ -1195,7 +1195,7 @@ class _LockSetupCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final status = ref.watch(childLockStatusProvider).valueOrNull;
+    final status = ref.watch(childLockStatusProvider).value;
     if (status == null || !status.supported || status.complete) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);

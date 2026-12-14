@@ -173,7 +173,7 @@ class _EasyHomeHost extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final home = ref.watch(easyHomeProvider).valueOrNull;
+    final home = ref.watch(easyHomeProvider).value;
     return home == null ? const SizedBox() : EasyHomeView(home: home, onHelp: onHelp);
   }
 }
@@ -183,7 +183,7 @@ class _ConsentHost extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final home = ref.watch(easyHomeProvider).valueOrNull;
+    final home = ref.watch(easyHomeProvider).value;
     if (home == null) return const SizedBox();
     return home.consent == 'pending' ? EasyConsentView(home: home) : EasyHomeView(home: home, onHelp: () async {});
   }

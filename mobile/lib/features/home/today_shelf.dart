@@ -29,9 +29,9 @@ class TodayShelf extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final asks = (ref.watch(familyAsksProvider(familyId)).valueOrNull ?? const <ChildAskItem>[]).where((a) => a.isPending).toList();
-    final claims = ref.watch(childClaimsProvider(familyId)).valueOrNull ?? const <ChildClaim>[];
-    final changes = ref.watch(pendingChangesProvider(familyId)).valueOrNull ?? const <PendingChange>[];
+    final asks = (ref.watch(familyAsksProvider(familyId)).value ?? const <ChildAskItem>[]).where((a) => a.isPending).toList();
+    final claims = ref.watch(childClaimsProvider(familyId)).value ?? const <ChildClaim>[];
+    final changes = ref.watch(pendingChangesProvider(familyId)).value ?? const <PendingChange>[];
     final cards = <Widget>[
       for (final p in proposals) _ProposalCard(key: Key('today.shelf.${p.id}'), familyId: familyId, proposal: p),
       for (final a in asks) _AskCard(key: Key('today.shelf.${a.id}'), familyId: familyId, ask: a),

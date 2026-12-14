@@ -77,15 +77,15 @@ class _ExamsScreenState extends ConsumerState<ExamsScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final caregiver = ref.watch(isCaregiverProvider);
     final mode = ref.watch(editModeProvider);
     final children = watchChildren(ref, familyId);
     final filter = ref.watch(childFilterProvider);
     final exams = ref.watch(examsProvider(familyId));
-    final family = ref.watch(familyProvider(familyId)).valueOrNull;
-    final pending = ref.watch(pendingChangesProvider(familyId)).valueOrNull;
+    final family = ref.watch(familyProvider(familyId)).value;
+    final pending = ref.watch(pendingChangesProvider(familyId)).value;
     final byTarget = pendingByTarget(pending);
     final newOnes = [
       for (final c in pendingOf(pending, {ChangeKind.examCreate}))
@@ -644,7 +644,7 @@ class _ExamResultScreenState extends ConsumerState<ExamResultScreen> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final b = theme.brightness;
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final exam = ref.watch(_examProvider((familyId, widget.examId)));
     final children = watchChildren(ref, familyId);
@@ -816,7 +816,7 @@ class ExamStudyRows extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final exams = ref.watch(examsProvider(familyId)).valueOrNull ?? const [];
+    final exams = ref.watch(examsProvider(familyId)).value ?? const [];
     final rows = exams.where((e) => e.isStudyDay(day) && (childId == null || e.childId == childId)).toList();
     if (rows.isEmpty) return const SizedBox.shrink();
     final children = watchChildren(ref, familyId);

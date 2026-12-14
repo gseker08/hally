@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 
 import '../../core/api/api_error_text.dart';
 import '../../core/design/celebrate.dart';
@@ -91,7 +92,7 @@ class _NextUpCardState extends ConsumerState<NextUpCard> {
     final slot = switch (item) {
       NextEvent(:final event) when event.childIds.isNotEmpty => (ref
                   .watch(ridesProvider(ridesKey(widget.familyId, DateUtils.dateOnly(event.startsAt))))
-                  .valueOrNull ??
+                  .value ??
               const <RideSlot>[])
           .where((s) => s.eventId == event.id)
           .firstOrNull,
@@ -217,7 +218,7 @@ Future<void> showHandOffSheet(BuildContext context, WidgetRef ref, {required Str
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final container = ProviderScope.containerOf(context);
-  final members = (ref.read(familyProvider(familyId)).valueOrNull?.members ?? const <FamilyMember>[])
+  final members = (ref.read(familyProvider(familyId)).value?.members ?? const <FamilyMember>[])
       .where((m) => !m.departing && m.userId != task.assigneeUserId)
       .toList();
   final picked = await showModalBottomSheet<FamilyMember>(
@@ -299,7 +300,7 @@ class _DeckCard extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final b = theme.brightness;
-    final members = ref.watch(familyProvider(familyId)).valueOrNull?.members ?? const <FamilyMember>[];
+    final members = ref.watch(familyProvider(familyId)).value?.members ?? const <FamilyMember>[];
 
     final (title, childIds, at) = switch (item) {
       NextTask(:final task) => (task.title, task.childIds, task.dueAt),

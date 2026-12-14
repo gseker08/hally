@@ -26,7 +26,7 @@ class _CaptureTextScreenState extends ConsumerState<CaptureTextScreen> {
   }
 
   Future<void> _submit() async {
-    final familyId = ref.read(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.read(meProvider).value?.primaryFamily?.id;
     final text = _text.text.trim();
     if (familyId == null || text.isEmpty) return;
     ref.read(analyticsProvider).track(AnalyticsEvent.captureStarted, {'source': 'text'});

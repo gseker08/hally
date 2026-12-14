@@ -63,7 +63,7 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final caregiver = ref.watch(isCaregiverProvider);
     final children = watchChildren(ref, familyId);
@@ -73,7 +73,7 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
     final mode = ref.watch(editModeProvider);
     // A caregiver's cell changes that wait for a parent, for this child.
     final pendingCells = [
-      for (final c in pendingOf(ref.watch(pendingChangesProvider(familyId)).valueOrNull, {ChangeKind.lessonSet}))
+      for (final c in pendingOf(ref.watch(pendingChangesProvider(familyId)).value, {ChangeKind.lessonSet}))
         if (c.childId == childId) c,
     ];
 
@@ -369,7 +369,7 @@ class _LessonSheetState extends ConsumerState<_LessonSheet> {
     super.dispose();
   }
 
-  SchoolState? get _state => ref.read(schoolProvider(widget.familyId)).valueOrNull;
+  SchoolState? get _state => ref.read(schoolProvider(widget.familyId)).value;
 
   void _pickSubject(String s) {
     setState(() {
@@ -461,7 +461,7 @@ class _LessonSheetState extends ConsumerState<_LessonSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final state = ref.watch(schoolProvider(widget.familyId)).valueOrNull;
+    final state = ref.watch(schoolProvider(widget.familyId)).value;
     if (!_loaded && state != null) {
       _loaded = true;
       _lesson = state.lessonAt(widget.childId, widget.weekday, widget.period);
@@ -680,7 +680,7 @@ class TodayBagCards extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final bags = ref.watch(schoolProvider(familyId)).valueOrNull?.bags ?? const <Bag>[];
+    final bags = ref.watch(schoolProvider(familyId)).value?.bags ?? const <Bag>[];
     final filter = ref.watch(childFilterProvider);
     final shown = bags.where((b) => filter == null || b.childId == filter).toList();
     if (shown.isEmpty) return const SizedBox.shrink();
@@ -696,7 +696,7 @@ class SchoolSettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final school = ref.watch(schoolProvider(familyId));
     final notifier = ref.read(schoolProvider(familyId).notifier);

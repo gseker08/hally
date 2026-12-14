@@ -55,7 +55,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   bool _hasText = false;
   late final VoicePlayback _playback;
 
-  String? get _familyId => ref.read(meProvider).valueOrNull?.primaryFamily?.id;
+  String? get _familyId => ref.read(meProvider).value?.primaryFamily?.id;
   MessagesRepository get _repo => ref.read(messagesRepositoryProvider);
 
   @override
@@ -104,7 +104,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final id = m.senderChildId;
     final familyId = _familyId;
     if (id == null || familyId == null) return false;
-    final people = ref.watch(familyProvider(familyId)).valueOrNull?.people ?? const [];
+    final people = ref.watch(familyProvider(familyId)).value?.people ?? const [];
     return people.any((p) => p.id == id && p.isElder);
   }
 
@@ -312,12 +312,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final myId = ref.watch(meProvider).valueOrNull?.id;
+    final myId = ref.watch(meProvider).value?.id;
     final isFamily = widget.chatKey == familyChatKey;
     final title = widget.title ?? (isFamily ? l10n.chatFamily : l10n.chatsTitle);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     final callsKey = familyId == null ? null : (familyId: familyId, chatKey: widget.chatKey);
-    final calls = callsKey == null ? const <CallInfo>[] : ref.watch(chatCallsProvider(callsKey)).valueOrNull ?? const <CallInfo>[];
+    final calls = callsKey == null ? const <CallInfo>[] : ref.watch(chatCallsProvider(callsKey)).value ?? const <CallInfo>[];
     // A call that just ended gets its card.
     ref.listen(callControllerProvider.select((s) => s.phase), (prev, next) {
       if (next == CallPhase.ended && callsKey != null) ref.invalidate(chatCallsProvider(callsKey));
@@ -326,7 +326,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     // Messages and call cards, oldest first.
     final timeline = <Object>[..._messages, ...calls]..sort((a, b) => _timeOf(a).compareTo(_timeOf(b)));
     // Call buttons only for someone this person may call (a caregiver: the parents, not other family members).
-    final callable = ref.watch(callContactsProvider).valueOrNull;
+    final callable = ref.watch(callContactsProvider).value;
     final canCall = callable?.contains(isFamily ? familyChatKey : widget.chatKey) ?? false;
     final canFamilyCall = isFamily && !ref.watch(isCaregiverProvider) && canCall;
     void call(bool video) => ref.read(callControllerProvider.notifier).start(isFamily ? familyChatKey : widget.chatKey, video: video);
@@ -578,8 +578,8 @@ class _FamilyTitle extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
-    final photo = familyId == null ? null : ref.watch(familyProvider(familyId)).valueOrNull?.photoUrl;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
+    final photo = familyId == null ? null : ref.watch(familyProvider(familyId)).value?.photoUrl;
     if (photo == null) return Text(title);
     return Row(
       mainAxisSize: MainAxisSize.min,

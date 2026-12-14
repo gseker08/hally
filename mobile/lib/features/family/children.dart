@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/design/tokens.dart';
@@ -34,11 +35,11 @@ List<T> filterByChild<T>(List<T> items, List<String> Function(T) childIdsOf, Str
     childId == null ? items : items.where((i) => childIdsOf(i).contains(childId)).toList();
 
 /// Children of the family (never a "Yakınım" profile), or an empty list while it loads.
-List<ChildProfile> watchChildren(WidgetRef ref, String familyId) => ref.watch(familyProvider(familyId)).valueOrNull?.children ?? const [];
+List<ChildProfile> watchChildren(WidgetRef ref, String familyId) => ref.watch(familyProvider(familyId)).value?.children ?? const [];
 
 /// Everyone the family looks after, children and "Yakınım" profiles: for shared features (medicines, health card,
 /// tags, album, documents…).
-List<ChildProfile> watchPeople(WidgetRef ref, String familyId) => ref.watch(familyProvider(familyId)).valueOrNull?.people ?? const [];
+List<ChildProfile> watchPeople(WidgetRef ref, String familyId) => ref.watch(familyProvider(familyId)).value?.people ?? const [];
 
 /// The child opened from a timer (notification, widget, "Şu an" card, Çocuklar tab) first, the others after.
 List<ChildProfile> focusFirst(List<ChildProfile> children, String? focusId) {
@@ -74,7 +75,7 @@ class ChildBadge extends StatelessWidget {
       child: url == null
           ? ChildInitial(child: child, size: size)
           : Consumer(builder: (context, ref, _) {
-              final photo = ref.watch(childPhotoProvider(url)).valueOrNull;
+              final photo = ref.watch(childPhotoProvider(url)).value;
               if (photo == null) return ChildInitial(child: child, size: size);
               return ChildPhotoCircle(bytes: photo, color: childColor(child.color), size: size);
             }),
@@ -659,7 +660,7 @@ class _PhotoField extends ConsumerWidget {
     final theme = Theme.of(context);
     const size = 88.0;
     final url = removed ? null : child?.photoUrl;
-    final current = url == null ? null : ref.watch(childPhotoProvider(url)).valueOrNull;
+    final current = url == null ? null : ref.watch(childPhotoProvider(url)).value;
     final bytes = newPhoto ?? current;
     final hasPhoto = newPhoto != null || url != null;
 

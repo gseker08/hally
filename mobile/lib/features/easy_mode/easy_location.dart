@@ -118,12 +118,12 @@ class _EasyLocationCardState extends ConsumerState<EasyLocationCard> {
     final b = theme.brightness;
     // The phone sends its position only while the relative said yes; a no (or the family turning it off) stops it.
     ref.listen(childLocationProvider, (_, next) {
-      final view = next.valueOrNull;
+      final view = next.value;
       if (view == null) return;
       final reporter = ref.read(kidLocationReporterProvider);
       view.sharing ? reporter?.start() : reporter?.stop();
     });
-    final view = ref.watch(childLocationProvider).valueOrNull;
+    final view = ref.watch(childLocationProvider).value;
     if (view == null) return const SizedBox.shrink();
 
     if (widget.ask) {

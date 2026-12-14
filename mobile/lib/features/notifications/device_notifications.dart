@@ -615,8 +615,8 @@ final deviceNotificationsProvider = Provider<DeviceNotifications>((ref) {
 /// sleep) this user started. Follows the live updates, so a stop on either phone removes it while the app runs.
 final deviceNotificationsSyncProvider = Provider<void>((ref) {
   final notifications = ref.watch(deviceNotificationsProvider);
-  final userId = ref.watch(meProvider.select((me) => me.valueOrNull?.id));
-  final familyId = ref.watch(meProvider.select((me) => me.valueOrNull?.primaryFamily?.id));
+  final userId = ref.watch(meProvider.select((me) => me.value?.id));
+  final familyId = ref.watch(meProvider.select((me) => me.value?.primaryFamily?.id));
   final signedOut = ref.watch(meProvider.select((me) => me.hasValue && me.value == null));
   if (userId == null || familyId == null) {
     if (signedOut) unawaited(notifications.cancelAll().catchError((Object e) => debugPrint('notifications: $e')));

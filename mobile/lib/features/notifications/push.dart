@@ -270,7 +270,7 @@ class PushController {
 
 /// One controller per signed-in user. HallyApp watches it so it starts with the app.
 final pushControllerProvider = Provider<PushController?>((ref) {
-  final userId = ref.watch(meProvider.select((me) => me.valueOrNull?.id));
+  final userId = ref.watch(meProvider.select((me) => me.value?.id));
   if (userId == null) return null;
 
   // Tabs switch, the others open on top; on a cold start it waits until the app has reached Today.
@@ -281,7 +281,7 @@ final pushControllerProvider = Provider<PushController?>((ref) {
     ref.watch(apiClientProvider),
     open,
     onForeground: (e) {
-      final familyId = ref.read(meProvider).valueOrNull?.primaryFamily?.id;
+      final familyId = ref.read(meProvider).value?.primaryFamily?.id;
       final kind = e.data['kind'];
       if (kind is String && kind.startsWith('Call')) {
         // The open app rings on its own screen; the live channel usually got there first.

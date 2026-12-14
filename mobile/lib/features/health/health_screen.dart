@@ -50,7 +50,7 @@ class _HealthScreenState extends ConsumerState<HealthScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final children = watchPeople(ref, familyId);
     final child = children.where((c) => c.id == _childId).firstOrNull ?? children.firstOrNull;
@@ -657,7 +657,7 @@ class _AppointmentDetailSheetState extends ConsumerState<AppointmentDetailSheet>
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final card = ref.watch(healthCardProvider((widget.familyId, widget.childId))).valueOrNull;
+    final card = ref.watch(healthCardProvider((widget.familyId, widget.childId))).value;
     final a = card?.appointments.where((x) => x.id == widget.appointmentId).firstOrNull;
     if (a == null) return const SizedBox(height: 200, child: HallyLoading());
     if (!_noteLoaded) {

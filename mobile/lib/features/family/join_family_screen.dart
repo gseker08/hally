@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/analytics/analytics.dart';
@@ -125,7 +126,7 @@ class _JoinFamilyScreenState extends ConsumerState<JoinFamilyScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final preview = ref.watch(invitationPreviewProvider(widget.token));
-    final signedIn = ref.watch(meProvider).valueOrNull != null;
+    final signedIn = ref.watch(meProvider).value != null;
     return Scaffold(
       appBar: AppBar(leading: const _JoinBackButton(), title: Text(l10n.joinTitle)),
       body: preview.when(

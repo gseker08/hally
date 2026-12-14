@@ -116,8 +116,8 @@ class TodayBento extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final b = theme.brightness;
-    final family = ref.watch(familyProvider(familyId)).valueOrNull;
-    final focus = ref.watch(focusProvider(familyId)).valueOrNull;
+    final family = ref.watch(familyProvider(familyId)).value;
+    final focus = ref.watch(focusProvider(familyId)).value;
     final people = family == null ? 0 : family.members.length + family.people.length;
     final showRings = family != null && (family.people.isNotEmpty || family.members.length >= 2);
 
@@ -141,7 +141,7 @@ class TodayBento extends ConsumerWidget {
 
     final Widget second;
     if (focus?.shows(FocusArea.shopping) ?? true) {
-      final count = ref.watch(shoppingOpenCountProvider(familyId)).valueOrNull;
+      final count = ref.watch(shoppingOpenCountProvider(familyId)).value;
       second = _BentoTile(
         key: const Key('today.bento.shopping'),
         icon: HallyIcons.basket,
@@ -282,7 +282,7 @@ class CaregiverBento extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final b = theme.brightness;
-    final family = ref.watch(familyProvider(familyId)).valueOrNull;
+    final family = ref.watch(familyProvider(familyId)).value;
     if (family == null) return const SizedBox.shrink();
     final children = family.people.where((c) => !c.isElder).toList();
     final parents = family.members.where((m) => m.role == 'Owner' || m.role == 'Parent').take(2).toList();

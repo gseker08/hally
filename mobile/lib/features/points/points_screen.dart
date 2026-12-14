@@ -53,14 +53,14 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final children = watchChildren(ref, familyId);
     final board = ref.watch(pointsBoardProvider(familyId));
     final child = children.where((c) => c.id == _childId).firstOrNull ?? children.firstOrNull;
     final mode = ref.watch(editModeProvider);
-    final family = ref.watch(familyProvider(familyId)).valueOrNull;
-    final pendingChores = pendingOf(ref.watch(pendingChangesProvider(familyId)).valueOrNull, {ChangeKind.choreCreate});
+    final family = ref.watch(familyProvider(familyId)).value;
+    final pendingChores = pendingOf(ref.watch(pendingChangesProvider(familyId)).value, {ChangeKind.choreCreate});
 
     return Scaffold(
       appBar: AppBar(

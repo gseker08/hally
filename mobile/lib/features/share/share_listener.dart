@@ -42,7 +42,7 @@ class _ShareListenerState extends ConsumerState<ShareListener> {
 
   /// Messages, screenshots and PDFs open the intake screen.
   void _handle(List<SharedItem> items) {
-    final familyId = ref.read(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.read(meProvider).value?.primaryFamily?.id;
     if (!mounted || familyId == null || items.isEmpty) return;
     ref.read(shareIntakeProvider).reset();
     ref.read(pendingIntakeProvider.notifier).state = IntakeRequest(items, source: 'Share');

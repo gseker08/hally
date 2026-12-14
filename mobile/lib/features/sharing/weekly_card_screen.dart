@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:intl/intl.dart';
@@ -117,14 +118,14 @@ class _WeeklyCardScreenState extends ConsumerState<WeeklyCardScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final family = ref.watch(meProvider).valueOrNull?.primaryFamily;
+    final family = ref.watch(meProvider).value?.primaryFamily;
     if (family == null) return const Scaffold(body: HallyLoading());
     final args = (family.id, _offset, _children);
     final summary = ref.watch(weeklySummaryProvider(args));
     // Caregivers can see the week; sharing it is for parents.
     final canShare = !ref.watch(isCaregiverProvider);
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final s = summary.valueOrNull;
+    final s = summary.value;
     if (s != null) WidgetsBinding.instance.addPostFrameCallback((_) => _maybeCelebrate(s));
 
     return Scaffold(
@@ -221,7 +222,7 @@ class _WeeklyCardScreenState extends ConsumerState<WeeklyCardScreen> {
                                   familyName: family.name,
                                   format: _format,
                                   // The streak is "now": it belongs on this week's card only.
-                                  streakDays: _offset == 0 ? ref.watch(streakProvider(family.id)).valueOrNull?.days : null,
+                                  streakDays: _offset == 0 ? ref.watch(streakProvider(family.id)).value?.days : null,
                                 ),
                               ),
                             ),
@@ -343,7 +344,7 @@ class WeeklyStoryPrompt extends ConsumerWidget {
       _ => null,
     };
     if (offset == null) return const SizedBox.shrink();
-    final s = ref.watch(weeklySummaryProvider((familyId, offset, false))).valueOrNull;
+    final s = ref.watch(weeklySummaryProvider((familyId, offset, false))).value;
     if (s == null || s.tasksCompleted < 3) return const SizedBox.shrink();
     final week = s.weekStart.toIso8601String();
     if (ref.watch(_promptClosedProvider).contains(week)) return const SizedBox.shrink();
@@ -406,7 +407,7 @@ class ShareLinksScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final links = ref.watch(activeLinksProvider(familyId));
     return Scaffold(

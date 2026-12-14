@@ -135,7 +135,7 @@ class _HealthConsentSheetState extends ConsumerState<HealthConsentSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final policy = ref.watch(privacyInfoProvider).valueOrNull?.policyUrl;
+    final policy = ref.watch(privacyInfoProvider).value?.policyUrl;
     final points = [
       (HallyIcons.lock, HallyColors.mint, l10n.healthConsentWho),
       (HallyIcons.mapPin, HallyColors.sky, l10n.healthConsentWhere),

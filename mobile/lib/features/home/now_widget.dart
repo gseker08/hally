@@ -96,7 +96,7 @@ final nowWidgetStoreProvider = Provider<NowWidgetStore>((ref) {
 /// right away when its Durdur is tapped (the server says it already stopped).
 final nowWidgetSyncProvider = Provider<void>((ref) {
   final store = ref.watch(nowWidgetStoreProvider);
-  final familyId = ref.watch(meProvider.select((me) => me.valueOrNull?.primaryFamily?.id));
+  final familyId = ref.watch(meProvider.select((me) => me.value?.primaryFamily?.id));
   final signedOut = ref.watch(meProvider.select((me) => me.hasValue && me.value == null));
   if (familyId == null) {
     if (signedOut) unawaited(store.clear().catchError((Object e) => debugPrint('widget: $e')));
@@ -107,7 +107,7 @@ final nowWidgetSyncProvider = Provider<void>((ref) {
   final l10n = lookupAppLocalizations(locale);
 
   final hideNames = ref.watch(widgetHideNamesProvider);
-  final names = hideNames ? [for (final c in ref.watch(familyProvider(familyId)).valueOrNull?.children ?? const <ChildProfile>[]) c.firstName] : const <String>[];
+  final names = hideNames ? [for (final c in ref.watch(familyProvider(familyId)).value?.children ?? const <ChildProfile>[]) c.firstName] : const <String>[];
 
   String? last;
   ref.listen(liveTimersProvider((familyId: familyId, language: locale.languageCode)), (_, timers) {
