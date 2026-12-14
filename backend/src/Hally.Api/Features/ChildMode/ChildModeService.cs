@@ -66,7 +66,8 @@ public record ChildHomeDto(
     IReadOnlyList<Hally.Api.Features.SpecialDays.SpecialDayDto>? SpecialDays = null,
     IReadOnlyList<Hally.Api.Features.Prep.PrepListDto>? Prep = null,
     int Earned = 0,
-    IReadOnlyList<string>? Badges = null);
+    IReadOnlyList<string>? Badges = null,
+    Hally.Api.Features.Expecting.SiblingCountdownDto? Sibling = null);
 
 public record ClaimDto(Guid Id, Guid ChildId, string ChildName, string Kind, string Title, int Cherries, DateOnly Day, DateTimeOffset At);
 
@@ -84,6 +85,7 @@ public class ChildModeService(
     Hally.Api.Features.School.SchoolReader school,
     Hally.Api.Features.SpecialDays.SpecialDayService specialDays,
     Hally.Api.Features.Prep.PrepService prep,
+    Hally.Api.Features.Expecting.PregnancyService pregnancies,
     ScreenTimeService screenTime,
     ChildDevicePush devicePush,
     Billing.EntitlementService entitlements,
@@ -132,7 +134,8 @@ public class ChildModeService(
             await specialDays.ForChildAsync(familyId, ct),
             await prep.ForChildAsync(familyId, childId, family.TimeZoneId, ct),
             ChildBadges.Earned(ledger),
-            ChildBadges.Compute(ledger, activeDays));
+            ChildBadges.Compute(ledger, activeDays),
+            child.IsElder ? null : await pregnancies.ForChildAsync(familyId, family.TimeZoneId, ct));
     }
 
     /// <summary>The child says "Yaptım!". With approval on it waits for a parent, otherwise the cherries land at once.
