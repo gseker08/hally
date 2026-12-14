@@ -246,7 +246,7 @@ public class ElderCheckInJob(HallyDbContext db, NotificationPublisher publisher,
     public async Task<int> RunAsync(CancellationToken ct)
     {
         var now = clock.GetUtcNow();
-        var people = await db.Children.Where(c => c.Kind == CareKind.Elder && c.CheckInBy != null).ToListAsync(ct);
+        var people = await db.Children.Where(c => c.Kind == CareKind.Elder && c.CheckInBy != null && c.PausedAt == null).ToListAsync(ct);
         var added = 0;
         foreach (var person in people)
         {

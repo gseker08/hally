@@ -84,7 +84,8 @@ class EasyHome {
       this.mood,
       this.moodReasons,
       this.moodAt,
-      this.relationOfUserId});
+      this.relationOfUserId,
+      this.paused = false});
 
   factory EasyHome.fromJson(Map<String, dynamic> j) => EasyHome(
         personId: j['personId'] as String,
@@ -99,6 +100,7 @@ class EasyHome {
         moodReasons: [for (final r in (j['moodReasons'] as List? ?? const [])) r as String],
         moodAt: j['moodAt'] == null ? null : DateTime.parse(j['moodAt'] as String).toLocal(),
         relationOfUserId: j['relationOfUserId'] as String?,
+        paused: j['paused'] as bool? ?? false,
       );
 
   final String personId;
@@ -121,6 +123,9 @@ class EasyHome {
 
   /// The family member they are related to: the first one "İyi değilim" offers to call.
   final String? relationOfUserId;
+
+  /// The family paused Hally for them ("Ara ver"): reminders, İyiyim and Yardım are off until they turn it back on.
+  final bool paused;
 }
 
 /// "Aldım" was not recorded. [code]: `elder.already_taken` (that time is already marked), `elder.no_slot` (no planned
@@ -380,6 +385,7 @@ class _EasyShellState extends ConsumerState<EasyShell> with WidgetsBindingObserv
               final live = h.help?.id == sent.id ? h.help! : sent;
               return EasyHelpSentView(help: live, onClose: () => setState(() => _sent = null));
             }
+            if (h.paused) return const EasyPausedView();
             if (h.consent == 'pending') return EasyConsentView(home: h);
             return EasyHomeView(home: h, onHelp: _sendHelp);
           },
@@ -509,6 +515,47 @@ class EasyHomeView extends ConsumerWidget {
 
 /// "Buna onay veriyor musunuz?": asked once on the relative's own phone before their health data is kept. "Hayır" tells
 /// the parents and stops medicines and readings; the records are deleted after 7 days unless they say "Evet".
+/// "Hally şu an kapalı": the family paused this profile. Nothing to do here; it comes back by itself.
+class EasyPausedView extends ConsumerWidget {
+  const EasyPausedView({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Scaffold(
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: () => ref.refresh(easyHomeProvider.future),
+          child: ListView(
+            key: const Key('easy.paused'),
+            padding: const EdgeInsets.fromLTRB(HallySpace.lg, HallySpace.xl * 2, HallySpace.lg, HallySpace.xl),
+            children: [
+              const Center(child: HallyIconBadge(icon: HallyIcons.pause, color: HallyColors.mist, size: 88)),
+              const SizedBox(height: HallySpace.lg),
+              Text(l10n.easyPausedTitle, textAlign: TextAlign.center, style: _easyText.copyWith(fontSize: 30, color: theme.colorScheme.onSurface)),
+              const SizedBox(height: HallySpace.md),
+              Text(l10n.easyPausedBody,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleLarge?.copyWith(fontFamily: HallyFonts.body, height: 1.35, color: theme.colorScheme.onSurfaceVariant)),
+              const SizedBox(height: HallySpace.xl),
+              SizedBox(
+                height: 64,
+                child: OutlinedButton.icon(
+                  key: const Key('easy.paused.refresh'),
+                  onPressed: () => ref.invalidate(easyHomeProvider),
+                  icon: const Icon(HallyIcons.arrowClockwise),
+                  label: Text(l10n.easyPausedRefresh, style: _easyText.copyWith(fontSize: 22)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class EasyConsentView extends ConsumerStatefulWidget {
   const EasyConsentView({super.key, required this.home, this.pop = false});
 

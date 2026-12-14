@@ -25,6 +25,9 @@ public record PregnancyViewerDto(Guid UserId, string View);
 /// <param name="DueMonth">"2027-04": what a countdown viewer is told instead of the date.</param>
 /// <param name="Week">Completed weeks; full view only.</param>
 /// <param name="Sharing">Only for the pregnant person.</param>
+/// <param name="KeepRecords">Keep the record in the pregnant person's archive (default) or delete it.</param>
+public record ClosePregnancyRequest(bool KeepRecords = true);
+
 public record PregnancyDto(
     Guid Id,
     string View,
@@ -41,7 +44,8 @@ public record PregnancyDto(
     bool ShowToChildren,
     DateTimeOffset? BornAt,
     Guid? BornChildId,
-    IReadOnlyList<PregnancyViewerDto>? Sharing);
+    IReadOnlyList<PregnancyViewerDto>? Sharing,
+    DateTimeOffset? ClosedAt = null);
 
 /// <param name="Consent">The pregnant person's explicit consent (KVKK) for keeping this health data; required.</param>
 /// <param name="Version">Which version of the consent text was shown.</param>
@@ -86,7 +90,7 @@ public class PregnancyService(HallyDbContext db, TimeProvider clock)
     /// <summary>One active pregnancy per person.</summary>
     public async Task<IReadOnlyList<PregnancyDto>> ListAsync(Guid familyId, Guid userId, bool archived, CancellationToken ct)
     {
-        var all = await db.Pregnancies.AsNoTracking().Where(p => p.FamilyId == familyId && (archived || p.BornAt == null))
+        var all = await db.Pregnancies.AsNoTracking().Where(p => p.FamilyId == familyId && (archived || (p.BornAt == null && p.ClosedAt == null)))
             .OrderBy(p => p.DueDate).ToListAsync(ct);
         var visible = all.Where(p => p.ViewOf(userId) is not null).ToList();
         return await ToDtosAsync(familyId, visible, userId, ct);
@@ -105,7 +109,7 @@ public class PregnancyService(HallyDbContext db, TimeProvider clock)
             throw new DomainException("pregnancy.consent_required", "Give your consent to keep this health data.");
         }
 
-        if (await db.Pregnancies.AnyAsync(p => p.FamilyId == familyId && p.CarrierUserId == userId && p.BornAt == null, ct))
+        if (await db.Pregnancies.AnyAsync(p => p.FamilyId == familyId && p.CarrierUserId == userId && p.BornAt == null && p.ClosedAt == null, ct))
         {
             throw new DomainException("pregnancy.exists", "You already have a pregnancy in Hally.");
         }
@@ -222,6 +226,21 @@ public class PregnancyService(HallyDbContext db, TimeProvider clock)
         return ChildDto.From(child);
     }
 
+    /// <summary>"Hamilelik kaydını kapat" (not a birth): with <paramref name="keepRecords"/> the record stays in the pregnant
+    /// person's archive and no one else sees it; otherwise it is deleted. Nothing is sent to anyone.</summary>
+    public async Task CloseAsync(Guid familyId, Guid id, bool keepRecords, Guid userId, CancellationToken ct)
+    {
+        if (!keepRecords)
+        {
+            await DeleteAsync(familyId, id, userId, ct);
+            return;
+        }
+
+        var p = await FindOwnAsync(familyId, id, userId, ct);
+        p.Close(clock.GetUtcNow());
+        await db.SaveChangesAsync(ct);
+    }
+
     /// <summary>Deletes the pregnancy and everything kept with it; only the pregnant person can.</summary>
     public async Task DeleteAsync(Guid familyId, Guid id, Guid userId, CancellationToken ct)
     {
@@ -235,7 +254,7 @@ public class PregnancyService(HallyDbContext db, TimeProvider clock)
     /// <summary>A child's phone: the soonest shared pregnancy, as days left only.</summary>
     public async Task<SiblingCountdownDto?> ForChildAsync(Guid familyId, string timeZoneId, CancellationToken ct)
     {
-        var p = await db.Pregnancies.AsNoTracking().Where(x => x.FamilyId == familyId && x.BornAt == null && x.ShowToChildren)
+        var p = await db.Pregnancies.AsNoTracking().Where(x => x.FamilyId == familyId && x.BornAt == null && x.ClosedAt == null && x.ShowToChildren)
             .OrderBy(x => x.DueDate).FirstOrDefaultAsync(ct);
         return p is null ? null : new SiblingCountdownDto(Math.Max(0, p.DaysLeft(FamilyTimeZone.LocalDate(clock.GetUtcNow(), timeZoneId))));
     }
@@ -291,7 +310,7 @@ public class PregnancyService(HallyDbContext db, TimeProvider clock)
                 p.ShowToChildren, p.BornAt, p.BornChildId,
                 mine
                     ? p.FullViewers.Select(v => new PregnancyViewerDto(v, "Full")).Concat(p.CountdownViewers.Select(v => new PregnancyViewerDto(v, "Countdown"))).ToList()
-                    : null);
+                    : null, p.ClosedAt);
         }).ToList();
     }
 }
@@ -331,6 +350,13 @@ public class PregnanciesController(PregnancyService pregnancies) : ControllerBas
     [ProducesResponseType<ChildDto>(201)]
     public async Task<IActionResult> Born(Guid familyId, Guid id, PregnancyBornRequest request, CancellationToken ct) =>
         StatusCode(201, await pregnancies.BornAsync(familyId, id, request, User.UserId(), ct));
+
+    [HttpPost("{id:guid}/close")]
+    public async Task<IActionResult> Close(Guid familyId, Guid id, ClosePregnancyRequest request, CancellationToken ct)
+    {
+        await pregnancies.CloseAsync(familyId, id, request.KeepRecords, User.UserId(), ct);
+        return NoContent();
+    }
 
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(Guid familyId, Guid id, CancellationToken ct)
