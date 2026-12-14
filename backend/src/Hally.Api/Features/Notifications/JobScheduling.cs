@@ -26,6 +26,7 @@ public static class JobScheduling
         services.AddSingleton<Calls.LiveKitTokens>();
         services.AddScoped<SpecialDays.SpecialDayService>();
         services.AddScoped<Expecting.PregnancyService>();
+        services.AddScoped<Expecting.PregnancyKickService>();
         services.AddScoped<Rides.RideService>();
         services.AddScoped<Expenses.CostAccess>();
         services.AddScoped<Expenses.RecurringExpenseJob>();
