@@ -24,4 +24,12 @@ void main() {
     expect(callSoundFor(CallState(phase: CallPhase.inCall, call: _call(caller: 'u:b', status: 'Active'), identity: 'u:a')), CallSound.none);
     expect(callSoundFor(CallState(phase: CallPhase.ended, call: _call(caller: 'u:a', status: 'Missed'), identity: 'u:a')), CallSound.none);
   });
+
+  test('Hally shows over the lock screen from ringing until the call is over', () {
+    expect(callShowsOverLock(const CallState()), isFalse);
+    expect(callShowsOverLock(CallState(phase: CallPhase.incoming, call: _call(caller: 'u:b'), identity: 'u:a')), isTrue);
+    expect(callShowsOverLock(CallState(phase: CallPhase.connecting, call: _call(caller: 'u:b'), identity: 'u:a')), isTrue);
+    expect(callShowsOverLock(CallState(phase: CallPhase.inCall, call: _call(caller: 'u:b', status: 'Active'), identity: 'u:a')), isTrue);
+    expect(callShowsOverLock(CallState(phase: CallPhase.ended, call: _call(caller: 'u:b', status: 'Ended'), identity: 'u:a')), isFalse);
+  });
 }

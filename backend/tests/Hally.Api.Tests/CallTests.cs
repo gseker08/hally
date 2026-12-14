@@ -364,7 +364,7 @@ public class CallTests(HallyApiFactory api)
     }
 
     [Fact]
-    public async Task A_child_iphone_rings_through_voip_and_a_dead_voip_token_is_forgotten()
+    public async Task A_child_iphone_rings_through_voip_and_a_dead_voip_token_is_forgotten_but_still_rings()
     {
         var s = await FamilyAsync();
         var (kid, childId, push) = await ChildPhoneAsync(s);
@@ -378,10 +378,36 @@ public class CallTests(HallyApiFactory api)
             api.Voip.Sent.Should().ContainSingle(v => v.Token == voip && v.Call.CallId == call.Id);
         }
 
-        PushesTo(push).Should().NotContain(p => p.Data["kind"] == "CallIncoming");
+        // Apple did not take it: the call still reaches the phone, as a normal push.
+        PushesTo(push).Should().ContainSingle(p => p.Data["kind"] == "CallIncoming");
 
         using var scope = api.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<Hally.Infrastructure.Persistence.HallyDbContext>();
         (await db.ChildDevices.AsNoTracking().SingleAsync(d => d.ChildId == childId)).VoipToken.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task An_iphone_whose_voip_push_apple_refuses_still_gets_the_call_as_a_normal_push()
+    {
+        var s = await FamilyAsync();
+        var fcm = $"ios-{Guid.NewGuid():N}";
+        var voip = $"fail-voip-{Guid.NewGuid():N}";
+        (await s.Owner.PutAsJsonAsync("/api/v1/me/devices", new { platform = "ios", token = fcm, voipToken = voip }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var call = (await (await s.Partner.PostAsJsonAsync($"/api/v1/families/{s.FamilyId}/calls", new { to = s.OwnerId.ToString(), video = true }))
+            .Content.ReadFromJsonAsync<CallJoinBody>())!.Call;
+
+        lock (api.Voip.Sent)
+        {
+            api.Voip.Sent.Should().ContainSingle(v => v.Token == voip && v.Call.CallId == call.Id);
+        }
+
+        PushesTo(fcm).Should().ContainSingle(p => p.Data["kind"] == "CallIncoming" && p.Data["callId"] == call.Id.ToString());
+
+        // A refusal that is not "dead token" (e.g. a wrong key) keeps the token for the next call.
+        using var scope = api.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<Hally.Infrastructure.Persistence.HallyDbContext>();
+        (await db.Devices.AsNoTracking().SingleAsync(d => d.Token == fcm)).VoipToken.Should().Be(voip);
     }
 }

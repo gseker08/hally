@@ -492,18 +492,18 @@ public class CallService(HallyDbContext db, LiveKitTokens tokens, IPushSender pu
 
     /// <summary>A ringing call goes to an iPhone's VoIP token (CallKit rings even when the app is closed) instead of its
     /// normal push, so it does not ring twice. Everything else (ended, missed) uses the normal push: iOS requires every
-    /// VoIP push to show a new call.</summary>
-    private (List<string> Fcm, List<string> Voip) Split(IEnumerable<(string? Token, string? Voip)> phones, PushMessage message)
+    /// VoIP push to show a new call. Each VoIP token keeps its phone's normal token for when Apple does not take it.</summary>
+    private (List<string> Fcm, List<(string Voip, string? Fcm)> Voip) Split(IEnumerable<(string? Token, string? Voip)> phones, PushMessage message)
     {
         // Until the APNs key is set, iPhones get the call through the normal push as before.
         var ring = voip.Configured && message.Data.GetValueOrDefault("kind") == "CallIncoming";
         var fcm = new List<string>();
-        var viaVoip = new List<string>();
+        var viaVoip = new List<(string, string?)>();
         foreach (var (token, voipToken) in phones)
         {
             if (ring && voipToken is not null)
             {
-                viaVoip.Add(voipToken);
+                viaVoip.Add((voipToken, token));
             }
             else if (token is not null)
             {
@@ -512,6 +512,22 @@ public class CallService(HallyDbContext db, LiveKitTokens tokens, IPushSender pu
         }
 
         return (fcm, viaVoip);
+    }
+
+    /// <summary>Rings iPhones through VoIP; a phone Apple did not take (bad key, sandbox token, outage) gets the call as a
+    /// normal push instead, so it still shows. Returns the dead VoIP tokens and the dead normal tokens.</summary>
+    private async Task<(IReadOnlyList<string> DeadVoip, IReadOnlyList<string> DeadFcm)> RingVoipAsync(
+        List<(string Voip, string? Fcm)> phones, PushMessage message, CancellationToken ct)
+    {
+        if (phones.Count == 0)
+        {
+            return ([], []);
+        }
+
+        var result = await voip.SendAsync(phones.Select(p => p.Voip).ToList(), Ringing(message), ct);
+        var fallback = phones.Where(p => p.Fcm is not null && result.Undelivered.Contains(p.Voip)).Select(p => p.Fcm!).Distinct().ToList();
+        IReadOnlyList<string> deadFcm = fallback.Count > 0 ? await push.SendAsync(fallback, message, ct) : [];
+        return (result.Invalid, deadFcm);
     }
 
     private static VoipCall Ringing(PushMessage m) => new(
@@ -548,10 +564,9 @@ public class CallService(HallyDbContext db, LiveKitTokens tokens, IPushSender pu
                     var message = build(locales.GetValueOrDefault(group.Key));
                     var (fcm, voipTokens) = Split(group.Select(d => (d.Token, d.VoipToken)), message);
                     invalid.AddRange(await push.SendAsync(fcm, message, ct));
-                    if (voipTokens.Count > 0)
-                    {
-                        deadVoip.AddRange(await voip.SendAsync(voipTokens, Ringing(message), ct));
-                    }
+                    var (dead, deadFallback) = await RingVoipAsync(voipTokens, message, ct);
+                    deadVoip.AddRange(dead);
+                    invalid.AddRange(deadFallback);
                 }
 
                 if (deadVoip.Count > 0)
@@ -572,13 +587,19 @@ public class CallService(HallyDbContext db, LiveKitTokens tokens, IPushSender pu
                 {
                     var message = build(locale);
                     var (fcm, voipTokens) = Split(phones.Select(p => (p.PushToken, p.VoipToken)), message);
-                    IReadOnlyList<string> bad = fcm.Count > 0 ? await push.SendAsync(fcm, message, ct) : [];
+                    var bad = new List<string>();
+                    if (fcm.Count > 0)
+                    {
+                        bad.AddRange(await push.SendAsync(fcm, message, ct));
+                    }
+
+                    var (badVoip, badFallback) = await RingVoipAsync(voipTokens, message, ct);
+                    bad.AddRange(badFallback);
                     if (bad.Count > 0)
                     {
                         await db.ChildDevices.Where(d => bad.Contains(d.PushToken!)).ExecuteUpdateAsync(s => s.SetProperty(d => d.PushToken, (string?)null), ct);
                     }
 
-                    IReadOnlyList<string> badVoip = voipTokens.Count > 0 ? await voip.SendAsync(voipTokens, Ringing(message), ct) : [];
                     if (badVoip.Count > 0)
                     {
                         await db.ChildDevices.Where(d => badVoip.Contains(d.VoipToken!)).ExecuteUpdateAsync(s => s.SetProperty(d => d.VoipToken, (string?)null), ct);
