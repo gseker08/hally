@@ -316,7 +316,6 @@
   "notificationsTitle": "Bildirimler",
   "notificationsEmpty": "Henüz bildirim yok",
   "notificationsEmptyBody": "Kurduğun hatırlatmalar ve akşam özetleri burada görünür.",
-  "notificationsDeleteRead": "Okunanları sil",
   "notificationsGroupToday": "Bugün",
   "notificationsGroupWeek": "Bu hafta",
   "notificationsGroupOlder": "Daha eski",
@@ -334,16 +333,46 @@
       }
     }
   },
-  "notificationsDeleteReadTitle": "Okunan {count} bildirim silinsin mi?",
-  "@notificationsDeleteReadTitle": {
+  "notificationsDelete": "Sil",
+  "notificationsSelect": "Seç",
+  "notificationsSelectedCount": "{count} seçildi",
+  "@notificationsSelectedCount": {
     "placeholders": {
       "count": {
         "type": "int"
       }
     }
   },
-  "notificationsDeleteReadBody": "Okunmamış bildirimler kalır. Silinenler geri gelmez.",
-  "notificationsDelete": "Sil",
+  "notificationsSelectAll": "Tümünü seç",
+  "notificationsSelectNone": "Seçimi kaldır",
+  "notificationsSelectClose": "Seçimi kapat",
+  "notificationsDeleteSelected": "{count} bildirimi sil",
+  "@notificationsDeleteSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsDeleteAllCount": "Tümünü sil ({count})",
+  "@notificationsDeleteAllCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsDeleteAll": "Tümünü sil",
+  "notificationsDeleteAllTitle": "{count} bildirimin hepsi silinsin mi?",
+  "@notificationsDeleteAllTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsDeleteAllBody": "Okunmamış olanlar da silinir. Birkaç saniye içinde geri alabilirsin.",
+  "notificationsDeleteHint": "Silmek için sola kaydır, birkaç tane seçmek için basılı tut.",
   "notificationDeleted": "Bildirim silindi",
   "@notificationRecordGone": {
     "description": "Snack bar when a tapped notification points to a deleted or hidden record; the app goes back to Today."

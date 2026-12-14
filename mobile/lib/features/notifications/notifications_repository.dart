@@ -52,11 +52,14 @@ abstract interface class NotificationsRepository {
   Future<Inbox> inbox();
   Future<void> readAll();
 
-  /// Deletes one read notification of the signed-in user.
+  /// Deletes one notification of the signed-in user, read or not.
   Future<void> delete(String id);
 
-  /// Deletes every read notification of the signed-in user and returns how many went.
-  Future<int> deleteRead();
+  /// Deletes the chosen notifications of the signed-in user and returns how many went.
+  Future<int> deleteMany(List<String> ids);
+
+  /// Deletes every notification of the signed-in user, unread ones too, and returns how many went.
+  Future<int> deleteAll();
   Future<NotificationSettings> settings();
   Future<NotificationSettings> saveSettings(NotificationSettings settings);
 
@@ -90,8 +93,14 @@ class ApiNotificationsRepository implements NotificationsRepository {
   Future<void> delete(String id) => _guard(() => _api.dio.delete<dynamic>('/api/v1/me/notifications/$id'));
 
   @override
-  Future<int> deleteRead() => _guard(() async {
-        final d = (await _api.dio.delete<Map<String, dynamic>>('/api/v1/me/notifications/read')).data!;
+  Future<int> deleteMany(List<String> ids) => _guard(() async {
+        final d = (await _api.dio.post<Map<String, dynamic>>('/api/v1/me/notifications/delete', data: {'ids': ids})).data!;
+        return d['deleted'] as int;
+      });
+
+  @override
+  Future<int> deleteAll() => _guard(() async {
+        final d = (await _api.dio.delete<Map<String, dynamic>>('/api/v1/me/notifications')).data!;
         return d['deleted'] as int;
       });
 
