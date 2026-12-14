@@ -283,9 +283,9 @@ class _VisitsScreenState extends ConsumerState<VisitsScreen> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final me = ref.watch(meProvider).valueOrNull;
+    final me = ref.watch(meProvider).value;
     final familyId = me?.primaryFamily?.id;
-    final family = familyId == null ? null : ref.watch(familyProvider(familyId)).valueOrNull;
+    final family = familyId == null ? null : ref.watch(familyProvider(familyId)).value;
     if (family == null || me == null) return const Scaffold(body: HallyLoading());
     final person = _person(ref, family, widget.personId);
     if (person == null) return Scaffold(appBar: AppBar(), body: HallyEmptyState(icon: HallyIcons.heart, title: l10n.elderEmptyTitle, body: l10n.elderEmptyBody));
@@ -473,8 +473,8 @@ class _VisitPlanSheetState extends ConsumerState<VisitPlanSheet> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final me = ref.watch(meProvider).valueOrNull;
-    final members = ref.watch(familyProvider(widget.familyId)).valueOrNull?.members ?? const <FamilyMember>[];
+    final me = ref.watch(meProvider).value;
+    final members = ref.watch(familyProvider(widget.familyId)).value?.members ?? const <FamilyMember>[];
     return Padding(
       padding: EdgeInsets.fromLTRB(HallySpace.lg, 0, HallySpace.lg, HallySpace.lg + MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(
@@ -589,8 +589,8 @@ class _EmergencyCardScreenState extends ConsumerState<EmergencyCardScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
-    final family = familyId == null ? null : ref.watch(familyProvider(familyId)).valueOrNull;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
+    final family = familyId == null ? null : ref.watch(familyProvider(familyId)).value;
     if (family == null) return const Scaffold(body: HallyLoading());
     final person = _person(ref, family, widget.personId);
     if (person == null) return Scaffold(appBar: AppBar(), body: HallyEmptyState(icon: HallyIcons.heart, title: l10n.elderEmptyTitle, body: l10n.elderEmptyBody));

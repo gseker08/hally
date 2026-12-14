@@ -29,7 +29,7 @@ class _BalanceScreenState extends ConsumerState<BalanceScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final key = (familyId, _range);
     final data = ref.watch(familyBalanceProvider(key));
@@ -59,7 +59,7 @@ class _BalanceScreenState extends ConsumerState<BalanceScreen> {
                 _Chart(balance: d),
                 if (d.suggestion != null && _range == BalanceRange.thisWeek) ...[
                   const SizedBox(height: HallySpace.md),
-                  _SuggestionCard(suggestion: d.suggestion!, isMe: d.suggestion!.heavyUserId == ref.watch(meProvider).valueOrNull?.id),
+                  _SuggestionCard(suggestion: d.suggestion!, isMe: d.suggestion!.heavyUserId == ref.watch(meProvider).value?.id),
                 ],
                 const SizedBox(height: HallySpace.md),
                 Text(

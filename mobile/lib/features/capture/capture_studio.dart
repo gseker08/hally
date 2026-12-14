@@ -238,7 +238,7 @@ class _VoiceModeState extends ConsumerState<_VoiceMode> with SingleTickerProvide
     _pulse.stop();
     if (!mounted) return;
     final l10n = AppLocalizations.of(context);
-    final familyId = ref.read(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.read(meProvider).value?.primaryFamily?.id;
     if (words.trim().isEmpty || familyId == null) {
       setState(() {
         _state = _VoiceState.idle;
@@ -423,9 +423,9 @@ class _PhotoMode extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final quota = photoQuota(ref.watch(entitlementProvider).valueOrNull);
+    final quota = photoQuota(ref.watch(entitlementProvider).value);
     final out = quota != null && quota.left <= 0;
-    final plusReads = ref.watch(catalogProvider).valueOrNull?.plus.scansPerMonth;
+    final plusReads = ref.watch(catalogProvider).value?.plus.scansPerMonth;
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: HallySpace.lg),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -525,7 +525,7 @@ class _TextModeState extends ConsumerState<_TextMode> {
   }
 
   Future<void> _submit() async {
-    final familyId = ref.read(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.read(meProvider).value?.primaryFamily?.id;
     final text = _text.text.trim();
     if (familyId == null || text.isEmpty) return;
     ref.read(analyticsProvider).track(AnalyticsEvent.captureStarted, {'source': 'text'});
@@ -544,7 +544,7 @@ class _TextModeState extends ConsumerState<_TextMode> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     final messenger = ScaffoldMessenger.of(context);
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: HallySpace.lg),

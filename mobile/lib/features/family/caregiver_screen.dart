@@ -105,7 +105,7 @@ class _CaregiverScreenState extends ConsumerState<CaregiverScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final family = ref.watch(familyProvider(widget.familyId)).valueOrNull;
+    final family = ref.watch(familyProvider(widget.familyId)).value;
     final m = family?.members.where((x) => x.userId == widget.userId).firstOrNull;
     if (family == null || m == null) return const Scaffold(body: HallyLoading());
     final locale = Localizations.localeOf(context).toLanguageTag();

@@ -36,10 +36,10 @@ class _CallSettingsScreenState extends ConsumerState<CallSettingsScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final settings = ref.watch(callSettingsProvider(familyId));
-    final family = ref.watch(familyProvider(familyId)).valueOrNull;
+    final family = ref.watch(familyProvider(familyId)).value;
     final parents = family?.members.where((m) => m.role != 'Caregiver').toList() ?? const [];
     final caregivers = family?.members.where((m) => m.role == 'Caregiver' && !m.isRelative).toList() ?? const [];
     final relatives = family?.members.where((m) => m.isRelative).toList() ?? const [];

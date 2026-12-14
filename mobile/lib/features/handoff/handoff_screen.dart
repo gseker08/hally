@@ -97,14 +97,14 @@ class _HandoffScreenState extends ConsumerState<HandoffScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final child = watchPeople(ref, familyId).where((c) => c.id == widget.childId).firstOrNull;
     final key = (familyId, widget.childId);
     final draft = ref.watch(handoffDraftProvider(key));
 
     // Start from the report already sent today, so a second send is an update.
-    if (!_loaded && draft.valueOrNull != null) {
+    if (!_loaded && draft.value != null) {
       _loaded = true;
       if (draft.value!.sent case final sent?) {
         _incidents.addAll(sent.incidents);

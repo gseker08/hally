@@ -92,7 +92,7 @@ Future<(ProviderContainer, GoRouter)> _vaultRouter(WidgetTester tester, _Growing
   final router = GoRouter(initialLocation: '/vault', routes: [
     GoRoute(path: '/today', builder: (_, __) => const Scaffold(body: Text('BUGÜN'))),
     // Like the vault list underneath a document: it keeps the list provider alive.
-    GoRoute(path: '/vault', builder: (_, __) => Consumer(builder: (_, ref, __) => Scaffold(body: Text('KASA ${ref.watch(vaultProvider('f1')).valueOrNull?.length}')))),
+    GoRoute(path: '/vault', builder: (_, __) => Consumer(builder: (_, ref, __) => Scaffold(body: Text('KASA ${ref.watch(vaultProvider('f1')).value?.length}')))),
     GoRoute(path: '/vault/:id', builder: (_, s) => VaultDocScreen(docId: s.pathParameters['id']!)),
   ]);
   await tester.pumpWidget(UncontrolledProviderScope(

@@ -372,8 +372,8 @@ class PregnancyTodayScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final ink = theme.colorScheme.onSurface;
-    final me = ref.watch(meProvider).valueOrNull;
-    final today = ref.watch(todayProvider(familyId)).valueOrNull;
+    final me = ref.watch(meProvider).value;
+    final today = ref.watch(todayProvider(familyId)).value;
     final tasks = today == null ? const <TaskItem>[] : filterForProfile(ref, familyId, [...today.overdue, ...today.dueToday], (t) => t.childIds);
     final events = today == null ? const <EventItem>[] : filterForProfile(ref, familyId, today.events, (e) => e.childIds);
     final date = DateFormat('d MMMM EEEE', Localizations.localeOf(context).toLanguageTag()).format(DateTime.now());
@@ -571,7 +571,7 @@ class PregnancyStatusStrip extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (ref.watch(activePregnancyProvider(familyId)) != null) return const SizedBox.shrink();
-    final list = (ref.watch(pregnanciesProvider(familyId)).valueOrNull ?? const <Pregnancy>[]).where((p) => p.bornAt == null).toList();
+    final list = (ref.watch(pregnanciesProvider(familyId)).value ?? const <Pregnancy>[]).where((p) => p.bornAt == null).toList();
     if (list.isEmpty) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
@@ -633,7 +633,7 @@ class _PregnancyWeeksScreenState extends ConsumerState<PregnancyWeeksScreen> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final list = ref.watch(pregnanciesProvider(widget.familyId));
-    final p = list.valueOrNull?.where((x) => x.id == widget.pregnancyId).firstOrNull;
+    final p = list.value?.where((x) => x.id == widget.pregnancyId).firstOrNull;
     final actions = [if (p != null) PregnancyMenuButton(familyId: widget.familyId, pregnancy: p), const ProfileButton(), const SizedBox(width: HallySpace.sm)];
     if (p == null) {
       return Scaffold(
@@ -775,9 +775,9 @@ class _PregnancySharingScreenState extends ConsumerState<PregnancySharingScreen>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final p = ref.watch(pregnanciesProvider(widget.familyId)).valueOrNull?.where((x) => x.id == widget.pregnancyId && x.mine).firstOrNull;
-    final family = ref.watch(familyProvider(widget.familyId)).valueOrNull;
-    final me = ref.watch(meProvider).valueOrNull;
+    final p = ref.watch(pregnanciesProvider(widget.familyId)).value?.where((x) => x.id == widget.pregnancyId && x.mine).firstOrNull;
+    final family = ref.watch(familyProvider(widget.familyId)).value;
+    final me = ref.watch(meProvider).value;
     if (p == null || family == null || me == null) {
       return Scaffold(appBar: AppBar(title: Text(l10n.pregnancySharingTitle)), body: const HallyLoading());
     }
@@ -1035,7 +1035,7 @@ class PregnancyRoute extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     return sharing
         ? PregnancySharingScreen(familyId: familyId, pregnancyId: pregnancyId)

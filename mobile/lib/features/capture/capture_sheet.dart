@@ -36,7 +36,7 @@ Future<void> _pick(BuildContext? sheetContext, BuildContext context, WidgetRef r
       ? await ref.read(documentPhotoTakerProvider)(context)
       : await ImagePicker().pickImage(source: source, maxWidth: 1600, maxHeight: 1600, imageQuality: 85);
   if (file == null || !context.mounted) return;
-  final familyId = ref.read(meProvider).valueOrNull?.primaryFamily?.id;
+  final familyId = ref.read(meProvider).value?.primaryFamily?.id;
   if (familyId == null) return;
 
   ref.read(analyticsProvider).track(AnalyticsEvent.captureStarted, {'source': sourceName.toLowerCase()});

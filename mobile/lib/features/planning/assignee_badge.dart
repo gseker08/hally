@@ -17,7 +17,7 @@ class AssigneeBadge extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final id = userId;
     if (id == null) return const SizedBox.shrink();
-    final member = ref.watch(familyProvider(familyId)).valueOrNull?.members.where((m) => m.userId == id).firstOrNull;
+    final member = ref.watch(familyProvider(familyId)).value?.members.where((m) => m.userId == id).firstOrNull;
     if (member == null) return const SizedBox.shrink();
     final theme = Theme.of(context);
     return Container(

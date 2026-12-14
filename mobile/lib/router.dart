@@ -131,8 +131,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       return resolveRedirect(
         location: state.matchedLocation,
         loading: (me.isLoading && !me.hasValue) || (child.isLoading && !child.hasValue),
-        childMode: child.valueOrNull != null,
-        me: me.valueOrNull,
+        childMode: child.value != null,
+        me: me.value,
         pendingInviteToken: ref.read(pendingInviteTokenProvider),
       );
     },

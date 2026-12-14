@@ -101,7 +101,7 @@ class _ConnectPhoneScreenState extends ConsumerState<ConnectPhoneScreen> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final b = theme.brightness;
-    final family = ref.watch(familyProvider(widget.familyId)).valueOrNull;
+    final family = ref.watch(familyProvider(widget.familyId)).value;
     final person = family?.people.where((c) => c.id == widget.childId).firstOrNull;
     _elder = person?.isElder ?? false;
     final elder = _elder;
@@ -111,7 +111,7 @@ class _ConnectPhoneScreenState extends ConsumerState<ConnectPhoneScreen> {
     final screen = ref.watch(childDeviceScreenProvider((widget.familyId, widget.childId)));
     final expired = _code != null && _code!.expiresAt.isBefore(DateTime.now());
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final ids = devices.valueOrNull?.map((d) => d.id).toSet();
+    final ids = devices.value?.map((d) => d.id).toSet();
     if (ids != null) {
       if (_known == null) {
         _known = ids;
@@ -271,7 +271,7 @@ class _ConnectPhoneScreenState extends ConsumerState<ConnectPhoneScreen> {
               ),
             ),
           ),
-          if (devices.valueOrNull?.isNotEmpty ?? false) ...[
+          if (devices.value?.isNotEmpty ?? false) ...[
             HallySectionHeader(title: l10n.childPhoneDevices),
             Card(
               margin: EdgeInsets.zero,
@@ -356,7 +356,7 @@ class _ConnectPhoneScreenState extends ConsumerState<ConnectPhoneScreen> {
               secondary: const CherryIcon(size: 28),
               title: Text(l10n.childApprovalTitle),
               subtitle: Text(l10n.childApprovalBody),
-              value: approval.valueOrNull ?? true,
+              value: approval.value ?? true,
               onChanged: approval.hasValue
                   ? (v) async {
                       await ref.read(childModeRepositoryProvider).setRequireApproval(widget.familyId, v);
@@ -452,7 +452,7 @@ class ChildClaimsCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final claims = ref.watch(childClaimsProvider(familyId)).valueOrNull ?? const [];
+    final claims = ref.watch(childClaimsProvider(familyId)).value ?? const [];
     if (claims.isEmpty) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
@@ -526,7 +526,7 @@ class _ExitPinCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final set = ref.watch(childExitPinProvider(familyId)).valueOrNull;
+    final set = ref.watch(childExitPinProvider(familyId)).value;
     return Card(
       key: const Key('phone.exitPin'),
       margin: EdgeInsets.zero,

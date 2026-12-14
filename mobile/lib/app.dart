@@ -41,7 +41,7 @@ class HallyApp extends ConsumerWidget {
     // A different person (or nobody) is signed in now: start over so nothing of the previous session is shown.
     ref.listen(meProvider, (previous, next) {
       if (!next.hasValue) return;
-      if (AppSession.needsRestart(previous?.valueOrNull?.id, next.value?.id)) {
+      if (AppSession.needsRestart(previous?.value?.id, next.value?.id)) {
         WidgetsBinding.instance.addPostFrameCallback((_) => AppSession.restart());
       }
     });

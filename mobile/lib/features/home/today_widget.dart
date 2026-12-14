@@ -135,7 +135,7 @@ List<DateTime> todayWidgetRefreshTimes(List<TodayWidgetEntry> entries, DateTime 
 /// done, a live change) the widget gets the new list. Signed out, the widget is cleared.
 final todayWidgetSyncProvider = Provider<void>((ref) {
   final store = ref.watch(todayWidgetStoreProvider);
-  final familyId = ref.watch(meProvider.select((me) => me.valueOrNull?.primaryFamily?.id));
+  final familyId = ref.watch(meProvider.select((me) => me.value?.primaryFamily?.id));
   final signedOut = ref.watch(meProvider.select((me) => me.hasValue && me.value == null));
   if (familyId == null) {
     if (signedOut) unawaited(store.clear().catchError((Object e) => debugPrint('widget: $e')));
@@ -146,7 +146,7 @@ final todayWidgetSyncProvider = Provider<void>((ref) {
   final l10n = lookupAppLocalizations(locale);
 
   final hideNames = ref.watch(widgetHideNamesProvider);
-  final names = hideNames ? [for (final c in ref.watch(familyProvider(familyId)).valueOrNull?.children ?? const <ChildProfile>[]) c.firstName] : const <String>[];
+  final names = hideNames ? [for (final c in ref.watch(familyProvider(familyId)).value?.children ?? const <ChildProfile>[]) c.firstName] : const <String>[];
 
   void push(TodayData d) {
     final now = DateTime.now();

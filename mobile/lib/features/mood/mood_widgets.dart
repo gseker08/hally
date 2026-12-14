@@ -147,7 +147,7 @@ class _MoodScreenState extends ConsumerState<MoodScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final child = watchPeople(ref, familyId).where((c) => c.id == widget.childId).firstOrNull;
     final elder = child?.isElder ?? false;

@@ -228,7 +228,7 @@ class _TodayTipCardState extends ConsumerState<TodayTipCard> {
   @override
   Widget build(BuildContext context) {
     final tips = [
-      for (final t in ref.watch(tipsProvider(widget.familyId)).valueOrNull ?? const <Tip>[])
+      for (final t in ref.watch(tipsProvider(widget.familyId)).value ?? const <Tip>[])
         if (!_gone.contains(t.key)) t,
     ];
     if (tips.isEmpty) return const SizedBox.shrink();
@@ -433,7 +433,7 @@ class TipsSettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final settings = ref.watch(tipSettingsProvider(familyId));
     final repo = ref.read(tipsRepositoryProvider);

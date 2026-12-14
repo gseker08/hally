@@ -16,6 +16,7 @@ import '../family/language_sheet.dart';
 import '../notifications/push.dart';
 import 'theme_sheet.dart';
 import 'package:hally/core/design/icons.dart';
+import '../home/widget_add.dart';
 import '../home/widget_privacy.dart';
 
 /// The signed-in parent's avatar; opens Profile and settings. Sits top-right on every tab.
@@ -28,7 +29,7 @@ class ProfileButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final name = ref.watch(meProvider).valueOrNull?.displayName ?? '';
+    final name = ref.watch(meProvider).value?.displayName ?? '';
     return Semantics(
       button: true,
       label: l10n.profileTitle,
@@ -50,9 +51,9 @@ class ProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final me = ref.watch(meProvider).valueOrNull;
+    final me = ref.watch(meProvider).value;
     if (me == null) return const Scaffold(body: HallyLoading());
-    final family = me.primaryFamily == null ? null : ref.watch(familyProvider(me.primaryFamily!.id)).valueOrNull;
+    final family = me.primaryFamily == null ? null : ref.watch(familyProvider(me.primaryFamily!.id)).value;
     final role = family?.members.where((m) => m.userId == me.id).firstOrNull?.role;
 
     Widget tile(Key key, IconData icon, Color color, String title, String? subtitle, VoidCallback onTap) => ListTile(
@@ -106,8 +107,8 @@ class ProfileScreen extends ConsumerWidget {
             ),
           const SizedBox(height: HallySpace.lg),
           // Free launch: nothing is sold yet, so there is no plan to show.
-          if (ref.watch(entitlementProvider).valueOrNull?.sellingEnabled ?? true) ...[
-            _PlanCard(entitlement: ref.watch(entitlementProvider).valueOrNull),
+          if (ref.watch(entitlementProvider).value?.sellingEnabled ?? true) ...[
+            _PlanCard(entitlement: ref.watch(entitlementProvider).value),
             const SizedBox(height: HallySpace.md),
           ],
           // Gifting Plus changes the family's plan, so only parents invite (a caregiver is a guest here).
@@ -143,6 +144,7 @@ class ProfileScreen extends ConsumerWidget {
                       () => context.push('/share-links')),
                 tile(const Key('family.privacy'), HallyIcons.shield, HallyColors.sky, l10n.privacyTitle, l10n.familyPrivacyBody,
                     () => context.push('/privacy')),
+                const WidgetAddTile(),
                 // Home screen widgets sit on a phone anyone can glance at: names can be initials there.
                 SwitchListTile(
                   key: const Key('profile.widgetNames'),

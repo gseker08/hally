@@ -47,7 +47,7 @@ class _DutiesScreenState extends ConsumerState<DutiesScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final week = ref.watch(dutyWeekProvider((familyId, _offset)));
     final locale = Localizations.localeOf(context).toLanguageTag();

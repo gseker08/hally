@@ -30,7 +30,7 @@ class ChoreToday {
 /// by the child chip: a child's chip shows that child's rows. Chores live in the cherry ledger, not in tasks, so
 /// ticking one here is the same as ticking it on Kirazlar (once per child per day, no double cherries).
 List<ChoreToday> choresToday(WidgetRef ref, String familyId, {bool filtered = true}) {
-  final board = ref.watch(pointsBoardProvider(familyId)).valueOrNull;
+  final board = ref.watch(pointsBoardProvider(familyId)).value;
   if (board == null || board.chores.isEmpty) return const [];
   final selected = filtered ? ref.watch(childFilterProvider) : null;
   final children = watchChildren(ref, familyId);

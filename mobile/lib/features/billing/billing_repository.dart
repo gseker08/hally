@@ -286,13 +286,13 @@ final catalogProvider = FutureProvider<Catalog>((ref) => ref.watch(billingReposi
 
 /// The signed-in user's primary family entitlement. Invalidate after a trial or purchase.
 final entitlementProvider = FutureProvider<Entitlement?>((ref) async {
-  final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+  final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
   if (familyId == null) return null;
   return ref.watch(billingRepositoryProvider).entitlement(familyId);
 });
 
 /// The family's current plan limits; null while unknown (then nothing is held back on the device: the server decides).
-final planLimitsProvider = Provider<PlanLimits?>((ref) => ref.watch(entitlementProvider).valueOrNull?.limits);
+final planLimitsProvider = Provider<PlanLimits?>((ref) => ref.watch(entitlementProvider).value?.limits);
 
 /// A purchase the store completed on the device. [token] is what the server verifies
 /// (StoreKit transaction id / Play purchase token).

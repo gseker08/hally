@@ -36,7 +36,7 @@ class CareProfilePill extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final family = ref.watch(familyProvider(familyId)).valueOrNull;
+    final family = ref.watch(familyProvider(familyId)).value;
     if (family == null || !showsCareSwitcher(family, ref.watch(pregnancyProfilesProvider(familyId)).length)) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
@@ -103,7 +103,7 @@ class _CareProfileSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final family = ref.watch(familyProvider(familyId)).valueOrNull;
+    final family = ref.watch(familyProvider(familyId)).value;
     if (family == null) return const SizedBox(height: 200, child: HallyLoading());
     final active = ref.watch(activeElderProvider(familyId));
     final pregnancy = ref.watch(activePregnancyProvider(familyId));
@@ -210,14 +210,14 @@ class ElderStatusStrip extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final family = ref.watch(familyProvider(familyId)).valueOrNull;
+    final family = ref.watch(familyProvider(familyId)).value;
     if (family == null || family.elders.isEmpty || ref.watch(activeElderProvider(familyId)) != null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final meds = ref.watch(medicationsProvider(familyId)).valueOrNull ?? const <Medication>[];
+    final meds = ref.watch(medicationsProvider(familyId)).value ?? const <Medication>[];
     // Today's "Bugün nasılsın?" answer, for adults allowed to see it (the server leaves it out otherwise).
     final moods = {
-      for (final st in ref.watch(elderStatusProvider(familyId)).valueOrNull ?? const <ElderStatus>[])
+      for (final st in ref.watch(elderStatusProvider(familyId)).value ?? const <ElderStatus>[])
         if (st.mood != null) st.personId: st,
     };
     String line(ChildProfile e) {
@@ -267,16 +267,16 @@ class ElderTodayScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final ink = theme.colorScheme.onSurface;
     final today = ref.watch(todayProvider(familyId));
-    final meds = (ref.watch(medicationsProvider(familyId)).valueOrNull ?? const <Medication>[]).where((m) => m.childId == elder.id && m.active).toList();
+    final meds = (ref.watch(medicationsProvider(familyId)).value ?? const <Medication>[]).where((m) => m.childId == elder.id && m.active).toList();
     final caregiver = ref.watch(isCaregiverProvider);
-    final focus = caregiver ? null : ref.watch(focusProvider(familyId)).valueOrNull;
+    final focus = caregiver ? null : ref.watch(focusProvider(familyId)).value;
     final chosen = focus?.areas.where((a) => a.isElder).toList() ?? const <FocusArea>[];
     final areas = chosen.isEmpty ? const [FocusArea.elderDaily, FocusArea.elderHealth] : chosen;
     final locale = Localizations.localeOf(context);
     final date = DateFormat('d MMMM EEEE', locale.toLanguageTag()).format(DateTime.now());
     final name = elderName(l10n, elder);
 
-    final d = today.valueOrNull;
+    final d = today.value;
     final tasks = d == null ? const <TaskItem>[] : filterForProfile(ref, familyId, [...d.overdue, ...d.dueToday], (t) => t.childIds);
     final events = d == null ? const <EventItem>[] : filterForProfile(ref, familyId, d.events, (e) => e.childIds);
 
@@ -424,9 +424,9 @@ class ElderProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
-    final family = ref.watch(familyProvider(familyId)).valueOrNull;
+    final family = ref.watch(familyProvider(familyId)).value;
     if (family == null) return const Scaffold(body: HallyLoading());
     final elder = family.elders.where((e) => e.id == elderId).firstOrNull ?? ref.watch(activeElderProvider(familyId)) ?? family.elders.firstOrNull;
     final caregiver = ref.watch(isCaregiverProvider);
@@ -448,7 +448,7 @@ class ElderProfileScreen extends ConsumerWidget {
         ),
       );
     }
-    final meds = (ref.watch(medicationsProvider(familyId)).valueOrNull ?? const <Medication>[]).where((m) => m.childId == elder.id && m.active).toList();
+    final meds = (ref.watch(medicationsProvider(familyId)).value ?? const <Medication>[]).where((m) => m.childId == elder.id && m.active).toList();
     final age = elder.birthYear == null ? null : DateTime.now().year - elder.birthYear!;
     void open(String route) {
       ref.read(childFilterProvider.notifier).state = elder.id;
@@ -645,7 +645,7 @@ class _ElderSheetState extends ConsumerState<_ElderSheet> {
       final e = widget.elder;
       if (e == null) {
         final added = await repo.addElder(widget.familyId, firstName: name, relation: _relation, birthYear: _year, consentMode: _consentMode!);
-        final family = ref.read(familyProvider(widget.familyId)).valueOrNull;
+        final family = ref.read(familyProvider(widget.familyId)).value;
         if (family != null && !family.caresForElders) {
           await repo.setCareFor(widget.familyId, children: family.caresForChildren || family.children.isNotEmpty, elders: true);
         }

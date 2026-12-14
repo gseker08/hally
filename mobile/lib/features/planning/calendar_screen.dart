@@ -106,7 +106,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   }
 
   void _openCalendarSync() {
-    final settings = ref.read(calendarSyncSettingsProvider).valueOrNull;
+    final settings = ref.read(calendarSyncSettingsProvider).value;
     if (settings == null || settings.isEmpty) {
       showCalendarConnectSheet(context, ref);
     } else {
@@ -129,7 +129,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
 
     final range = _range(familyId);
@@ -138,9 +138,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final caregiver = ref.watch(isCaregiverProvider);
     // Phone and shared calendars belong to the whole family view: a child filter hides them, like untagged events.
     final outside =
-        caregiver || child != null ? const <OutsideEvent>[] : ref.watch(outsideEventsProvider(range)).valueOrNull ?? const <OutsideEvent>[];
+        caregiver || child != null ? const <OutsideEvent>[] : ref.watch(outsideEventsProvider(range)).value ?? const <OutsideEvent>[];
     // Open tasks with a date join the day's rail and the dots; the API already hides what a caregiver may not see.
-    final tasks = filterForProfile(ref, familyId, ref.watch(tasksProvider((familyId, 'Open'))).valueOrNull ?? const <TaskItem>[], (t) => t.childIds)
+    final tasks = filterForProfile(ref, familyId, ref.watch(tasksProvider((familyId, 'Open'))).value ?? const <TaskItem>[], (t) => t.childIds)
         .where((t) => t.dueAt != null)
         .toList();
     final colors = {for (final c in watchPeople(ref, familyId)) c.id: childColor(c.color)};
@@ -148,7 +148,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     // One dot per item in the first tagged person's colour; whole-family and outside items are grey.
     Color dotOf(List<String> childIds) => childIds.map((id) => colors[id]).whereType<Color>().firstOrNull ?? muted;
     List<Color> dotsFor(DateTime d) => [
-          for (final e in events.valueOrNull ?? const <EventItem>[])
+          for (final e in events.value ?? const <EventItem>[])
             if (DateUtils.isSameDay(e.startsAt, d)) dotOf(e.childIds),
           for (final t in tasks)
             if (DateUtils.isSameDay(t.dueAt, d)) dotOf(t.childIds),

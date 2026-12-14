@@ -45,7 +45,7 @@ class ChildDayCard extends ConsumerWidget {
     final b = theme.brightness;
     final color = childColor(child.color);
     final accent = HallyColors.accent(color, b);
-    final today = ref.watch(todayProvider(familyId)).valueOrNull;
+    final today = ref.watch(todayProvider(familyId)).value;
     final count = today == null ? null : childTodayCount(today, child.id, now ?? DateTime.now());
     final left = count == null ? null : count.total - count.done;
     final line = count == null

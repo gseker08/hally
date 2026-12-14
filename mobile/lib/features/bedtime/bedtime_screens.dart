@@ -467,7 +467,7 @@ class _BedtimeSettingsScreenState extends ConsumerState<BedtimeSettingsScreen> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final state = ref.watch(bedtimeProvider(_key));
-    if (_r == null && state.valueOrNull != null) {
+    if (_r == null && state.value != null) {
       _r = state.value!.routine ?? BedtimeRoutine(time: '20:30', steps: defaultBedtimeSteps(l10n));
     }
     final r = _r;
@@ -481,7 +481,7 @@ class _BedtimeSettingsScreenState extends ConsumerState<BedtimeSettingsScreen> {
               padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.xs, HallySpace.md, 120),
               children: [
                 Text(l10n.bedSettingsBody, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-                if (state.valueOrNull case final s? when s.tonightTotal > 0) ...[
+                if (state.value case final s? when s.tonightTotal > 0) ...[
                   const SizedBox(height: HallySpace.sm),
                   Align(
                     alignment: Alignment.centerLeft,

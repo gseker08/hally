@@ -118,7 +118,7 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
   Future<void> _skip() async {
     setState(() => _busy = true);
     try {
-      final current = ref.read(focusProvider(widget.familyId)).valueOrNull?.areas ?? const [];
+      final current = ref.read(focusProvider(widget.familyId)).value?.areas ?? const [];
       await ref.read(focusRepositoryProvider).set(widget.familyId, current);
     } catch (_) {
       // Skipping must never trap anyone in the wizard.
@@ -220,7 +220,7 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final family = ref.watch(familyProvider(widget.familyId));
-    final f = family.valueOrNull;
+    final f = family.value;
     final existing = f?.children ?? const <ChildProfile>[];
     if (family.isLoading && _hadChildren == null) return const Scaffold(body: HallyLoading());
     if (_hadChildren == null) {
@@ -229,7 +229,7 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
       _forElders = (f?.caresForElders ?? false) || (f?.elders.isNotEmpty ?? false);
       // People already there (an invited parent, or Profile → "Sihirbazı yeniden aç"): keep their areas.
       if (_hadChildren!) {
-        _areas ??= ref.read(focusProvider(widget.familyId)).valueOrNull?.areas.toList();
+        _areas ??= ref.read(focusProvider(widget.familyId)).value?.areas.toList();
         _areas ??= [];
       }
     }

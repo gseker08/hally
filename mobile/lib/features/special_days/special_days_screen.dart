@@ -94,7 +94,7 @@ class SpecialDaysScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final caregiver = ref.watch(isCaregiverProvider);
     final children = watchPeople(ref, familyId);
@@ -271,7 +271,7 @@ class SpecialDayTodayCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final days = ref.watch(specialDaysProvider(familyId)).valueOrNull ?? const <SpecialDay>[];
+    final days = ref.watch(specialDaysProvider(familyId)).value ?? const <SpecialDay>[];
     final next = days.where((d) => d.daysLeft <= specialDayTodayWindow).firstOrNull;
     if (next == null) return const SizedBox.shrink();
     final children = watchPeople(ref, familyId);

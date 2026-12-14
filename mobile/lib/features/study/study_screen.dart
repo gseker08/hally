@@ -62,7 +62,7 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final children = watchChildren(ref, familyId);
     final status = ref.watch(studyStatusProvider(familyId));
@@ -94,7 +94,7 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
                         status: byChild[c.id],
                         busy: _busy.contains(c.id),
                         onOpen: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => StudyHistoryScreen(familyId: familyId, child: c))),
-                        checkIn: ref.watch(studyCheckInProvider(c.id)).valueOrNull,
+                        checkIn: ref.watch(studyCheckInProvider(c.id)).value,
                         onCheckIn: () => showStudyCheckInSheet(context, ref, c.id),
                         onStart: (kind) => _run(familyId, c.id, (r) async =>
                             r.start(familyId, c.id, kind, checkInMinutes: await ref.read(studyCheckInProvider(c.id).future))),

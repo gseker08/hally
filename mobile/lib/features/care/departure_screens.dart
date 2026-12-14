@@ -212,8 +212,8 @@ class _HandoverScreenState extends ConsumerState<HandoverScreen> {
     final locale = _locale(context);
     final key = (widget.familyId, widget.userId);
     final async = ref.watch(handoverProvider(key));
-    final me = ref.watch(meProvider).valueOrNull?.id;
-    final family = ref.watch(familyProvider(widget.familyId)).valueOrNull;
+    final me = ref.watch(meProvider).value?.id;
+    final family = ref.watch(familyProvider(widget.familyId)).value;
     final name = family?.members.where((m) => m.userId == widget.userId).firstOrNull?.displayName ?? '';
     final lastDay = formatShortDate(widget.lastDay, locale);
 
@@ -402,8 +402,8 @@ class FarewellCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final me = ref.watch(meProvider).valueOrNull;
-    final family = ref.watch(familyProvider(familyId)).valueOrNull;
+    final me = ref.watch(meProvider).value;
+    final family = ref.watch(familyProvider(familyId)).value;
     final member = family?.members.where((m) => m.userId == me?.id).firstOrNull;
     final lastDay = member?.lastDay;
     if (me == null || member == null || lastDay == null || lastDay != _dateOnly(DateTime.now())) return const SizedBox.shrink();
@@ -415,9 +415,9 @@ class FarewellCard extends ConsumerWidget {
     final children = watchPeople(ref, familyId);
     final first = me.displayName.split(' ').first;
     final handoffDone = children.isNotEmpty &&
-        children.every((c) => ref.watch(handoffDraftProvider((familyId, c.id))).valueOrNull?.sent != null);
+        children.every((c) => ref.watch(handoffDraftProvider((familyId, c.id))).value?.sent != null);
     final notesDone = children.isNotEmpty &&
-        children.every((c) => ref.watch(caregiverNotesProvider((familyId, c.id))).valueOrNull?.any((n) => n.mine) ?? false);
+        children.every((c) => ref.watch(caregiverNotesProvider((familyId, c.id))).value?.any((n) => n.mine) ?? false);
     final nextChild = children.isEmpty ? null : children.first;
 
     Widget item(Key key, String title, String sub, bool done, VoidCallback? onTap) => InkWell(
@@ -513,7 +513,7 @@ class _CaregiverNotesScreenState extends ConsumerState<CaregiverNotesScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final children = watchPeople(ref, familyId);
     final child = children.where((c) => c.id == _childId).firstOrNull;
@@ -523,7 +523,7 @@ class _CaregiverNotesScreenState extends ConsumerState<CaregiverNotesScreen> {
     final locale = _locale(context);
 
     // Start the form from the person's own note for this child.
-    if (_loadedFor != _childId && notes.valueOrNull != null) {
+    if (_loadedFor != _childId && notes.value != null) {
       _loadedFor = _childId;
       final mine = notes.value!.where((n) => n.mine).firstOrNull;
       _routines.text = mine?.routines ?? '';
@@ -638,7 +638,7 @@ class ChildNotesTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final notes = ref.watch(caregiverNotesProvider((familyId, childId))).valueOrNull ?? const [];
+    final notes = ref.watch(caregiverNotesProvider((familyId, childId))).value ?? const [];
     final caregiver = ref.watch(isCaregiverProvider);
     if (notes.isEmpty && !caregiver) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
@@ -670,7 +670,7 @@ class FormerCaregiversSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (ref.watch(isCaregiverProvider)) return const SizedBox.shrink();
-    final list = ref.watch(formerCaregiversProvider(familyId)).valueOrNull ?? const [];
+    final list = ref.watch(formerCaregiversProvider(familyId)).value ?? const [];
     if (list.isEmpty) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);

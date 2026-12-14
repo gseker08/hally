@@ -57,7 +57,7 @@ class EasyMessagesSlot extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final list = ref.watch(kidChatListProvider).valueOrNull;
+    final list = ref.watch(kidChatListProvider).value;
     if (list == null || list.chats.isEmpty || top != (list.totalUnread > 0)) return const SizedBox.shrink();
     return Padding(
       padding: top ? const EdgeInsets.only(bottom: HallySpace.sm + 2) : const EdgeInsets.only(top: HallySpace.sm + 2),
@@ -75,7 +75,7 @@ class EasyMessagesCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final list = ref.watch(kidChatListProvider).valueOrNull;
+    final list = ref.watch(kidChatListProvider).value;
     if (list == null || list.chats.isEmpty) return const SizedBox.shrink();
     final unread = list.totalUnread;
     Future<void> open() => openEasyMessages(context, ref, list);

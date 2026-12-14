@@ -163,7 +163,7 @@ class _WeeklyReportScreenState extends ConsumerState<WeeklyReportScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final report = ref.watch(weeklyReportProvider((familyId, _offset)));
 

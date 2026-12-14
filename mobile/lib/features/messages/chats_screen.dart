@@ -36,7 +36,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
   StreamSubscription<ChatMessageEvent>? _live;
 
   void _refresh() {
-    final familyId = ref.read(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.read(meProvider).value?.primaryFamily?.id;
     if (familyId != null) ref.invalidate(chatListProvider(familyId));
   }
 
@@ -59,7 +59,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final me = ref.watch(meProvider).valueOrNull;
+    final me = ref.watch(meProvider).value;
     final familyId = me?.primaryFamily?.id;
     if (me == null || familyId == null) return const Scaffold(body: HallyLoading());
     final chats = ref.watch(chatListProvider(familyId));
@@ -173,8 +173,8 @@ class _ChatTile extends ConsumerWidget {
     final theme = Theme.of(context);
     final last = chat.lastMessage;
     final title = chat.isFamily ? l10n.chatFamily : (chat.otherName ?? l10n.chatFormerMember);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
-    final family = familyId == null ? null : ref.watch(familyProvider(familyId)).valueOrNull;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
+    final family = familyId == null ? null : ref.watch(familyProvider(familyId)).value;
     final isCaregiver = ref.watch(isCaregiverProvider);
     // A photo shows as "📷 Fotoğraf" (or "📷 caption"), a voice message as "🎤 Sesli mesaj 0:12".
     final text = last == null ? '' : chatPreview(last, photo: l10n.chatPhoto, voice: l10n.chatVoice);
@@ -196,7 +196,7 @@ class _ChatTile extends ConsumerWidget {
             : member.isCaregiver
                 ? l10n.callRoleCaregiver
                 : l10n.callRoleParent;
-    final callable = ref.watch(callContactsProvider).valueOrNull;
+    final callable = ref.watch(callContactsProvider).value;
     final canCall = (chat.isFamily ? !isCaregiver : chat.paired && (chat.isChild || member != null)) &&
         (callable?.contains(chat.isFamily ? familyChatKey : chat.key) ?? false);
     Future<void> open() async {
@@ -275,7 +275,7 @@ class _ChatsButtonState extends ConsumerState<ChatsButton> {
   StreamSubscription<ChatMessageEvent>? _live;
 
   void _refresh() {
-    final familyId = ref.read(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.read(meProvider).value?.primaryFamily?.id;
     if (familyId != null) ref.invalidate(chatListProvider(familyId));
   }
 
@@ -303,8 +303,8 @@ class _ChatsButtonState extends ConsumerState<ChatsButton> {
   Widget build(BuildContext context) {
     // A new sign-in replaces the connection: follow it.
     ref.listen(chatRealtimeProvider, (_, next) => _listen(next));
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
-    final unread = familyId == null ? 0 : ref.watch(chatListProvider(familyId)).valueOrNull?.totalUnread ?? 0;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
+    final unread = familyId == null ? 0 : ref.watch(chatListProvider(familyId)).value?.totalUnread ?? 0;
     return IconButton(
       key: const Key('today.chats'),
       tooltip: AppLocalizations.of(context).chatsTitle,

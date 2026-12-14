@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
@@ -84,14 +85,14 @@ class PrepScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final caregiver = ref.watch(isCaregiverProvider);
     final children = watchPeople(ref, familyId);
     final templates = ref.watch(prepTemplatesProvider(familyId));
     final removed = ref.watch(_removedTemplatesProvider);
-    final tomorrow = ref.watch(prepListsProvider(prepKey(familyId, prepTomorrow()))).valueOrNull ?? const <PrepList>[];
-    final bags = ref.watch(schoolProvider(familyId)).valueOrNull?.bags ?? const <Bag>[];
+    final tomorrow = ref.watch(prepListsProvider(prepKey(familyId, prepTomorrow()))).value ?? const <PrepList>[];
+    final bags = ref.watch(schoolProvider(familyId)).value?.bags ?? const <Bag>[];
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.prepTitle)),
@@ -337,11 +338,11 @@ class _PrepTemplateScreenState extends ConsumerState<PrepTemplateScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final children = watchPeople(ref, familyId);
     if (widget.templateId != null && !_loaded) {
-      final t = ref.watch(prepTemplatesProvider(familyId)).valueOrNull?.where((t) => t.id == widget.templateId).firstOrNull;
+      final t = ref.watch(prepTemplatesProvider(familyId)).value?.where((t) => t.id == widget.templateId).firstOrNull;
       if (t == null) return const Scaffold(body: HallyLoading());
       _load(t);
     }
@@ -585,11 +586,11 @@ class _PrepTomorrowScreenState extends ConsumerState<PrepTomorrowScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final children = watchPeople(ref, familyId);
     final lists = ref.watch(prepListsProvider(prepKey(familyId, prepTomorrow())));
-    final bags = ref.watch(schoolProvider(familyId)).valueOrNull?.bags ?? const <Bag>[];
+    final bags = ref.watch(schoolProvider(familyId)).value?.bags ?? const <Bag>[];
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.prepTomorrowTitle)),
@@ -655,7 +656,7 @@ class PrepTodayCard extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final b = theme.brightness;
-    final lists = ref.watch(prepListsProvider(prepKey(familyId, prepTomorrow()))).valueOrNull ?? const <PrepList>[];
+    final lists = ref.watch(prepListsProvider(prepKey(familyId, prepTomorrow()))).value ?? const <PrepList>[];
     final filter = ref.watch(childFilterProvider);
     final shown = lists.where((l) => l.items.isNotEmpty && (filter == null || l.childIds.contains(filter))).toList();
     if (shown.isEmpty) return const SizedBox.shrink();

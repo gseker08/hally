@@ -253,7 +253,7 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           home: Consumer(builder: (context, ref, _) {
             ref.watch(kidCallContactsProvider);
-            final home = ref.watch(easyHomeProvider).valueOrNull;
+            final home = ref.watch(easyHomeProvider).value;
             return home == null ? const SizedBox() : EasyHomeView(home: home, onHelp: () async => helps.add('help'));
           }),
         ),

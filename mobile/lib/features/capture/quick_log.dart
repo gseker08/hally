@@ -59,9 +59,9 @@ class _QuickLogState extends ConsumerState<QuickLog> {
     final fits = trackersForAge(childAge(child, DateTime.now()));
     final f = widget.familyId;
 
-    final asleep = ref.watch(sleepStatusProvider(f)).valueOrNull?[child.id]?.asleep != null;
-    final screenOn = ref.watch(screenTimeProvider(f)).valueOrNull?[child.id]?.isRunning ?? false;
-    final studyOn = ref.watch(studyStatusProvider(f)).valueOrNull?[child.id]?.isRunning ?? false;
+    final asleep = ref.watch(sleepStatusProvider(f)).value?[child.id]?.asleep != null;
+    final screenOn = ref.watch(screenTimeProvider(f)).value?[child.id]?.isRunning ?? false;
+    final studyOn = ref.watch(studyStatusProvider(f)).value?[child.id]?.isRunning ?? false;
     final name = child.firstName;
 
     final tiles = <Widget>[

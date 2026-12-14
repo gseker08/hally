@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/auth/auth_repository.dart';
@@ -62,7 +63,7 @@ class KidsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     // A relative's profile: the second tab is their page.
     if (ref.watch(activeElderProvider(familyId)) != null) return const ElderProfileScreen(asTab: true);
@@ -199,15 +200,15 @@ class _ChildDayState extends ConsumerState<_ChildDay> {
     String dur(int m) => formatSleepMinutes(m, lang: lang);
     final c = widget.child;
     final day = insightsDay(widget.now);
-    final data = ref.watch(childInsightsProvider((widget.familyId, c.id, day, day))).valueOrNull;
+    final data = ref.watch(childInsightsProvider((widget.familyId, c.id, day, day))).value;
     final today = data?.days.lastOrNull;
     final age = childAge(c, widget.now);
     // A caregiver without health permission doesn't get the health card at all.
     final fits = trackersForAge(age).where((t) => t != Tracker.health || ref.watch(canSeeHealthProvider)).toSet();
 
-    final nextExam = (ref.watch(examsProvider(widget.familyId)).valueOrNull ?? const <Exam>[]).where((e) => e.childId == c.id && e.upcoming).firstOrNull;
+    final nextExam = (ref.watch(examsProvider(widget.familyId)).value ?? const <Exam>[]).where((e) => e.childId == c.id && e.upcoming).firstOrNull;
 
-    final bag = ref.watch(schoolProvider(widget.familyId)).valueOrNull?.bagOf(c.id);
+    final bag = ref.watch(schoolProvider(widget.familyId)).value?.bagOf(c.id);
 
     _TileData tile(Tracker t) => switch (t) {
           Tracker.study => _TileData(t, HallyIcons.bookOpen, HallyModule.study, l10n.studyTitle, '/study?child=${c.id}',

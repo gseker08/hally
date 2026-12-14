@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -52,9 +53,9 @@ class _ElderAlertsCardState extends ConsumerState<ElderAlertsCard> {
 
   @override
   Widget build(BuildContext context) {
-    final family = ref.watch(familyProvider(widget.familyId)).valueOrNull;
+    final family = ref.watch(familyProvider(widget.familyId)).value;
     if (family == null || family.elders.isEmpty) return const SizedBox.shrink();
-    final all = ref.watch(elderStatusProvider(widget.familyId)).valueOrNull ?? const <ElderStatus>[];
+    final all = ref.watch(elderStatusProvider(widget.familyId)).value ?? const <ElderStatus>[];
     final list = [
       for (final s in all)
         if (widget.personId == null || s.personId == widget.personId) s,
@@ -237,7 +238,7 @@ class _HelpCallCardState extends ConsumerState<HelpCallCard> {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
     final h = widget.help;
-    final me = ref.watch(meProvider).valueOrNull?.id;
+    final me = ref.watch(meProvider).value?.id;
     final bg = dark ? HallyColors.cherryStrongDark : HallyColors.cherryStrong;
     final fg = dark ? HallyColors.canvasDark : Colors.white;
     final time = TimeOfDay.fromDateTime(h.createdAt).format(context);
@@ -392,11 +393,11 @@ class HelpCallScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final help = ref.watch(helpCallProvider((familyId, helpId)));
-    final family = ref.watch(familyProvider(familyId)).valueOrNull;
-    final status = ref.watch(elderStatusProvider(familyId)).valueOrNull ?? const <ElderStatus>[];
+    final family = ref.watch(familyProvider(familyId)).value;
+    final status = ref.watch(elderStatusProvider(familyId)).value ?? const <ElderStatus>[];
     return Scaffold(
       appBar: AppBar(title: Text(l10n.helpScreenTitle)),
       body: help.when(
@@ -430,7 +431,7 @@ class EasyModeSettingsCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final status = (ref.watch(elderStatusProvider(familyId)).valueOrNull ?? const <ElderStatus>[]).where((s) => s.personId == personId).firstOrNull;
+    final status = (ref.watch(elderStatusProvider(familyId)).value ?? const <ElderStatus>[]).where((s) => s.personId == personId).firstOrNull;
     final time = status?.checkInBy;
     return Card(
       child: Column(children: [

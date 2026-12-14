@@ -32,6 +32,7 @@ import 'live_now.dart';
 import 'next_up.dart';
 import 'today_bento.dart';
 import 'today_shelf.dart';
+import 'widget_add.dart' show WidgetHintCard;
 import '../profile/profile_screen.dart';
 import '../profile/theme_sheet.dart' show ThemeToggleButton;
 import '../school/school_screens.dart' show TodayBagCards;
@@ -57,7 +58,7 @@ class TodayScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final me = ref.watch(meProvider).valueOrNull;
+    final me = ref.watch(meProvider).value;
     final familyId = me?.primaryFamily?.id;
     if (me == null || familyId == null) return const Scaffold(body: HallyLoading());
     final pregnancy = ref.watch(activePregnancyProvider(familyId));
@@ -65,7 +66,7 @@ class TodayScreen extends ConsumerWidget {
     final elder = ref.watch(activeElderProvider(familyId));
     if (elder != null) return ElderTodayScreen(familyId: familyId, elder: elder);
     final today = ref.watch(todayProvider(familyId));
-    final family = ref.watch(familyProvider(familyId)).valueOrNull;
+    final family = ref.watch(familyProvider(familyId)).value;
 
     return Scaffold(
       body: RefreshIndicator(
@@ -82,7 +83,7 @@ class TodayScreen extends ConsumerWidget {
             SliverToBoxAdapter(
               child: TodayHero(
                 name: me.displayName,
-                data: today.valueOrNull,
+                data: today.value,
                 caregiverFor: _caregiverFor(context, ref, familyId),
                 tip: TodayTipCard(familyId: familyId),
                 streak: StreakPill(familyId: familyId),
@@ -120,7 +121,7 @@ class TodayScreen extends ConsumerWidget {
   String? _caregiverFor(BuildContext context, WidgetRef ref, String familyId) {
     if (!ref.watch(isCaregiverProvider)) return null;
     // The server only sends a caregiver the children they look after.
-    final children = ref.watch(familyProvider(familyId)).valueOrNull?.children ?? const [];
+    final children = ref.watch(familyProvider(familyId)).value?.children ?? const [];
     if (children.isEmpty) return null;
     return AppLocalizations.of(context).caregiverTodayLine(children.map((c) => c.firstName).join(', '));
   }
@@ -144,7 +145,7 @@ class TodayScreen extends ConsumerWidget {
     var i = 0;
     final caregiver = ref.watch(isCaregiverProvider);
     if (!caregiver) return _parentBody(context, ref, d, rest, familyId);
-    final focus = caregiver ? null : ref.watch(focusProvider(familyId)).valueOrNull;
+    final focus = caregiver ? null : ref.watch(focusProvider(familyId)).value;
     // Cards for areas this parent did not choose stay off Today; ones that wait for an approval always show.
     final cherries = focus?.shows(FocusArea.cherries) ?? true;
     return [
@@ -217,6 +218,7 @@ class TodayScreen extends ConsumerWidget {
         HallySectionHeader(title: l10n.todayEvents, color: HallyModule.calendar, count: rest.events.length),
         for (final (n, e) in rest.events.indexed) HallyEntrance(index: i++, child: TodayEventTile(event: e, familyId: familyId, last: n == rest.events.length - 1)),
       ],
+      const WidgetHintCard(),
     ];
   }
 
@@ -225,7 +227,7 @@ class TodayScreen extends ConsumerWidget {
   /// timeline). Module cards come only from the areas this parent chose, at most three.
   List<Widget> _parentBody(BuildContext context, WidgetRef ref, TodayData d, TodayData rest, String familyId) {
     final l10n = AppLocalizations.of(context);
-    final focus = ref.watch(focusProvider(familyId)).valueOrNull;
+    final focus = ref.watch(focusProvider(familyId)).value;
     final chores = choresToday(ref, familyId);
     final flowCount = rest.overdue.length + rest.dueToday.length + rest.events.length + chores.where((c) => !c.done).length;
     return [
@@ -250,6 +252,7 @@ class TodayScreen extends ConsumerWidget {
       ] else
         TodayFlow(key: const Key('today.flow'), familyId: familyId, data: rest, chores: chores),
       ...todayModuleCards(ref, familyId, focus),
+      const WidgetHintCard(),
     ];
   }
 }

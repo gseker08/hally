@@ -45,7 +45,7 @@ class CaregiverHandoffCard extends ConsumerWidget {
           for (final c in children) ...[
             const SizedBox(height: HallySpace.sm),
             Builder(builder: (context) {
-              final sent = ref.watch(handoffDraftProvider((familyId, c.id))).valueOrNull?.sent;
+              final sent = ref.watch(handoffDraftProvider((familyId, c.id))).value?.sent;
               return Row(children: [
                 Expanded(
                   child: Text(
@@ -84,7 +84,7 @@ class ParentHandoffCards extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final reports = (ref.watch(todayHandoffsProvider(familyId)).valueOrNull ?? const []).where((r) => r.thankedAt == null).toList();
+    final reports = (ref.watch(todayHandoffsProvider(familyId)).value ?? const []).where((r) => r.thankedAt == null).toList();
     if (reports.isEmpty) return const SizedBox.shrink();
     return Column(children: [
       for (final r in reports)
@@ -244,7 +244,7 @@ class _ReportPhoto extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final bytes = ref.watch(handoffPhotoProvider((familyId, reportId))).valueOrNull;
+    final bytes = ref.watch(handoffPhotoProvider((familyId, reportId))).value;
     return ClipRRect(
       borderRadius: BorderRadius.circular(14),
       child: SizedBox(
@@ -266,7 +266,7 @@ class HandoffHistoryScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final parent = !ref.watch(isCaregiverProvider);
     final key = (familyId, childId ?? '');

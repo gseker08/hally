@@ -30,7 +30,7 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final familyId = ref.watch(meProvider).valueOrNull?.primaryFamily?.id;
+    final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final album = ref.watch(albumProvider(familyId));
     final children = watchPeople(ref, familyId);
@@ -142,7 +142,7 @@ class AlbumTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final bytes = ref.watch(albumPhotoBytesProvider((familyId, photo.id))).valueOrNull;
+    final bytes = ref.watch(albumPhotoBytesProvider((familyId, photo.id))).value;
     final tagged = [for (final c in children) if (photo.childIds.contains(c.id)) c];
     return ClipRRect(
       borderRadius: BorderRadius.circular(10),
@@ -196,11 +196,11 @@ class AlbumPhotoPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final photo = ref.watch(albumProvider(familyId)).valueOrNull?.where((p) => p.id == photoId).firstOrNull;
+    final photo = ref.watch(albumProvider(familyId)).value?.where((p) => p.id == photoId).firstOrNull;
     if (photo == null) {
       return Scaffold(backgroundColor: Colors.black, appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white));
     }
-    final bytes = ref.watch(albumPhotoBytesProvider((familyId, photoId))).valueOrNull;
+    final bytes = ref.watch(albumPhotoBytesProvider((familyId, photoId))).value;
     final children = watchPeople(ref, familyId);
     final tagged = [for (final c in children) if (photo.childIds.contains(c.id)) c.firstName];
     final theme = Theme.of(context);
@@ -308,7 +308,7 @@ class AlbumPhotoPage extends ConsumerWidget {
                               final key = photo.chatKey!;
                               final other = photo.fromFamilyChat
                                   ? null
-                                  : ref.read(familyProvider(familyId)).valueOrNull?.members.where((m) => m.userId == key).firstOrNull?.displayName;
+                                  : ref.read(familyProvider(familyId)).value?.members.where((m) => m.userId == key).firstOrNull?.displayName;
                               final router = GoRouter.of(context);
                               Navigator.of(context).pop();
                               router.push('/chats/$key', extra: other);

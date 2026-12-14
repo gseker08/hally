@@ -217,7 +217,7 @@ final pregnanciesProvider =
 /// Pregnancies that get their own "Bebeğimiz" profile: the user's own and those shared in full. A countdown viewer
 /// only gets a line on Today.
 final pregnancyProfilesProvider = Provider.family<List<Pregnancy>, String>((ref, familyId) {
-  final all = ref.watch(pregnanciesProvider(familyId)).valueOrNull ?? const <Pregnancy>[];
+  final all = ref.watch(pregnanciesProvider(familyId)).value ?? const <Pregnancy>[];
   return [for (final p in all) if (p.full && p.bornAt == null) p];
 });
 
@@ -229,13 +229,13 @@ final activePregnancyProvider = Provider.family<Pregnancy?, String>((ref, family
   final id = ref.watch(careProfileProvider).elderId;
   final picked = profiles.where((p) => p.id == id).firstOrNull;
   if (picked != null) return picked;
-  final family = ref.watch(familyProvider(familyId)).valueOrNull;
+  final family = ref.watch(familyProvider(familyId)).value;
   if (family != null && family.people.isEmpty) return profiles.first;
   return null;
 });
 
 /// The user's own active pregnancy, if any (to offer "Bebek bekliyorum" only when there is none).
 final myPregnancyProvider = Provider.family<Pregnancy?, String>((ref, familyId) {
-  final all = ref.watch(pregnanciesProvider(familyId)).valueOrNull ?? const <Pregnancy>[];
+  final all = ref.watch(pregnanciesProvider(familyId)).value ?? const <Pregnancy>[];
   return all.where((p) => p.mine && p.bornAt == null).firstOrNull;
 });

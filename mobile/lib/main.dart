@@ -90,6 +90,8 @@ class _SessionRootState extends State<_SessionRoot> {
   @override
   Widget build(BuildContext context) => ProviderScope(
         key: ValueKey(_generation),
+        // Riverpod 3 retries failed providers by itself; Hally shows the error with its own retry button instead.
+        retry: (retryCount, error) => null,
         overrides: [
           initialLanguageProvider.overrideWithValue(_language),
           initialThemeChoiceProvider.overrideWithValue(_theme),
