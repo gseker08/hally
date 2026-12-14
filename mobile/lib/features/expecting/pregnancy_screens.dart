@@ -422,6 +422,8 @@ class PregnancyTodayScreen extends ConsumerWidget {
             const SizedBox(height: HallySpace.md),
             _Shortcuts(items: [
               _Shortcut('weeks', HallyIcons.babyCarriage, HallyModule.health, l10n.pregnancyShortcutWeeks, '/pregnancy/${p.id}/weeks'),
+              _Shortcut('kicks', HallyIcons.heartbeat, HallyModule.health, l10n.pregnancyKicksTitle, '/pregnancy/${p.id}/kicks'),
+              _Shortcut('memories', HallyIcons.bookOpen, HallyModule.kids, l10n.pregnancyMemoriesTitle, '/pregnancy/${p.id}/memories'),
               _Shortcut('prep', HallyIcons.listChecks, HallyModule.tasks, l10n.pregnancyShortcutPrep, '/prep'),
               _Shortcut('calendar', HallyIcons.calendarCheck, HallyModule.calendar, l10n.pregnancyShortcutCalendar, '/calendar'),
               if (p.mine) _Shortcut('sharing', HallyIcons.eye, HallyModule.messages, l10n.pregnancySharingTitle, '/pregnancy/${p.id}/sharing'),
