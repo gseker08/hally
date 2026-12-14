@@ -9,6 +9,8 @@ import android.media.ToneGenerator
 import android.os.Build
 import android.net.Uri
 import android.net.VpnService
+import android.os.Bundle
+import android.view.WindowManager
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -28,6 +30,8 @@ class MainActivity : FlutterFragmentActivity() {
                 "ringtone" -> { stopCallSounds(); startRingtone() }
                 "ringback" -> { stopCallSounds(); startRingback() }
                 "stop" -> stopCallSounds()
+                // While a call rings or runs, Hally shows over the lock screen like the phone app does; off again after.
+                "overLock" -> showOverLock(call.arguments == true)
                 else -> { result.notImplemented(); return@setMethodCallHandler }
             }
             result.success(null)
@@ -87,6 +91,36 @@ class MainActivity : FlutterFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // Opened by the ringing call's full-screen notification on a locked phone: show the call over the lock screen
+        // straight away, before Flutter has started. Flutter turns it off again if the call is already over.
+        if (isCallNotification(intent)) showOverLock(true)
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        if (isCallNotification(intent)) showOverLock(true)
+        super.onNewIntent(intent)
+    }
+
+    // flutter_local_notifications puts the notification's payload (NotificationTarget JSON) in the "payload" extra.
+    private fun isCallNotification(intent: Intent?): Boolean =
+        intent?.getStringExtra("payload")?.contains("\"type\":\"call\"") == true
+
+    private fun showOverLock(on: Boolean) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(on)
+            setTurnScreenOn(on)
+        } else {
+            @Suppress("DEPRECATION")
+            val flags = WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+            if (on) window.addFlags(flags) else window.clearFlags(flags)
+        }
+        // Keeps the screen awake while the call is on; the keyguard itself stays until the call ends (no unlock needed).
+        if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
     @Deprecated("Deprecated in Android, still the way to get the VPN consent result")
