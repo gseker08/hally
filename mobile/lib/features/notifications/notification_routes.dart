@@ -69,7 +69,7 @@ String? notificationRoute(String? kind, {String? targetKind, String? targetId, S
     'VisitTurn' || 'VisitOverdue' when id != null => '/visits?person=$id',
     'VisitTurn' || 'VisitOverdue' => '/visits',
     'DutyDone' => '/school-run',
-    'ShoppingHeadingOut' => '/shopping',
+    'ShoppingHeadingOut' || 'ElderNeedAdded' || 'ElderNeedTaken' || 'ElderNeedOpen' => '/shopping',
     'TrialEnding' => '/plan',
     'ReferralJoined' => '/invite-family',
     _ => null,

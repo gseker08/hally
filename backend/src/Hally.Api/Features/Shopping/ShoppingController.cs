@@ -14,15 +14,24 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Hally.Api.Features.Shopping;
 
+/// <param name="ForPersonId">A relative this is for ("Babam için"); null for the household.</param>
+/// <param name="AddedByPerson">The relative wrote it on their own phone (then <paramref name="AddedByName"/> is their first name).</param>
+/// <param name="NeededToday">"Bugün lazım".</param>
+/// <param name="Health">A medicine or other health item, shown only to adults allowed to see the person's health data.</param>
+/// <param name="TakenByUserId">"Ben alırım": who is bringing it.</param>
+/// <param name="ExpenseId">The expense written after buying it.</param>
 public record ShoppingItemDto(Guid Id, string Text, string? Quantity, Guid? AddedByUserId, string? AddedByName, DateTimeOffset CreatedAt,
-    DateTimeOffset? CheckedAt, Guid? CheckedByUserId, string? CheckedByName);
+    DateTimeOffset? CheckedAt, Guid? CheckedByUserId, string? CheckedByName, Guid? ForPersonId = null, bool AddedByPerson = false,
+    bool NeededToday = false, bool Health = false, Guid? TakenByUserId = null, string? TakenByName = null, DateTimeOffset? TakenAt = null,
+    Guid? ExpenseId = null, decimal? ExpenseAmount = null);
 
 /// <param name="Open">Still to buy, oldest first.</param>
 /// <param name="Checked">Bought, newest first, until someone clears them.</param>
 public record ShoppingListDto(IReadOnlyList<ShoppingItemDto> Open, IReadOnlyList<ShoppingItemDto> Checked);
 
 /// <summary>Several lines at once ("süt, ekmek, 2 kg elma" or one per line) are split into items.</summary>
-public record AddShoppingItemsRequest(string Text, string? Quantity = null);
+/// <param name="ForPersonId">A relative these are for ("Babam için").</param>
+public record AddShoppingItemsRequest(string Text, string? Quantity = null, Guid? ForPersonId = null, bool NeededToday = false, bool Health = false);
 
 /// <summary>Null fields stay as they are.</summary>
 public record UpdateShoppingItemRequest(string? Text = null, string? Quantity = null, bool? Checked = null);
@@ -50,13 +59,62 @@ public class AddShoppingItemsRequestValidator : AbstractValidator<AddShoppingIte
 [Authorize(Policy = Policies.FamilyMember)]
 [CaregiverAllowed]
 [Route("api/v1/families/{familyId:guid}/shopping")]
-public class ShoppingController(HallyDbContext db, IHubContext<ChatHub, IChatClient> hub, IPushSender push, TimeProvider clock, ILogger<ShoppingController> logger)
+public class ShoppingController(HallyDbContext db, IHubContext<ChatHub, IChatClient> hub, IPushSender push, ElderNeedService needs, TimeProvider clock,
+    ILogger<ShoppingController> logger)
     : ControllerBase
 {
     public const int MaxOpenItems = 300;
 
     [HttpGet]
     public Task<ShoppingListDto> Get(Guid familyId, CancellationToken ct) => LoadAsync(familyId, ct);
+
+    /// <summary>"Ben alırım": I am bringing it. 409 <c>shopping.already_taken</c> when someone else said it first.</summary>
+    [HttpPost("items/{itemId:guid}/take")]
+    public async Task<ShoppingListDto> Take(Guid familyId, Guid itemId, CancellationToken ct)
+    {
+        var item = await Find(familyId, itemId, ct);
+        var me = User.UserId();
+        if (item.TakenByUserId is { } other && other != me)
+        {
+            throw new Features.Proposals.ConflictException("shopping.already_taken", "Someone else is already bringing it.");
+        }
+
+        if (item.IsChecked)
+        {
+            throw new Features.Proposals.ConflictException("shopping.already_bought", "It was already bought.");
+        }
+
+        var first = item.TakenByUserId is null;
+        item.Take(me, clock.GetUtcNow());
+        await db.SaveChangesAsync(ct);
+        if (first && item.ForPersonId is not null)
+        {
+            await needs.TakenAsync(item, me, ct);
+        }
+
+        await AnnounceAsync(familyId, ct);
+        return await LoadAsync(familyId, ct);
+    }
+
+    /// <summary>"Vazgeç": only the one bringing it (or a parent) frees it again.</summary>
+    [HttpDelete("items/{itemId:guid}/take")]
+    public async Task<ShoppingListDto> Release(Guid familyId, Guid itemId, CancellationToken ct)
+    {
+        var item = await Find(familyId, itemId, ct);
+        if (item.TakenByUserId is { } holder && holder != User.UserId() && !HttpContext.IsParent())
+        {
+            throw new ForbiddenException("shopping.not_yours", "Only the one bringing it can let it go.");
+        }
+
+        if (!item.IsChecked)
+        {
+            item.Release();
+            await db.SaveChangesAsync(ct);
+            await AnnounceAsync(familyId, ct);
+        }
+
+        return await LoadAsync(familyId, ct);
+    }
 
     /// <summary>Adds one or more items. An item already open on the list (same text, any case) is not added twice.</summary>
     [HttpPost("items")]
@@ -67,6 +125,16 @@ public class ShoppingController(HallyDbContext db, IHubContext<ChatHub, IChatCli
         if (lines.Count == 0)
         {
             throw new Domain.Common.DomainException("shopping.text_invalid", "Nothing to add.");
+        }
+
+        if (request.ForPersonId is { } pid)
+        {
+            var access = HttpContext.Access();
+            if (!await db.Children.AnyAsync(c => c.FamilyId == familyId && c.Id == pid && c.Kind == Hally.Domain.Families.CareKind.Elder, ct)
+                || !access.SeesChild(pid) || (request.Health && !access.SeesHealth(pid)))
+            {
+                throw new NotFoundException("child.not_found", "Person not found.");
+            }
         }
 
         var open = await db.ShoppingItems.Where(i => i.FamilyId == familyId && i.CheckedAt == null).ToListAsync(ct);
@@ -81,7 +149,7 @@ public class ShoppingController(HallyDbContext db, IHubContext<ChatHub, IChatCli
         foreach (var line in lines)
         {
             var key = ShoppingItem.Normalize(line);
-            if (open.Concat(added).FirstOrDefault(i => ShoppingItem.Normalize(i.Text) == key) is { } dup)
+            if (open.Concat(added).FirstOrDefault(i => i.ForPersonId == request.ForPersonId && ShoppingItem.Normalize(i.Text) == key) is { } dup)
             {
                 if (!added.Contains(dup))
                 {
@@ -93,7 +161,11 @@ public class ShoppingController(HallyDbContext db, IHubContext<ChatHub, IChatCli
 
             // A single line takes the quantity field; several lines keep their own text as typed.
             // One microsecond apart, so the list keeps the order they were typed in (Postgres stores microseconds).
-            var item = new ShoppingItem(familyId, User.UserId(), line, lines.Count == 1 ? request.Quantity : null, now.AddMicroseconds(added.Count));
+            var at = now.AddMicroseconds(added.Count);
+            var quantity = lines.Count == 1 ? request.Quantity : null;
+            var item = request.ForPersonId is { } person
+                ? ShoppingItem.ForPerson(familyId, person, User.UserId(), line, quantity, request.NeededToday, request.Health, at)
+                : new ShoppingItem(familyId, User.UserId(), line, quantity, at);
             db.ShoppingItems.Add(item);
             added.Add(item);
         }
@@ -105,7 +177,7 @@ public class ShoppingController(HallyDbContext db, IHubContext<ChatHub, IChatCli
         }
 
         var list = await LoadAsync(familyId, ct);
-        var all = list.Open.ToDictionary(i => i.Id);
+        var all = list.Open.Concat(list.Checked).ToDictionary(i => i.Id);
         return StatusCode(201, new AddShoppingResult(
             added.Select(i => all[i.Id]).ToList(),
             existing.Where(i => all.ContainsKey(i.Id)).Select(i => all[i.Id]).ToList(),
@@ -151,7 +223,8 @@ public class ShoppingController(HallyDbContext db, IHubContext<ChatHub, IChatCli
     [HttpPost("clear-checked")]
     public async Task<ShoppingListDto> ClearChecked(Guid familyId, CancellationToken ct)
     {
-        await db.ShoppingItems.Where(i => i.FamilyId == familyId && i.CheckedAt != null).ExecuteDeleteAsync(ct);
+        var visible = (await LoadAsync(familyId, ct)).Checked.Select(i => i.Id).ToList();
+        await db.ShoppingItems.Where(i => i.FamilyId == familyId && i.CheckedAt != null && visible.Contains(i.Id)).ExecuteDeleteAsync(ct);
         await AnnounceAsync(familyId, ct);
         return await LoadAsync(familyId, ct);
     }
@@ -220,18 +293,44 @@ public class ShoppingController(HallyDbContext db, IHubContext<ChatHub, IChatCli
             .Select(l => l.Length > ShoppingItem.MaxTextLength ? l[..ShoppingItem.MaxTextLength] : l)
             .ToList();
 
-    private async Task<ShoppingItem> Find(Guid familyId, Guid itemId, CancellationToken ct) =>
-        await db.ShoppingItems.FirstOrDefaultAsync(i => i.FamilyId == familyId && i.Id == itemId, ct)
-        ?? throw new NotFoundException("shopping.not_found", "Item not found.");
+    private async Task<ShoppingItem> Find(Guid familyId, Guid itemId, CancellationToken ct)
+    {
+        var item = await db.ShoppingItems.FirstOrDefaultAsync(i => i.FamilyId == familyId && i.Id == itemId, ct);
+        return item is not null && Sees(HttpContext.Access(), item, User.UserId())
+            ? item
+            : throw new NotFoundException("shopping.not_found", "Item not found.");
+    }
+
+    /// <summary>Household lines are for everyone on the list. A relative's needs: parents, and a caregiver or "Aile üyesi"
+    /// who looks after that person or is bringing it; a health item only with the health permission.</summary>
+    public static bool Sees(FamilyAccessInfo access, ShoppingItem item, Guid me) =>
+        item.ForPersonId is not { } p
+        || ((access.SeesChild(p) || item.TakenByUserId == me) && (!item.Health || access.SeesHealth(p)));
 
     private async Task<ShoppingListDto> LoadAsync(Guid familyId, CancellationToken ct)
     {
-        var items = await db.ShoppingItems.AsNoTracking().Where(i => i.FamilyId == familyId).ToListAsync(ct);
-        var userIds = items.SelectMany(i => new[] { i.AddedByUserId, i.CheckedByUserId }).OfType<Guid>().Distinct().ToList();
+        var access = HttpContext.Access();
+        var me = User.UserId();
+        var items = (await db.ShoppingItems.AsNoTracking().Where(i => i.FamilyId == familyId).ToListAsync(ct)).Where(i => Sees(access, i, me)).ToList();
+        var userIds = items.SelectMany(i => new[] { i.AddedByUserId, i.CheckedByUserId, i.TakenByUserId }).OfType<Guid>().Distinct().ToList();
         var names = await db.Users.AsNoTracking().Where(u => userIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.DisplayName, ct);
+        var personIds = items.Where(i => i.AddedByPerson).Select(i => i.ForPersonId).OfType<Guid>().Distinct().ToList();
+        var persons = await db.Children.AsNoTracking().Where(c => personIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => c.FirstName, ct);
+        var expenseIds = items.Select(i => i.ExpenseId).OfType<Guid>().ToList();
+        // A care cost's amount shows only to adults who see that cost (the siblings sharing it).
+        var amounts = new Dictionary<Guid, decimal>();
+        if (expenseIds.Count > 0 && access.IsParent)
+        {
+            var view = await HttpContext.RequestServices.GetRequiredService<Expenses.CostAccess>().LoadAsync(familyId, me, ct);
+            amounts = (await db.Expenses.AsNoTracking().Where(e => expenseIds.Contains(e.Id)).ToListAsync(ct)).Where(view.Sees).ToDictionary(e => e.Id, e => e.Amount);
+        }
+
         ShoppingItemDto Dto(ShoppingItem i) => new(i.Id, i.Text, i.Quantity, i.AddedByUserId,
-            i.AddedByUserId is { } a ? names.GetValueOrDefault(a) : null, i.CreatedAt, i.CheckedAt, i.CheckedByUserId,
-            i.CheckedByUserId is { } c ? names.GetValueOrDefault(c) : null);
+            i.AddedByUserId is { } a ? names.GetValueOrDefault(a) : i.AddedByPerson && i.ForPersonId is { } fp ? persons.GetValueOrDefault(fp) : null,
+            i.CreatedAt, i.CheckedAt, i.CheckedByUserId,
+            i.CheckedByUserId is { } c ? names.GetValueOrDefault(c) : null, i.ForPersonId, i.AddedByPerson, i.NeededToday, i.Health, i.TakenByUserId,
+            i.TakenByUserId is { } t ? names.GetValueOrDefault(t) : null, i.TakenAt,
+            i.ExpenseId is { } e && amounts.ContainsKey(e) ? e : null, i.ExpenseId is { } e2 && amounts.TryGetValue(e2, out var amount) ? amount : null);
         return new ShoppingListDto(
             items.Where(i => !i.IsChecked).OrderBy(i => i.CreatedAt).ThenBy(i => i.Text).Select(Dto).ToList(),
             items.Where(i => i.IsChecked).OrderByDescending(i => i.CheckedAt).Select(Dto).ToList());

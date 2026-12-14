@@ -33,6 +33,7 @@ import 'features/capture/intake_screen.dart';
 import 'features/capture/review_screen.dart';
 import 'features/demo/demo_scan_screen.dart';
 import 'features/duties/duties_screen.dart';
+import 'features/expenses/care_costs_screens.dart';
 import 'features/expenses/expenses_screen.dart';
 import 'features/care/departure_screens.dart';
 import 'features/family/caregiver_screen.dart';
@@ -223,7 +224,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/stars', builder: (_, s) => PointsScreen(initialChildId: s.uri.queryParameters['child'])),
       GoRoute(path: '/habits', builder: (_, __) => const HabitsScreen()),
       GoRoute(path: '/school-run', builder: (_, __) => const DutiesScreen()),
-      GoRoute(path: '/expenses', builder: (_, __) => const ExpensesScreen()),
+      GoRoute(path: '/expenses', builder: (_, state) => ExpensesScreen(person: state.uri.queryParameters['person'])),
+      GoRoute(
+          path: '/expenses/summary/:person',
+          builder: (_, state) => CareCostSummaryScreen(personId: state.pathParameters['person']!, month: state.uri.queryParameters['month'])),
+      GoRoute(path: '/expenses/settings/:person', builder: (_, state) => CareCostSettingsScreen(personId: state.pathParameters['person']!)),
       GoRoute(path: '/health', builder: (_, __) => const HealthScreen()),
       GoRoute(path: '/measurements', builder: (_, s) => MeasurementsScreen(personId: s.uri.queryParameters['person'])),
       GoRoute(path: '/visits', builder: (_, s) => VisitsScreen(personId: s.uri.queryParameters['person'])),
@@ -235,7 +240,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/child/:id/moods', builder: (_, s) => MoodScreen(childId: s.pathParameters['id']!)),
       GoRoute(path: '/child/:id/insights', builder: (_, s) => InsightsScreen(childId: s.pathParameters['id']!)),
       GoRoute(path: '/child/:id/apps', builder: (_, s) => ChildAppsScreen(childId: s.pathParameters['id']!, sites: s.uri.queryParameters['tab'] == 'web')),
-      GoRoute(path: '/shopping', builder: (_, __) => const ShoppingScreen()),
+      GoRoute(path: '/shopping', builder: (_, state) => ShoppingScreen(person: state.uri.queryParameters['person'])),
       GoRoute(path: '/map', builder: (_, __) => const FamilyMapScreen()),
       GoRoute(path: '/map/me', builder: (_, __) => const MyLocationScreen()),
       GoRoute(path: '/map/place', builder: (_, s) => PlaceEditScreen(place: s.extra as SavedPlace?)),

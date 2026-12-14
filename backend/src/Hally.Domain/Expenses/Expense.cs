@@ -10,11 +10,21 @@ public enum ExpenseCategory
     Activity,
     Food,
     Other,
+
+    /// <summary>A relative's medicines ("İlaç").</summary>
+    Medicine,
+
+    /// <summary>Diapers, wipes, pads ("Bakım malzemesi").</summary>
+    CareSupplies,
+
+    /// <summary>A paid carer ("Bakıcı").</summary>
+    CareStaff,
 }
 
 /// <summary>
-/// A child-related cost one adult paid. It is split equally among <see cref="SharedWith"/>, the family's adults when it
-/// was added, so someone joining later does not change old shares.
+/// A cost one adult paid, for the household/children or for a relative (<see cref="ChildId"/> of a care person). It is
+/// split among <see cref="SharedWith"/>, fixed when it was added (so someone joining later does not change old shares):
+/// equally, or by <see cref="Weights"/> (percentages in the same order, e.g. 50/25/25).
 /// </summary>
 public class Expense : Entity
 {
@@ -23,7 +33,8 @@ public class Expense : Entity
     private Expense() { }
 
     public Expense(Guid familyId, string title, decimal amount, ExpenseCategory category, DateOnly date, Guid paidByUserId,
-        IReadOnlyList<Guid> sharedWith, Guid? childId, string? note, Guid createdByUserId, DateTimeOffset now)
+        IReadOnlyList<Guid> sharedWith, Guid? childId, string? note, Guid createdByUserId, DateTimeOffset now,
+        IReadOnlyList<int>? weights = null, bool repeatMonthly = false, Guid? repeatOfId = null)
     {
         if (string.IsNullOrWhiteSpace(title) || title.Trim().Length > 80)
         {
@@ -35,7 +46,8 @@ public class Expense : Entity
             throw new DomainException("expense.amount_invalid", "Amount must be above 0, at most 1,000,000, with up to 2 decimals.");
         }
 
-        if (sharedWith.Count == 0 || !sharedWith.Contains(paidByUserId))
+        // The payer can be someone outside the split only for a relative's costs ("Güler'in eşi ödedi").
+        if (sharedWith.Count == 0 || (childId is null && !sharedWith.Contains(paidByUserId)))
         {
             throw new DomainException("expense.share_invalid", "The payer must be one of the adults sharing it.");
         }
@@ -45,13 +57,22 @@ public class Expense : Entity
             throw new DomainException("expense.note_too_long", "Note can be up to 200 characters.");
         }
 
+        var people = sharedWith.Distinct().ToList();
+        if (weights is not null && (weights.Count != people.Count || weights.Any(w => w < 0 || w > 100) || weights.Sum() != 100 || weights.All(w => w == 0)))
+        {
+            throw new DomainException("expense.weights_invalid", "Percentages must be one per person, 0-100, adding up to 100.");
+        }
+
         FamilyId = familyId;
         Title = title.Trim();
         Amount = amount;
         Category = category;
+        Weights = weights?.ToList();
+        RepeatMonthly = repeatMonthly && repeatOfId is null;
+        RepeatOfId = repeatOfId;
         Date = date;
         PaidByUserId = paidByUserId;
-        SharedWith = sharedWith.Distinct().ToList();
+        SharedWith = people;
         ChildId = childId;
         Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
         CreatedByUserId = createdByUserId;
@@ -69,16 +90,37 @@ public class Expense : Entity
     public string? Note { get; private set; }
     public Guid? CreatedByUserId { get; private set; }
 
-    /// <summary>Each sharer's part; rounding leftovers (a kuruş or two) stay with the payer.</summary>
+    /// <summary>Percent per <see cref="SharedWith"/> entry (same order); null splits equally.</summary>
+    public List<int>? Weights { get; private set; }
+
+    /// <summary>"Her ay tekrarla": the first of a series (a paid carer's salary); a copy is added on the same day every month.</summary>
+    public bool RepeatMonthly { get; private set; }
+
+    /// <summary>The series a monthly copy belongs to.</summary>
+    public Guid? RepeatOfId { get; private set; }
+
+    /// <summary>The month's copy of a repeating expense: same everything, on <paramref name="date"/>.</summary>
+    public Expense NextCopy(DateOnly date, DateTimeOffset now) =>
+        new(FamilyId, Title, Amount, Category, date, PaidByUserId, SharedWith, ChildId, Note, CreatedByUserId ?? PaidByUserId, now, Weights, false, Id);
+
+    public void StopRepeating() => RepeatMonthly = false;
+
+    /// <summary>Each sharer's part; rounding leftovers (a kuruş or two) stay with the payer, or with the first sharer
+    /// when the payer is not one of them.</summary>
     public decimal ShareOf(Guid userId)
     {
-        if (!SharedWith.Contains(userId))
+        var index = SharedWith.IndexOf(userId);
+        if (index < 0)
         {
             return 0;
         }
 
-        var each = decimal.Floor(Amount * 100 / SharedWith.Count) / 100;
-        return userId == PaidByUserId ? Amount - each * (SharedWith.Count - 1) : each;
+        decimal Part(int i) => Weights is { } w
+            ? decimal.Floor(Amount * w[i]) / 100
+            : decimal.Floor(Amount * 100 / SharedWith.Count) / 100;
+        var leftover = Amount - Enumerable.Range(0, SharedWith.Count).Sum(Part);
+        var keeper = SharedWith.Contains(PaidByUserId) ? PaidByUserId : SharedWith[0];
+        return Part(index) + (userId == keeper ? leftover : 0);
     }
 }
 
@@ -87,7 +129,7 @@ public class Settlement : Entity
 {
     private Settlement() { }
 
-    public Settlement(Guid familyId, Guid fromUserId, Guid toUserId, decimal amount, DateOnly date, DateTimeOffset now)
+    public Settlement(Guid familyId, Guid fromUserId, Guid toUserId, decimal amount, DateOnly date, DateTimeOffset now, Guid? personId = null)
     {
         if (fromUserId == toUserId)
         {
@@ -104,10 +146,15 @@ public class Settlement : Entity
         ToUserId = toUserId;
         Amount = amount;
         Date = date;
+        PersonId = personId;
         CreatedAt = now;
     }
 
     public Guid FamilyId { get; private set; }
+
+    /// <summary>Evening out a relative's care costs ("Babam'ın masrafı"); null for the household's.</summary>
+    public Guid? PersonId { get; private set; }
+
     public Guid FromUserId { get; private set; }
     public Guid ToUserId { get; private set; }
     public decimal Amount { get; private set; }
@@ -137,4 +184,51 @@ public class Settlement : Entity
 
         return net;
     }
+}
+
+/// <summary>
+/// Who shares a relative's care costs ("Babam'ın masraflarını kimler paylaşır?"): for example the three siblings but
+/// not a spouse, equally or by percentages. Only these adults, the payer and <see cref="ViewerIds"/> see the costs.
+/// Without a row, every adult of the family shares equally.
+/// </summary>
+public class CareCostSettings : Entity
+{
+    private CareCostSettings() { }
+
+    public CareCostSettings(Guid familyId, Guid personId, DateTimeOffset now)
+    {
+        FamilyId = familyId;
+        PersonId = personId;
+        CreatedAt = now;
+    }
+
+    public Guid FamilyId { get; private set; }
+    public Guid PersonId { get; private set; }
+    public List<Guid> SharerIds { get; private set; } = [];
+
+    /// <summary>Percent per <see cref="SharerIds"/> entry; null splits equally.</summary>
+    public List<int>? Weights { get; private set; }
+
+    /// <summary>Other adults who may see (not share) the costs, e.g. a spouse.</summary>
+    public List<Guid> ViewerIds { get; private set; } = [];
+
+    public void Set(IReadOnlyList<Guid> sharers, IReadOnlyList<int>? weights, IReadOnlyList<Guid> viewers)
+    {
+        var people = sharers.Distinct().ToList();
+        if (people.Count == 0)
+        {
+            throw new DomainException("expense.share_invalid", "Pick at least one adult.");
+        }
+
+        if (weights is not null && (weights.Count != people.Count || weights.Any(w => w < 0 || w > 100) || weights.Sum() != 100))
+        {
+            throw new DomainException("expense.weights_invalid", "Percentages must be one per person, 0-100, adding up to 100.");
+        }
+
+        SharerIds = people;
+        Weights = weights?.ToList();
+        ViewerIds = viewers.Distinct().Where(v => !people.Contains(v)).ToList();
+    }
+
+    public bool Sees(Guid userId) => SharerIds.Contains(userId) || ViewerIds.Contains(userId);
 }

@@ -7,25 +7,90 @@ import '../../core/api/api_client.dart';
 import '../messages/chat_realtime.dart';
 
 class ShoppingItem {
-  const ShoppingItem({required this.id, required this.text, this.quantity, this.addedByName, this.checkedAt, this.checkedByName});
+  const ShoppingItem({
+    required this.id,
+    required this.text,
+    this.quantity,
+    this.addedByName,
+    this.createdAt,
+    this.checkedAt,
+    this.checkedByName,
+    this.forPersonId,
+    this.addedByPerson = false,
+    this.neededToday = false,
+    this.health = false,
+    this.takenByUserId,
+    this.takenByName,
+    this.expenseId,
+    this.expenseAmount,
+  });
 
   factory ShoppingItem.fromJson(Map<String, dynamic> j) => ShoppingItem(
         id: j['id'] as String,
         text: j['text'] as String,
         quantity: j['quantity'] as String?,
         addedByName: j['addedByName'] as String?,
+        createdAt: j['createdAt'] is String ? DateTime.parse(j['createdAt'] as String).toLocal() : null,
         checkedAt: j['checkedAt'] is String ? DateTime.parse(j['checkedAt'] as String).toLocal() : null,
         checkedByName: j['checkedByName'] as String?,
+        forPersonId: j['forPersonId'] as String?,
+        addedByPerson: j['addedByPerson'] as bool? ?? false,
+        neededToday: j['neededToday'] as bool? ?? false,
+        health: j['health'] as bool? ?? false,
+        takenByUserId: j['takenByUserId'] as String?,
+        takenByName: j['takenByName'] as String?,
+        expenseId: j['expenseId'] as String?,
+        expenseAmount: (j['expenseAmount'] as num?)?.toDouble(),
       );
 
   final String id;
   final String text;
   final String? quantity;
   final String? addedByName;
+  final DateTime? createdAt;
   final DateTime? checkedAt;
   final String? checkedByName;
 
+  /// A relative this is for ("Babam için"); null for the household list.
+  final String? forPersonId;
+
+  /// The relative wrote it on their Kolay mod phone.
+  final bool addedByPerson;
+
+  /// "Bugün lazım".
+  final bool neededToday;
+
+  /// A medicine or other health item.
+  final bool health;
+
+  /// "Ben alırım": who is bringing it.
+  final String? takenByUserId;
+  final String? takenByName;
+
+  /// The care cost written after buying it (only shown to adults who see that cost).
+  final String? expenseId;
+  final double? expenseAmount;
+
   bool get isChecked => checkedAt != null;
+  bool get isTaken => takenByUserId != null;
+
+  ShoppingItem copyWith({DateTime? checkedAt, bool clearChecked = false, String? takenByUserId, String? takenByName, bool clearTaken = false}) => ShoppingItem(
+        id: id,
+        text: text,
+        quantity: quantity,
+        addedByName: addedByName,
+        createdAt: createdAt,
+        checkedAt: clearChecked ? null : (checkedAt ?? this.checkedAt),
+        checkedByName: clearChecked ? null : checkedByName,
+        forPersonId: forPersonId,
+        addedByPerson: addedByPerson,
+        neededToday: neededToday,
+        health: health,
+        takenByUserId: clearTaken ? null : (takenByUserId ?? this.takenByUserId),
+        takenByName: clearTaken ? null : (takenByName ?? this.takenByName),
+        expenseId: expenseId,
+        expenseAmount: expenseAmount,
+      );
 }
 
 class ShoppingList {
@@ -53,7 +118,10 @@ abstract interface class ShoppingRepository {
   Future<ShoppingList> get(String familyId);
 
   /// [text] may hold several items: "süt, ekmek" or one per line.
-  Future<ShoppingAddResult> add(String familyId, String text, {String? quantity});
+  Future<ShoppingAddResult> add(String familyId, String text, {String? quantity, String? forPersonId, bool neededToday = false});
+
+  /// "Ben alırım" ([take] true) or "Vazgeç". Throws with code `shopping.already_taken` when someone else said it first.
+  Future<ShoppingList> take(String familyId, String itemId, {bool take = true});
   Future<ShoppingList> setChecked(String familyId, String itemId, bool checked);
   Future<ShoppingList> edit(String familyId, String itemId, {String? text, String? quantity});
   Future<ShoppingList> delete(String familyId, String itemId);
@@ -84,8 +152,9 @@ class ApiShoppingRepository implements ShoppingRepository {
   Future<ShoppingList> get(String familyId) => _call(() => _list(_api.dio.get<Map<String, dynamic>>(_url(familyId))));
 
   @override
-  Future<ShoppingAddResult> add(String familyId, String text, {String? quantity}) => _call(() async {
-        final res = await _api.dio.post<Map<String, dynamic>>('${_url(familyId)}/items', data: {'text': text, 'quantity': quantity});
+  Future<ShoppingAddResult> add(String familyId, String text, {String? quantity, String? forPersonId, bool neededToday = false}) => _call(() async {
+        final res = await _api.dio.post<Map<String, dynamic>>('${_url(familyId)}/items',
+            data: {'text': text, 'quantity': quantity, if (forPersonId != null) 'forPersonId': forPersonId, if (neededToday) 'neededToday': true});
         final d = res.data!;
         return ShoppingAddResult(
           added: [for (final i in d['added'] as List) ShoppingItem.fromJson(i as Map<String, dynamic>)],
@@ -93,6 +162,11 @@ class ApiShoppingRepository implements ShoppingRepository {
           list: ShoppingList.fromJson(d['list'] as Map<String, dynamic>),
         );
       });
+
+  @override
+  Future<ShoppingList> take(String familyId, String itemId, {bool take = true}) => _call(() => _list(take
+      ? _api.dio.post<Map<String, dynamic>>('${_url(familyId)}/items/$itemId/take')
+      : _api.dio.delete<Map<String, dynamic>>('${_url(familyId)}/items/$itemId/take')));
 
   @override
   Future<ShoppingList> setChecked(String familyId, String itemId, bool checked) =>
@@ -103,8 +177,7 @@ class ApiShoppingRepository implements ShoppingRepository {
       _call(() => _list(_api.dio.patch<Map<String, dynamic>>('${_url(familyId)}/items/$itemId', data: {'text': text, 'quantity': quantity})));
 
   @override
-  Future<ShoppingList> delete(String familyId, String itemId) =>
-      _call(() => _list(_api.dio.delete<Map<String, dynamic>>('${_url(familyId)}/items/$itemId')));
+  Future<ShoppingList> delete(String familyId, String itemId) => _call(() => _list(_api.dio.delete<Map<String, dynamic>>('${_url(familyId)}/items/$itemId')));
 
   @override
   Future<ShoppingList> clearChecked(String familyId) => _call(() => _list(_api.dio.post<Map<String, dynamic>>('${_url(familyId)}/clear-checked')));
@@ -151,8 +224,8 @@ class ShoppingController extends AsyncNotifier<ShoppingList> {
     }
   }
 
-  Future<ShoppingAddResult> add(String text, {String? quantity}) async {
-    final result = await _repo.add(arg, text, quantity: quantity);
+  Future<ShoppingAddResult> add(String text, {String? quantity, String? forPersonId, bool neededToday = false}) async {
+    final result = await _repo.add(arg, text, quantity: quantity, forPersonId: forPersonId, neededToday: neededToday);
     state = AsyncData(result.list);
     return result;
   }
@@ -162,7 +235,7 @@ class ShoppingController extends AsyncNotifier<ShoppingList> {
     final before = state.value;
     if (before != null) {
       final now = DateTime.now();
-      final flipped = ShoppingItem(id: item.id, text: item.text, quantity: item.quantity, addedByName: item.addedByName, checkedAt: item.isChecked ? null : now);
+      final flipped = item.isChecked ? item.copyWith(clearChecked: true) : item.copyWith(checkedAt: now);
       state = AsyncData(item.isChecked
           ? ShoppingList(open: [...before.open, flipped], checked: before.checked.where((i) => i.id != item.id).toList())
           : ShoppingList(open: before.open.where((i) => i.id != item.id).toList(), checked: [flipped, ...before.checked]));
@@ -175,6 +248,7 @@ class ShoppingController extends AsyncNotifier<ShoppingList> {
     }
   }
 
+  Future<void> take(String itemId, {bool take = true}) async => state = AsyncData(await _repo.take(arg, itemId, take: take));
   Future<void> delete(String itemId) async => state = AsyncData(await _repo.delete(arg, itemId));
   Future<void> clearChecked() async => state = AsyncData(await _repo.clearChecked(arg));
   Future<void> edit(String itemId, {String? text, String? quantity}) async => state = AsyncData(await _repo.edit(arg, itemId, text: text, quantity: quantity));

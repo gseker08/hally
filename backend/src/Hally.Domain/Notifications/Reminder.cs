@@ -263,6 +263,15 @@ public enum NotificationKind
 
     /// <summary>A parent paused ("Ara ver") or turned back on a child's or relative's profile.</summary>
     ProfilePaused,
+
+    /// <summary>"Hasan bir şey istedi: Bez" with "Ben alırım": a relative added a need on Kolay mod (target = the first item).</summary>
+    ElderNeedAdded,
+
+    /// <summary>"Mert alıyor: Bez": someone took a relative's need; the others' "kim alacak?" clears (target = the item).</summary>
+    ElderNeedTaken,
+
+    /// <summary>"Hasan'ın istediği Ekmek'i alan yok": orange, once per item (target = the item).</summary>
+    ElderNeedOpen,
 }
 
 /// <summary>An in-app inbox entry; the same content is pushed to the user's devices.

@@ -26,7 +26,9 @@ class _FakeExpenses implements ExpensesRepository {
       total: total,
       byCategory: {for (final e in expenses) e.category: e.amount},
       expenses: List.of(expenses),
-      settlements: [if (settled > 0) Settlement(id: 's1', fromUserId: 'u2', fromName: 'Mehmet', toUserId: 'u1', toName: 'Ayşe', amount: settled, date: DateTime.now())],
+      settlements: [
+        if (settled > 0) Settlement(id: 's1', fromUserId: 'u2', fromName: 'Mehmet', toUserId: 'u1', toName: 'Ayşe', amount: settled, date: DateTime.now())
+      ],
       balances: [ExpenseBalance(userId: 'u1', name: 'Ayşe', net: ayse), ExpenseBalance(userId: 'u2', name: 'Mehmet', net: -ayse)],
       suggestion: ayse.abs() < 0.005
           ? null
@@ -37,13 +39,23 @@ class _FakeExpenses implements ExpensesRepository {
   }
 
   @override
-  Future<ExpenseMonth> month(String familyId, String? month) async => _month(month);
+  Future<ExpenseMonth> month(String familyId, String? month, {String? person}) async => _month(month);
 
   @override
   Future<ExpenseMonth> add(String familyId,
-      {required String title, required double amount, required String category, DateTime? date, String? paidByUserId, String? childId, String? note}) async {
+      {required String title,
+      required double amount,
+      required String category,
+      DateTime? date,
+      String? paidByUserId,
+      String? childId,
+      String? note,
+      List<String>? sharedWith,
+      bool repeatMonthly = false,
+      String? shoppingItemId}) async {
     calls.add('add $title $amount $category $paidByUserId');
-    expenses.add(Expense(id: 'e${expenses.length + 1}', title: title, amount: amount, category: category, date: date ?? DateTime.now(), paidByUserId: paidByUserId!));
+    expenses.add(
+        Expense(id: 'e${expenses.length + 1}', title: title, amount: amount, category: category, date: date ?? DateTime.now(), paidByUserId: paidByUserId!));
     return _month(null);
   }
 
@@ -55,7 +67,7 @@ class _FakeExpenses implements ExpensesRepository {
   }
 
   @override
-  Future<ExpenseMonth> settle(String familyId, {required String toUserId, required double amount}) async {
+  Future<ExpenseMonth> settle(String familyId, {required String toUserId, required double amount, String? personId}) async {
     calls.add('settle $toUserId $amount');
     settled += amount;
     return _month(null);
@@ -63,6 +75,9 @@ class _FakeExpenses implements ExpensesRepository {
 
   @override
   Future<ExpenseMonth> deleteSettlement(String familyId, String settlementId) async => _month(null);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 Widget _app(_FakeExpenses repo) => ProviderScope(

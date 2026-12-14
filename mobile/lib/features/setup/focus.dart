@@ -66,6 +66,8 @@ enum FocusArea {
   /// Yakınım: daily "İyiyim" check-in and the Help call.
   elderDaily('elderDaily', HallyIcons.handWaving, HallyModule.messages, [
     FocusShortcut('elderProfile', HallyIcons.heart, '/elder'),
+    FocusShortcut('shopping', HallyIcons.basket, '/shopping'),
+    FocusShortcut('expenses', HallyIcons.wallet, '/expenses'),
     FocusShortcut('map', HallyIcons.mapPin, '/map'),
   ]),
 

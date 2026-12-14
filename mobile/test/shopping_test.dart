@@ -26,7 +26,7 @@ class _FakeShopping implements ShoppingRepository {
   Future<ShoppingList> get(String familyId) async => _list;
 
   @override
-  Future<ShoppingAddResult> add(String familyId, String text, {String? quantity}) async {
+  Future<ShoppingAddResult> add(String familyId, String text, {String? quantity, String? forPersonId, bool neededToday = false}) async {
     calls.add('add $text');
     final added = <ShoppingItem>[];
     final already = <ShoppingItem>[];
@@ -53,8 +53,16 @@ class _FakeShopping implements ShoppingRepository {
     final all = [...open, ...checked];
     final item = all.firstWhere((i) => i.id == itemId);
     final flipped = ShoppingItem(id: item.id, text: item.text, checkedAt: value ? DateTime.now() : null, checkedByName: value ? 'Ayşe' : null);
-    open = [for (final i in open) if (i.id != itemId) i, if (!value) flipped];
-    checked = [if (value) flipped, for (final i in checked) if (i.id != itemId) i];
+    open = [
+      for (final i in open)
+        if (i.id != itemId) i,
+      if (!value) flipped
+    ];
+    checked = [
+      if (value) flipped,
+      for (final i in checked)
+        if (i.id != itemId) i
+    ];
     return _list;
   }
 
@@ -83,6 +91,12 @@ class _FakeShopping implements ShoppingRepository {
   Future<bool> headingOut(String familyId) async {
     calls.add('out');
     return true;
+  }
+
+  @override
+  Future<ShoppingList> take(String familyId, String itemId, {bool take = true}) async {
+    calls.add('take $itemId $take');
+    return _list;
   }
 }
 

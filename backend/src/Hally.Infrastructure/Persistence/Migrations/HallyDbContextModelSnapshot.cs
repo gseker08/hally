@@ -1889,6 +1889,51 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.ToTable("pregnancies", (string)null);
                 });
 
+            modelBuilder.Entity("Hally.Domain.Expenses.CareCostSettings", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("person_id");
+
+                    b.PrimitiveCollection<List<Guid>>("SharerIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("sharer_ids");
+
+                    b.PrimitiveCollection<List<Guid>>("ViewerIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("viewer_ids");
+
+                    b.PrimitiveCollection<List<int>>("Weights")
+                        .HasColumnType("integer[]")
+                        .HasColumnName("weights");
+
+                    b.HasKey("Id")
+                        .HasName("pk_care_cost_settings");
+
+                    b.HasIndex("FamilyId")
+                        .HasDatabaseName("ix_care_cost_settings_family_id");
+
+                    b.HasIndex("PersonId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_care_cost_settings_person_id");
+
+                    b.ToTable("care_cost_settings", (string)null);
+                });
+
             modelBuilder.Entity("Hally.Domain.Expenses.Expense", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1935,6 +1980,14 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("paid_by_user_id");
 
+                    b.Property<bool>("RepeatMonthly")
+                        .HasColumnType("boolean")
+                        .HasColumnName("repeat_monthly");
+
+                    b.Property<Guid?>("RepeatOfId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("repeat_of_id");
+
                     b.PrimitiveCollection<List<Guid>>("SharedWith")
                         .IsRequired()
                         .HasColumnType("uuid[]")
@@ -1946,6 +1999,10 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(80)")
                         .HasColumnName("title");
 
+                    b.PrimitiveCollection<List<int>>("Weights")
+                        .HasColumnType("integer[]")
+                        .HasColumnName("weights");
+
                     b.HasKey("Id")
                         .HasName("pk_expenses");
 
@@ -1954,6 +2011,9 @@ namespace Hally.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CreatedByUserId")
                         .HasDatabaseName("ix_expenses_created_by_user_id");
+
+                    b.HasIndex("RepeatOfId")
+                        .HasDatabaseName("ix_expenses_repeat_of_id");
 
                     b.HasIndex("FamilyId", "Date")
                         .HasDatabaseName("ix_expenses_family_id_date");
@@ -1988,12 +2048,19 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("from_user_id");
 
+                    b.Property<Guid?>("PersonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("person_id");
+
                     b.Property<Guid>("ToUserId")
                         .HasColumnType("uuid")
                         .HasColumnName("to_user_id");
 
                     b.HasKey("Id")
                         .HasName("pk_settlements");
+
+                    b.HasIndex("PersonId")
+                        .HasDatabaseName("ix_settlements_person_id");
 
                     b.HasIndex("FamilyId", "Date")
                         .HasDatabaseName("ix_settlements_family_id_date");
@@ -5490,6 +5557,10 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<bool>("AddedByPerson")
+                        .HasColumnType("boolean")
+                        .HasColumnName("added_by_person");
+
                     b.Property<Guid?>("AddedByUserId")
                         .HasColumnType("uuid")
                         .HasColumnName("added_by_user_id");
@@ -5506,14 +5577,38 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<Guid?>("ExpenseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("expense_id");
+
                     b.Property<Guid>("FamilyId")
                         .HasColumnType("uuid")
                         .HasColumnName("family_id");
+
+                    b.Property<Guid?>("ForPersonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("for_person_id");
+
+                    b.Property<bool>("Health")
+                        .HasColumnType("boolean")
+                        .HasColumnName("health");
+
+                    b.Property<bool>("NeededToday")
+                        .HasColumnType("boolean")
+                        .HasColumnName("needed_today");
 
                     b.Property<string>("Quantity")
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("quantity");
+
+                    b.Property<DateTimeOffset?>("TakenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("taken_at");
+
+                    b.Property<Guid?>("TakenByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("taken_by_user_id");
 
                     b.Property<string>("Text")
                         .IsRequired()
@@ -5529,6 +5624,15 @@ namespace Hally.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CheckedByUserId")
                         .HasDatabaseName("ix_shopping_items_checked_by_user_id");
+
+                    b.HasIndex("ExpenseId")
+                        .HasDatabaseName("ix_shopping_items_expense_id");
+
+                    b.HasIndex("ForPersonId")
+                        .HasDatabaseName("ix_shopping_items_for_person_id");
+
+                    b.HasIndex("TakenByUserId")
+                        .HasDatabaseName("ix_shopping_items_taken_by_user_id");
 
                     b.HasIndex("FamilyId", "CheckedAt")
                         .HasDatabaseName("ix_shopping_items_family_id_checked_at");
@@ -6600,6 +6704,23 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_pregnancies_families_family_id");
                 });
 
+            modelBuilder.Entity("Hally.Domain.Expenses.CareCostSettings", b =>
+                {
+                    b.HasOne("Hally.Domain.Families.Family", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_care_cost_settings_families_family_id");
+
+                    b.HasOne("Hally.Domain.Families.Child", null)
+                        .WithMany()
+                        .HasForeignKey("PersonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_care_cost_settings_children_person_id");
+                });
+
             modelBuilder.Entity("Hally.Domain.Expenses.Expense", b =>
                 {
                     b.HasOne("Hally.Domain.Families.Child", null)
@@ -6630,6 +6751,12 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_settlements_families_family_id");
+
+                    b.HasOne("Hally.Domain.Families.Child", null)
+                        .WithMany()
+                        .HasForeignKey("PersonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_settlements_children_person_id");
                 });
 
             modelBuilder.Entity("Hally.Domain.Families.CareVisitLog", b =>
@@ -7638,12 +7765,30 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_shopping_items_users_checked_by_user_id");
 
+                    b.HasOne("Hally.Domain.Expenses.Expense", null)
+                        .WithMany()
+                        .HasForeignKey("ExpenseId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_shopping_items_expenses_expense_id");
+
                     b.HasOne("Hally.Domain.Families.Family", null)
                         .WithMany()
                         .HasForeignKey("FamilyId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_shopping_items_families_family_id");
+
+                    b.HasOne("Hally.Domain.Families.Child", null)
+                        .WithMany()
+                        .HasForeignKey("ForPersonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_shopping_items_children_for_person_id");
+
+                    b.HasOne("Hally.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("TakenByUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_shopping_items_users_taken_by_user_id");
                 });
 
             modelBuilder.Entity("Hally.Domain.Sleep.SleepEntry", b =>
