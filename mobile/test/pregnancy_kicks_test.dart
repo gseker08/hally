@@ -6,18 +6,15 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hally/core/auth/auth_repository.dart';
 import 'package:hally/core/design/theme.dart';
-import 'package:hally/features/elder/elder.dart';
 import 'package:hally/features/expecting/pregnancy.dart';
 import 'package:hally/features/expecting/pregnancy_kicks.dart';
 import 'package:hally/features/family/family_repository.dart';
 import 'package:hally/l10n/gen/app_localizations.dart';
 
-const _me = Me(id: 'u1', displayName: 'Güler', locale: 'tr', families: [FamilyRef(id: 'f1', name: 'Yılmaz')]);
 const _members = [
   FamilyMember(userId: 'u1', displayName: 'Güler', role: 'Parent'),
   FamilyMember(userId: 'u2', displayName: 'Mert', role: 'Parent'),
