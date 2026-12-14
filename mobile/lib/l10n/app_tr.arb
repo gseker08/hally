@@ -7090,5 +7090,66 @@
   },
   "shoppingTakenByMe": "Sen alacaksın",
   "shoppingToBuy": "Alınacak",
-  "shoppingToday": "Bugün lazım"
+  "shoppingToday": "Bugün lazım",
+  "easyNeedRow": "İhtiyacım var",
+  "easyNeedRowBody": "Bez, ekmek, ilaç… ailene söyle",
+  "easyNeedsTitle": "İhtiyaçlarım",
+  "easyNeedAddTitle": "Neye ihtiyacın var?",
+  "easyNeedSay": "Söyle",
+  "easyNeedSayHint": "\"Bez ve ekmek lazım\"",
+  "easyNeedType": "Yazarak ekle",
+  "easyNeedTypeHint": "Ne lazım?",
+  "easyNeedAdd": "Ekle ({count})",
+  "@easyNeedAdd": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "easyNeedWhen": "Ne zaman lazım?",
+  "easyNeedToday": "Bugün lazım",
+  "easyNeedNoRush": "Acelesi yok",
+  "easyNeedWhenVoice": "\"Bugün\" ya da \"Acelesi yok\" da diyebilirsin",
+  "easyNeedSent": "Ailene haber verdim",
+  "easyNeedSentBody": "Kim getirecekse adı burada görünecek.",
+  "easyNeedOk": "Tamam",
+  "easyNeedBack": "Geri",
+  "easyNeedMore": "Bir şey daha ekle",
+  "easyNeedTapToHear": "Dokununca sesli okunur",
+  "easyNeedOpen": "Henüz alan yok",
+  "easyNeedTaken": "Getirecek: {name}",
+  "@easyNeedTaken": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "easyNeedBought": "Aldı: {name} ✓",
+  "@easyNeedBought": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "easyNeedBoughtNoName": "Alındı ✓",
+  "easyNeedTodayTag": "bugün",
+  "easyNeedDiaper": "Bez",
+  "easyNeedBread": "Ekmek",
+  "easyNeedMilk": "Süt",
+  "easyNeedFruit": "Meyve",
+  "easyNeedMedicine": "İlacım bitiyor",
+  "easyNeedMedicineItem": "İlaç",
+  "easyNeedCleaning": "Temizlik",
+  "easyNeedTooMany": "Listede çok şey var. Biraz alınınca yeniden dene.",
+  "easyVoiceAskNeed": "Ailene söyleyeyim mi: {items}?",
+  "@easyVoiceAskNeed": {
+    "placeholders": {
+      "items": {
+        "type": "String"
+      }
+    }
+  }
 }

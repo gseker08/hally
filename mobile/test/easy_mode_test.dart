@@ -7,6 +7,7 @@ import 'package:hally/core/design/theme.dart';
 import 'package:hally/features/calls/calls_repository.dart';
 import 'package:hally/features/calls/kid_call.dart';
 import 'package:hally/features/easy_mode/easy_mode.dart';
+import 'package:hally/features/easy_mode/easy_needs.dart';
 import 'package:hally/features/elder/elder.dart';
 import 'package:hally/features/elder/elder_alerts.dart';
 import 'package:hally/features/elder/elder_care_repository.dart';
@@ -23,6 +24,19 @@ const _ayten = ChildProfile(id: 'e1', firstName: 'Ayten', birthYear: 1948, color
 
 class _EasyApi implements EasyApi {
   final calls = <String>[];
+  final needList = <EasyNeed>[];
+
+  @override
+  Future<List<EasyNeed>> needs() async => List.of(needList);
+
+  @override
+  Future<List<EasyNeed>> addNeed(String text, {bool neededToday = false, bool health = false}) async {
+    calls.add('need $text $neededToday $health');
+    for (final t in text.split(', ')) {
+      needList.add(EasyNeed(id: 'n${needList.length + 1}', text: t, neededToday: neededToday, health: health));
+    }
+    return List.of(needList);
+  }
   bool takenTwice = false;
 
   @override
@@ -277,8 +291,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Bu saatin ilacı zaten işaretli.'), findsOneWidget);
 
-    // The "Söyle" button sits above it now.
-    await tester.ensureVisible(find.byKey(const Key('easy.measure')));
+    // The "Söyle" button and "İhtiyacım var" sit above it now.
+    await tester.scrollUntilVisible(find.byKey(const Key('easy.measure')), 300, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('easy.measure')));
     await tester.pumpAndSettle();
