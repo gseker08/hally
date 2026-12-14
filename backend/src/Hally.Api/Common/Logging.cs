@@ -51,10 +51,9 @@ public static partial class Logging
 
             if (sentry)
             {
-                // The SDK is set up by ErrorMonitoring (UseSentry); these sinks only hand it events.
+                // The SDK is set up by ErrorMonitoring (UseSentry); since Sentry.Serilog 5 the sink never initialises it.
                 cfg.WriteTo.Sentry(o =>
                 {
-                    o.InitializeSdk = false;
                     o.MinimumEventLevel = LogEventLevel.Error;
                     o.MinimumBreadcrumbLevel = LogEventLevel.Information;
                 });
@@ -62,8 +61,7 @@ public static partial class Logging
                     .Filter.ByIncludingOnly(e => e.Level == LogEventLevel.Warning && IsAlertSource(e))
                     .WriteTo.Sentry(o =>
                     {
-                        o.InitializeSdk = false;
-                        o.MinimumEventLevel = LogEventLevel.Warning;
+                            o.MinimumEventLevel = LogEventLevel.Warning;
                         o.MinimumBreadcrumbLevel = LogEventLevel.Fatal;
                     }));
             }

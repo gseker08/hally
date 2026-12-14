@@ -1,4 +1,5 @@
 using Sentry;
+using Sentry.Serilog;
 
 namespace Hally.Api.Common;
 
@@ -26,6 +27,7 @@ public static class ErrorMonitoring
             o.SetBeforeSend(Scrub);
             o.SetBeforeSendTransaction(ScrubTransaction);
             o.SetBeforeBreadcrumb(ScrubBreadcrumb);
+            o.UseSerilog(); // LogContext properties on events from the first one
         });
     }
 
