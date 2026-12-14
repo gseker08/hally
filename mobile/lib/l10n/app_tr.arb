@@ -6803,6 +6803,97 @@
   "setupWhoBaby": "Bebek bekliyoruz",
   "setupWhoBabyBody": "Hafta hafta, kontroller, hazırlık",
   "setupBabyBody": "Tarihi sonra da değiştirebilirsin.",
+  "carePeopleTitle": "Kime bakıyoruz?",
+  "carePeopleTileBody": "Çocuklar, yakınlar, bebeğimiz: ekle, ara ver, geri aç",
+  "carePeopleOn": "Açık",
+  "carePeoplePausedSection": "Ara verilenler",
+  "carePeoplePausedSince": "{date} tarihinden beri ara verildi",
+  "@carePeoplePausedSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "carePeopleResume": "Geri aç",
+  "carePeopleAddSection": "Ekle",
+  "carePeopleAddChild": "Çocuk ekle",
+  "carePeopleElderLine": "Yakınım · ilaç, İyiyim, Yardım",
+  "carePeopleNote": "Ara verdiğinde kayıtlar silinmez; istediğin an geri açabilirsin.",
+  "carePeopleEdit": "Bilgileri düzenle",
+  "carePeoplePause": "Ara ver",
+  "carePeoplePauseBody": "Hatırlatmalar durur, kayıtlar saklanır",
+  "carePeopleDelete": "Kalıcı olarak sil",
+  "carePeopleDeleteBody": "Tüm kayıtlarıyla birlikte, geri alınamaz",
+  "carePeoplePauseTitle": "{name} için ara verilsin mi?",
+  "@carePeoplePauseTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "carePeoplePauseStops": "Duracaklar",
+  "carePeoplePauseStop1": "İlaç hatırlatmaları, ziyaret sırası ve bildirimler",
+  "carePeoplePauseStop2": "Kolay mod'da İyiyim ve Yardım düğmesi",
+  "carePeoplePauseStop3": "Bugün ekranında ve profil seçicide görünmez",
+  "carePeoplePauseKeeps": "Saklananlar",
+  "carePeoplePauseKeep1": "Profil, ilaç planı, ölçümler ve geçmiş kayıtlar",
+  "carePeoplePauseNote": "Aileye kısa bir bildirim gider. Neden diye sorulmaz.",
+  "carePeoplePaused": "{name} için ara verildi",
+  "@carePeoplePaused": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "carePeopleResumed": "{name} yeniden açıldı",
+  "@carePeopleResumed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "carePeopleDeleteTitle": "{name} kalıcı olarak silinsin mi?",
+  "@carePeopleDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "carePeopleDeleteWarn": "İlaç planı, ölçümler, mesaj kayıtları ve geçmiş dahil her şey silinir. Bu geri alınamaz. Sadece bir süre durdurmak istiyorsan Ara ver yeterli.",
+  "carePeopleDeleteType": "Onaylamak için \"{name}\" yaz",
+  "@carePeopleDeleteType": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "carePeopleDeleted": "{name} silindi",
+  "@carePeopleDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "carePeopleKeepArchived": "Ara verilmiş kalsın",
+  "pregnancyClose": "Kaydı kapat",
+  "pregnancyCloseTitle": "Bu kaydı kapatmak istiyor musun?",
+  "pregnancyCloseBody": "Neden diye sormuyoruz. Kapattığında bildirim gitmez, aile ekranlarından sessizce kalkar.",
+  "pregnancyCloseKeep": "Arşivimde kalsın",
+  "pregnancyCloseKeepBody": "Sadece sen görürsün; paylaşımlar kapanır.",
+  "pregnancyCloseDelete": "Tamamen sil",
+  "pregnancyCloseDeleteBody": "Tarih, haftalar ve paylaşım kalıcı olarak silinir; onayın geri alınır.",
+  "pregnancyCloseAgain": "İstediğin zaman yeniden \"Bebek bekliyoruz\" ekleyebilirsin.",
+  "pregnancyCloseDone": "Kayıt kapatıldı.",
+  "easyPausedTitle": "Hally şu an kapalı",
+  "easyPausedBody": "Ailen bir süre ara verdi. Açtıklarında bu ekran kendiliğinden döner.",
+  "easyPausedRefresh": "Yenile",
   "careCostCanSee": "{name} de görebilsin",
   "@careCostCanSee": {
     "placeholders": {

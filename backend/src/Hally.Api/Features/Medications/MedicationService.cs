@@ -252,7 +252,7 @@ public class MedicationDueJob(HallyDbContext db, NotificationPublisher publisher
     {
         var now = clock.GetUtcNow();
         // A planned medicine is reminded at its own times (MedicationScheduleJob).
-        var meds = await db.Medications.AsNoTracking().Where(m => m.Active && m.RemindNextDose && m.ScheduleTimes == null).ToListAsync(ct);
+        var meds = await db.Medications.AsNoTracking().Where(m => m.Active && m.RemindNextDose && m.ScheduleTimes == null && db.Children.Any(c => c.Id == m.ChildId && c.PausedAt == null)).ToListAsync(ct);
         var added = 0;
         foreach (var med in meds)
         {
@@ -300,7 +300,7 @@ public class MedicationScheduleJob(HallyDbContext db, NotificationPublisher publ
     public async Task<int> RunAsync(CancellationToken ct)
     {
         var now = clock.GetUtcNow();
-        var meds = await db.Medications.AsNoTracking().Where(m => m.Active && m.ScheduleTimes != null).ToListAsync(ct);
+        var meds = await db.Medications.AsNoTracking().Where(m => m.Active && m.ScheduleTimes != null && db.Children.Any(c => c.Id == m.ChildId && c.PausedAt == null)).ToListAsync(ct);
         var added = 0;
         foreach (var med in meds)
         {

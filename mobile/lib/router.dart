@@ -37,6 +37,7 @@ import 'features/expenses/care_costs_screens.dart';
 import 'features/expenses/expenses_screen.dart';
 import 'features/care/departure_screens.dart';
 import 'features/family/caregiver_screen.dart';
+import 'features/family/care_people.dart' show CarePeopleRoute;
 import 'features/family/family_screen.dart';
 import 'features/health/health_screen.dart';
 import 'features/balance/balance_screen.dart';
@@ -208,6 +209,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/feeding', builder: (_, __) => const FeedingScreen()),
       GoRoute(path: '/study', builder: (_, s) => StudyScreen(focusChildId: s.uri.queryParameters['child'])),
       GoRoute(path: '/special-days', builder: (_, __) => const SpecialDaysScreen()),
+      GoRoute(path: '/care-people', builder: (_, __) => const CarePeopleRoute()),
       GoRoute(path: '/pregnancy/:id/weeks', builder: (_, s) => PregnancyRoute(pregnancyId: s.pathParameters['id']!)),
       GoRoute(path: '/pregnancy/:id/sharing', builder: (_, s) => PregnancyRoute(pregnancyId: s.pathParameters['id']!, sharing: true)),
       GoRoute(path: '/prep', builder: (_, __) => const PrepScreen()),

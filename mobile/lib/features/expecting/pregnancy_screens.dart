@@ -523,7 +523,7 @@ class PregnancyMenuButton extends ConsumerWidget {
           case 'sharing':
             if (context.mounted) await context.push('/pregnancy/${pregnancy.id}/sharing');
           case 'delete':
-            await _confirmDelete(context, ref);
+            await showPregnancyCloseSheet(context, ref, familyId: familyId, pregnancy: pregnancy);
         }
       },
       itemBuilder: (_) => [
@@ -531,33 +531,90 @@ class PregnancyMenuButton extends ConsumerWidget {
         if (pregnancy.mine) ...[
           PopupMenuItem(key: const Key('pregnancy.menu.edit'), value: 'edit', child: Text(l10n.pregnancyFormEditTitle)),
           PopupMenuItem(key: const Key('pregnancy.menu.sharing'), value: 'sharing', child: Text(l10n.pregnancySharingTitle)),
-          PopupMenuItem(key: const Key('pregnancy.menu.delete'), value: 'delete', child: Text(l10n.pregnancyMenuDelete)),
+          PopupMenuItem(key: const Key('pregnancy.menu.delete'), value: 'delete', child: Text(l10n.pregnancyClose)),
         ],
       ],
     );
   }
+}
 
-  Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
-    final l10n = AppLocalizations.of(context);
-    final ok = await showDialog<bool>(
+/// "Kaydı kapat": gently, no reason asked. Keep it in the pregnant person's archive (default) or delete it.
+Future<void> showPregnancyCloseSheet(BuildContext context, WidgetRef ref, {required String familyId, required Pregnancy pregnancy}) =>
+    showModalBottomSheet<void>(
       context: context,
-      builder: (c) => AlertDialog(
-        title: Text(l10n.pregnancyDeleteTitle),
-        content: Text(l10n.pregnancyDeleteBody),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(c).pop(false), child: Text(l10n.cancel)),
-          FilledButton(key: const Key('pregnancy.delete.confirm'), onPressed: () => Navigator.of(c).pop(true), child: Text(l10n.pregnancyMenuDelete)),
-        ],
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _PregnancyCloseSheet(familyId: familyId, pregnancy: pregnancy),
+    );
+
+class _PregnancyCloseSheet extends ConsumerStatefulWidget {
+  const _PregnancyCloseSheet({required this.familyId, required this.pregnancy});
+
+  final String familyId;
+  final Pregnancy pregnancy;
+
+  @override
+  ConsumerState<_PregnancyCloseSheet> createState() => _PregnancyCloseSheetState();
+}
+
+class _PregnancyCloseSheetState extends ConsumerState<_PregnancyCloseSheet> {
+  bool _keep = true;
+  bool _busy = false;
+
+  Future<void> _close() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    try {
+      await ref.read(pregnancyRepositoryProvider).close(widget.familyId, widget.pregnancy.id, keepRecords: _keep);
+      if (ref.read(careProfileProvider).elderId == widget.pregnancy.id) ref.read(careProfileProvider.notifier).select(null);
+      ref.invalidate(pregnanciesProvider(widget.familyId));
+      if (mounted) Navigator.of(context).pop();
+      messenger.showSnackBar(SnackBar(content: Text(l10n.pregnancyCloseDone)));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(pregnancyErrorText(l10n, e))));
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    Widget choice(Key key, bool keep, String title, String body) => Card(
+          margin: const EdgeInsets.only(bottom: HallySpace.sm),
+          child: RadioListTile<bool>(
+            key: key,
+            value: keep,
+            title: Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+            subtitle: Text(body),
+          ),
+        );
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(HallySpace.md + 4, 0, HallySpace.md + 4, HallySpace.md),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(l10n.pregnancyCloseTitle, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: HallySpace.xs),
+          Text(l10n.pregnancyCloseBody, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          const SizedBox(height: HallySpace.md),
+          RadioGroup<bool>(
+            groupValue: _keep,
+            onChanged: (v) => setState(() => _keep = v ?? true),
+            child: Column(children: [
+              choice(const Key('pregnancy.close.keep'), true, l10n.pregnancyCloseKeep, l10n.pregnancyCloseKeepBody),
+              choice(const Key('pregnancy.close.delete'), false, l10n.pregnancyCloseDelete, l10n.pregnancyCloseDeleteBody),
+            ]),
+          ),
+          const SizedBox(height: HallySpace.xs),
+          Text(l10n.pregnancyCloseAgain, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          const SizedBox(height: HallySpace.md),
+          FilledButton(key: const Key('pregnancy.close.confirm'), onPressed: _busy ? null : _close, child: Text(l10n.pregnancyClose)),
+          const SizedBox(height: HallySpace.sm),
+          OutlinedButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.cancel)),
+        ]),
       ),
     );
-    if (ok != true) return;
-    try {
-      await ref.read(pregnancyRepositoryProvider).delete(familyId, pregnancy.id);
-      ref.read(careProfileProvider.notifier).select(null);
-      ref.invalidate(pregnanciesProvider(familyId));
-    } catch (e) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(pregnancyErrorText(l10n, e))));
-    }
   }
 }
 

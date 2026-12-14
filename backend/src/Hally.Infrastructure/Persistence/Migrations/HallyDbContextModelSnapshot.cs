@@ -1835,6 +1835,10 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("carrier_user_id");
 
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at");
+
                     b.Property<DateTimeOffset>("ConsentAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("consent_at");
@@ -2244,6 +2248,10 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(12)")
                         .HasDefaultValue("Child")
                         .HasColumnName("kind");
+
+                    b.Property<DateTimeOffset?>("PausedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("paused_at");
 
                     b.Property<string>("PhotoContentType")
                         .HasMaxLength(40)

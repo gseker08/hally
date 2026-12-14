@@ -196,6 +196,16 @@ class _CareProfileSheet extends ConsumerWidget {
                 icon: const Icon(HallyIcons.babyCarriage),
                 label: Text(l10n.pregnancyAdd),
               ),
+            if (!ref.watch(isCaregiverProvider))
+              TextButton.icon(
+                key: const Key('careProfile.manage'),
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  context.push('/care-people');
+                },
+                icon: const Icon(HallyIcons.usersThree),
+                label: Text(l10n.carePeopleTitle),
+              ),
           ],
         ),
       ),

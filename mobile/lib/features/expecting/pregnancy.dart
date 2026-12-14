@@ -139,6 +139,10 @@ abstract interface class PregnancyRepository {
       {required String firstName, required DateTime bornOn, double? weightKg, bool keepRecords = true, bool healthConsent = false});
 
   Future<void> delete(String familyId, String id);
+
+  /// "Kaydı kapat": no reason asked. [keepRecords] keeps it in the pregnant person's archive only; otherwise it is
+  /// deleted.
+  Future<void> close(String familyId, String id, {required bool keepRecords});
 }
 
 String _date(DateTime d) =>
@@ -206,6 +210,10 @@ class ApiPregnancyRepository implements PregnancyRepository {
 
   @override
   Future<void> delete(String familyId, String id) => _call(() => _api.dio.delete<dynamic>('${_base(familyId)}/$id'));
+
+  @override
+  Future<void> close(String familyId, String id, {required bool keepRecords}) =>
+      _call(() => _api.dio.post<dynamic>('${_base(familyId)}/$id/close', data: {'keepRecords': keepRecords}));
 }
 
 final pregnancyRepositoryProvider = Provider<PregnancyRepository>((ref) => ApiPregnancyRepository(ref.watch(apiClientProvider)));

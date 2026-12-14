@@ -49,6 +49,19 @@ class FamilyScreen extends ConsumerWidget {
                 const SizedBox(height: HallySpace.sm + 4),
                 // The weekly card is the family's own moment, pinned right under the family card.
                 HallyEntrance(index: 1, child: _WeeklyCardEntry(onTap: () => context.push('/weekly-report'))),
+                if (!ref.watch(isCaregiverProvider)) ...[
+                  const SizedBox(height: HallySpace.sm),
+                  HallyListCard(children: [
+                    HallyModuleRow(
+                      key: const Key('family.carePeople'),
+                      icon: HallyIcons.usersThree,
+                      color: HallyModule.kids,
+                      title: l10n.carePeopleTitle,
+                      subtitle: l10n.carePeopleTileBody,
+                      onTap: () => context.push('/care-people'),
+                    ),
+                  ]),
+                ],
                 if (f.children.isNotEmpty) ...[
                   HallySectionHeader(title: l10n.tabKids),
                   SingleChildScrollView(

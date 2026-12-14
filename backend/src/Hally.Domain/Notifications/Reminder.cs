@@ -261,6 +261,9 @@ public enum NotificationKind
     /// (target = the person). Only to adults allowed to see health data.</summary>
     ElderUnwell,
 
+    /// <summary>A parent paused ("Ara ver") or turned back on a child's or relative's profile.</summary>
+    ProfilePaused,
+
     /// <summary>"Hasan bir şey istedi: Bez" with "Ben alırım": a relative added a need on Kolay mod (target = the first item).</summary>
     ElderNeedAdded,
 

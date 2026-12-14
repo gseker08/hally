@@ -4,6 +4,7 @@ using Hally.Api.Common;
 using Hally.Api.Features.Messages;
 using Hally.Domain.Common;
 using Hally.Domain.Families;
+using Hally.Domain.Notifications;
 using Hally.Infrastructure.Analytics;
 using Hally.Infrastructure.Persistence;
 using Hally.Infrastructure.Storage;
@@ -58,11 +59,11 @@ public record CaregiverAccessRequest(DateTimeOffset? AccessUntil, IReadOnlyList<
 /// <param name="RelationOf">Elders: whose <paramref name="Relation"/> it is (the member who added them). The app shows "Annem"
 /// only to them and the first name to everyone else. Null when unknown (added before it was kept).</param>
 public record ChildDto(Guid Id, string FirstName, int? BirthYear, string Color, string? PhotoUrl = null, string Kind = "Child", string? Relation = null,
-    Guid? RelationOf = null, string HealthConsent = "none")
+    Guid? RelationOf = null, string HealthConsent = "none", DateTimeOffset? PausedAt = null)
 {
     public static ChildDto From(Child c) => new(c.Id, c.FirstName, c.BirthYear, c.Color,
         c.PhotoUpdatedAt is { } at ? $"/api/v1/families/{c.FamilyId}/children/{c.Id}/photo?v={at.ToUnixTimeMilliseconds()}" : null,
-        c.Kind.ToString(), c.Relation?.ToString(), c.RelationOf, Consents.MyConsentsController.StateOf(c));
+        c.Kind.ToString(), c.Relation?.ToString(), c.RelationOf, Consents.MyConsentsController.StateOf(c), c.PausedAt);
 }
 /// <param name="PhotoUrl">Relative URL of the family's profile photo, or null for none.</param>
 /// <param name="CaresForChildren">Setup wizard answer: the family looks after children.</param>
@@ -226,6 +227,67 @@ public class FamiliesController(HallyDbContext db, IAnalytics analytics, IDocume
         family.SetCareFor(request.Children, request.Elders);
         await db.SaveChangesAsync(ct);
         return await LoadDto(familyId, ct);
+    }
+
+    /// <summary>"Ara ver": keeps everything but stops reminders, the daily check-in, care visits and the relative's phone
+    /// ("Hally şu an kapalı"). Parents only. The other adults get a short note.</summary>
+    [HttpPost("{familyId:guid}/children/{childId:guid}/pause")]
+    [Authorize(Policy = Policies.FamilyMember)]
+    public async Task<ActionResult<ChildDto>> PauseChild(Guid familyId, Guid childId, [FromServices] Notifications.NotificationPublisher publisher,
+        CancellationToken ct)
+    {
+        var child = await db.Children.FirstOrDefaultAsync(c => c.FamilyId == familyId && c.Id == childId, ct)
+                    ?? throw new NotFoundException("child.not_found", "Child not found.");
+        if (!child.Paused)
+        {
+            child.Pause(clock.GetUtcNow());
+            await db.SaveChangesAsync(ct);
+            await NotifyPauseAsync(publisher, child, paused: true, ct);
+        }
+
+        return ChildDto.From(child);
+    }
+
+    /// <summary>"Geri aç": everything continues where it stopped.</summary>
+    [HttpPost("{familyId:guid}/children/{childId:guid}/resume")]
+    [Authorize(Policy = Policies.FamilyMember)]
+    public async Task<ActionResult<ChildDto>> ResumeChild(Guid familyId, Guid childId, [FromServices] Notifications.NotificationPublisher publisher,
+        CancellationToken ct)
+    {
+        var child = await db.Children.FirstOrDefaultAsync(c => c.FamilyId == familyId && c.Id == childId, ct)
+                    ?? throw new NotFoundException("child.not_found", "Child not found.");
+        if (child.Paused)
+        {
+            child.Resume();
+            await db.SaveChangesAsync(ct);
+            await NotifyPauseAsync(publisher, child, paused: false, ct);
+        }
+
+        return ChildDto.From(child);
+    }
+
+    private async Task NotifyPauseAsync(Notifications.NotificationPublisher publisher, Child child, bool paused, CancellationToken ct)
+    {
+        var me = User.UserId();
+        var others = await db.FamilyMembers.AsNoTracking()
+            .Where(m => m.FamilyId == child.FamilyId && m.UserId != me && m.Role != FamilyRole.Caregiver).Select(m => m.UserId).ToListAsync(ct);
+        if (others.Count == 0)
+        {
+            return;
+        }
+
+        var by = await db.Users.AsNoTracking().Where(u => u.Id == me).Select(u => u.DisplayName).FirstAsync(ct);
+        var locales = await db.Users.AsNoTracking().Where(u => others.Contains(u.Id)).Select(u => new { u.Id, u.Locale }).ToListAsync(ct);
+        var key = paused ? "profile.paused" : "profile.resumed";
+        var stamp = clock.GetUtcNow().ToUnixTimeSeconds();
+        foreach (var u in locales)
+        {
+            await publisher.AddAsync(u.Id, child.FamilyId, NotificationKind.ProfilePaused, Texts.Get(u.Locale, $"{key}.title", ("person", child.FirstName)),
+                Texts.Get(u.Locale, $"{key}.body", ("by", by)), null, child.Id, $"{key}:{child.Id:N}:{u.Id:N}:{stamp}", ct);
+        }
+
+        await db.SaveChangesAsync(ct);
+        await publisher.FlushPushAsync(ct);
     }
 
     /// <summary>Removes a child profile and untags it from every task and event (the items themselves stay).</summary>

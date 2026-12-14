@@ -724,6 +724,16 @@ public class Child : Entity
 
     public void CheckInReminded(DateOnly day) => CheckInRemindedOn = day;
 
+    /// <summary>"Ara ver": the profile is kept (records, documents, messages) but hidden from the profile switcher, Today and
+    /// the calendar; reminders, the daily check-in, care visits and the relative's "Yardım" stop until <see cref="Resume"/>.</summary>
+    public DateTimeOffset? PausedAt { get; private set; }
+
+    public bool Paused => PausedAt is not null;
+
+    public void Pause(DateTimeOffset now) => PausedAt ??= now;
+
+    public void Resume() => PausedAt = null;
+
     /// <summary>A changed relation is now about <paramref name="by"/>, the member who changed it; the same one keeps its owner.</summary>
     public void SetRelation(ElderRelation relation, Guid? by = null)
     {
