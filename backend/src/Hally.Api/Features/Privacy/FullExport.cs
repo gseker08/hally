@@ -43,6 +43,8 @@ public static class FullExport
         ["calls"] = "(t.caller_identity = @i OR t.callee_identity = @i OR @i = ANY(t.invited))",
         ["location_shares"] = "(t.subject_id = @u OR t.subject_id = ANY(@c))",
         ["place_visits"] = "(t.subject_id = @u OR t.subject_id = ANY(@c))",
+        // Health data of the pregnant person: only theirs, never the partner's even when it is shared with them.
+        ["pregnancies"] = "t.carrier_user_id = @u",
     };
 
     /// <summary>Family tables that reach the family only through a parent row.</summary>

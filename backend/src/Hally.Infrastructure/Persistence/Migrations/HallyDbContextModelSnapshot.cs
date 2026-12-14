@@ -18,7 +18,7 @@ namespace Hally.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -1815,6 +1815,74 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_duty_rules_family_id_weekday_kind");
 
                     b.ToTable("duty_rules", (string)null);
+                });
+
+            modelBuilder.Entity("Hally.Domain.Expecting.Pregnancy", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("BornAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("born_at");
+
+                    b.Property<Guid?>("BornChildId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("born_child_id");
+
+                    b.Property<Guid>("CarrierUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("carrier_user_id");
+
+                    b.Property<DateTimeOffset>("ConsentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("consent_at");
+
+                    b.PrimitiveCollection<List<Guid>>("CountdownViewers")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("countdown_viewers");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date")
+                        .HasColumnName("due_date");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.PrimitiveCollection<List<Guid>>("FullViewers")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("full_viewers");
+
+                    b.Property<string>("Nickname")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("nickname");
+
+                    b.Property<bool>("ShowToChildren")
+                        .HasColumnType("boolean")
+                        .HasColumnName("show_to_children");
+
+                    b.HasKey("Id")
+                        .HasName("pk_pregnancies");
+
+                    b.HasIndex("BornChildId")
+                        .HasDatabaseName("ix_pregnancies_born_child_id");
+
+                    b.HasIndex("CarrierUserId")
+                        .HasDatabaseName("ix_pregnancies_carrier_user_id");
+
+                    b.HasIndex("FamilyId", "CarrierUserId")
+                        .HasDatabaseName("ix_pregnancies_family_id_carrier_user_id");
+
+                    b.ToTable("pregnancies", (string)null);
                 });
 
             modelBuilder.Entity("Hally.Domain.Expenses.Expense", b =>
@@ -6499,6 +6567,29 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_duty_rules_families_family_id");
+                });
+
+            modelBuilder.Entity("Hally.Domain.Expecting.Pregnancy", b =>
+                {
+                    b.HasOne("Hally.Domain.Families.Child", null)
+                        .WithMany()
+                        .HasForeignKey("BornChildId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_pregnancies_children_born_child_id");
+
+                    b.HasOne("Hally.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("CarrierUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_pregnancies_users_carrier_user_id");
+
+                    b.HasOne("Hally.Domain.Families.Family", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_pregnancies_families_family_id");
                 });
 
             modelBuilder.Entity("Hally.Domain.Expenses.Expense", b =>

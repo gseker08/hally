@@ -12,6 +12,9 @@ public enum ConsentKind
 
     /// <summary>A relative sharing their location on the family map, answered on their Kolay mod phone.</summary>
     Location,
+
+    /// <summary>The pregnant person keeping their own pregnancy data ("Bebek bekliyorum").</summary>
+    Pregnancy,
 }
 
 public enum ConsentAction
