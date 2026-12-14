@@ -214,7 +214,10 @@ class EasyNeedsScreen extends ConsumerWidget {
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               Icon(HallyIcons.speakerHigh, size: 18, color: theme.colorScheme.onSurfaceVariant),
               const SizedBox(width: 6),
-              Text(l10n.easyNeedTapToHear, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              Flexible(
+                child: Text(l10n.easyNeedTapToHear,
+                    textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              ),
             ]),
           ],
         ),
