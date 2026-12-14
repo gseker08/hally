@@ -260,6 +260,15 @@ public enum NotificationKind
     /// <summary>"Babam bugün iyi hissetmiyor": a relative answered "İyi değilim" in Kolay mod; orange, never an alarm
     /// (target = the person). Only to adults allowed to see health data.</summary>
     ElderUnwell,
+
+    /// <summary>"Hasan bir şey istedi: Bez" with "Ben alırım": a relative added a need on Kolay mod (target = the first item).</summary>
+    ElderNeedAdded,
+
+    /// <summary>"Mert alıyor: Bez": someone took a relative's need; the others' "kim alacak?" clears (target = the item).</summary>
+    ElderNeedTaken,
+
+    /// <summary>"Hasan'ın istediği Ekmek'i alan yok": orange, once per item (target = the item).</summary>
+    ElderNeedOpen,
 }
 
 /// <summary>An in-app inbox entry; the same content is pushed to the user's devices.

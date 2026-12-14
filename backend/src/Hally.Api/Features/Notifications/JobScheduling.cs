@@ -27,6 +27,9 @@ public static class JobScheduling
         services.AddScoped<SpecialDays.SpecialDayService>();
         services.AddScoped<Expecting.PregnancyService>();
         services.AddScoped<Rides.RideService>();
+        services.AddScoped<Expenses.CostAccess>();
+        services.AddScoped<Expenses.RecurringExpenseJob>();
+        services.AddScoped<Shopping.ElderNeedService>();
         services.AddScoped<Prep.PrepService>();
         services.AddScoped<Album.AlbumService>();
         services.AddScoped<Vault.VaultService>();
@@ -87,6 +90,8 @@ public static class JobScheduling
         jobs.AddOrUpdate<Calls.CallService>("call-sweep", j => j.SweepAsync(CancellationToken.None), Cron.Minutely());
         jobs.AddOrUpdate<Exams.ExamService>("exam-evenings", j => j.EveningAsync(CancellationToken.None), "*/15 * * * *");
         jobs.AddOrUpdate<Rides.RideService>("ride-alerts", j => j.AlertAsync(CancellationToken.None), "*/15 * * * *");
+        jobs.AddOrUpdate<Shopping.ElderNeedService>("elder-needs", j => j.RemindAsync(CancellationToken.None), "*/15 * * * *");
+        jobs.AddOrUpdate<Expenses.RecurringExpenseJob>("recurring-expenses", j => j.RunAsync(CancellationToken.None), "25 * * * *");
         jobs.AddOrUpdate<Vault.VaultService>("vault-expiry", j => j.ExpiryAsync(CancellationToken.None), "5 * * * *");
         jobs.AddOrUpdate<Prep.PrepService>("prep-evenings", j => j.EveningAsync(CancellationToken.None), "*/15 * * * *");
         jobs.AddOrUpdate<SpecialDays.SpecialDayService>("special-days", j => j.RemindAsync(CancellationToken.None), "*/15 * * * *");

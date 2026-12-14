@@ -244,6 +244,13 @@ public class FamiliesController(HallyDbContext db, IAnalytics analytics, IDocume
             $"UPDATE places SET watch_ids = array_remove(watch_ids, {childId}) WHERE family_id = {familyId} AND {childId} = ANY(watch_ids)", ct);
         await db.LocationShares.Where(s => s.FamilyId == familyId && s.Kind == Hally.Domain.Location.LocationSubject.Child && s.SubjectId == childId).ExecuteDeleteAsync(ct);
         await db.PlaceVisits.Where(v => v.FamilyId == familyId && v.Kind == Hally.Domain.Location.LocationSubject.Child && v.SubjectId == childId).ExecuteDeleteAsync(ct);
+        if (child.IsElder)
+        {
+            // A relative's care costs are about them and only for the siblings sharing them: they go with the profile
+            // (a child's costs stay as household costs).
+            await db.Expenses.Where(e => e.FamilyId == familyId && e.ChildId == childId).ExecuteDeleteAsync(ct);
+        }
+
         var photoKey = child.PhotoKey;
         // Chats with the child's phone go with the child (cascade): their photos and recordings are removed from storage too.
         var chatFiles = await db.FamilyMessages

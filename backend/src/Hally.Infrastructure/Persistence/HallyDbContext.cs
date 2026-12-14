@@ -111,6 +111,7 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
     public DbSet<DutyDone> DutyDones => Set<DutyDone>();
     public DbSet<Expense> Expenses => Set<Expense>();
     public DbSet<Settlement> Settlements => Set<Settlement>();
+    public DbSet<CareCostSettings> CareCostSettings => Set<CareCostSettings>();
     public DbSet<HealthProfile> HealthProfiles => Set<HealthProfile>();
     public DbSet<VaccineRecord> Vaccines => Set<VaccineRecord>();
     public DbSet<GrowthMeasurement> GrowthMeasurements => Set<GrowthMeasurement>();
@@ -498,6 +499,9 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<User>().WithMany().HasForeignKey(x => x.AddedByUserId).OnDelete(DeleteBehavior.SetNull);
             e.HasOne<User>().WithMany().HasForeignKey(x => x.CheckedByUserId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.TakenByUserId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<Child>().WithMany().HasForeignKey(x => x.ForPersonId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Expense>().WithMany().HasForeignKey(x => x.ExpenseId).OnDelete(DeleteBehavior.SetNull);
         });
 
         b.Entity<SleepEntry>(e =>
@@ -520,6 +524,7 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.Property(x => x.Amount).HasPrecision(12, 2);
             e.Property(x => x.Category).HasConversion<string>().HasMaxLength(12);
             e.HasIndex(x => new { x.FamilyId, x.Date });
+            e.HasIndex(x => x.RepeatOfId);
             e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.SetNull);
             e.HasOne<User>().WithMany().HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.SetNull);
@@ -656,6 +661,14 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.Property(x => x.Amount).HasPrecision(12, 2);
             e.HasIndex(x => new { x.FamilyId, x.Date });
             e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Child>().WithMany().HasForeignKey(x => x.PersonId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<CareCostSettings>(e =>
+        {
+            e.HasIndex(x => x.PersonId).IsUnique();
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Child>().WithMany().HasForeignKey(x => x.PersonId).OnDelete(DeleteBehavior.Cascade);
         });
 
         b.Entity<DutyRule>(e =>

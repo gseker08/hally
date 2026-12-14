@@ -60,7 +60,7 @@ public record ChildInsightsDto(
 [Authorize(Policy = Policies.FamilyMember)]
 [CaregiverAllowed]
 [Route("api/v1/families/{familyId:guid}/children/{childId:guid}/insights")]
-public class InsightsController(HallyDbContext db, TimeProvider clock) : ControllerBase
+public class InsightsController(HallyDbContext db, Expenses.CostAccess costs, TimeProvider clock) : ControllerBase
 {
     public const int MaxDays = 31;
     private const int HabitHistoryDays = 120;
@@ -169,7 +169,10 @@ public class InsightsController(HallyDbContext db, TimeProvider clock) : Control
         }
 
         var firstDay = days[0];
-        var expenses = await db.Expenses.AsNoTracking().Where(e => e.ChildId == childId && e.Date >= firstDay && e.Date <= last).SumAsync(e => (decimal?)e.Amount, ct) ?? 0;
+        // A relative's care costs count only for the adults who share or see them.
+        var view = await costs.LoadAsync(child.FamilyId, User.UserId(), ct);
+        var expenses = (await db.Expenses.AsNoTracking().Where(e => e.ChildId == childId && e.Date >= firstDay && e.Date <= last).ToListAsync(ct))
+            .Where(view.Sees).Sum(e => e.Amount);
 
         return new ChildInsightsDto(childId, first, last, today, child.DailyScreenMinutes, child.DailyStudyMinutes, list, habitDtos, medDtos,
             points.Sum(p => p.Points), expenses, await Health(childId, today, now, ct));
