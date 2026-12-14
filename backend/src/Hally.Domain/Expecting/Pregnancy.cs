@@ -71,7 +71,25 @@ public class Pregnancy : Entity
 
     public Guid? BornChildId { get; private set; }
 
-    public bool Active => BornAt is null;
+    /// <summary>Closed without a birth ("Hamilelik kaydını kapat"): no reason is asked and nobody is told. The record
+    /// stays in the pregnant person's archive, seen only by them.</summary>
+    public DateTimeOffset? ClosedAt { get; private set; }
+
+    public bool Active => BornAt is null && ClosedAt is null;
+
+    /// <summary>Closes the record quietly: the countdown, week card and reminders go, and no one else sees it any more.</summary>
+    public void Close(DateTimeOffset now)
+    {
+        if (!Active)
+        {
+            return;
+        }
+
+        ClosedAt = now;
+        FullViewers = [];
+        CountdownViewers = [];
+        ShowToChildren = false;
+    }
 
     public void Update(string? nickname, DateOnly dueDate, DateOnly today)
     {
@@ -94,6 +112,11 @@ public class Pregnancy : Entity
     /// and not the pregnant person themselves.</summary>
     public void Share(IEnumerable<Guid> full, IEnumerable<Guid> countdown, bool showToChildren)
     {
+        if (!Active)
+        {
+            throw new DomainException("pregnancy.closed", "This pregnancy is archived.");
+        }
+
         var fullList = full.Where(id => id != CarrierUserId).Distinct().ToList();
         FullViewers = fullList;
         CountdownViewers = countdown.Where(id => id != CarrierUserId && !fullList.Contains(id)).Distinct().ToList();

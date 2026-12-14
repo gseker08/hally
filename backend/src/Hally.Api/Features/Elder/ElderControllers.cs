@@ -28,7 +28,7 @@ public record EasyMedicationDto(Guid Id, string Name, string? Dose, List<SlotDto
 /// <param name="RelationOfUserId">The family member the person is related to ("Kızım Güler"): the first one "İyi değilim" offers to call.</param>
 public record EasyHomeDto(Guid PersonId, string FirstName, string? CheckInBy, bool CheckedIn, List<EasyMedicationDto> Medications,
     HelpCallDto? Help, string Consent = "given", string? AskedBy = null, string? Mood = null, IReadOnlyList<string>? MoodReasons = null,
-    DateTimeOffset? MoodAt = null, Guid? RelationOfUserId = null);
+    DateTimeOffset? MoodAt = null, Guid? RelationOfUserId = null, bool Paused = false);
 
 /// <param name="Mood">Good ("İyiyim"), Okay ("Eh işte") or Unwell ("İyi değilim").</param>
 /// <param name="Reasons">After "İyi değilim", optional: Pain, Tired, Down, Lonely.</param>
@@ -81,7 +81,7 @@ public class EasyModeController(HallyDbContext db, ElderCareService care, Medica
         return new EasyHomeDto(person.Id, person.FirstName, status.CheckInBy, status.CheckedInAt is not null, list, status.ActiveHelp,
             Consents.MyConsentsController.StateOf(person),
             person.RelationOf is { } by ? await db.Users.AsNoTracking().Where(u => u.Id == by).Select(u => u.DisplayName).FirstOrDefaultAsync(ct) : null,
-            status.Mood, status.MoodReasons, status.MoodAt, person.RelationOf);
+            status.Mood, status.MoodReasons, status.MoodAt, person.RelationOf, person.Paused);
     }
 
     /// <summary>"Bugün nasılsın?": İyiyim / Eh işte / İyi değilim. Also today's "İyiyim" check-in. A mood is health data, so it
@@ -89,7 +89,7 @@ public class EasyModeController(HallyDbContext db, ElderCareService care, Medica
     [HttpPost("mood")]
     public async Task<EasyMoodDto> SetMood(EasyMoodRequest request, CancellationToken ct)
     {
-        var person = await PersonAsync(ct);
+        var person = await ActivePersonAsync(ct);
         Consents.HealthConsentGuard.Ensure(person);
         var mood = Features.Mood.ChildMoodController.Parse<Hally.Domain.Mood.Mood>(request.Mood, "mood.invalid");
         var reasons = (request.Reasons ?? []).Select(r => Features.Mood.ChildMoodController.Parse<Hally.Domain.Mood.MoodReason>(r, "mood.reason_invalid")).ToList();
@@ -101,7 +101,7 @@ public class EasyModeController(HallyDbContext db, ElderCareService care, Medica
     [HttpPost("checkin")]
     public async Task<IActionResult> CheckIn(CancellationToken ct)
     {
-        await care.CheckInAsync(await PersonAsync(ct), null, ct);
+        await care.CheckInAsync(await ActivePersonAsync(ct), null, ct);
         return NoContent();
     }
 
@@ -111,7 +111,7 @@ public class EasyModeController(HallyDbContext db, ElderCareService care, Medica
     [HttpPost("medications/{medicationId:guid}/taken")]
     public async Task<IActionResult> Taken(Guid medicationId, CancellationToken ct)
     {
-        var person = await PersonAsync(ct);
+        var person = await ActivePersonAsync(ct);
         Consents.HealthConsentGuard.Ensure(person);
         var now = clock.GetUtcNow();
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
@@ -146,7 +146,7 @@ public class EasyModeController(HallyDbContext db, ElderCareService care, Medica
     [ProducesResponseType<Health.MeasurementDto>(201)]
     public async Task<IActionResult> Measure(Health.AddMeasurementRequest request, CancellationToken ct)
     {
-        var person = await PersonAsync(ct);
+        var person = await ActivePersonAsync(ct);
         Consents.HealthConsentGuard.Ensure(person);
         var now = clock.GetUtcNow();
         var range = await db.MeasurementRanges.AsNoTracking().FirstOrDefaultAsync(r => r.ChildId == person.Id && r.Kind == request.Kind, ct);
@@ -164,9 +164,21 @@ public class EasyModeController(HallyDbContext db, ElderCareService care, Medica
     [HttpPost("help")]
     public async Task<HelpCallDto> Help(HelpRequest request, CancellationToken ct)
     {
-        var person = await PersonAsync(ct);
+        var person = await ActivePersonAsync(ct);
         var call = await care.RaiseHelpAsync(person, request.Latitude, request.Longitude, request.Accuracy, request.Battery, ct);
         return await care.ToDtoAsync(call, ct);
+    }
+
+    /// <summary>The relative's own actions; none while the family has paused the profile ("Hally şu an kapalı").</summary>
+    private async Task<Child> ActivePersonAsync(CancellationToken ct)
+    {
+        var person = await PersonAsync(ct);
+        if (person.Paused)
+        {
+            throw new DomainException("elder.paused", "The family has paused Hally for this person.");
+        }
+
+        return person;
     }
 
     private async Task<Child> PersonAsync(CancellationToken ct)

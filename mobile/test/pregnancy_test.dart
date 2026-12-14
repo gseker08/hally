@@ -97,6 +97,14 @@ class _FakeRepo implements PregnancyRepository {
 
   @override
   Future<void> delete(String familyId, String id) async => items = [];
+
+  bool? closedKeeping;
+
+  @override
+  Future<void> close(String familyId, String id, {required bool keepRecords}) async {
+    closedKeeping = keepRecords;
+    items = [];
+  }
 }
 
 List<Override> _overrides(MemoryCareProfileStore store, _FakeRepo repo, {FamilyDetails family = _family}) => [

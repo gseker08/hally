@@ -260,6 +260,9 @@ public enum NotificationKind
     /// <summary>"Babam bugün iyi hissetmiyor": a relative answered "İyi değilim" in Kolay mod; orange, never an alarm
     /// (target = the person). Only to adults allowed to see health data.</summary>
     ElderUnwell,
+
+    /// <summary>A parent paused ("Ara ver") or turned back on a child's or relative's profile.</summary>
+    ProfilePaused,
 }
 
 /// <summary>An in-app inbox entry; the same content is pushed to the user's devices.

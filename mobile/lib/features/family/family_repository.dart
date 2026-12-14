@@ -127,7 +127,8 @@ class ChildProfile {
       this.relation,
       this.relationOf,
       this.relationMine = true,
-      this.healthConsent = 'none'});
+      this.healthConsent = 'none',
+      this.pausedAt});
 
   factory ChildProfile.fromJson(Map<String, dynamic> j) => ChildProfile(
         id: j['id'] as String,
@@ -139,6 +140,7 @@ class ChildProfile {
         relation: j['relation'] as String?,
         relationOf: j['relationOf'] as String?,
         healthConsent: j['healthConsent'] as String? ?? 'none',
+        pausedAt: j['pausedAt'] == null ? null : DateTime.parse(j['pausedAt'] as String).toLocal(),
       );
 
   /// The same profile as [viewerId] sees it: "Annem" is only that member's mother (see [relationMine]).
@@ -154,6 +156,7 @@ class ChildProfile {
         // Profiles from before the server kept it: the family's founder most likely added them.
         relationMine: relationOf != null ? relationOf == viewerId : viewerIsOwner,
         healthConsent: healthConsent,
+        pausedAt: pausedAt,
       );
 
   final String id;
@@ -176,6 +179,11 @@ class ChildProfile {
 
   bool get isElder => kind == 'Elder';
 
+  /// "Ara ver": kept with all its records but hidden everywhere except "Kime bakıyoruz?" until turned back on.
+  final DateTime? pausedAt;
+
+  bool get paused => pausedAt != null;
+
   /// Health consent: given, pending (a relative has not answered on their Kolay mod phone yet), declined or none.
   final String healthConsent;
 
@@ -193,7 +201,7 @@ class FamilyDetails {
     this.photoUrl,
     this.caresForChildren = true,
     this.caresForElders = false,
-  }) : people = children;
+  }) : all = children;
 
   factory FamilyDetails.fromJson(Map<String, dynamic> json) => FamilyDetails(
         id: json['id'] as String,
@@ -213,9 +221,15 @@ class FamilyDetails {
   final String timeZoneId;
   final List<FamilyMember> members;
 
-  /// Everyone the family looks after: children and "Yakınım" profiles, in the order they were added (the constructor's
-  /// `children` argument, which matches the API's field name).
-  final List<ChildProfile> people;
+  /// Everyone the family looks after, paused ones included ("Kime bakıyoruz?"), in the order they were added (the
+  /// constructor's `children` argument, which matches the API's field name).
+  final List<ChildProfile> all;
+
+  /// Everyone the family looks after now: children and "Yakınım" profiles, without the paused ones.
+  List<ChildProfile> get people => [for (final p in all) if (!p.paused) p];
+
+  /// Profiles on a break ("Ara verilenler").
+  List<ChildProfile> get paused => [for (final p in all) if (p.paused) p];
 
   /// Children only. Child-only features (school, screen time, cherries, child mode…) use this list, so an elderly
   /// relative never shows up there.
@@ -232,7 +246,7 @@ class FamilyDetails {
       name: name,
       timeZoneId: timeZoneId,
       members: members,
-      children: [for (final p in people) p.forViewer(viewerId, viewerIsOwner: owner)],
+      children: [for (final p in all) p.forViewer(viewerId, viewerIsOwner: owner)],
       photoUrl: photoUrl,
       caresForChildren: caresForChildren,
       caresForElders: caresForElders,

@@ -167,7 +167,7 @@ public class CareVisitJob(HallyDbContext db, NotificationPublisher publisher, El
     public async Task<int> RunAsync(CancellationToken ct)
     {
         var now = clock.GetUtcNow();
-        var plans = await db.CareVisitPlans.AsNoTracking().ToListAsync(ct);
+        var plans = await db.CareVisitPlans.AsNoTracking().Where(p => db.Children.Any(c => c.Id == p.ChildId && c.PausedAt == null)).ToListAsync(ct);
         var added = 0;
         foreach (var group in plans.GroupBy(p => p.ChildId))
         {
