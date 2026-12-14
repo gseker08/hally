@@ -6534,5 +6534,86 @@
   "cameraFlashOn": "Flaş açık",
   "cameraFlashTorch": "Fener açık",
   "cameraFlashChange": "Flaşı değiştir",
-  "cameraHint": "Kâğıdın tamamını çerçeveye sığdır"
+  "cameraHint": "Kâğıdın tamamını çerçeveye sığdır",
+  "widgetAddTitle": "Ana ekrana widget ekle",
+  "widgetAddSubtitle": "Bugünün listesi ve çalışan sayaçlar telefonun ana ekranında",
+  "widgetPickTitle": "Widget ekle",
+  "widgetPickBody": "Hangisini ana ekranında görmek istersin?",
+  "widgetTodayName": "Bugün",
+  "widgetTodayBody": "Sıradaki işler ve tek dokunuşla \"Hally'ye söyle\" mikrofonu.",
+  "widgetNowName": "Şu an",
+  "widgetNowBody": "Çalışan ekran, ders ve uyku sayaçları; buradan durdur.",
+  "widgetAdd": "Ekle",
+  "widgetAddAnother": "Bir tane daha ekle",
+  "widgetOnHome": "Ana ekranda var",
+  "widgetAdded": "{name} widget'ı ana ekrana eklendi",
+  "@widgetAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetGuideTitle": "{name} widget'ını ekle",
+  "@widgetGuideTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetGuideIntroIos": "iPhone'da widget'ı kendin eklemen gerekiyor, 4 adım:",
+  "widgetGuideIntroAndroid": "Bu telefon tek dokunuşla eklemeye izin vermiyor, 4 adım:",
+  "widgetGuideHome": "Ana ekran",
+  "widgetGuideLock": "Kilit ekranı",
+  "widgetGuideIos1": "Ana ekranda boş bir yere basılı tut",
+  "widgetGuideIos1Body": "Simgeler sallanmaya başlayınca bırak.",
+  "widgetGuideIos2": "Sol üstte \"Düzenle\" → \"Widget ekle\"",
+  "widgetGuideIos2Body": "Eski iOS'ta sol üstteki \"+\" düğmesi.",
+  "widgetGuideIos3": "Aramaya \"Hally\" yaz",
+  "widgetGuideIos3Body": "Listede Hally'ye dokun.",
+  "widgetGuideIos4": "{name} widget'ını seç, \"Widget ekle\"ye dokun",
+  "@widgetGuideIos4": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetGuideIos4Body": "Orta boy en çok satırı gösterir.",
+  "widgetGuideLock1": "Kilit ekranında basılı tut",
+  "widgetGuideLock1Body": "Telefonun kilidi Face ID ile açılmış olsun.",
+  "widgetGuideLock2": "\"Özelleştir\" → \"Kilit Ekranı\"",
+  "widgetGuideLock2Body": "Kilit ekranı düzenlenebilir olur.",
+  "widgetGuideLock3": "Saatin altındaki kutuya dokun",
+  "widgetGuideLock3Body": "Listede Hally'yi bul.",
+  "widgetGuideLock4": "{name} widget'ını seç, \"Bitti\"ye dokun",
+  "@widgetGuideLock4": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetGuideLock4Body": "Kilit ekranında küçük hali görünür.",
+  "widgetGuideAndroid1": "Ana ekranda boş bir yere basılı tut",
+  "widgetGuideAndroid1Body": "Alttan bir menü açılır.",
+  "widgetGuideAndroid2": "\"Widget'lar\"a dokun",
+  "widgetGuideAndroid2Body": "Bazı telefonlarda \"Araçlar\" ya da \"Ekran araçları\".",
+  "widgetGuideAndroid3": "Listede Hally'yi bul",
+  "widgetGuideAndroid3Body": "Aramaya \"Hally\" yazabilirsin.",
+  "widgetGuideAndroid4": "{name} widget'ını basılı tut, ana ekrana sürükle",
+  "@widgetGuideAndroid4": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetGuideAndroid4Body": "Bıraktığın yere yerleşir.",
+  "widgetGuideDone": "Anladım",
+  "widgetHintTitle": "Bugünün listesi ana ekranda dursun",
+  "widgetHintBody": "Uygulamayı açmadan gör, mikrofona dokunup söyle.",
+  "widgetHintAction": "Widget ekle",
+  "widgetHintClose": "Kapat"
 }
