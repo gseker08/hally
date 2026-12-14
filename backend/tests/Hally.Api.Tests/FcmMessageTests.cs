@@ -96,4 +96,14 @@ public class FcmMessageTests
         var claimed = Ride("RideClaimed", appDraws: false).GetProperty("apns");
         claimed.GetProperty("payload").GetProperty("aps").TryGetProperty("category", out _).Should().BeFalse();
     }
+
+    [Theory]
+    [InlineData(404, "NOT_FOUND UNREGISTERED: Requested entity was not found.", true)]
+    [InlineData(400, "INVALID_ARGUMENT INVALID_ARGUMENT: The registration token is not a valid FCM registration token", true)]
+    [InlineData(400, "INVALID_ARGUMENT INVALID_ARGUMENT: Invalid value at 'message.apns.payload'", false)]
+    [InlineData(400, null, false)]
+    [InlineData(401, "UNAUTHENTICATED THIRD_PARTY_AUTH_ERROR: Auth error from APNS", false)]
+    [InlineData(500, null, false)]
+    public void Only_a_token_fcm_no_longer_knows_is_forgotten(int status, string? error, bool dead) =>
+        FcmPushSender.IsDeadToken((System.Net.HttpStatusCode)status, error).Should().Be(dead);
 }
