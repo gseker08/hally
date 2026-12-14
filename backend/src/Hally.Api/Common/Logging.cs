@@ -61,7 +61,7 @@ public static partial class Logging
                     .Filter.ByIncludingOnly(e => e.Level == LogEventLevel.Warning && IsAlertSource(e))
                     .WriteTo.Sentry(o =>
                     {
-                            o.MinimumEventLevel = LogEventLevel.Warning;
+                        o.MinimumEventLevel = LogEventLevel.Warning;
                         o.MinimumBreadcrumbLevel = LogEventLevel.Fatal;
                     }));
             }
