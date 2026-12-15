@@ -5,9 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../core/design/faces.dart';
 import '../../core/design/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'child_photo.dart';
+import 'look_picker.dart';
 import 'family_repository.dart';
 import '../../core/api/api_error_text.dart';
 import 'package:hally/core/design/icons.dart';
@@ -83,7 +85,7 @@ class ChildBadge extends StatelessWidget {
   }
 }
 
-/// The child's initial on their colour.
+/// The child's drawn look, or their initial on their colour.
 class ChildInitial extends StatelessWidget {
   const ChildInitial({super.key, required this.child, required this.size});
 
@@ -92,6 +94,17 @@ class ChildInitial extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // A drawn look ("Profil görünümü") keeps the child's colour as its ring, like a photo.
+    if (HallyLooks.face(child.look) case final face?) {
+      return Container(
+        key: const Key('child.drawn'),
+        width: size,
+        height: size,
+        padding: EdgeInsets.all(size < 30 ? 1.5 : 2.5),
+        decoration: BoxDecoration(shape: BoxShape.circle, color: childColor(child.color)),
+        child: ClipOval(child: CustomPaint(painter: HallyFacePainter(face))),
+      );
+    }
     final initial = child.firstName.trim().isEmpty ? '?' : child.firstName.trim().characters.first.toUpperCase();
     return Container(
       width: size,
@@ -411,11 +424,30 @@ class _ChildSheetState extends ConsumerState<_ChildSheet> {
   /// The parent chose to remove the current photo.
   bool _removePhoto = false;
 
+  /// "Profil görünümü": the drawn look chosen in this sheet, saved with the child.
+  late String? _look = widget.child?.look;
+  bool _lookChanged = false;
+
   bool get _hasPhoto => _newPhoto != null || (widget.child?.photoUrl != null && !_removePhoto);
 
   Future<void> _pickPhoto() async {
-    final action = await askChildPhotoAction(context, hasPhoto: _hasPhoto);
+    final action = await askChildPhotoAction(context, hasPhoto: _hasPhoto, drawing: true);
     if (action == null || !mounted) return;
+    if (action == ChildPhotoAction.drawing) {
+      final name = _name.text.trim();
+      final choice = await showLookPicker(context, name: name, current: _look, forChild: widget.child?.isElder != true);
+      if (choice == null || !mounted) return;
+      setState(() {
+        _look = choice.look;
+        _lookChanged = true;
+        // A drawing replaces the photo (the photo would hide it).
+        if (choice.look != null) {
+          _newPhoto = null;
+          _removePhoto = true;
+        }
+      });
+      return;
+    }
     if (action == ChildPhotoAction.remove) {
       setState(() {
         _newPhoto = null;
@@ -490,6 +522,7 @@ class _ChildSheetState extends ConsumerState<_ChildSheet> {
     final child = widget.child;
     final photo = _newPhoto;
     final remove = _removePhoto && child?.photoUrl != null;
+    final look = _lookChanged ? (_look,) : null;
     _run(() async {
       final saved = child == null
           ? await repo.addChild(widget.familyId, firstName: name, birthYear: year, color: _color)
@@ -500,6 +533,7 @@ class _ChildSheetState extends ConsumerState<_ChildSheet> {
         } else if (remove) {
           await repo.deleteChildPhoto(widget.familyId, saved.id);
         }
+        if (look != null) await repo.setChildLook(widget.familyId, saved.id, look.$1);
       } catch (_) {
         // The child itself is saved; refresh the list so the parent sees it, and say the photo did not make it.
         ref.invalidate(familyProvider(widget.familyId));
@@ -563,6 +597,7 @@ class _ChildSheetState extends ConsumerState<_ChildSheet> {
             color: childColor(_color),
             newPhoto: _newPhoto,
             removed: _removePhoto,
+            look: _look,
             onTap: _busy ? null : _pickPhoto,
           ),
           const SizedBox(height: HallySpace.md),
@@ -645,7 +680,11 @@ class _PhotoUploadFailed implements Exception {}
 /// Round photo area at the top of the child sheet: the photo (new, current or none) in a ring of the chosen colour,
 /// with a camera badge. Tapping it offers camera, gallery and remove.
 class _PhotoField extends ConsumerWidget {
-  const _PhotoField({required this.child, required this.name, required this.color, required this.newPhoto, required this.removed, required this.onTap});
+  const _PhotoField(
+      {required this.child, required this.name, required this.color, required this.newPhoto, required this.removed, required this.onTap, this.look});
+
+  /// The drawn look, shown when there is no photo.
+  final String? look;
 
   final ChildProfile? child;
   final TextEditingController name;
@@ -667,6 +706,15 @@ class _PhotoField extends ConsumerWidget {
     Widget avatar;
     if (bytes != null) {
       avatar = ChildPhotoCircle(bytes: bytes, color: color, size: size);
+    } else if (HallyLooks.face(look) case final face?) {
+      avatar = Container(
+        key: const Key('child.photo.drawn'),
+        width: size,
+        height: size,
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+        child: ClipOval(child: CustomPaint(painter: HallyFacePainter(face))),
+      );
     } else {
       avatar = ValueListenableBuilder<TextEditingValue>(
         valueListenable: name,

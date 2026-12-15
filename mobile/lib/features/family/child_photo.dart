@@ -29,10 +29,11 @@ Future<Uint8List?> pickAndCropChildPhoto(BuildContext context, ImageSource sourc
 
 final childPhotoPickerProvider = Provider<ChildPhotoPicker>((ref) => pickAndCropChildPhoto);
 
-enum ChildPhotoAction { camera, gallery, remove }
+enum ChildPhotoAction { camera, gallery, remove, drawing }
 
-/// Camera, gallery and (when there is a photo) remove. [header] goes above the choices (the family photo sheet uses it).
-Future<ChildPhotoAction?> askChildPhotoAction(BuildContext context, {required bool hasPhoto, Widget? header}) {
+/// Camera, gallery and (when there is a photo) remove; with [drawing], also "Çizim seç" ("Profil görünümü"). [header] goes
+/// above the choices (the family photo sheet uses it).
+Future<ChildPhotoAction?> askChildPhotoAction(BuildContext context, {required bool hasPhoto, Widget? header, bool drawing = false}) {
   final l10n = AppLocalizations.of(context);
   return showModalBottomSheet<ChildPhotoAction>(
     context: context,
@@ -43,6 +44,13 @@ Future<ChildPhotoAction?> askChildPhotoAction(BuildContext context, {required bo
         mainAxisSize: MainAxisSize.min,
         children: [
           if (header != null) header,
+          if (drawing)
+            ListTile(
+              key: const Key('child.photo.drawing'),
+              leading: const Icon(HallyIcons.smiley),
+              title: Text(l10n.lookPick),
+              onTap: () => Navigator.of(context).pop(ChildPhotoAction.drawing),
+            ),
           ListTile(
             key: const Key('child.photo.camera'),
             leading: const Icon(HallyIcons.camera),

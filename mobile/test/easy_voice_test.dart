@@ -8,6 +8,7 @@ import 'package:hally/features/bedtime/bedtime.dart';
 import 'package:hally/features/calls/calls_repository.dart';
 import 'package:hally/features/calls/kid_call.dart';
 import 'package:hally/features/easy_mode/easy_mode.dart';
+import 'package:hally/features/easy_mode/easy_needs.dart';
 import 'package:hally/features/easy_mode/easy_voice.dart';
 import 'package:hally/features/easy_mode/easy_voice_parser.dart';
 import 'package:hally/features/elder/elder_care_repository.dart';
@@ -27,6 +28,19 @@ final _glifor = _med('m2', 'Glifor');
 
 class _Api implements EasyApi {
   final calls = <String>[];
+  final needList = <EasyNeed>[];
+
+  @override
+  Future<List<EasyNeed>> needs() async => List.of(needList);
+
+  @override
+  Future<List<EasyNeed>> addNeed(String text, {bool neededToday = false, bool health = false}) async {
+    calls.add('need $text $neededToday $health');
+    for (final t in text.split(', ')) {
+      needList.add(EasyNeed(id: 'n${needList.length + 1}', text: t, neededToday: neededToday, health: health));
+    }
+    return List.of(needList);
+  }
 
   @override
   Future<EasyHome> home() async => EasyHome(personId: 'e1', firstName: 'Ayten', checkedIn: false, medications: [_beloc, _glifor]);
@@ -141,6 +155,27 @@ void main() {
       expect((parseEasyCommand('我不太好', 'zh') as VoiceMood).mood, 'Unwell');
       expect((parseEasyCommand('estou me sentindo sozinha', 'pt') as VoiceMood).reason, 'Lonely');
       expect((parseEasyCommand('saya lelah', 'id') as VoiceMood).reason, 'Tired');
+    });
+
+    test('needs: "Bez ve ekmek lazım", "İlacım bitti", "bugün"', () {
+      final n = p('Bez ve ekmek lazım') as VoiceNeed;
+      expect(n.items, ['Bez', 'Ekmek']);
+      expect(n.today, isFalse);
+      expect(n.health, isFalse);
+      final today = p('bugün bana süt lazım') as VoiceNeed;
+      expect(today.items, ['Süt']);
+      expect(today.today, isTrue);
+      final med = p('ilacım bitti') as VoiceNeed;
+      expect(med.health, isTrue);
+      expect(med.items, isEmpty);
+      expect((p('bir şey lazım') as VoiceNeed).items, isEmpty);
+      expect(p('ilacımı aldım'), isA<VoiceTaken>(), reason: 'a dose stays a dose');
+      expect(p('yardım lazım'), isA<VoiceHelp>(), reason: 'help always wins');
+      expect((parseEasyCommand('I need bread and milk', 'en') as VoiceNeed).items, ['Bread', 'Milk']);
+      expect((parseEasyCommand('Ich brauche Brot', 'de') as VoiceNeed).items, ['Brot']);
+      expect(parseNeedWhen('acelesi yok', 'tr'), isFalse);
+      expect(parseNeedWhen('bugün', 'tr'), isTrue);
+      expect(parseNeedWhen('hmm', 'tr'), isNull);
     });
 
     test('Yardım always wins and only asks', () {
@@ -277,6 +312,18 @@ void main() {
       await tester.pumpAndSettle();
       expect(api.calls, ['bp 120/80 72']);
       expect(find.text('Yazıldı, ailen görecek'), findsOneWidget);
+    });
+
+    testWidgets('"Bez ve ekmek lazım, bugün" goes on the family list only after "Evet"', (tester) async {
+      await open(tester);
+      voice.say('Bugün bez ve ekmek lazım');
+      await tester.pumpAndSettle();
+      expect(find.text('Ailene söyleyeyim mi: Bez, Ekmek?'), findsOneWidget);
+      expect(api.calls, isEmpty);
+      voice.say('evet');
+      await tester.pumpAndSettle();
+      expect(api.calls, ['need Bez, Ekmek true false']);
+      expect(find.text('Ailene haber verdim'), findsOneWidget);
     });
 
     testWidgets('"Hayır" closes without saving', (tester) async {

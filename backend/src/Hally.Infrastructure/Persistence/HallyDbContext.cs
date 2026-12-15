@@ -183,6 +183,7 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
             e.Property(x => x.PhotoKey).HasMaxLength(120);
             e.Property(x => x.PhotoContentType).HasMaxLength(40);
+            e.Property(x => x.Look).HasMaxLength(AvatarLook.MaxLength);
         });
 
         b.Entity<Child>(e =>
@@ -192,6 +193,7 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.Property(x => x.WebFilterSafe).HasDefaultValue(true);
             e.Property(x => x.PhotoKey).HasMaxLength(120);
             e.Property(x => x.PhotoContentType).HasMaxLength(40);
+            e.Property(x => x.Look).HasMaxLength(AvatarLook.MaxLength);
             e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(12).HasDefaultValue(CareKind.Child);
             e.Property(x => x.Relation).HasConversion<string>().HasMaxLength(24);
             e.Property(x => x.ConsentMode).HasConversion<string>().HasMaxLength(20);

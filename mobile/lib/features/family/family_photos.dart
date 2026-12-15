@@ -10,6 +10,7 @@ import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'child_photo.dart';
+import 'look_picker.dart';
 import 'family_repository.dart';
 import 'package:hally/core/design/icons.dart';
 
@@ -182,10 +183,26 @@ Future<void> changeFamilyPhoto(BuildContext context, WidgetRef ref, FamilyDetail
 }
 
 /// Lets any adult take, pick or remove their own photo in the family.
-Future<void> changeMyPhoto(BuildContext context, WidgetRef ref, String familyId, {required bool hasPhoto}) async {
-  final action = await askChildPhotoAction(context, hasPhoto: hasPhoto);
+Future<void> changeMyPhoto(BuildContext context, WidgetRef ref, String familyId,
+    {required bool hasPhoto, required String name, String? look}) async {
+  final action = await askChildPhotoAction(context, hasPhoto: hasPhoto, drawing: true);
   if (action == null || !context.mounted) return;
   final repo = ref.read(familyRepositoryProvider);
+  if (action == ChildPhotoAction.drawing) {
+    final choice = await showLookPicker(context, name: name, current: look);
+    if (choice == null || !context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final failed = AppLocalizations.of(context).photoUploadFailed;
+    try {
+      await repo.setMyLook(familyId, choice.look);
+      // A drawing replaces the photo (the photo would hide it).
+      if (choice.look != null && hasPhoto) await repo.deleteMyPhoto(familyId);
+      ref.invalidate(familyProvider(familyId));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(failed)));
+    }
+    return;
+  }
   await _apply(context, ref, familyId, action, upload: (bytes) => repo.setMyPhoto(familyId, bytes), remove: () => repo.deleteMyPhoto(familyId));
 }
 

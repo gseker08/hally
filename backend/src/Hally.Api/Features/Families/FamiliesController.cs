@@ -44,9 +44,12 @@ public record CareForRequest(bool Children, bool Elders);
 /// <param name="CanPropose">Caregivers: may suggest adding or changing timetable, exam, habit, task and chore records (each waits
 /// for a parent). Always true for parents, whose changes need no approval.</param>
 /// <param name="CanProposeDelete">Caregivers: may also suggest deleting them. Always true for parents.</param>
+/// <param name="Look">The drawn avatar from "Profil görünümü" ("drawing:background"), or null for the default drawing.</param>
 public record MemberDto(Guid UserId, string DisplayName, string Role, DateTimeOffset? AccessUntil = null, IReadOnlyList<Guid>? ChildIds = null,
     bool CanSeeHealth = true, string? Kinship = null, bool Departing = false, bool AskHandoff = false, bool AskNote = false,
-    string? PhotoUrl = null, bool CanPropose = true, bool CanProposeDelete = true);
+    string? PhotoUrl = null, bool CanPropose = true, bool CanProposeDelete = true, string? Look = null);
+/// <summary>"Profil görünümü": a drawn avatar written "drawing:background" (see <see cref="AvatarLook"/>), or null for the default.</summary>
+public record LookRequest(string? Look);
 /// <summary>What a caregiver can reach. <c>AccessUntil</c> null means until removed; empty <c>ChildIds</c> means every child.</summary>
 /// <param name="Kinship">Null keeps the current kinship; "None" turns a relative into a hired caregiver.</param>
 /// <param name="CanPropose">"Ekleme ve düzenleme önerebilsin"; null keeps the current value.</param>
@@ -59,11 +62,11 @@ public record CaregiverAccessRequest(DateTimeOffset? AccessUntil, IReadOnlyList<
 /// <param name="RelationOf">Elders: whose <paramref name="Relation"/> it is (the member who added them). The app shows "Annem"
 /// only to them and the first name to everyone else. Null when unknown (added before it was kept).</param>
 public record ChildDto(Guid Id, string FirstName, int? BirthYear, string Color, string? PhotoUrl = null, string Kind = "Child", string? Relation = null,
-    Guid? RelationOf = null, string HealthConsent = "none", DateTimeOffset? PausedAt = null)
+    Guid? RelationOf = null, string HealthConsent = "none", DateTimeOffset? PausedAt = null, string? Look = null)
 {
     public static ChildDto From(Child c) => new(c.Id, c.FirstName, c.BirthYear, c.Color,
         c.PhotoUpdatedAt is { } at ? $"/api/v1/families/{c.FamilyId}/children/{c.Id}/photo?v={at.ToUnixTimeMilliseconds()}" : null,
-        c.Kind.ToString(), c.Relation?.ToString(), c.RelationOf, Consents.MyConsentsController.StateOf(c), c.PausedAt);
+        c.Kind.ToString(), c.Relation?.ToString(), c.RelationOf, Consents.MyConsentsController.StateOf(c), c.PausedAt, c.Look);
 }
 /// <param name="PhotoUrl">Relative URL of the family's profile photo, or null for none.</param>
 /// <param name="CaresForChildren">Setup wizard answer: the family looks after children.</param>
@@ -367,6 +370,32 @@ public class FamiliesController(HallyDbContext db, IAnalytics analytics, IDocume
         return ChildDto.From(child);
     }
 
+    /// <summary>"Profil görünümü" for a child or a relative ("Yakınım"): a drawn avatar, or null for the default drawing. Parents only.</summary>
+    [HttpPut("{familyId:guid}/children/{childId:guid}/look")]
+    [Authorize(Policy = Policies.FamilyMember)]
+    public async Task<ActionResult<ChildDto>> SetChildLook(Guid familyId, Guid childId, LookRequest body, CancellationToken ct)
+    {
+        var child = await db.Children.FirstOrDefaultAsync(c => c.FamilyId == familyId && c.Id == childId, ct)
+                    ?? throw new NotFoundException("child.not_found", "Child not found.");
+        child.SetLook(body.Look);
+        await db.SaveChangesAsync(ct);
+        return ChildDto.From(child);
+    }
+
+    /// <summary>"Profil görünümü" for the signed-in member: a drawn avatar, or null for the default. Every adult can, caregivers too.</summary>
+    [CaregiverAllowed]
+    [HttpPut("{familyId:guid}/members/me/look")]
+    [Authorize(Policy = Policies.FamilyMember)]
+    public async Task<ActionResult<LookRequest>> SetMyLook(Guid familyId, LookRequest body, CancellationToken ct)
+    {
+        var me = User.UserId();
+        var member = await db.FamilyMembers.FirstOrDefaultAsync(m => m.FamilyId == familyId && m.UserId == me, ct)
+                     ?? throw new NotFoundException("member.not_found", "Member not found.");
+        member.SetLook(body.Look);
+        await db.SaveChangesAsync(ct);
+        return new LookRequest(member.Look);
+    }
+
     /// <summary>The child's profile photo, decrypted. Only members of the family can read it.</summary>
     [CaregiverAllowed]
     [HttpGet("{familyId:guid}/children/{childId:guid}/photo")]
@@ -455,7 +484,7 @@ public class FamiliesController(HallyDbContext db, IAnalytics analytics, IDocume
                      ?? throw new NotFoundException("family.not_found", "Family not found.");
         var members = await db.FamilyMembers.AsNoTracking()
             .Where(m => m.FamilyId == familyId)
-            .Join(db.Users, m => m.UserId, u => u.Id, (m, u) => new { m.UserId, u.DisplayName, m.Role, m.CreatedAt, m.AccessUntil, m.ChildIds, m.CanSeeHealth, m.Kinship, m.Departing, m.AskHandoff, m.AskNote, m.PhotoUpdatedAt, m.CanPropose, m.CanProposeDelete })
+            .Join(db.Users, m => m.UserId, u => u.Id, (m, u) => new { m.UserId, u.DisplayName, m.Role, m.CreatedAt, m.AccessUntil, m.ChildIds, m.CanSeeHealth, m.Kinship, m.Departing, m.AskHandoff, m.AskNote, m.PhotoUpdatedAt, m.CanPropose, m.CanProposeDelete, m.Look })
             .OrderBy(m => m.CreatedAt)
             .ToListAsync(ct);
 
@@ -464,9 +493,9 @@ public class FamiliesController(HallyDbContext db, IAnalytics analytics, IDocume
         return new FamilyDto(family.Id, family.Name, family.TimeZoneId,
             members.Select(m => m.Role == FamilyRole.Caregiver
                 ? new MemberDto(m.UserId, m.DisplayName, m.Role.ToString(), m.AccessUntil, m.ChildIds, m.CanSeeHealth, m.Kinship?.ToString(),
-                    m.Departing, m.AskHandoff, m.AskNote, PhotoUrls.Member(familyId, m.UserId, m.PhotoUpdatedAt), m.CanPropose, m.CanProposeDelete)
+                    m.Departing, m.AskHandoff, m.AskNote, PhotoUrls.Member(familyId, m.UserId, m.PhotoUpdatedAt), m.CanPropose, m.CanProposeDelete, m.Look)
                 : new MemberDto(m.UserId, m.DisplayName, m.Role.ToString(), null, [], true,
-                    PhotoUrl: PhotoUrls.Member(familyId, m.UserId, m.PhotoUpdatedAt))).ToList(),
+                    PhotoUrl: PhotoUrls.Member(familyId, m.UserId, m.PhotoUpdatedAt), Look: m.Look)).ToList(),
             family.Children.Where(c => access?.SeesChild(c.Id) ?? true).OrderBy(c => c.CreatedAt).Select(ChildDto.From).ToList(),
             PhotoUrls.Family(family), family.CaresForChildren, family.CaresForElders);
     }

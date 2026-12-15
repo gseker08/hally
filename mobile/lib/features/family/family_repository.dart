@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/auth/auth_repository.dart';
+import '../../core/design/faces.dart';
 
 class FamilyMember {
   const FamilyMember({
@@ -21,6 +22,7 @@ class FamilyMember {
     this.photoUrl,
     this.canPropose = true,
     this.canProposeDelete = true,
+    this.look,
   });
 
   factory FamilyMember.fromJson(Map<String, dynamic> m) => FamilyMember(
@@ -37,6 +39,7 @@ class FamilyMember {
         photoUrl: m['photoUrl'] as String?,
         canPropose: m['canPropose'] as bool? ?? true,
         canProposeDelete: m['canProposeDelete'] as bool? ?? true,
+        look: m['look'] as String?,
       );
 
   final String userId;
@@ -83,6 +86,9 @@ class FamilyMember {
   /// Caregivers: may also suggest deleting them ("Silme önerebilsin"). Always true for parents.
   final bool canProposeDelete;
 
+  /// "Profil görünümü": the drawn avatar ("drawing:background", see HallyLooks), or null for the initial.
+  final String? look;
+
   bool get isCaregiver => role == 'Caregiver';
 
   /// A relative: a caregiver's rights, shown with their kinship, no departure flow.
@@ -128,7 +134,8 @@ class ChildProfile {
       this.relationOf,
       this.relationMine = true,
       this.healthConsent = 'none',
-      this.pausedAt});
+      this.pausedAt,
+      this.look});
 
   factory ChildProfile.fromJson(Map<String, dynamic> j) => ChildProfile(
         id: j['id'] as String,
@@ -141,6 +148,7 @@ class ChildProfile {
         relationOf: j['relationOf'] as String?,
         healthConsent: j['healthConsent'] as String? ?? 'none',
         pausedAt: j['pausedAt'] == null ? null : DateTime.parse(j['pausedAt'] as String).toLocal(),
+        look: j['look'] as String?,
       );
 
   /// The same profile as [viewerId] sees it: "Annem" is only that member's mother (see [relationMine]).
@@ -157,12 +165,16 @@ class ChildProfile {
         relationMine: relationOf != null ? relationOf == viewerId : viewerIsOwner,
         healthConsent: healthConsent,
         pausedAt: pausedAt,
+        look: look,
       );
 
   final String id;
   final String firstName;
   final int? birthYear;
   final String color;
+
+  /// "Profil görünümü": the drawn avatar ("drawing:background", see HallyLooks), or null for the initial.
+  final String? look;
 
   /// "Child" or "Elder".
   final String kind;
@@ -262,6 +274,9 @@ class FamilyDetails {
 
   /// The member's photo URL, or null when they have none.
   String? photoOf(String? userId) => members.where((m) => m.userId == userId).firstOrNull?.photoUrl;
+
+  /// The member's "Profil görünümü" look, or null.
+  String? lookOf(String? userId) => members.where((m) => m.userId == userId).firstOrNull?.look;
 }
 
 class Invitation {
@@ -323,6 +338,12 @@ abstract interface class FamilyRepository {
   /// Sets the signed-in member's own photo in this family and returns its new URL.
   Future<String?> setMyPhoto(String familyId, Uint8List bytes);
   Future<void> deleteMyPhoto(String familyId);
+
+  /// "Profil görünümü": the signed-in member's drawn avatar, or null for the initial.
+  Future<void> setMyLook(String familyId, String? look);
+
+  /// "Profil görünümü" for a child or relative (parents only).
+  Future<void> setChildLook(String familyId, String childId, String? look);
 }
 
 class ApiFamilyRepository implements FamilyRepository {
@@ -449,12 +470,29 @@ class ApiFamilyRepository implements FamilyRepository {
 
   @override
   Future<void> deleteMyPhoto(String familyId) => _call(() => _api.dio.delete<dynamic>('/api/v1/families/$familyId/members/me/photo'));
+
+  @override
+  Future<void> setMyLook(String familyId, String? look) =>
+      _call(() => _api.dio.put<dynamic>('/api/v1/families/$familyId/members/me/look', data: {'look': look}));
+
+  @override
+  Future<void> setChildLook(String familyId, String childId, String? look) =>
+      _call(() => _api.dio.put<dynamic>('/api/v1/families/$familyId/children/$childId/look', data: {'look': look}));
 }
 
 final familyRepositoryProvider = Provider<FamilyRepository>((ref) => ApiFamilyRepository(ref.watch(apiClientProvider)));
 
-final familyProvider = FutureProvider.family<FamilyDetails, String>(
-    (ref, id) async => (await ref.watch(familyRepositoryProvider).get(id)).forViewer(ref.read(meProvider).value?.id));
+final familyProvider = FutureProvider.family<FamilyDetails, String>((ref, id) async {
+  final family = (await ref.watch(familyRepositoryProvider).get(id)).forViewer(ref.read(meProvider).value?.id);
+  // Places that only know a name (chats, calls, approvals…) draw the chosen look from here.
+  HallyLooks.byName.value = {
+    for (final m in family.members)
+      if (m.look != null) m.displayName: m.look!,
+    for (final c in family.all)
+      if (c.look != null) c.firstName: c.look!,
+  };
+  return family;
+});
 
 /// True when the signed-in person is a caregiver in their family: parent-only actions are hidden then.
 /// Parents (mother, father) have equal rights.

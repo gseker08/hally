@@ -7093,7 +7093,13 @@
   "shoppingToday": "Bugün lazım",
   "pregnancyKicksTitle": "Kıpırtılar",
   "pregnancyKicksAsk": "{name} kıpırdadı mı?",
-  "@pregnancyKicksAsk": {"placeholders": {"name": {"type": "String"}}},
+  "@pregnancyKicksAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "pregnancyKicksTap": "Kıpırdadı!",
   "pregnancyKicksTapHint": "Dokun, saat kaydedilsin. Not eklemek için basılı tut.",
   "pregnancyKicksToday": "Bugün",
@@ -7102,32 +7108,80 @@
   "pregnancyKicksPatternBody": "Günün hangi saatlerinde daha çok kıpırdıyor? Bebeğinin düzenini tanımana yardım eder.",
   "pregnancyKicksSafety": "Kıpırtılar azaldı ya da düzeni değişti diye düşünürsen sayım yapmadan, ertesi günü beklemeden doktorunu veya doğum servisini ara.",
   "pregnancyKicksSaved": "Kaydedildi · {time}",
-  "@pregnancyKicksSaved": {"placeholders": {"time": {"type": "String"}}},
+  "@pregnancyKicksSaved": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "pregnancyKicksUndo": "Geri al",
   "pregnancyKicksFeltBy": "Hisseden: {names}",
-  "@pregnancyKicksFeltBy": {"placeholders": {"names": {"type": "String"}}},
+  "@pregnancyKicksFeltBy": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
   "pregnancyKicksFeltToo": "Ben de hissettim",
   "pregnancyKicksFeltTooHint": "Sen de hissettiysen saate dokun.",
   "pregnancyKicksPartnerHint": "Kıpırtıları {name} kaydeder; sen günü ve düzeni görürsün.",
-  "@pregnancyKicksPartnerHint": {"placeholders": {"name": {"type": "String"}}},
+  "@pregnancyKicksPartnerHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "pregnancyKicksNoteTitle": "Notlu kaydet",
   "pregnancyKicksNoteHint": "Örn. hıçkırık gibi",
   "pregnancyKicksDelete": "Bu kaydı sil",
   "pregnancyFirstKickTitle": "İlk kıpırtı!",
   "pregnancyFirstKickLine": "{week}. hafta · {time} · Bebek defterine eklenecek",
-  "@pregnancyFirstKickLine": {"placeholders": {"week": {"type": "int"}, "time": {"type": "String"}}},
+  "@pregnancyFirstKickLine": {
+    "placeholders": {
+      "week": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "pregnancyFirstKickNotify": "Haber ver: {names}",
-  "@pregnancyFirstKickNotify": {"placeholders": {"names": {"type": "String"}}},
+  "@pregnancyFirstKickNotify": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
   "pregnancyFirstKickNotifyBody": "Kimler görsün'de \"Her şey\" seçili olanlara",
   "pregnancyFirstKickCard": "{name} ilk kez kıpırdadı!",
-  "@pregnancyFirstKickCard": {"placeholders": {"name": {"type": "String"}}},
+  "@pregnancyFirstKickCard": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "pregnancyMemoriesTitle": "Bebek defteri",
   "pregnancyMemoriesSub": "İlkler",
   "pregnancyMemoriesEmpty": "İlk kıpırtı, ilk ultrason, kardeşine söylediğiniz gün… Hepsi burada birikir.",
   "pregnancyMemoriesNote": "Bebek defteri yalnız sana ve \"Her şey\" gördüğün kişilere görünür.",
   "pregnancyMemoryFirstKick": "İlk kıpırtı",
   "pregnancyMemoryLine": "{title} · {week}. hafta",
-  "@pregnancyMemoryLine": {"placeholders": {"title": {"type": "String"}, "week": {"type": "int"}}},
+  "@pregnancyMemoryLine": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "week": {
+        "type": "int"
+      }
+    }
+  },
   "pregnancyMemoryAdd": "Anı ekle",
   "pregnancyMemoryTitleLabel": "Ne oldu?",
   "pregnancyMemoryTitleHint": "Örn. İlk ultrason",
@@ -7143,5 +7197,94 @@
   "pregnancyWeekMother": "Bu hafta sende",
   "pregnancyWeekMotherOf": "{name} için bu hafta",
   "@pregnancyWeekMotherOf": {"placeholders": {"name": {"type": "String"}}},
-  "pregnancyWeekSource": "Genel bilgidir; her hamilelik farklıdır. Kaynak: NHS. Kanama, şiddetli ağrı ya da seni kaygılandıran bir şey olursa beklemeden doktorunu ara."
+  "pregnancyWeekSource": "Genel bilgidir; her hamilelik farklıdır. Kaynak: NHS. Kanama, şiddetli ağrı ya da seni kaygılandıran bir şey olursa beklemeden doktorunu ara.",
+  "@pregnancyMemoryFelt": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "pregnancyNoteLabel": "Not (isteğe bağlı)",
+  "lookPick": "Çizim seç",
+  "lookTitle": "Profil görünümü",
+  "lookDrawing": "Çizim",
+  "lookBackground": "Arka plan",
+  "lookUseInitial": "Baş harfini göster",
+  "lookPhotoNote": "Çizim seçersen fotoğraf kaldırılır. İstediğin zaman fotoğrafa dönebilirsin.",
+  "lookDrawingLabel": "Çizim {n}",
+  "@lookDrawingLabel": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "lookBgPowder": "Pudra",
+  "lookBgPeach": "Şeftali",
+  "lookBgButter": "Sarı",
+  "lookBgSage": "Adaçayı",
+  "lookBgMist": "Mavi",
+  "lookBgLavender": "Lavanta",
+  "easyNeedRow": "İhtiyacım var",
+  "easyNeedRowBody": "Bez, ekmek, ilaç… ailene söyle",
+  "easyNeedsTitle": "İhtiyaçlarım",
+  "easyNeedAddTitle": "Neye ihtiyacın var?",
+  "easyNeedSay": "Söyle",
+  "easyNeedSayHint": "\"Bez ve ekmek lazım\"",
+  "easyNeedType": "Yazarak ekle",
+  "easyNeedTypeHint": "Ne lazım?",
+  "easyNeedAdd": "Ekle ({count})",
+  "@easyNeedAdd": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "easyNeedWhen": "Ne zaman lazım?",
+  "easyNeedToday": "Bugün lazım",
+  "easyNeedNoRush": "Acelesi yok",
+  "easyNeedWhenVoice": "\"Bugün\" ya da \"Acelesi yok\" da diyebilirsin",
+  "easyNeedSent": "Ailene haber verdim",
+  "easyNeedSentBody": "Kim getirecekse adı burada görünecek.",
+  "easyNeedOk": "Tamam",
+  "easyNeedBack": "Geri",
+  "easyNeedMore": "Bir şey daha ekle",
+  "easyNeedTapToHear": "Dokununca sesli okunur",
+  "easyNeedOpen": "Henüz alan yok",
+  "easyNeedTaken": "Getirecek: {name}",
+  "@easyNeedTaken": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "easyNeedBought": "Aldı: {name} ✓",
+  "@easyNeedBought": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "easyNeedBoughtNoName": "Alındı ✓",
+  "easyNeedTodayTag": "bugün",
+  "easyNeedDiaper": "Bez",
+  "easyNeedBread": "Ekmek",
+  "easyNeedMilk": "Süt",
+  "easyNeedFruit": "Meyve",
+  "easyNeedMedicine": "İlacım bitiyor",
+  "easyNeedMedicineItem": "İlaç",
+  "easyNeedCleaning": "Temizlik",
+  "easyNeedTooMany": "Listede çok şey var. Biraz alınınca yeniden dene.",
+  "easyVoiceAskNeed": "Ailene söyleyeyim mi: {items}?",
+  "@easyVoiceAskNeed": {
+    "placeholders": {
+      "items": {
+        "type": "String"
+      }
+    }
+  }
 }
