@@ -357,10 +357,8 @@ class _DeckCard extends ConsumerWidget {
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(HallyRadius.lg),
-        border: Border.all(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6)),
-        boxShadow: b == Brightness.dark
-            ? const []
-            : [BoxShadow(color: const Color(0xFF374B45).withValues(alpha: 0.10), blurRadius: 24, offset: const Offset(0, 10))],
+        border: Border.all(color: b == Brightness.dark ? theme.colorScheme.outlineVariant.withValues(alpha: 0.6) : HallyColors.lineSoft),
+        boxShadow: HallyShadows.soft(b),
       ),
       child: Material(
         type: MaterialType.transparency,
@@ -374,14 +372,37 @@ class _DeckCard extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    HallyPill(label: pill, color: pillColor),
-                    const Spacer(),
-                    if (childIds.isNotEmpty) ChildBadges(familyId: familyId, childIds: childIds),
+                    // "Sıcak ışık": the one ink chip on Today marks the most important card; lists keep module pastels.
+                    Container(
+                      key: const Key('nextUp.chip'),
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(color: theme.colorScheme.onSurface, borderRadius: BorderRadius.circular(13)),
+                      child: Icon(item is NextEvent ? HallyIcons.calendarDots : HallyIcons.checkCircle, color: theme.colorScheme.surface, size: 21),
+                    ),
+                    const SizedBox(width: HallySpace.sm + 4),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(title, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, height: 1.15)),
+                          const SizedBox(height: 6),
+                          Row(
+                            children: [
+                              Flexible(child: HallyPill(label: pill, color: pillColor)),
+                              if (childIds.isNotEmpty) ...[
+                                const SizedBox(width: HallySpace.sm),
+                                ChildBadges(familyId: familyId, childIds: childIds),
+                              ],
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
-                const SizedBox(height: HallySpace.sm + 2),
-                Text(title, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, height: 1.15)),
                 if (who != null) ...[const SizedBox(height: 6), who],
                 const SizedBox(height: HallySpace.xs),
                 Row(

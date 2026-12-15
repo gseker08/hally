@@ -32,8 +32,8 @@ ThemeData buildHallyTheme(Brightness brightness) {
     surface: surface,
     surfaceContainerLowest: surface,
     surfaceContainerLow: dark ? HallyColors.surfaceDark : HallyColors.surface,
-    surfaceContainer: dark ? HallyColors.surfaceAltDark : HallyColors.canvas,
-    surfaceContainerHigh: dark ? HallyColors.surfaceAltDark : HallyColors.canvas,
+    surfaceContainer: dark ? HallyColors.surfaceAltDark : HallyColors.canvasSoft,
+    surfaceContainerHigh: dark ? HallyColors.surfaceAltDark : HallyColors.canvasSoft,
     surfaceContainerHighest: dark ? HallyColors.lineDark : HallyColors.line,
     onSurface: ink,
     onSurfaceVariant: muted,
@@ -65,6 +65,9 @@ ThemeData buildHallyTheme(Brightness brightness) {
       );
 
   final buttonShape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(HallyRadius.md));
+  // "Sıcak ışık": main actions are pills with a soft cherry glow underneath.
+  const pillShape = StadiumBorder();
+  final buttonGlow = (dark ? HallyColors.cherryStrongDark : HallyColors.cherryStrong).withValues(alpha: dark ? 0.35 : 0.5);
   const buttonText = TextStyle(fontFamily: HallyFonts.body, fontWeight: FontWeight.w600, fontSize: 16);
 
   return base.copyWith(
@@ -80,31 +83,33 @@ ThemeData buildHallyTheme(Brightness brightness) {
       systemOverlayStyle: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       titleTextStyle: text.titleLarge?.copyWith(fontSize: 22),
     ),
+    // White cards float over the white canvas: a hairline plus a warm, low shadow (dark mode: outline only).
     cardTheme: CardThemeData(
       color: surface,
       surfaceTintColor: Colors.transparent,
-      elevation: 0,
+      elevation: dark ? 0 : 1,
       margin: const EdgeInsets.only(bottom: HallySpace.sm + 2),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(HallyRadius.lg),
-        side: BorderSide(color: dark ? line : line.withValues(alpha: 0.7)),
+        side: BorderSide(color: dark ? line : HallyColors.lineSoft),
       ),
-      shadowColor: Colors.transparent,
+      shadowColor: dark ? Colors.transparent : const Color(0xFF6E3C46).withValues(alpha: 0.14),
       clipBehavior: Clip.antiAlias,
     ),
     listTileTheme: const ListTileThemeData(contentPadding: EdgeInsets.symmetric(horizontal: HallySpace.md, vertical: 2)),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size.fromHeight(56),
-        shape: buttonShape,
-        textStyle: buttonText,
-        elevation: 0,
+        shape: pillShape,
+        textStyle: buttonText.copyWith(fontWeight: FontWeight.w700),
+        elevation: 3,
+        shadowColor: buttonGlow,
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         minimumSize: const Size.fromHeight(56),
-        shape: buttonShape,
+        shape: pillShape,
         textStyle: buttonText,
         side: BorderSide(color: line, width: 1.5),
         foregroundColor: ink,
@@ -120,7 +125,7 @@ ThemeData buildHallyTheme(Brightness brightness) {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: dark ? HallyColors.surfaceAltDark : HallyColors.surface,
+      fillColor: dark ? HallyColors.surfaceAltDark : HallyColors.canvasSoft,
       contentPadding: const EdgeInsets.symmetric(horizontal: HallySpace.md, vertical: HallySpace.md),
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(HallyRadius.md), borderSide: BorderSide(color: line)),
       enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(HallyRadius.md), borderSide: BorderSide(color: line, width: 1.5)),
@@ -167,7 +172,7 @@ ThemeData buildHallyTheme(Brightness brightness) {
       foregroundColor: scheme.onPrimary,
       elevation: 0,
       highlightElevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(HallyRadius.md)),
+      shape: const StadiumBorder(),
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: SegmentedButton.styleFrom(

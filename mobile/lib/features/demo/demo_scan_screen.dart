@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/analytics/analytics.dart';
+import '../../core/design/glow.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -80,14 +81,20 @@ class _DemoScanScreenState extends ConsumerState<DemoScanScreen> {
     final theme = Theme.of(context);
     final lang = Localizations.localeOf(context).languageCode;
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
         title: const OnboardingDots(step: 3),
         centerTitle: true,
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
         actions: [
           TextButton(key: const Key('demo.skip'), onPressed: () => context.push('/sign-in'), child: Text(l10n.demoSkip)),
         ],
       ),
-      body: HallyPage(
+      body: Stack(children: [
+        const Positioned(top: 0, left: 0, right: 0, child: HallyTopGlow(height: 420, blush: true)),
+        HallyPage(
         bottom: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -133,6 +140,7 @@ class _DemoScanScreenState extends ConsumerState<DemoScanScreen> {
           ],
         ],
       ),
+      ]),
     );
   }
 }

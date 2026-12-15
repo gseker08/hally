@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../../core/design/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 
-/// Thin progress for the three intro steps (Welcome, Trust, Demo): the current step is a short bar.
+/// Progress for the three intro steps (Welcome, Trust, Demo): three short segments, filled up to the current step
+/// ("Sıcak ışık" look).
 class OnboardingDots extends StatelessWidget {
   const OnboardingDots({super.key, required this.step});
 
@@ -26,9 +27,9 @@ class OnboardingDots extends StatelessWidget {
               AnimatedContainer(
                 duration: HallyMotion.medium,
                 margin: const EdgeInsets.symmetric(horizontal: 3),
-                width: i == step ? 22 : 7,
-                height: 7,
-                decoration: BoxDecoration(color: i == step ? on : off, borderRadius: BorderRadius.circular(HallyRadius.pill)),
+                width: 30,
+                height: 5,
+                decoration: BoxDecoration(color: i <= step ? on : off, borderRadius: BorderRadius.circular(HallyRadius.pill)),
               ),
           ],
         ),

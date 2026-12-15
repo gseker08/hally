@@ -147,13 +147,13 @@ class StoryPalette {
 
   /// The app's cream canvas with cherry accents.
   static const cream = StoryPalette(
-    background: [Color(0xFFFBF8F3), HallyColors.canvas, Color(0xFFF1EADF)],
+    background: [Color(0xFFFBF8F3), HallyColors.canvasSoft, Color(0xFFF1EADF)],
     fg: HallyColors.ink,
     tile: Colors.white,
     pillBg: HallyColors.cherry,
     pillFg: Colors.white,
     mark: HallyMarkColors.onLight,
-    ring: HallyColors.canvas,
+    ring: HallyColors.canvasSoft,
   );
 
   static StoryPalette current = cream;

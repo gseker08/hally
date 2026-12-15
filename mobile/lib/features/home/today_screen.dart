@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/auth/auth_repository.dart';
 import '../../core/design/celebrate.dart';
+import '../../core/design/glow.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -69,49 +70,55 @@ class TodayScreen extends ConsumerWidget {
     final family = ref.watch(familyProvider(familyId)).value;
 
     return Scaffold(
-      body: RefreshIndicator(
-        edgeOffset: 60,
-        onRefresh: () {
-          ref.invalidate(tipsProvider(familyId));
-          ref.invalidate(shoppingOpenCountProvider(familyId));
-          ref.invalidate(pointsBoardProvider(familyId));
-          return ref.refresh(todayProvider(familyId).future);
-        },
-        child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-          slivers: [
-            SliverToBoxAdapter(
-              child: TodayHero(
-                name: me.displayName,
-                data: today.value,
-                caregiverFor: _caregiverFor(context, ref, familyId),
-                tip: TodayTipCard(familyId: familyId),
-                streak: StreakPill(familyId: familyId),
-                // v4: a parent's Today opens with the date, the greeting and "Hally'ye sor"; a caregiver keeps the bento.
-                bento: ref.watch(isCaregiverProvider),
-                compact: !ref.watch(isCaregiverProvider),
-                leading: family != null && showsCareSwitcher(family, ref.watch(pregnancyProfilesProvider(familyId)).length)
-                    ? CareProfilePill(familyId: familyId)
-                    : null,
-              ),
-            ),
-            ...today.when(
-              loading: () => [const SliverFillRemaining(hasScrollBody: false, child: HallyLoading())],
-              error: (_, __) => [
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: HallyErrorState(onRetry: () => ref.invalidate(todayProvider(familyId))),
+      // "Sıcak ışık": a soft light at the top of Today (peach by day, lavender in the evening) behind the content.
+      body: Stack(
+        children: [
+          const Positioned(top: 0, left: 0, right: 0, child: HallyTopGlow()),
+          RefreshIndicator(
+            edgeOffset: 60,
+            onRefresh: () {
+              ref.invalidate(tipsProvider(familyId));
+              ref.invalidate(shoppingOpenCountProvider(familyId));
+              ref.invalidate(pointsBoardProvider(familyId));
+              return ref.refresh(todayProvider(familyId).future);
+            },
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+              slivers: [
+                SliverToBoxAdapter(
+                  child: TodayHero(
+                    name: me.displayName,
+                    data: today.value,
+                    caregiverFor: _caregiverFor(context, ref, familyId),
+                    tip: TodayTipCard(familyId: familyId),
+                    streak: StreakPill(familyId: familyId),
+                    // v4: a parent's Today opens with the date, the greeting and "Hally'ye sor"; a caregiver keeps the bento.
+                    bento: ref.watch(isCaregiverProvider),
+                    compact: !ref.watch(isCaregiverProvider),
+                    leading: family != null && showsCareSwitcher(family, ref.watch(pregnancyProfilesProvider(familyId)).length)
+                        ? CareProfilePill(familyId: familyId)
+                        : null,
+                  ),
+                ),
+                ...today.when(
+                  loading: () => [const SliverFillRemaining(hasScrollBody: false, child: HallyLoading())],
+                  error: (_, __) => [
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: HallyErrorState(onRetry: () => ref.invalidate(todayProvider(familyId))),
+                    ),
+                  ],
+                  data: (d) => [
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.md, HallySpace.md, 120),
+                      sliver: SliverList.list(children: _body(context, ref, d, familyId)),
+                    ),
+                  ],
                 ),
               ],
-              data: (d) => [
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.md, HallySpace.md, 120),
-                  sliver: SliverList.list(children: _body(context, ref, d, familyId)),
-                ),
-              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -137,9 +144,18 @@ class TodayScreen extends ConsumerWidget {
     // "Sıradaki" takes the next item out of the lists below, so it is not shown twice.
     final next = nextItems(d, DateTime.now(), seen: ref.watch(nextUpSeenProvider)).firstOrNull;
     final rest = TodayData(
-      overdue: [for (final t in d.overdue) if (next is! NextTask || next.task.id != t.id) t],
-      dueToday: [for (final t in d.dueToday) if (next is! NextTask || next.task.id != t.id) t],
-      events: [for (final e in d.events) if (next is! NextEvent || next.event.id != e.id) e],
+      overdue: [
+        for (final t in d.overdue)
+          if (next is! NextTask || next.task.id != t.id) t
+      ],
+      dueToday: [
+        for (final t in d.dueToday)
+          if (next is! NextTask || next.task.id != t.id) t
+      ],
+      events: [
+        for (final e in d.events)
+          if (next is! NextEvent || next.event.id != e.id) e
+      ],
       waiting: d.waiting,
     );
     var i = 0;
@@ -216,7 +232,8 @@ class TodayScreen extends ConsumerWidget {
       HallyEntrance(index: i++, child: CherryChoresSection(familyId: familyId)),
       if (rest.events.isNotEmpty) ...[
         HallySectionHeader(title: l10n.todayEvents, color: HallyModule.calendar, count: rest.events.length),
-        for (final (n, e) in rest.events.indexed) HallyEntrance(index: i++, child: TodayEventTile(event: e, familyId: familyId, last: n == rest.events.length - 1)),
+        for (final (n, e) in rest.events.indexed)
+          HallyEntrance(index: i++, child: TodayEventTile(event: e, familyId: familyId, last: n == rest.events.length - 1)),
       ],
       const WidgetHintCard(),
     ];
@@ -429,9 +446,11 @@ class AskHallyBar extends StatelessWidget {
       height: 56,
       padding: const EdgeInsets.fromLTRB(HallySpace.md, 6, 6, 6),
       decoration: BoxDecoration(
-        // The assistant's sage: cherry is kept for the main actions.
-        color: HallyColors.softOf(HallyModule.assistant, b),
+        // A white floating bar over the light (cherry is kept for the main actions).
+        color: theme.colorScheme.surface.withValues(alpha: b == Brightness.dark ? 0.9 : 0.92),
         borderRadius: BorderRadius.circular(HallyRadius.pill),
+        border: Border.all(color: b == Brightness.dark ? theme.colorScheme.outlineVariant : HallyColors.lineSoft),
+        boxShadow: HallyShadows.soft(b),
       ),
       child: Row(
         children: [
@@ -446,13 +465,13 @@ class AskHallyBar extends StatelessWidget {
                 onTap: () => context.push('/assistant'),
                 child: Row(
                   children: [
-                    Icon(HallyIcons.sparkle, color: HallyColors.readableOn(HallyModule.assistant, b), size: 20),
+                    Icon(HallyIcons.sparkle, color: theme.colorScheme.onSurfaceVariant, size: 20),
                     const SizedBox(width: HallySpace.sm + 2),
                     Expanded(
                       child: Text(l10n.askHally,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodyLarge?.copyWith(color: HallyColors.readableOn(HallyModule.assistant, b), fontWeight: FontWeight.w600)),
+                          style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant, fontWeight: FontWeight.w500)),
                     ),
                   ],
                 ),
@@ -471,8 +490,9 @@ class AskHallyBar extends StatelessWidget {
               child: Container(
                 width: 44,
                 height: 44,
-                decoration: BoxDecoration(color: theme.colorScheme.surface, shape: BoxShape.circle),
-                child: Icon(HallyIcons.microphone, color: HallyColors.readableOn(HallyModule.assistant, b), size: 22),
+                // The ink chip: dark in light mode, light in dark mode.
+                decoration: BoxDecoration(color: theme.colorScheme.onSurface, shape: BoxShape.circle),
+                child: Icon(HallyIcons.microphone, color: theme.colorScheme.surface, size: 22),
               ),
             ),
           ),
@@ -794,8 +814,7 @@ class TodayEventCard extends ConsumerWidget {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(event.title, style: theme.textTheme.titleMedium),
-                  if (!event.allDay && event.childIds.isNotEmpty)
-                    EventRideRow(familyId: familyId, eventId: event.id, day: DateUtils.dateOnly(event.startsAt)),
+                  if (!event.allDay && event.childIds.isNotEmpty) EventRideRow(familyId: familyId, eventId: event.id, day: DateUtils.dateOnly(event.startsAt)),
                 ]),
               ),
               if (event.childIds.isNotEmpty) ...[

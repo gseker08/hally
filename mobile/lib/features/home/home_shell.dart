@@ -74,7 +74,7 @@ class HallyNavItem {
 }
 
 /// Slim floating bar: thin outline icons, the current tab in ink with a small cherry dot,
-/// and the Add action as a flat cherry button in line with the tabs (cherry = the main action).
+/// and the Add action as a round cherry button in line with the tabs (cherry = the main action).
 class HallyNavBar extends StatelessWidget {
   const HallyNavBar({
     super.key,
@@ -98,13 +98,14 @@ class HallyNavBar extends StatelessWidget {
     final dark = theme.brightness == Brightness.dark;
     return SafeArea(
       minimum: const EdgeInsets.fromLTRB(HallySpace.md, 0, HallySpace.md, HallySpace.sm),
+      // "Sıcak ışık": a floating pill over the white canvas.
       child: Container(
-        height: 60,
+        height: 64,
         decoration: BoxDecoration(
-          color: theme.colorScheme.surface.withValues(alpha: 0.98),
-          borderRadius: BorderRadius.circular(HallyRadius.lg),
-          border: Border.all(color: theme.colorScheme.outlineVariant),
-          boxShadow: HallyShadows.soft(theme.brightness),
+          color: theme.colorScheme.surface.withValues(alpha: 0.97),
+          borderRadius: BorderRadius.circular(HallyRadius.pill),
+          border: Border.all(color: dark ? theme.colorScheme.outlineVariant : HallyColors.lineSoft),
+          boxShadow: HallyShadows.float(theme.brightness),
         ),
         child: Row(
           children: [
@@ -126,7 +127,8 @@ class HallyNavBar extends StatelessWidget {
                           height: 44,
                           decoration: BoxDecoration(
                             color: HallyColors.accent(HallyColors.cherry, theme.brightness),
-                            borderRadius: BorderRadius.circular(15),
+                            shape: BoxShape.circle,
+                            boxShadow: HallyShadows.button(theme.brightness),
                           ),
                           child: Icon(HallyIcons.plus, color: dark ? HallyColors.canvasDark : Colors.white, size: 26),
                         ),
