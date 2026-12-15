@@ -443,6 +443,13 @@ public class FamilyMember : Entity
         return old;
     }
 
+    /// <summary>The drawn avatar chosen in "Profil görünümü" (<see cref="AvatarLook"/>, e.g. "woman:powder"), or null for the
+    /// default drawing. A photo, when there is one, is shown instead.</summary>
+    public string? Look { get; private set; }
+
+    /// <summary>Sets or clears (null) the drawn avatar; throws on an unknown drawing or background.</summary>
+    public void SetLook(string? look) => Look = AvatarLook.Normalize(look);
+
     /// <summary>Sets what a caregiver can reach. Parents always see everything.</summary>
     public void SetCaregiverAccess(CaregiverAccess access)
     {
@@ -801,6 +808,13 @@ public class Child : Entity
         return old;
     }
 
+    /// <summary>The drawn avatar chosen in "Profil görünümü" (<see cref="AvatarLook"/>, e.g. "woman:powder"), or null for the
+    /// default drawing. A photo, when there is one, is shown instead.</summary>
+    public string? Look { get; private set; }
+
+    /// <summary>Sets or clears (null) the drawn avatar; throws on an unknown drawing or background.</summary>
+    public void SetLook(string? look) => Look = AvatarLook.Normalize(look);
+
     public const int MinScreenGoal = 5;
     public const int MaxScreenGoal = 24 * 60;
 
@@ -942,4 +956,33 @@ public static class FocusArea
     {
         School, Tasks, ScreenTime, Baby, Health, Cherries, Routines, Shopping, Teamwork, ElderDaily, ElderHealth, ElderVisits,
     };
+}
+
+/// <summary>A drawn avatar: one of Hally's drawings on one of the palette's pastel backgrounds, written "drawing:background".</summary>
+public static class AvatarLook
+{
+    public static readonly IReadOnlySet<string> Drawings =
+        new HashSet<string> { "woman", "womanBob", "man", "manShort", "girl", "boy", "grandma", "grandpa" };
+
+    public static readonly IReadOnlySet<string> Backgrounds =
+        new HashSet<string> { "powder", "peach", "butter", "sage", "mist", "lavender" };
+
+    public const int MaxLength = 24;
+
+    /// <summary>Null or blank clears it; otherwise returns the trimmed value or throws <see cref="DomainException"/>.</summary>
+    public static string? Normalize(string? look)
+    {
+        if (string.IsNullOrWhiteSpace(look))
+        {
+            return null;
+        }
+
+        var parts = look.Trim().Split(':');
+        if (parts.Length != 2 || !Drawings.Contains(parts[0]) || !Backgrounds.Contains(parts[1]))
+        {
+            throw new DomainException("avatar.look_invalid", "Unknown avatar drawing or background.");
+        }
+
+        return $"{parts[0]}:{parts[1]}";
+    }
 }

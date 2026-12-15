@@ -3059,5 +3059,18 @@
   "pregnancyMemoryTitleHint": "जैसे: पहला अल्ट्रासाउंड",
   "pregnancyMemoryDelete": "याद हटाएं",
   "pregnancyMemoryFelt": "{names} ने भी महसूस किया",
-  "pregnancyNoteLabel": "नोट (वैकल्पिक)"
+  "pregnancyNoteLabel": "नोट (वैकल्पिक)",
+  "lookPick": "चित्र चुनें",
+  "lookTitle": "प्रोफ़ाइल का रूप",
+  "lookDrawing": "चित्र",
+  "lookBackground": "पृष्ठभूमि",
+  "lookUseInitial": "पहला अक्षर दिखाएँ",
+  "lookPhotoNote": "चित्र चुनने पर फ़ोटो हट जाएगी। आप कभी भी फ़ोटो पर लौट सकते हैं।",
+  "lookDrawingLabel": "चित्र {n}",
+  "lookBgPowder": "पाउडर",
+  "lookBgPeach": "आड़ू",
+  "lookBgButter": "पीला",
+  "lookBgSage": "सेज",
+  "lookBgMist": "नीला",
+  "lookBgLavender": "लैवेंडर"
 }

@@ -3123,5 +3123,18 @@
   "pregnancyMemoryTitleHint": "Z. B. Erster Ultraschall",
   "pregnancyMemoryDelete": "Erinnerung löschen",
   "pregnancyMemoryFelt": "Gespürt von {names}",
-  "pregnancyNoteLabel": "Notiz (optional)"
+  "pregnancyNoteLabel": "Notiz (optional)",
+  "lookPick": "Zeichnung wählen",
+  "lookTitle": "Profilbild-Stil",
+  "lookDrawing": "Zeichnung",
+  "lookBackground": "Hintergrund",
+  "lookUseInitial": "Anfangsbuchstaben zeigen",
+  "lookPhotoNote": "Mit einer Zeichnung wird das Foto entfernt. Du kannst jederzeit wieder ein Foto wählen.",
+  "lookDrawingLabel": "Zeichnung {n}",
+  "lookBgPowder": "Puder",
+  "lookBgPeach": "Pfirsich",
+  "lookBgButter": "Gelb",
+  "lookBgSage": "Salbei",
+  "lookBgMist": "Blau",
+  "lookBgLavender": "Lavendel"
 }

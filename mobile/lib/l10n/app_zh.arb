@@ -3123,5 +3123,18 @@
   "pregnancyMemoryTitleHint": "例如：第一次B超",
   "pregnancyMemoryDelete": "删除回忆",
   "pregnancyMemoryFelt": "{names}也感受到了",
-  "pregnancyNoteLabel": "备注（可选）"
+  "pregnancyNoteLabel": "备注（可选）",
+  "lookPick": "选择插画",
+  "lookTitle": "头像样式",
+  "lookDrawing": "插画",
+  "lookBackground": "背景",
+  "lookUseInitial": "显示首字母",
+  "lookPhotoNote": "选择插画会移除照片。你随时可以换回照片。",
+  "lookDrawingLabel": "插画 {n}",
+  "lookBgPowder": "粉调",
+  "lookBgPeach": "桃色",
+  "lookBgButter": "黄色",
+  "lookBgSage": "鼠尾草绿",
+  "lookBgMist": "蓝色",
+  "lookBgLavender": "薰衣草紫"
 }
