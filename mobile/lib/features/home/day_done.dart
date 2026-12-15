@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/design/faces.dart';
 import '../../core/design/tokens.dart';
-import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../messages/messages_repository.dart';
 import '../planning/planning_repository.dart';
