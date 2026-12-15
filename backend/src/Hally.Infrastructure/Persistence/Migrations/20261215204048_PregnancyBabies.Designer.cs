@@ -13,7 +13,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Hally.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(HallyDbContext))]
-    [Migration("20261215175919_PregnancyBabies")]
+    [Migration("20261215204048_PregnancyBabies")]
     partial class PregnancyBabies
     {
         /// <inheritdoc />
@@ -2387,6 +2387,11 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasDefaultValue("Child")
                         .HasColumnName("kind");
 
+                    b.Property<string>("Look")
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("look");
+
                     b.Property<DateTimeOffset?>("PausedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("paused_at");
@@ -2651,6 +2656,11 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasMaxLength(24)
                         .HasColumnType("character varying(24)")
                         .HasColumnName("kinship");
+
+                    b.Property<string>("Look")
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("look");
 
                     b.Property<string>("PhotoContentType")
                         .HasMaxLength(40)

@@ -7,6 +7,7 @@ import '../../core/api/api_client.dart';
 import '../../core/api/api_error_text.dart';
 import '../../core/auth/auth_repository.dart';
 import '../../core/design/icons.dart';
+import '../../core/design/glow.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -520,68 +521,72 @@ class PregnancyTodayScreen extends ConsumerWidget {
     final p = pregnancy;
 
     return Scaffold(
-      body: RefreshIndicator(
-        onRefresh: () {
-          ref.invalidate(pregnanciesProvider(familyId));
-          return ref.refresh(todayProvider(familyId).future);
-        },
-        child: ListView(
-          key: const Key('pregnancyToday'),
-          padding: const EdgeInsets.fromLTRB(HallySpace.md + 4, 0, HallySpace.md, 120),
-          children: [
-            SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.only(top: HallySpace.sm),
-                child: Row(children: [
-                  Expanded(child: Align(alignment: Alignment.centerLeft, child: CareProfilePill(familyId: familyId))),
-                  ChatsButton(color: ink),
-                  NotificationBell(color: ink),
-                  PregnancyMenuButton(familyId: familyId, pregnancy: p),
-                  const ProfileButton(),
-                ]),
-              ),
-            ),
-            const SizedBox(height: HallySpace.md),
-            Text(date, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
-            const SizedBox(height: 2),
-            Text(_greeting(l10n, me?.displayName ?? ''), style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700, height: 1.1)),
-            const SizedBox(height: HallySpace.md),
-            PregnancyHero(
-              pregnancy: p,
-              footer: InkWell(
-                key: const Key('pregnancyToday.weeks'),
-                onTap: () => context.push('/pregnancy/${p.id}/weeks'),
+      // "Sıcak ışık": Bebeğimiz's day is a Today too, so it gets Today's light at the top.
+      body: Stack(children: [
+        const Positioned(top: 0, left: 0, right: 0, child: HallyTopGlow()),
+        RefreshIndicator(
+          onRefresh: () {
+            ref.invalidate(pregnanciesProvider(familyId));
+            return ref.refresh(todayProvider(familyId).future);
+          },
+          child: ListView(
+            key: const Key('pregnancyToday'),
+            padding: const EdgeInsets.fromLTRB(HallySpace.md + 4, 0, HallySpace.md, 120),
+            children: [
+              SafeArea(
+                bottom: false,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Text(l10n.pregnancySeeWeeks,
-                      style: theme.textTheme.labelLarge?.copyWith(color: HallyColors.accent(HallyColors.cherryStrong, theme.brightness))),
+                  padding: const EdgeInsets.only(top: HallySpace.sm),
+                  child: Row(children: [
+                    Expanded(child: Align(alignment: Alignment.centerLeft, child: CareProfilePill(familyId: familyId))),
+                    ChatsButton(color: ink),
+                    NotificationBell(color: ink),
+                    PregnancyMenuButton(familyId: familyId, pregnancy: p),
+                    const ProfileButton(),
+                  ]),
                 ),
               ),
-            ),
-            const SizedBox(height: HallySpace.md),
-            _Shortcuts(items: [
-              _Shortcut('weeks', HallyIcons.babyCarriage, HallyModule.health, l10n.pregnancyShortcutWeeks, '/pregnancy/${p.id}/weeks'),
-              _Shortcut('kicks', HallyIcons.heartbeat, HallyModule.health, l10n.pregnancyKicksTitle, '/pregnancy/${p.id}/kicks'),
-              _Shortcut('memories', HallyIcons.bookOpen, HallyModule.kids, l10n.pregnancyMemoriesTitle, '/pregnancy/${p.id}/memories'),
-              _Shortcut('prep', HallyIcons.listChecks, HallyModule.tasks, l10n.pregnancyShortcutPrep, '/prep'),
-              _Shortcut('calendar', HallyIcons.calendarCheck, HallyModule.calendar, l10n.pregnancyShortcutCalendar, '/calendar'),
-              if (p.mine) _Shortcut('sharing', HallyIcons.eye, HallyModule.messages, l10n.pregnancySharingTitle, '/pregnancy/${p.id}/sharing'),
-            ]),
-            HallySectionHeader(title: l10n.pregnancyTodaySection, color: HallyModule.tasks, count: tasks.length + events.length),
-            if (tasks.isEmpty && events.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: HallySpace.sm),
-                child: Text(l10n.pregnancyTodayEmpty, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              const SizedBox(height: HallySpace.md),
+              Text(date, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+              const SizedBox(height: 2),
+              Text(_greeting(l10n, me?.displayName ?? ''), style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700, height: 1.1)),
+              const SizedBox(height: HallySpace.md),
+              PregnancyHero(
+                pregnancy: p,
+                footer: InkWell(
+                  key: const Key('pregnancyToday.weeks'),
+                  onTap: () => context.push('/pregnancy/${p.id}/weeks'),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Text(l10n.pregnancySeeWeeks,
+                        style: theme.textTheme.labelLarge?.copyWith(color: HallyColors.accent(HallyColors.cherryStrong, theme.brightness))),
+                  ),
+                ),
               ),
-            for (final t in tasks) TaskTile(task: t, familyId: familyId, color: HallyColors.mint),
-            for (final (n, e) in events.indexed) TodayEventTile(event: e, familyId: familyId, last: n == events.length - 1),
-            const SizedBox(height: HallySpace.md),
-            Text(l10n.pregnancyNoMedical,
-                key: const Key('pregnancy.noMedical'), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-          ],
+              const SizedBox(height: HallySpace.md),
+              _Shortcuts(items: [
+                _Shortcut('weeks', HallyIcons.babyCarriage, HallyModule.health, l10n.pregnancyShortcutWeeks, '/pregnancy/${p.id}/weeks'),
+                _Shortcut('kicks', HallyIcons.heartbeat, HallyModule.health, l10n.pregnancyKicksTitle, '/pregnancy/${p.id}/kicks'),
+                _Shortcut('memories', HallyIcons.bookOpen, HallyModule.kids, l10n.pregnancyMemoriesTitle, '/pregnancy/${p.id}/memories'),
+                _Shortcut('prep', HallyIcons.listChecks, HallyModule.tasks, l10n.pregnancyShortcutPrep, '/prep'),
+                _Shortcut('calendar', HallyIcons.calendarCheck, HallyModule.calendar, l10n.pregnancyShortcutCalendar, '/calendar'),
+                if (p.mine) _Shortcut('sharing', HallyIcons.eye, HallyModule.messages, l10n.pregnancySharingTitle, '/pregnancy/${p.id}/sharing'),
+              ]),
+              HallySectionHeader(title: l10n.pregnancyTodaySection, color: HallyModule.tasks, count: tasks.length + events.length),
+              if (tasks.isEmpty && events.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: HallySpace.sm),
+                  child: Text(l10n.pregnancyTodayEmpty, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                ),
+              for (final t in tasks) TaskTile(task: t, familyId: familyId, color: HallyColors.mint),
+              for (final (n, e) in events.indexed) TodayEventTile(event: e, familyId: familyId, last: n == events.length - 1),
+              const SizedBox(height: HallySpace.md),
+              Text(l10n.pregnancyNoMedical,
+                  key: const Key('pregnancy.noMedical'), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            ],
+          ),
         ),
-      ),
+      ]),
     );
   }
 }
