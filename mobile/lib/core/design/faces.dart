@@ -107,6 +107,72 @@ class HallyFace {
       style: HallyHair.bob);
 }
 
+/// "Profil görünümü": the eight drawings and six backgrounds a person can pick, stored on the server as
+/// "drawing:background" (e.g. "womanBob:sage"; the server checks the same names).
+abstract final class HallyLooks {
+  static const drawings = ['woman', 'womanBob', 'man', 'manShort', 'girl', 'boy', 'grandma', 'grandpa'];
+  static const backgrounds = ['powder', 'peach', 'butter', 'sage', 'mist', 'lavender'];
+
+  static const _bg = {
+    'powder': HallyColors.powderPastel,
+    'peach': HallyColors.peachPastel,
+    'butter': HallyColors.butterPastel,
+    'sage': HallyColors.sagePastel,
+    'mist': HallyColors.mistPastel,
+    'lavender': HallyColors.lavenderPastel,
+  };
+
+  /// The strong colour of each background, for the shirt and the picker's swatches.
+  static const accent = {
+    'powder': HallyColors.powder,
+    'peach': HallyColors.peach,
+    'butter': HallyColors.butter,
+    'sage': HallyColors.sage,
+    'mist': HallyColors.mist,
+    'lavender': HallyColors.lavender,
+  };
+
+  static HallyFace _drawing(String d) => switch (d) {
+        'woman' => HallyFace.mom,
+        'womanBob' => HallyFace.carer,
+        'man' => HallyFace.dad,
+        'manShort' => const HallyFace(
+            background: HallyColors.sagePastel, skin: HallyIllustration.skinWarm, hair: HallyIllustration.hairChestnut, shirt: HallyColors.sage, style: HallyHair.short),
+        'girl' => HallyFace.girl,
+        'boy' => HallyFace.boy,
+        'grandma' => HallyFace.grandma,
+        _ => HallyFace.grandpa,
+      };
+
+  /// The drawing for a stored look, or null when there is none (or it is from a newer app version).
+  static HallyFace? face(String? look) {
+    if (look == null) return null;
+    final parts = look.split(':');
+    if (parts.length != 2 || !drawings.contains(parts[0]) || !_bg.containsKey(parts[1])) return null;
+    return of(parts[0], parts[1]);
+  }
+
+  static HallyFace of(String drawing, String background) {
+    final f = _drawing(drawing);
+    return HallyFace(
+      background: _bg[background]!,
+      skin: f.skin,
+      hair: f.hair,
+      shirt: accent[background]!,
+      style: f.style,
+      beard: f.beard,
+      glasses: f.glasses,
+    );
+  }
+
+  static String encode(String drawing, String background) => '$drawing:$background';
+
+  /// Looks known in the signed-in family, by display name (adults) and first name (children, relatives). Lets the many
+  /// places that only know a name ([HallyAvatar] in chats, calls, approvals…) draw the person's chosen look. Filled when
+  /// the family loads.
+  static final byName = ValueNotifier<Map<String, String>>(const {});
+}
+
 /// A drawn person in a circle, with a white ring and a soft lift (like the photo avatars).
 class HallyFaceAvatar extends StatelessWidget {
   const HallyFaceAvatar({super.key, required this.face, this.size = 48, this.ring = true});

@@ -37,6 +37,9 @@ class _Repo implements FamilyRepository {
   Future<void> deleteMyPhoto(String familyId) async => calls.add('unme $familyId');
 
   @override
+  Future<void> setMyLook(String familyId, String? look) async => calls.add('look $familyId $look');
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
@@ -111,12 +114,31 @@ void main() {
 
   testWidgets('any adult sets their own photo', (tester) async {
     final repo = _Repo();
-    await tester.pumpWidget(_host(repo, (context, ref) => TextButton(onPressed: () => changeMyPhoto(context, ref, 'f1', hasPhoto: true), child: const Text('open'))));
+    await tester.pumpWidget(_host(repo, (context, ref) => TextButton(onPressed: () => changeMyPhoto(context, ref, 'f1', hasPhoto: true, name: 'Ayşe'), child: const Text('open'))));
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('child.photo.gallery')));
     await tester.pumpAndSettle();
     expect(repo.calls, ['me f1 ${_png.length}']);
+  });
+
+  testWidgets('choosing a drawing saves the look and replaces the photo', (tester) async {
+    final repo = _Repo();
+    await tester.pumpWidget(_host(repo, (context, ref) => TextButton(onPressed: () => changeMyPhoto(context, ref, 'f1', hasPhoto: true, name: 'Ayşe'), child: const Text('open'))));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('child.photo.drawing')));
+    await tester.pumpAndSettle();
+    expect(find.text('Profil görünümü'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('look.drawing.womanBob')));
+    await tester.ensureVisible(find.byKey(const Key('look.bg.sage')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('look.bg.sage')));
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const Key('look.save')));
+    await tester.tap(find.byKey(const Key('look.save')));
+    await tester.pumpAndSettle();
+    expect(repo.calls, ['look f1 womanBob:sage', 'unme f1']);
   });
 
   testWidgets('members show their photo, or their initial when they have none', (tester) async {
