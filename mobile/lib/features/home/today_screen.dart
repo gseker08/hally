@@ -53,6 +53,7 @@ import '../expecting/pregnancy_screens.dart';
 import '../tips/tips.dart' show TodayTipCard, tipsProvider;
 import '../../core/api/api_error_text.dart';
 import 'package:hally/core/design/icons.dart';
+import 'day_done.dart';
 
 class TodayScreen extends ConsumerWidget {
   const TodayScreen({super.key});
@@ -68,6 +69,8 @@ class TodayScreen extends ConsumerWidget {
     if (elder != null) return ElderTodayScreen(familyId: familyId, elder: elder);
     final today = ref.watch(todayProvider(familyId));
     final family = ref.watch(familyProvider(familyId)).value;
+    // The last open task just got done: a short "Hepsi bitti" moment, once a day.
+    ref.listen(todayProvider(familyId), (before, after) => DayDone.onTodayChanged(context, familyId, before, after));
 
     return Scaffold(
       // "Sıcak ışık": a soft light at the top of Today (peach by day, lavender in the evening) behind the content.

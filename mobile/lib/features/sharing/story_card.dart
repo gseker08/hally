@@ -6,7 +6,7 @@ import 'package:intl/intl.dart';
 import '../../core/design/brand.dart';
 import '../../core/text/locale_case.dart';
 import '../../core/design/tokens.dart';
-import '../../core/design/widgets.dart' show HallyScene;
+import '../../core/design/widgets.dart' show HallyScene, HallyMascotScene;
 import '../../l10n/gen/app_localizations.dart';
 import 'package:hally/core/design/icons.dart';
 
@@ -262,7 +262,7 @@ class WeeklyStoryCard extends StatelessWidget {
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Image.asset((quiet ? HallyScene.rest : HallyScene.party).asset, height: story ? 170 : 128, fit: BoxFit.contain),
+                                    HallyMascotScene(scene: quiet ? HallyScene.rest : HallyScene.party, size: story ? 160 : 120),
                                     const SizedBox(height: 6),
                                     if (quiet) ...[
                                       Text(l10n.weeklyQuiet,
