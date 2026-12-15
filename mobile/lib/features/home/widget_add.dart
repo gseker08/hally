@@ -159,7 +159,7 @@ class _MiniPreview extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.fromLTRB(HallySpace.sm + 4, HallySpace.sm + 2, HallySpace.sm + 4, HallySpace.sm),
         decoration: BoxDecoration(
-          color: dark ? HallyColors.surfaceAltDark : HallyColors.canvas,
+          color: dark ? HallyColors.surfaceAltDark : HallyColors.canvasSoft,
           borderRadius: BorderRadius.circular(HallyRadius.md),
           border: Border.all(color: bar),
         ),

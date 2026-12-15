@@ -222,21 +222,23 @@ public sealed class RecordingPushSender : IPushSender
     }
 }
 
-/// <summary>Captures iPhone VoIP pushes; tokens starting with "dead" are reported invalid, like APNs 410.</summary>
+/// <summary>Captures iPhone VoIP pushes; tokens starting with "dead" are reported invalid, like APNs 410, and tokens
+/// starting with "fail" are not delivered (e.g. a wrong key, 403).</summary>
 public sealed class RecordingVoipPushSender : IVoipPushSender
 {
     public List<(string Token, VoipCall Call)> Sent { get; } = [];
 
     public bool Configured => true;
 
-    public Task<IReadOnlyList<string>> SendAsync(IReadOnlyList<string> tokens, VoipCall call, CancellationToken ct)
+    public Task<VoipSendResult> SendAsync(IReadOnlyList<string> tokens, VoipCall call, CancellationToken ct)
     {
         lock (Sent)
         {
             Sent.AddRange(tokens.Select(t => (t, call)));
         }
 
-        return Task.FromResult<IReadOnlyList<string>>(tokens.Where(t => t.StartsWith("dead", StringComparison.Ordinal)).ToList());
+        var dead = tokens.Where(t => t.StartsWith("dead", StringComparison.Ordinal)).ToList();
+        return Task.FromResult(new VoipSendResult(dead, dead.Concat(tokens.Where(t => t.StartsWith("fail", StringComparison.Ordinal))).ToList()));
     }
 }
 

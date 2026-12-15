@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,7 +36,20 @@ class CallSoundPlayer {
       debugPrint('call sounds: $e');
     }
   }
+
+  /// Android: shows Hally over the lock screen (and wakes the screen) while a call rings or runs, so a locked phone
+  /// shows the call instead of hiding it behind the PIN. Off again when the call is over.
+  Future<void> showOverLock(bool on) async {
+    try {
+      await _channel.invokeMethod<void>('overLock', on);
+    } catch (e) {
+      debugPrint('call sounds: $e');
+    }
+  }
 }
+
+/// Whether Hally should show over the lock screen for this call state: from ringing until the call is over.
+bool callShowsOverLock(CallState state) => state.phase == CallPhase.incoming || state.phase == CallPhase.connecting || state.phase == CallPhase.inCall;
 
 final callSoundPlayerProvider = Provider<CallSoundPlayer>((ref) => CallSoundPlayer());
 
@@ -49,8 +64,32 @@ final callSoundsProvider = Provider<void>((ref) {
     player.play(next);
   }
 
-  ref.listen<CallState>(callControllerProvider, (_, next) => apply(next), fireImmediately: true);
+  // The ringing notification already turned "over the lock screen" on natively when it opened the app; the call
+  // shows up a moment later (the app asks the server). Turn it off only once a call is over, or if none shows up.
+  bool? overLock;
+  Timer? noCall;
+  void applyLock(CallState state) {
+    final next = callShowsOverLock(state);
+    if (next) noCall?.cancel();
+    if (next == overLock) return;
+    if (overLock == null && !next) {
+      if (noCall?.isActive ?? false) return;
+      noCall = Timer(const Duration(seconds: 20), () {
+        if (overLock == null) player.showOverLock(false);
+      });
+      return;
+    }
+    overLock = next;
+    player.showOverLock(next);
+  }
+
+  ref.listen<CallState>(callControllerProvider, (_, next) {
+    apply(next);
+    applyLock(next);
+  }, fireImmediately: true);
   ref.onDispose(() {
+    noCall?.cancel();
     if (current != CallSound.none) player.play(CallSound.none);
+    if (overLock == true) player.showOverLock(false);
   });
 });

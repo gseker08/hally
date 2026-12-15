@@ -147,10 +147,14 @@ void main() {
     c.dispose();
   });
 
-  test('nothing is registered when permission is refused or Firebase is not set up', () async {
-    await controller(_FakePush(allowed: false)).start();
+  test('nothing is registered when Firebase is not set up', () async {
     await controller(_FakePush(available: false)).start();
     expect(api.calls, isEmpty);
+  });
+
+  test('the phone is still registered when notifications are refused (an iPhone call screen rings without them)', () async {
+    await controller(_FakePush(allowed: false)).start();
+    expect(api.calls, isNotEmpty);
   });
 
   test('push is off in widget tests', () async {

@@ -28,7 +28,14 @@ workflows:
       - name: Write the secret files
         script: |
           set -e
+          # Without this file Firebase cannot start on the iPhone: no notification permission prompt, no push token, so
+          # calls and notifications never reach the phone. Stop the build instead of shipping that silently.
+          if [ -z "${GOOGLE_SERVICE_INFO_PLIST:-}" ]; then
+            echo "GOOGLE_SERVICE_INFO_PLIST is empty: add it to the hally_ios group (docs/mobile/codemagic.md)"; exit 1
+          fi
           echo "$GOOGLE_SERVICE_INFO_PLIST" | base64 --decode > mobile/ios/Runner/GoogleService-Info.plist
+          grep -q "<string>app.hally</string>" mobile/ios/Runner/GoogleService-Info.plist \
+            || { echo "GoogleService-Info.plist is not the Firebase file of bundle id app.hally"; exit 1; }
           echo "GOOGLE_REVERSED_CLIENT_ID = $GOOGLE_REVERSED_CLIENT_ID" > mobile/ios/Flutter/Secrets.xcconfig
           echo "HALLY_MAPS_API_KEY = ${HALLY_MAPS_API_KEY:-}" >> mobile/ios/Flutter/Secrets.xcconfig
           cat > mobile/release.json <<JSON

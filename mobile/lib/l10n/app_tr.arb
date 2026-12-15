@@ -7091,6 +7091,110 @@
   "shoppingTakenByMe": "Sen alacaksın",
   "shoppingToBuy": "Alınacak",
   "shoppingToday": "Bugün lazım",
+  "pregnancyKicksTitle": "Kıpırtılar",
+  "pregnancyKicksAsk": "{name} kıpırdadı mı?",
+  "@pregnancyKicksAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pregnancyKicksTap": "Kıpırdadı!",
+  "pregnancyKicksTapHint": "Dokun, saat kaydedilsin. Not eklemek için basılı tut.",
+  "pregnancyKicksToday": "Bugün",
+  "pregnancyKicksNone": "Bugün henüz kayıt yok.",
+  "pregnancyKicksPattern": "Son 7 günün düzeni",
+  "pregnancyKicksPatternBody": "Günün hangi saatlerinde daha çok kıpırdıyor? Bebeğinin düzenini tanımana yardım eder.",
+  "pregnancyKicksSafety": "Kıpırtılar azaldı ya da düzeni değişti diye düşünürsen sayım yapmadan, ertesi günü beklemeden doktorunu veya doğum servisini ara.",
+  "pregnancyKicksSaved": "Kaydedildi · {time}",
+  "@pregnancyKicksSaved": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "pregnancyKicksUndo": "Geri al",
+  "pregnancyKicksFeltBy": "Hisseden: {names}",
+  "@pregnancyKicksFeltBy": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "pregnancyKicksFeltToo": "Ben de hissettim",
+  "pregnancyKicksFeltTooHint": "Sen de hissettiysen saate dokun.",
+  "pregnancyKicksPartnerHint": "Kıpırtıları {name} kaydeder; sen günü ve düzeni görürsün.",
+  "@pregnancyKicksPartnerHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pregnancyKicksNoteTitle": "Notlu kaydet",
+  "pregnancyKicksNoteHint": "Örn. hıçkırık gibi",
+  "pregnancyKicksDelete": "Bu kaydı sil",
+  "pregnancyFirstKickTitle": "İlk kıpırtı!",
+  "pregnancyFirstKickLine": "{week}. hafta · {time} · Bebek defterine eklenecek",
+  "@pregnancyFirstKickLine": {
+    "placeholders": {
+      "week": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "pregnancyFirstKickNotify": "Haber ver: {names}",
+  "@pregnancyFirstKickNotify": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "pregnancyFirstKickNotifyBody": "Kimler görsün'de \"Her şey\" seçili olanlara",
+  "pregnancyFirstKickCard": "{name} ilk kez kıpırdadı!",
+  "@pregnancyFirstKickCard": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pregnancyMemoriesTitle": "Bebek defteri",
+  "pregnancyMemoriesSub": "İlkler",
+  "pregnancyMemoriesEmpty": "İlk kıpırtı, ilk ultrason, kardeşine söylediğiniz gün… Hepsi burada birikir.",
+  "pregnancyMemoriesNote": "Bebek defteri yalnız sana ve \"Her şey\" gördüğün kişilere görünür.",
+  "pregnancyMemoryFirstKick": "İlk kıpırtı",
+  "pregnancyMemoryLine": "{title} · {week}. hafta",
+  "@pregnancyMemoryLine": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "week": {
+        "type": "int"
+      }
+    }
+  },
+  "pregnancyMemoryAdd": "Anı ekle",
+  "pregnancyMemoryTitleLabel": "Ne oldu?",
+  "pregnancyMemoryTitleHint": "Örn. İlk ultrason",
+  "pregnancyMemoryDelete": "Anıyı sil",
+  "pregnancyMemoryFelt": "Hisseden: {names}",
+  "@pregnancyMemoryFelt": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "pregnancyNoteLabel": "Not (isteğe bağlı)",
   "easyNeedRow": "İhtiyacım var",
   "easyNeedRowBody": "Bez, ekmek, ilaç… ailene söyle",
   "easyNeedsTitle": "İhtiyaçlarım",

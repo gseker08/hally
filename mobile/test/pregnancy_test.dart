@@ -266,6 +266,8 @@ void main() {
     expect(find.byKey(const Key('pregnancy.hero')), findsOneWidget);
     expect(find.text('112'), findsOneWidget);
     expect(find.textContaining('24. hafta'), findsWidgets);
+    expect(find.byKey(const Key('pregnancyToday.shortcut.kicks')), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Ekmek al'), 200);
     expect(find.text('Ekmek al'), findsOneWidget);
     expect(find.text('Ela okul formu'), findsNothing);
     expect(find.text('Annemin reçetesini al'), findsNothing);

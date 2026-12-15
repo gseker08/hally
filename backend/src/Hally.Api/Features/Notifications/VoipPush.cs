@@ -37,13 +37,21 @@ public class ApnsOptions
 /// calls that ring are sent this way; "the call ended" still goes through the normal push.</summary>
 public record VoipCall(Guid CallId, Guid FamilyId, string Title, string CallerName, bool Video, string CallKind, string CallerIdentity);
 
+/// <param name="Invalid">Tokens Apple reported as no longer valid (forget them).</param>
+/// <param name="Undelivered">Every token Apple did not accept, the invalid ones included: those phones get the call
+/// through the normal push instead, so a broken key or token never leaves a call silent.</param>
+public record VoipSendResult(IReadOnlyList<string> Invalid, IReadOnlyList<string> Undelivered)
+{
+    public static readonly VoipSendResult None = new([], []);
+}
+
 public interface IVoipPushSender
 {
     /// <summary>false until the APNs key is set: iPhones then get calls through the normal push.</summary>
     bool Configured { get; }
 
-    /// <summary>Sends to each VoIP token and returns the tokens Apple reported as no longer valid.</summary>
-    Task<IReadOnlyList<string>> SendAsync(IReadOnlyList<string> tokens, VoipCall call, CancellationToken ct);
+    /// <summary>Sends to each VoIP token; says which tokens are dead and which phones did not get the call.</summary>
+    Task<VoipSendResult> SendAsync(IReadOnlyList<string> tokens, VoipCall call, CancellationToken ct);
 }
 
 /// <summary>Used until the APNs key is set. Logs that a VoIP push would be sent, never who is calling.</summary>
@@ -51,10 +59,10 @@ public class LoggingVoipPushSender(ILogger<LoggingVoipPushSender> logger) : IVoi
 {
     public bool Configured => false;
 
-    public Task<IReadOnlyList<string>> SendAsync(IReadOnlyList<string> tokens, VoipCall call, CancellationToken ct)
+    public Task<VoipSendResult> SendAsync(IReadOnlyList<string> tokens, VoipCall call, CancellationToken ct)
     {
         logger.LogInformation("VoIP push (not configured): {Count} device(s)", tokens.Count);
-        return Task.FromResult<IReadOnlyList<string>>([]);
+        return Task.FromResult(new VoipSendResult([], tokens));
     }
 }
 
@@ -70,13 +78,25 @@ public class ApnsVoipPushSender(HttpClient http, IOptions<ApnsOptions> options, 
     /// <summary>A call rings for 45 s; a push Apple could not deliver by then is dropped instead of ringing late.</summary>
     public static readonly TimeSpan RingFor = TimeSpan.FromSeconds(45);
 
-    public async Task<IReadOnlyList<string>> SendAsync(IReadOnlyList<string> tokens, VoipCall call, CancellationToken ct)
+    public async Task<VoipSendResult> SendAsync(IReadOnlyList<string> tokens, VoipCall call, CancellationToken ct)
     {
         var o = options.Value;
         var host = o.Sandbox ? "https://api.sandbox.push.apple.com" : "https://api.push.apple.com";
-        var jwt = await JwtAsync(o);
+        string jwt;
+        try
+        {
+            jwt = await JwtAsync(o);
+        }
+        catch (Exception ex) when (ex is CryptographicException or FormatException or ArgumentException)
+        {
+            // A key that cannot be read (wrong paste, missing line breaks): the phones still ring through the normal push.
+            logger.LogError(ex, "APNs key (APNS_PRIVATE_KEY) cannot be read; calls fall back to the normal push");
+            return new VoipSendResult([], tokens);
+        }
+
         var now = clock.GetUtcNow();
         var invalid = new List<string>();
+        var undelivered = new List<string>();
         foreach (var token in tokens)
         {
             using var request = new HttpRequestMessage(HttpMethod.Post, $"{host}/3/device/{token}")
@@ -100,22 +120,26 @@ public class ApnsVoipPushSender(HttpClient http, IOptions<ApnsOptions> options, 
                 }
 
                 var reason = await ReasonAsync(response, ct);
+                undelivered.Add(token);
                 if (response.StatusCode == HttpStatusCode.Gone || reason is "BadDeviceToken" or "Unregistered" or "DeviceTokenNotForTopic")
                 {
+                    // BadDeviceToken also means a sandbox token (app from Xcode) sent to production APNs: see ApnsOptions.Sandbox.
+                    logger.LogWarning("APNs VoIP token rejected ({Reason}); falling back to the normal push", reason);
                     invalid.Add(token);
                 }
                 else
                 {
-                    logger.LogWarning("APNs VoIP send failed with {Status} {Reason}", (int)response.StatusCode, reason);
+                    logger.LogWarning("APNs VoIP send failed with {Status} {Reason}; falling back to the normal push", (int)response.StatusCode, reason);
                 }
             }
             catch (HttpRequestException ex)
             {
-                logger.LogWarning(ex, "APNs VoIP send failed");
+                undelivered.Add(token);
+                logger.LogWarning(ex, "APNs VoIP send failed; falling back to the normal push");
             }
         }
 
-        return invalid;
+        return new VoipSendResult(invalid, undelivered);
     }
 
     /// <summary>The VoIP push body. The app reads these keys in AppDelegate (CallKitBridge.swift) to show the call.</summary>

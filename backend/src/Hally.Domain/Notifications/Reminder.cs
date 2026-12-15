@@ -264,6 +264,12 @@ public enum NotificationKind
     /// <summary>A parent paused ("Ara ver") or turned back on a child's or relative's profile.</summary>
     ProfilePaused,
 
+    /// <summary>"Fıstık ilk kez kıpırdadı!" to the people the pregnant person shares everything with (target = the pregnancy).</summary>
+    PregnancyFirstKick,
+
+    /// <summary>"Mert de hissetti" to the pregnant person (target = the pregnancy).</summary>
+    PregnancyFeltToo,
+
     /// <summary>"Hasan bir şey istedi: Bez" with "Ben alırım": a relative added a need on Kolay mod (target = the first item).</summary>
     ElderNeedAdded,
 
