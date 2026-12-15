@@ -108,9 +108,11 @@ public class CaptureProposalTests(HallyApiFactory api)
         // Friday 13 Nov 2026 00:00 Istanbul == 12 Nov 21:00 UTC (once the test clock is at real time this checks the offset only)
         tasks.Should().OnlyContain(t => t.DueAt!.Value.UtcDateTime.Hour == 21);
 
-        var events = (await partner.GetFromJsonAsync<List<EventBody>>($"/api/v1/families/{familyId}/events?from=2026-11-01T00:00:00Z&to=2026-12-01T00:00:00Z"))!;
+        // "15 Kasım" resolves to the next 15 November from the real clock, so the year moves; check day, month and offset.
+        var events = (await partner.GetFromJsonAsync<List<EventBody>>($"/api/v1/families/{familyId}/events?from=2026-11-01T00:00:00Z&to=2027-12-01T00:00:00Z"))!;
         var meeting = events.Should().ContainSingle(e => e.Title == "Veli toplantısı").Subject;
-        meeting.StartsAt.Should().Be(new DateTimeOffset(2026, 11, 15, 7, 0, 0, TimeSpan.Zero)); // 10:00 Istanbul
+        var startsUtc = meeting.StartsAt.UtcDateTime;
+        (startsUtc.Month, startsUtc.Day, startsUtc.Hour, startsUtc.Minute).Should().Be((11, 15, 7, 0)); // 10:00 Istanbul
 
         using var scope = api.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<HallyDbContext>();
