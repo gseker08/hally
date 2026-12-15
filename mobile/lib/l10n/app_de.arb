@@ -3123,5 +3123,11 @@
   "pregnancyMemoryTitleHint": "Z. B. Erster Ultraschall",
   "pregnancyMemoryDelete": "Erinnerung löschen",
   "pregnancyMemoryFelt": "Gespürt von {names}",
-  "pregnancyNoteLabel": "Notiz (optional)"
+  "pregnancyNoteLabel": "Notiz (optional)",
+  "pregnancyWeekLength": "~{cm} cm (Durchschnitt)",
+  "pregnancyWeekLengthWeight": "~{cm} cm · ~{g} g (Durchschnitt)",
+  "pregnancyWeekBaby": "Dein Baby diese Woche",
+  "pregnancyWeekMother": "Du diese Woche",
+  "pregnancyWeekMotherOf": "{name} diese Woche",
+  "pregnancyWeekSource": "Allgemeine Informationen; jede Schwangerschaft ist anders. Quelle: NHS. Bei Blutungen, starken Schmerzen oder wenn dich etwas beunruhigt, ruf sofort deine Ärztin oder deinen Arzt an."
 }

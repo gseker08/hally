@@ -3059,5 +3059,11 @@
   "pregnancyMemoryTitleHint": "जैसे: पहला अल्ट्रासाउंड",
   "pregnancyMemoryDelete": "याद हटाएं",
   "pregnancyMemoryFelt": "{names} ने भी महसूस किया",
-  "pregnancyNoteLabel": "नोट (वैकल्पिक)"
+  "pregnancyNoteLabel": "नोट (वैकल्पिक)",
+  "pregnancyWeekLength": "~{cm} सेमी (औसत)",
+  "pregnancyWeekLengthWeight": "~{cm} सेमी · ~{g} ग्राम (औसत)",
+  "pregnancyWeekBaby": "इस हफ़्ते आपका बच्चा",
+  "pregnancyWeekMother": "इस हफ़्ते आप",
+  "pregnancyWeekMotherOf": "इस हफ़्ते {name}",
+  "pregnancyWeekSource": "सामान्य जानकारी; हर गर्भावस्था अलग होती है। स्रोत: NHS. ख़ून आए, तेज़ दर्द हो या कोई बात चिंता दे, तो इंतज़ार किए बिना डॉक्टर को फ़ोन करें।"
 }

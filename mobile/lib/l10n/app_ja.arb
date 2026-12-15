@@ -3123,5 +3123,11 @@
   "pregnancyMemoryTitleHint": "例：初めてのエコー",
   "pregnancyMemoryDelete": "思い出を削除",
   "pregnancyMemoryFelt": "{names}も感じた",
-  "pregnancyNoteLabel": "メモ（任意）"
+  "pregnancyNoteLabel": "メモ（任意）",
+  "pregnancyWeekLength": "約{cm} cm（平均）",
+  "pregnancyWeekLengthWeight": "約{cm} cm · 約{g} g（平均）",
+  "pregnancyWeekBaby": "今週の赤ちゃん",
+  "pregnancyWeekMother": "今週のあなた",
+  "pregnancyWeekMotherOf": "今週の{name}さん",
+  "pregnancyWeekSource": "一般的な情報です。妊娠は一人ひとり違います。出典：NHS。出血、強い痛み、気になることがあれば、待たずに医師に連絡してください。"
 }

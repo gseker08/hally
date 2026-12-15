@@ -7134,5 +7134,14 @@
   "pregnancyMemoryDelete": "Anıyı sil",
   "pregnancyMemoryFelt": "Hisseden: {names}",
   "@pregnancyMemoryFelt": {"placeholders": {"names": {"type": "String"}}},
-  "pregnancyNoteLabel": "Not (isteğe bağlı)"
+  "pregnancyNoteLabel": "Not (isteğe bağlı)",
+  "pregnancyWeekLength": "~{cm} cm (ortalama)",
+  "@pregnancyWeekLength": {"placeholders": {"cm": {"type": "String"}}},
+  "pregnancyWeekLengthWeight": "~{cm} cm · ~{g} g (ortalama)",
+  "@pregnancyWeekLengthWeight": {"placeholders": {"cm": {"type": "String"}, "g": {"type": "int"}}},
+  "pregnancyWeekBaby": "Bu hafta bebeğinde",
+  "pregnancyWeekMother": "Bu hafta sende",
+  "pregnancyWeekMotherOf": "{name} için bu hafta",
+  "@pregnancyWeekMotherOf": {"placeholders": {"name": {"type": "String"}}},
+  "pregnancyWeekSource": "Genel bilgidir; her hamilelik farklıdır. Kaynak: NHS. Kanama, şiddetli ağrı ya da seni kaygılandıran bir şey olursa beklemeden doktorunu ara."
 }

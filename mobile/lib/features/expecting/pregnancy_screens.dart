@@ -19,6 +19,7 @@ import '../notifications/notifications_screen.dart' show NotificationBell;
 import '../planning/planning_repository.dart';
 import '../profile/profile_screen.dart' show ProfileButton;
 import 'pregnancy.dart';
+import 'pregnancy_week_content.dart';
 
 /// The snackbar text for a failed pregnancy call.
 String pregnancyErrorText(AppLocalizations l10n, Object error) => switch (error is ApiException ? error.code : null) {
@@ -773,6 +774,8 @@ class _PregnancyWeeksScreenState extends ConsumerState<PregnancyWeeksScreen> {
               ),
             ]),
           ),
+          const SizedBox(height: HallySpace.md),
+          PregnancyWeekCards(week: week, carrierName: p.mine ? null : p.carrierName?.split(' ').first),
           const SizedBox(height: HallySpace.md),
           if (p.dueDate != null)
             Card(

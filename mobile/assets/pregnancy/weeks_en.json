@@ -1,0 +1,552 @@
+{
+ "source": "NHS (nhs.uk, pregnancy week by week)",
+ "reviewed": false,
+ "weeks": {
+  "4": {
+   "emoji": "🌱",
+   "lengthCm": 0.1,
+   "weightG": null,
+   "size": "About the size of a poppy seed",
+   "baby": [
+    "The fertilised egg has settled into the womb lining; the placenta is starting to form.",
+    "Cells are sorting into layers that will become the brain, heart and other organs."
+   ],
+   "mother": [
+    "A missed period is often the first sign; a home test may be positive this week.",
+    "Light cramps or spotting can happen; talk to your doctor if you're worried."
+   ]
+  },
+  "5": {
+   "emoji": "🌱",
+   "lengthCm": 0.2,
+   "weightG": null,
+   "size": "About the size of a sesame seed",
+   "baby": [
+    "The neural tube is forming; the brain and spinal cord will grow from it.",
+    "A tiny heart tube is taking shape."
+   ],
+   "mother": [
+    "Tiredness, tender breasts and needing to wee more often may start.",
+    "Keep taking folic acid as advised; ask your doctor."
+   ]
+  },
+  "6": {
+   "emoji": "🫘",
+   "lengthCm": 0.5,
+   "weightG": null,
+   "size": "About the size of a lentil",
+   "baby": [
+    "The heart has started beating; it may show as a flicker on a scan.",
+    "Basic facial features and arm and leg buds are appearing."
+   ],
+   "mother": [
+    "Nausea ('morning sickness') can happen at any time of day.",
+    "Small, frequent meals and plain crackers can help with nausea."
+   ]
+  },
+  "7": {
+   "emoji": "🫐",
+   "lengthCm": 1.0,
+   "weightG": null,
+   "size": "About the size of a blueberry",
+   "baby": [
+    "The brain is growing fast; the head looks large compared with the body.",
+    "Arm and leg buds are lengthening; hand and foot plates appear."
+   ],
+   "mother": [
+    "Some smells and foods may suddenly put you off.",
+    "Mood swings are linked to hormones and are very common."
+   ]
+  },
+  "8": {
+   "emoji": "🍇",
+   "lengthCm": 1.6,
+   "weightG": 1,
+   "size": "About the size of a raspberry",
+   "baby": [
+    "Fingers are starting to form, still webbed.",
+    "Your baby makes small movements, though you won't feel them yet."
+   ],
+   "mother": [
+    "Your first doctor's appointment may be around now.",
+    "Your breasts may grow and veins may look more visible."
+   ]
+  },
+  "9": {
+   "emoji": "🍒",
+   "lengthCm": 2.3,
+   "weightG": 2,
+   "size": "About the size of a cherry",
+   "baby": [
+    "Muscles are developing; arms and legs can bend.",
+    "Eyelids and ears are taking shape."
+   ],
+   "mother": [
+    "Nausea and tiredness may be at their strongest these weeks.",
+    "Drinking plenty of water and resting can help."
+   ]
+  },
+  "10": {
+   "emoji": "🍓",
+   "lengthCm": 3.1,
+   "weightG": 4,
+   "size": "About the size of a strawberry",
+   "baby": [
+    "All the vital organs are in place and starting to work.",
+    "Nails and tooth buds are beginning to form."
+   ],
+   "mother": [
+    "Your waist may thicken a little; clothes may start to feel tight.",
+    "Constipation and bloating are common; fibre-rich food helps."
+   ]
+  },
+  "11": {
+   "emoji": "🫒",
+   "lengthCm": 4.1,
+   "weightG": 7,
+   "size": "About the size of an olive",
+   "baby": [
+    "Bones are starting to harden.",
+    "Your baby can yawn and stretch."
+   ],
+   "mother": [
+    "For some people, nausea starts to ease.",
+    "You may notice your hair and nails growing faster."
+   ]
+  },
+  "12": {
+   "emoji": "🍋",
+   "lengthCm": 5.4,
+   "weightG": 14,
+   "size": "About the size of a lime",
+   "baby": [
+    "Your baby is fully formed; from now on it grows and matures.",
+    "Reflexes are developing; fingers can open and close."
+   ],
+   "mother": [
+    "The first scan usually happens around now.",
+    "As the womb grows upwards, you may need to wee a little less."
+   ]
+  },
+  "13": {
+   "emoji": "🍋",
+   "lengthCm": 7.4,
+   "weightG": 23,
+   "size": "About the size of a lemon",
+   "baby": [
+    "The vocal cords are forming.",
+    "The intestines have moved into the tummy."
+   ],
+   "mother": [
+    "The first trimester is ending; many people feel more energetic.",
+    "Your bump may start to show a little."
+   ]
+  },
+  "14": {
+   "emoji": "🍑",
+   "lengthCm": 8.7,
+   "weightG": 43,
+   "size": "About the size of a peach",
+   "baby": [
+    "Your baby can make faces: frown or squint.",
+    "Fine hair (lanugo) begins to cover the body."
+   ],
+   "mother": [
+    "The second trimester has begun, often the most comfortable stage.",
+    "Your appetite may grow."
+   ]
+  },
+  "15": {
+   "emoji": "🍎",
+   "lengthCm": 10.1,
+   "weightG": 70,
+   "size": "About the size of an apple",
+   "baby": [
+    "Your baby can sense light through closed eyelids.",
+    "The legs are now longer than the arms."
+   ],
+   "mother": [
+    "A blocked nose or bleeding gums can happen.",
+    "Keep brushing well and see your dentist."
+   ]
+  },
+  "16": {
+   "emoji": "🥑",
+   "lengthCm": 11.6,
+   "weightG": 100,
+   "size": "About the size of an avocado",
+   "baby": [
+    "Muscles and bones are getting stronger; movements are more coordinated.",
+    "Tiny bones in the ears are forming, getting ready to hear."
+   ],
+   "mother": [
+    "Some people start to feel the first flutters this week.",
+    "In a first pregnancy, movements are often felt a bit later (weeks 18–20)."
+   ]
+  },
+  "17": {
+   "emoji": "🍐",
+   "lengthCm": 13.0,
+   "weightG": 140,
+   "size": "About the size of a pear",
+   "baby": [
+    "Fat is starting to build up under the skin.",
+    "Your baby may try sucking a finger."
+   ],
+   "mother": [
+    "Your balance changes as your bump grows; flat shoes help.",
+    "Sleeping on your side may feel more comfortable."
+   ]
+  },
+  "18": {
+   "emoji": "🍠",
+   "lengthCm": 14.2,
+   "weightG": 190,
+   "size": "About the size of a sweet potato",
+   "baby": [
+    "The ears are in place; your baby may hear your heartbeat and voice.",
+    "Fingerprints are forming."
+   ],
+   "mother": [
+    "First movements may feel like 'butterflies' or 'bubbles'.",
+    "Back pain may start."
+   ]
+  },
+  "19": {
+   "emoji": "🥭",
+   "lengthCm": 15.3,
+   "weightG": 240,
+   "size": "About the size of a mango",
+   "baby": [
+    "A white, waxy coating (vernix) forms to protect the skin.",
+    "Sleep and wake periods become clearer."
+   ],
+   "mother": [
+    "The detailed anomaly scan (weeks 18–21) is often around now.",
+    "Leg cramps can happen, especially at night."
+   ]
+  },
+  "20": {
+   "emoji": "🍌",
+   "lengthCm": 25.6,
+   "weightG": 300,
+   "size": "About the size of a banana",
+   "baby": [
+    "Halfway there! Your baby is now measured from head to heel.",
+    "Your baby is practising swallowing."
+   ],
+   "mother": [
+    "The top of your womb may reach your belly button.",
+    "Movements may get clearer every day."
+   ]
+  },
+  "21": {
+   "emoji": "🥕",
+   "lengthCm": 26.7,
+   "weightG": 360,
+   "size": "About the size of a carrot",
+   "baby": [
+    "Movements are getting stronger; you may feel kicks and turns.",
+    "Eyebrows and eyelids are fully formed."
+   ],
+   "mother": [
+    "Stretch marks or a dark line on your tummy may appear.",
+    "Heartburn may start; small, frequent meals help."
+   ]
+  },
+  "22": {
+   "emoji": "🥥",
+   "lengthCm": 27.8,
+   "weightG": 430,
+   "size": "About the size of a coconut",
+   "baby": [
+    "Lips and eyebrows are clearer; your baby starts to look like a newborn.",
+    "The grip reflex is getting stronger."
+   ],
+   "mother": [
+    "Mild swelling in your feet and ankles can happen.",
+    "Sudden or severe swelling, headache or blurred vision: contact your doctor straight away."
+   ]
+  },
+  "23": {
+   "emoji": "🍊",
+   "lengthCm": 28.9,
+   "weightG": 500,
+   "size": "About the size of a grapefruit",
+   "baby": [
+    "Your baby may startle at loud sounds.",
+    "The lungs are getting ready to breathe."
+   ],
+   "mother": [
+    "Short tightenings of the tummy (practice contractions) may happen.",
+    "Lying on your side with a pillow between your knees can ease back pain."
+   ]
+  },
+  "24": {
+   "emoji": "🌽",
+   "lengthCm": 30.0,
+   "weightG": 600,
+   "size": "About the size of an ear of corn",
+   "baby": [
+    "Your baby responds to sounds and can hear your voice and heartbeat.",
+    "Sleep–wake cycles are clearer; movements increase at certain times."
+   ],
+   "mother": [
+    "Heartburn and leg cramps are common.",
+    "The glucose test is usually done between weeks 24 and 28."
+   ]
+  },
+  "25": {
+   "emoji": "🥦",
+   "lengthCm": 34.6,
+   "weightG": 660,
+   "size": "About the size of a cauliflower",
+   "baby": [
+    "Your baby can move their head and hands on purpose.",
+    "As fat builds up, the skin gets less wrinkly."
+   ],
+   "mother": [
+    "Sleeping may get harder; support pillows can help.",
+    "You may notice changes in your hair and nails."
+   ]
+  },
+  "26": {
+   "emoji": "🥬",
+   "lengthCm": 35.6,
+   "weightG": 760,
+   "size": "About the size of a lettuce",
+   "baby": [
+    "The eyes are starting to open.",
+    "The lungs have started making surfactant."
+   ],
+   "mother": [
+    "Back pain and trouble sleeping may increase.",
+    "Short walks and gentle stretching can help; ask your doctor."
+   ]
+  },
+  "27": {
+   "emoji": "🥬",
+   "lengthCm": 36.6,
+   "weightG": 875,
+   "size": "About the size of a cabbage",
+   "baby": [
+    "The brain is developing quickly; your baby sleeps and wakes regularly.",
+    "You may feel rhythmic movements, like hiccups."
+   ],
+   "mother": [
+    "This is the last week of the second trimester.",
+    "You may feel short of breath as the womb grows up towards the diaphragm."
+   ]
+  },
+  "28": {
+   "emoji": "🍆",
+   "lengthCm": 37.6,
+   "weightG": 1000,
+   "size": "About the size of an aubergine",
+   "baby": [
+    "Your baby can open and close their eyes and reacts to light.",
+    "Your baby may start turning head-down."
+   ],
+   "mother": [
+    "The third trimester has begun; appointments may become more frequent.",
+    "Getting to know your baby's pattern matters; if it changes, call straight away."
+   ]
+  },
+  "29": {
+   "emoji": "🎃",
+   "lengthCm": 38.6,
+   "weightG": 1150,
+   "size": "About the size of a butternut squash",
+   "baby": [
+    "Muscles and lungs keep maturing.",
+    "Bones are getting stronger; your baby is storing calcium."
+   ],
+   "mother": [
+    "Feeling heavy and needing to wee often may come back.",
+    "Drinking plenty and lying on your left side can help."
+   ]
+  },
+  "30": {
+   "emoji": "🥒",
+   "lengthCm": 39.9,
+   "weightG": 1300,
+   "size": "About as long as a cucumber",
+   "baby": [
+    "Your baby's brain and body are growing fast.",
+    "The lanugo hair is starting to thin."
+   ],
+   "mother": [
+    "Sleep may be broken; short daytime rests help.",
+    "Heartburn may get worse."
+   ]
+  },
+  "31": {
+   "emoji": "🥥",
+   "lengthCm": 41.1,
+   "weightG": 1500,
+   "size": "About the size of a coconut",
+   "baby": [
+    "Your baby can use all five senses.",
+    "Movements are strong but may feel different as space runs out."
+   ],
+   "mother": [
+    "Breathlessness and tiredness may increase.",
+    "A good time to start packing your hospital bag."
+   ]
+  },
+  "32": {
+   "emoji": "🍍",
+   "lengthCm": 42.4,
+   "weightG": 1700,
+   "size": "About the size of a pineapple",
+   "baby": [
+    "Nails have reached the fingertips.",
+    "Your baby is often head-down by now."
+   ],
+   "mother": [
+    "Tightenings may become more frequent.",
+    "If you think movements have slowed or changed, call without waiting."
+   ]
+  },
+  "33": {
+   "emoji": "🍍",
+   "lengthCm": 43.7,
+   "weightG": 1900,
+   "size": "About the size of a pineapple",
+   "baby": [
+    "The skull bones stay soft for birth.",
+    "The immune system is developing."
+   ],
+   "mother": [
+    "Pelvic or groin pain can happen.",
+    "A good time to talk through your birth plan with your doctor."
+   ]
+  },
+  "34": {
+   "emoji": "🍈",
+   "lengthCm": 45.0,
+   "weightG": 2100,
+   "size": "About the size of a melon",
+   "baby": [
+    "The central nervous system is maturing.",
+    "The lungs are mostly developed."
+   ],
+   "mother": [
+    "Blurred vision or sudden swelling: contact your doctor straight away.",
+    "Tiredness may increase; make time to rest."
+   ]
+  },
+  "35": {
+   "emoji": "🍈",
+   "lengthCm": 46.2,
+   "weightG": 2400,
+   "size": "About the size of a honeydew melon",
+   "baby": [
+    "Your baby is gaining weight quickly.",
+    "The kidneys are fully developed."
+   ],
+   "mother": [
+    "If your baby has moved down, breathing may get easier.",
+    "You may need to wee more often again."
+   ]
+  },
+  "36": {
+   "emoji": "🥬",
+   "lengthCm": 47.4,
+   "weightG": 2600,
+   "size": "About the size of a head of romaine lettuce",
+   "baby": [
+    "Your baby may start to move down, getting ready for birth.",
+    "Most of the lanugo hair has gone."
+   ],
+   "mother": [
+    "Appointments may now be weekly.",
+    "Have your hospital bag and travel plan ready."
+   ]
+  },
+  "37": {
+   "emoji": "🍉",
+   "lengthCm": 48.6,
+   "weightG": 2900,
+   "size": "About the size of a small watermelon",
+   "baby": [
+    "Your baby is now 'early term'.",
+    "Sucking and swallowing practice goes on."
+   ],
+   "mother": [
+    "Learn the signs of labour (regular contractions, waters breaking).",
+    "If your waters break or you bleed, call the maternity unit straight away."
+   ]
+  },
+  "38": {
+   "emoji": "🥬",
+   "lengthCm": 49.8,
+   "weightG": 3100,
+   "size": "About the size of a bunch of leeks",
+   "baby": [
+    "The organs are ready for the outside world.",
+    "Your baby will be able to grip a finger firmly."
+   ],
+   "mother": [
+    "Pressure in your pelvis may increase.",
+    "Movements continue right up to birth; if they slow, call straight away."
+   ]
+  },
+  "39": {
+   "emoji": "🍉",
+   "lengthCm": 50.7,
+   "weightG": 3300,
+   "size": "About the size of a watermelon",
+   "baby": [
+    "Your baby is full term and storing a little more fat each day.",
+    "The brain keeps developing."
+   ],
+   "mother": [
+    "Your cervix may be getting ready for birth.",
+    "Make rest and good food a priority."
+   ]
+  },
+  "40": {
+   "emoji": "🎃",
+   "lengthCm": 51.2,
+   "weightG": 3400,
+   "size": "About the size of a pumpkin",
+   "baby": [
+    "Due week! Only a few babies arrive exactly on the date.",
+    "Your baby is ready to be born."
+   ],
+   "mother": [
+    "Waiting can be tiring; that's completely normal.",
+    "Your doctor will talk with you about next steps."
+   ]
+  },
+  "41": {
+   "emoji": "🍉",
+   "lengthCm": 51.5,
+   "weightG": 3600,
+   "size": "About the size of a watermelon",
+   "baby": [
+    "Your baby keeps growing and getting ready.",
+    "You should keep feeling regular movements."
+   ],
+   "mother": [
+    "Your doctor may talk about extra checks or starting labour (induction).",
+    "If movements slow down, call the maternity unit without waiting."
+   ]
+  },
+  "42": {
+   "emoji": "🍉",
+   "lengthCm": 51.7,
+   "weightG": 3700,
+   "size": "About the size of a watermelon",
+   "baby": [
+    "Your baby is being watched closely.",
+    "Birth is very near."
+   ],
+   "mother": [
+    "Labour is usually started this week; talk the plan through with your doctor.",
+    "If movements slow down, call the maternity unit without waiting."
+   ]
+  }
+ }
+}

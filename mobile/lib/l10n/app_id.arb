@@ -3059,5 +3059,11 @@
   "pregnancyMemoryTitleHint": "Mis. USG pertama",
   "pregnancyMemoryDelete": "Hapus kenangan",
   "pregnancyMemoryFelt": "{names} juga merasakan",
-  "pregnancyNoteLabel": "Catatan (opsional)"
+  "pregnancyNoteLabel": "Catatan (opsional)",
+  "pregnancyWeekLength": "~{cm} cm (rata-rata)",
+  "pregnancyWeekLengthWeight": "~{cm} cm · ~{g} g (rata-rata)",
+  "pregnancyWeekBaby": "Bayimu minggu ini",
+  "pregnancyWeekMother": "Kamu minggu ini",
+  "pregnancyWeekMotherOf": "{name} minggu ini",
+  "pregnancyWeekSource": "Informasi umum; setiap kehamilan berbeda. Sumber: NHS. Jika ada perdarahan, nyeri hebat, atau hal yang membuatmu khawatir, segera hubungi dokter."
 }

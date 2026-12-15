@@ -3059,5 +3059,11 @@
   "pregnancyMemoryTitleHint": "Ex.: Primeiro ultrassom",
   "pregnancyMemoryDelete": "Excluir lembrança",
   "pregnancyMemoryFelt": "{names} também sentiu",
-  "pregnancyNoteLabel": "Nota (opcional)"
+  "pregnancyNoteLabel": "Nota (opcional)",
+  "pregnancyWeekLength": "~{cm} cm (média)",
+  "pregnancyWeekLengthWeight": "~{cm} cm · ~{g} g (média)",
+  "pregnancyWeekBaby": "Seu bebê nesta semana",
+  "pregnancyWeekMother": "Você nesta semana",
+  "pregnancyWeekMotherOf": "{name} nesta semana",
+  "pregnancyWeekSource": "Informação geral; cada gravidez é diferente. Fonte: NHS. Se tiver sangramento, dor forte ou algo que preocupe você, ligue para o médico sem esperar."
 }

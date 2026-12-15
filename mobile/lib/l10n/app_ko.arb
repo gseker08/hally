@@ -3123,5 +3123,11 @@
   "pregnancyMemoryTitleHint": "예: 첫 초음파",
   "pregnancyMemoryDelete": "추억 삭제",
   "pregnancyMemoryFelt": "{names} 님도 느낌",
-  "pregnancyNoteLabel": "메모 (선택)"
+  "pregnancyNoteLabel": "메모 (선택)",
+  "pregnancyWeekLength": "약 {cm}cm (평균)",
+  "pregnancyWeekLengthWeight": "약 {cm}cm · 약 {g}g (평균)",
+  "pregnancyWeekBaby": "이번 주 아기는",
+  "pregnancyWeekMother": "이번 주 나는",
+  "pregnancyWeekMotherOf": "이번 주 {name} 님은",
+  "pregnancyWeekSource": "일반 정보예요. 임신은 사람마다 달라요. 출처: NHS. 출혈, 심한 통증 등 걱정되는 일이 있으면 기다리지 말고 의사에게 연락하세요."
 }
