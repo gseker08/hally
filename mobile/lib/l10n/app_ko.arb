@@ -3184,5 +3184,6 @@
   "easyNeedMedicineItem": "약",
   "easyNeedCleaning": "청소용품",
   "easyNeedTooMany": "목록이 가득 찼어요. 조금 산 뒤 다시 해 보세요.",
-  "easyVoiceAskNeed": "가족에게 알릴까요: {items}?"
+  "easyVoiceAskNeed": "가족에게 알릴까요: {items}?",
+  "easyFamily": "우리 가족"
 }

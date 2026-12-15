@@ -3120,5 +3120,6 @@
   "easyNeedMedicineItem": "दवा",
   "easyNeedCleaning": "सफ़ाई",
   "easyNeedTooMany": "सूची भरी है। कुछ ख़रीदे जाने के बाद फिर कोशिश करें।",
-  "easyVoiceAskNeed": "परिवार को बताऊँ: {items}?"
+  "easyVoiceAskNeed": "परिवार को बताऊँ: {items}?",
+  "easyFamily": "मेरा परिवार"
 }

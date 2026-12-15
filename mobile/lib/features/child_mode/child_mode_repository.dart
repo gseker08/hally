@@ -216,6 +216,7 @@ class ChildHome {
     required this.firstName,
     required this.color,
     required this.familyName,
+    this.look,
     this.balance = 0,
     this.weekCherries = 0,
     this.streakDays = 0,
@@ -240,6 +241,7 @@ class ChildHome {
       childId: child['id'] as String,
       firstName: child['firstName'] as String,
       color: child['color'] as String? ?? 'cherry',
+      look: child['look'] as String?,
       familyName: j['familyName'] as String? ?? '',
       balance: j['balance'] as int? ?? 0,
       weekCherries: j['weekCherries'] as int? ?? 0,
@@ -264,6 +266,9 @@ class ChildHome {
   final String firstName;
   final String color;
   final String familyName;
+
+  /// The drawn avatar the parents picked ("girl:peach"); null shows the initial in the child's colour.
+  final String? look;
   final int balance;
   final int weekCherries;
   final int streakDays;
@@ -299,6 +304,7 @@ class ChildHome {
           firstName: firstName,
           color: color,
           familyName: familyName,
+          look: look,
           balance: balance,
           weekCherries: weekCherries,
           streakDays: streakDays,

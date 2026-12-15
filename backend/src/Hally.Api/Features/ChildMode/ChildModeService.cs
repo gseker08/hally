@@ -17,7 +17,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Hally.Api.Features.ChildMode;
 
-public record ChildProfileDto(Guid Id, string FirstName, string Color, bool HasPhoto);
+/// <param name="Look">The drawn avatar the parents picked ("girl:peach"), or null for the initial.</param>
+public record ChildProfileDto(Guid Id, string FirstName, string Color, bool HasPhoto, string? Look = null);
 
 /// <param name="Kind">Chore or Habit.</param>
 /// <param name="State">Todo, Pending (waits for a parent) or Done.</param>
@@ -124,7 +125,7 @@ public class ChildModeService(
             .Select(r => new ChildRewardDto(r.Id, r.Title, r.Cost, r.ScreenMinutes)).ToListAsync(ct);
 
         return new ChildHomeDto(
-            new ChildProfileDto(child.Id, child.FirstName, child.Color, child.PhotoKey is not null),
+            new ChildProfileDto(child.Id, child.FirstName, child.Color, child.PhotoKey is not null, child.Look),
             family.Name, balance, week, streak, CherryStreak.BonusEvery - streak % CherryStreak.BonusEvery,
             family.RequireChildApproval, items, rewards, await ScreenAsync(child, today, ct),
             (await db.MoodChecks.AsNoTracking().Where(m => m.ChildId == childId && m.Day == today).Select(m => (Hally.Domain.Mood.Mood?)m.Mood).FirstOrDefaultAsync(ct))?.ToString(),

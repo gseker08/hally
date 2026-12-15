@@ -3256,5 +3256,6 @@
   "easyNeedMedicineItem": "Medicine",
   "easyNeedCleaning": "Cleaning",
   "easyNeedTooMany": "The list is full. Try again once some are bought.",
-  "easyVoiceAskNeed": "Tell your family: {items}?"
+  "easyVoiceAskNeed": "Tell your family: {items}?",
+  "easyFamily": "My family"
 }

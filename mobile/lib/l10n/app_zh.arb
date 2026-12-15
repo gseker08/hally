@@ -3184,5 +3184,6 @@
   "easyNeedMedicineItem": "药",
   "easyNeedCleaning": "清洁用品",
   "easyNeedTooMany": "清单已满，等买了一些再试。",
-  "easyVoiceAskNeed": "要告诉家人吗：{items}？"
+  "easyVoiceAskNeed": "要告诉家人吗：{items}？",
+  "easyFamily": "我的家人"
 }

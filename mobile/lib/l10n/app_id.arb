@@ -3120,5 +3120,6 @@
   "easyNeedMedicineItem": "Obat",
   "easyNeedCleaning": "Kebersihan",
   "easyNeedTooMany": "Daftar penuh. Coba lagi setelah beberapa dibeli.",
-  "easyVoiceAskNeed": "Beri tahu keluarga: {items}?"
+  "easyVoiceAskNeed": "Beri tahu keluarga: {items}?",
+  "easyFamily": "Keluargaku"
 }

@@ -3184,5 +3184,6 @@
   "easyNeedMedicineItem": "薬",
   "easyNeedCleaning": "掃除用品",
   "easyNeedTooMany": "リストがいっぱいです。少し買われてから試してください。",
-  "easyVoiceAskNeed": "家族に伝えますか: {items}?"
+  "easyVoiceAskNeed": "家族に伝えますか: {items}?",
+  "easyFamily": "家族"
 }

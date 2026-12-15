@@ -47,15 +47,14 @@ class KidAskCard extends ConsumerWidget {
     return Card(
       key: const Key('kid.ask'),
       margin: const EdgeInsets.only(bottom: HallySpace.md),
-      color: HallyColors.softOf(HallyColors.cherry, b),
       child: InkWell(
-        borderRadius: BorderRadius.circular(HallyRadius.md),
+        borderRadius: BorderRadius.circular(HallyRadius.lg),
         onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const KidAsksScreen())),
         child: Padding(
           padding: const EdgeInsets.all(HallySpace.md),
           child: Row(children: [
-            const Text('🙋', style: TextStyle(fontSize: 30)),
-            const SizedBox(width: HallySpace.sm),
+            const HallyIconBadge(icon: HallyIcons.handWaving, color: HallyColors.lavender, size: 48),
+            const SizedBox(width: HallySpace.sm + 4),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(l10n.askTitle,

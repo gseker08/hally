@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/design/faces.dart' show HallyMoodFace, HallyMoodKind;
 import '../../core/design/icons.dart';
 import '../../core/design/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -125,7 +126,7 @@ class _EasyMoodCardState extends ConsumerState<EasyMoodCard> {
           padding: const EdgeInsets.symmetric(horizontal: HallySpace.md, vertical: HallySpace.sm + 4),
           decoration: BoxDecoration(color: soft, borderRadius: BorderRadius.circular(HallyRadius.lg + 4)),
           child: Row(children: [
-            Text(easyMoodEmoji(mood), style: const TextStyle(fontSize: 44)),
+            ExcludeSemantics(child: HallyMoodFace(kind: HallyMoodFace.of(mood), size: 52)),
             const SizedBox(width: HallySpace.sm + 4),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -171,26 +172,39 @@ class _Face extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final b = Theme.of(context).brightness;
-    final (bg, fg) = _faceColors(mood, b);
+    final theme = Theme.of(context);
+    final b = theme.brightness;
+    final dark = b == Brightness.dark;
+    final sage = HallyColors.accent(HallyColors.sage, b);
+    final radius = BorderRadius.circular(HallyRadius.lg + 4);
+    // White (dark: surface) cards with a clear border; the chosen one turns sage. Faces are drawn, not emoji.
+    final bg = selected ? HallyColors.softOf(HallyColors.sage, b) : theme.colorScheme.surface;
+    final border = selected ? sage : (dark ? HallyColors.lineDark : HallyColors.line);
     return Semantics(
       button: true,
       selected: selected,
       child: Material(
         color: bg,
-        borderRadius: BorderRadius.circular(HallyRadius.lg + 4),
+        borderRadius: radius,
         child: InkWell(
           key: Key('easy.mood.$mood'),
-          borderRadius: BorderRadius.circular(HallyRadius.lg + 4),
+          borderRadius: radius,
           onTap: onTap,
           child: Container(
             constraints: const BoxConstraints(minHeight: 132),
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: HallySpace.sm),
-            decoration: selected ? BoxDecoration(borderRadius: BorderRadius.circular(HallyRadius.lg + 4), border: Border.all(color: fg, width: 3)) : null,
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              border: Border.all(color: border, width: selected ? 3 : 1.5),
+              boxShadow: selected || dark ? null : HallyShadows.soft(b),
+            ),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              ExcludeSemantics(child: Text(easyMoodEmoji(mood), style: const TextStyle(fontSize: 46))),
-              const SizedBox(height: 6),
-              Text(easyMoodLabel(l10n, mood), textAlign: TextAlign.center, maxLines: 2, style: _easyText.copyWith(fontSize: 19, height: 1.1, color: fg)),
+              ExcludeSemantics(child: HallyMoodFace(kind: HallyMoodFace.of(mood), size: 58)),
+              const SizedBox(height: HallySpace.sm),
+              Text(easyMoodLabel(l10n, mood),
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  style: _easyText.copyWith(fontSize: 20, height: 1.1, color: theme.colorScheme.onSurface)),
             ]),
           ),
         ),
@@ -248,7 +262,7 @@ class _EasyUnwellViewState extends ConsumerState<EasyUnwellView> {
           key: const Key('easy.unwell'),
           padding: const EdgeInsets.fromLTRB(HallySpace.lg, HallySpace.xl, HallySpace.lg, HallySpace.lg),
           children: [
-            const Center(child: Text('😟', style: TextStyle(fontSize: 64))),
+            const Center(child: HallyMoodFace(kind: HallyMoodKind.unwell, size: 76)),
             const SizedBox(height: HallySpace.sm),
             Text(l10n.easyMoodUnwellTitle,
                 textAlign: TextAlign.center, style: _easyText.copyWith(fontSize: 28, height: 1.2, color: theme.colorScheme.onSurface)),

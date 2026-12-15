@@ -3184,5 +3184,6 @@
   "easyNeedMedicineItem": "Medikament",
   "easyNeedCleaning": "Putzmittel",
   "easyNeedTooMany": "Die Liste ist voll. Versuch es später noch mal.",
-  "easyVoiceAskNeed": "Soll ich deiner Familie sagen: {items}?"
+  "easyVoiceAskNeed": "Soll ich deiner Familie sagen: {items}?",
+  "easyFamily": "Meine Familie"
 }
