@@ -31,7 +31,16 @@ class HallyTopGlow extends StatelessWidget {
         key: Key(evening && !blush ? 'glow.evening' : 'glow.morning'),
         height: height,
         width: double.infinity,
-        child: DecoratedBox(
+        // The radial light is wider than it is tall; a vertical fade makes sure its lower edge never shows a seam.
+        child: ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (rect) => const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Colors.white, Colors.white, Color(0x00FFFFFF)],
+            stops: [0, 0.55, 1],
+          ).createShader(rect),
+          child: DecoratedBox(
           decoration: BoxDecoration(
             gradient: RadialGradient(
               center: Alignment.topCenter,
@@ -40,6 +49,7 @@ class HallyTopGlow extends StatelessWidget {
               stops: const [0, 0.45, 1],
             ),
           ),
+        ),
         ),
       ),
     );

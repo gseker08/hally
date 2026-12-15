@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Hally canvas colours (HallyColors.canvas / canvasDark) for the launch screen. -->
-    <color name="splash_background">#F7F3ED</color>
+    <color name="splash_background">#FFFFFF</color>
     <!-- Home screen "Today" widget (HallyColors). Cherry is the brand accent, never an error colour. -->
     <color name="widget_surface">#FFFFFF</color>
     <color name="widget_ink">#374B45</color>

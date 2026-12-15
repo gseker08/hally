@@ -247,6 +247,11 @@ abstract final class HallyShadows {
           BoxShadow(color: const Color(0xFF6E3C46).withValues(alpha: 0.04), blurRadius: 4, offset: const Offset(0, 1)),
         ];
 
+  /// A small lift for round things (drawn avatars, chips): lighter than [soft] so circles don't sit on a slab.
+  static List<BoxShadow> lift(Brightness b) => b == Brightness.dark
+      ? const []
+      : [BoxShadow(color: const Color(0xFF6E3C46).withValues(alpha: 0.10), blurRadius: 14, offset: const Offset(0, 4))];
+
   /// The glow under a filled cherry pill button.
   static List<BoxShadow> button(Brightness b) => [
         BoxShadow(

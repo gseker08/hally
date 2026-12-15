@@ -81,7 +81,8 @@ class _MarkPainter extends CustomPainter {
   bool shouldRepaint(_MarkPainter old) => old.c != c;
 }
 
-/// The app icon as a widget: the mark on a rounded tile. [onDark] gives a white tile for coloured backgrounds.
+/// The app icon as a widget (logo B, 2026-12): coloured cherries on a white tile lit pink from the top, like the
+/// launcher icon. [onDark] is kept for callers on coloured backgrounds; it draws the same white tile.
 class HallyLogo extends StatelessWidget {
   const HallyLogo({super.key, this.size = 56, this.onDark = false});
 
@@ -97,11 +98,16 @@ class HallyLogo extends StatelessWidget {
         width: size,
         height: size,
         decoration: BoxDecoration(
-          color: onDark ? Colors.white : HallyColors.cherry,
+          gradient: const RadialGradient(
+            center: Alignment.topCenter,
+            radius: 1.1,
+            colors: [HallyGlow.blushTop, HallyGlow.blushMid, Colors.white],
+            stops: [0, 0.4, 0.85],
+          ),
           borderRadius: BorderRadius.circular(size * 0.26),
-          boxShadow: [BoxShadow(color: (onDark ? Colors.black : HallyColors.cherry).withValues(alpha: 0.14), blurRadius: size * 0.3, offset: Offset(0, size * 0.08))],
+          boxShadow: [BoxShadow(color: HallyColors.cherry.withValues(alpha: 0.16), blurRadius: size * 0.3, offset: Offset(0, size * 0.08))],
         ),
-        child: HallyMark(size: size, colors: onDark ? HallyMarkColors.onLight : HallyMarkColors.onBrand),
+        child: Center(child: HallyMark(size: size * 0.86, colors: HallyMarkColors.onLight)),
       ),
     );
   }
