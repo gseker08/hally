@@ -490,17 +490,19 @@ class _WhoMoved extends StatelessWidget {
                   border: color == null ? Border.all(color: HallyColors.accent(HallyColors.cherry, b), width: 2) : null,
                   boxShadow: color == null ? null : [BoxShadow(color: color.withValues(alpha: 0.18), spreadRadius: 6)],
                 ),
-                child: Text(label,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        fontFamily: HallyFonts.display,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 16,
-                        color: color == null
-                            ? HallyColors.accent(HallyColors.cherryStrong, b)
-                            : (b == Brightness.dark ? HallyColors.canvasDark : Colors.white))),
+                // One line, shrunk to fit: "Bilmiyorum" must never break mid-word.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(label,
+                      maxLines: 1,
+                      style: TextStyle(
+                          fontFamily: HallyFonts.display,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16,
+                          color: color == null
+                              ? HallyColors.accent(HallyColors.cherryStrong, b)
+                              : (b == Brightness.dark ? HallyColors.canvasDark : Colors.white))),
+                ),
               ),
             ),
           ),
