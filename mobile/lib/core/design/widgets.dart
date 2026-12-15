@@ -280,6 +280,87 @@ class HallyAvatar extends StatelessWidget {
   }
 }
 
+/// The cherry mascot on a soft pastel blob, with sparkles: sleepy when there is nothing left, joyful to celebrate,
+/// happy otherwise, with a small topic chip. Used by empty states and celebrations.
+class HallyMascotScene extends StatelessWidget {
+  const HallyMascotScene({super.key, required this.scene, this.color, this.size = 190});
+
+  final HallyScene scene;
+
+  /// The module colour for the blob; defaults to the scene's own pastel.
+  final Color? color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final b = theme.brightness;
+    final tint = HallyColors.softOf(color ?? scene.tint, b);
+    final chip = scene.chip;
+    final k = size / 190;
+    return SizedBox(
+      width: size * 1.15,
+      height: size,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(child: CustomPaint(painter: _BlobPainter(tint))),
+          Center(child: HallyMascot(size: size * 0.66, mood: scene.mood)),
+          Positioned(left: 4 * k, top: size * 0.55, child: HallySparkle(size: 14 * k)),
+          Positioned(right: 10 * k, top: size * 0.2, child: HallySparkle(size: 18 * k, color: HallyColors.accent(HallyColors.sage, b))),
+          if (scene.mood == HallyMascotMood.sleepy)
+            Positioned(
+              right: size * 0.24,
+              top: size * 0.08,
+              child: Text('z  Z',
+                  style: TextStyle(
+                      fontFamily: HallyFonts.display, fontWeight: FontWeight.w700, fontSize: 18 * k, color: HallyColors.accent(HallyColors.lavender, b))),
+            ),
+          if (chip != null)
+            Positioned(
+              right: 0,
+              bottom: size * 0.2,
+              child: Container(
+                width: 44 * k,
+                height: 44 * k,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surface,
+                  borderRadius: BorderRadius.circular(14 * k),
+                  boxShadow: HallyShadows.lift(b),
+                ),
+                child: Icon(chip, size: 22 * k, color: HallyColors.readableOn(color ?? scene.tint, b)),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A soft, slightly uneven round shape.
+class _BlobPainter extends CustomPainter {
+  _BlobPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final path = Path()
+      ..moveTo(w * 0.52, h * 0.04)
+      ..cubicTo(w * 0.80, h * 0.02, w * 0.97, h * 0.24, w * 0.94, h * 0.52)
+      ..cubicTo(w * 0.91, h * 0.82, w * 0.70, h * 0.99, w * 0.46, h * 0.96)
+      ..cubicTo(w * 0.20, h * 0.93, w * 0.05, h * 0.74, w * 0.07, h * 0.47)
+      ..cubicTo(w * 0.09, h * 0.20, w * 0.27, h * 0.06, w * 0.52, h * 0.04)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_BlobPainter old) => old.color != color;
+}
+
 /// Empty state that always teaches the next action.
 /// The hand-drawn cherry scenes for empty screens (assets/illustrations/scene_*.webp, drawn for Hally).
 enum HallyScene {
@@ -294,6 +375,35 @@ enum HallyScene {
   party;
 
   String get asset => 'assets/illustrations/scene_$name.webp';
+
+  /// The mascot's face for this scene ("Sıcak ışık": one character, only the expression changes).
+  HallyMascotMood get mood => switch (this) {
+        rest || moon => HallyMascotMood.sleepy,
+        party => HallyMascotMood.joyful,
+        _ => HallyMascotMood.happy,
+      };
+
+  /// The pastel behind the mascot, by topic.
+  Color get tint => switch (this) {
+        rest => HallyColors.sage,
+        chat => HallyColors.mist,
+        basket => HallyColors.butter,
+        book || moon => HallyColors.lavender,
+        care => HallyColors.powder,
+        jar || calendar => HallyColors.peach,
+        party => HallyColors.cherry,
+      };
+
+  /// A small topic chip next to the mascot (none for the calm "nothing left" scenes).
+  IconData? get chip => switch (this) {
+        chat => HallyIcons.chatCircle,
+        basket => HallyIcons.basket,
+        book => HallyIcons.bookOpen,
+        care => HallyIcons.heart,
+        jar => HallyIcons.star,
+        calendar => HallyIcons.calendarDots,
+        _ => null,
+      };
 
   /// The scene that fits an empty screen's icon; null keeps the icon (errors, locks, broken links).
   static HallyScene? forIcon(IconData icon) => _byIcon[icon];
@@ -361,9 +471,7 @@ class HallyEmptyState extends StatelessWidget {
               curve: Curves.easeOutBack,
               builder: (_, s, child) => Transform.scale(scale: s, child: child),
               child: drawing != null
-                  ? ExcludeSemantics(
-                      child: Image.asset(drawing.asset, key: Key('emptyState.scene.${drawing.name}'), width: 220, height: 165, fit: BoxFit.contain),
-                    )
+                  ? ExcludeSemantics(child: HallyMascotScene(key: Key('emptyState.scene.${drawing.name}'), scene: drawing, color: color))
                   : SizedBox(
                       width: 132,
                       height: 132,

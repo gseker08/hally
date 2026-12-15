@@ -3136,5 +3136,14 @@
   "lookBgButter": "Gelb",
   "lookBgSage": "Salbei",
   "lookBgMist": "Blau",
-  "lookBgLavender": "Lavendel"
+  "lookBgLavender": "Lavendel",
+  "dayDoneTitle": "Alles erledigt, toller Tag!",
+  "dayDoneBody": "Heute habt ihr als Familie {n} Aufgaben erledigt.",
+  "dayDoneTasks": "erledigt",
+  "dayDoneStreak": "Tage in Folge",
+  "dayDoneShare": "Meiner Familie zeigen",
+  "dayDoneClose": "Schließen",
+  "dayDoneMessage": "Alles für heute ist erledigt! {n} Aufgaben geschafft 🍒",
+  "dayDoneShared": "An den Familienchat gesendet.",
+  "dayDoneShareFailed": "Senden fehlgeschlagen. Versuch es noch einmal."
 }

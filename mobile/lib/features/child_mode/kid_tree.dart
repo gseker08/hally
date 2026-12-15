@@ -622,7 +622,7 @@ class KidLevelUpDialog extends StatelessWidget {
               width: 220,
               height: 165,
               child: Stack(children: [
-                ExcludeSemantics(child: Image.asset(HallyScene.party.asset, width: 220, height: 165, fit: BoxFit.contain)),
+                const ExcludeSemantics(child: HallyMascotScene(scene: HallyScene.party, size: 165)),
                 const Positioned(top: 4, right: 18, child: HallyMark(size: 48, colors: goldenCherry)),
               ]),
             ),

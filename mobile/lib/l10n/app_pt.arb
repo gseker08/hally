@@ -3072,5 +3072,14 @@
   "lookBgButter": "Amarelo",
   "lookBgSage": "Sálvia",
   "lookBgMist": "Azul",
-  "lookBgLavender": "Lavanda"
+  "lookBgLavender": "Lavanda",
+  "dayDoneTitle": "Tudo pronto, que dia ótimo!",
+  "dayDoneBody": "Hoje vocês concluíram {n} tarefas em família.",
+  "dayDoneTasks": "tarefas feitas",
+  "dayDoneStreak": "dias seguidos",
+  "dayDoneShare": "Mostrar para a família",
+  "dayDoneClose": "Fechar",
+  "dayDoneMessage": "Tudo de hoje está feito! {n} tarefas concluídas 🍒",
+  "dayDoneShared": "Enviado para o chat da família.",
+  "dayDoneShareFailed": "Não foi possível enviar. Tente de novo."
 }

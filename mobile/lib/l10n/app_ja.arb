@@ -3136,5 +3136,14 @@
   "lookBgButter": "イエロー",
   "lookBgSage": "セージ",
   "lookBgMist": "ブルー",
-  "lookBgLavender": "ラベンダー"
+  "lookBgLavender": "ラベンダー",
+  "dayDoneTitle": "ぜんぶ完了、すてきな一日！",
+  "dayDoneBody": "今日は家族で{n}件のタスクを終えました。",
+  "dayDoneTasks": "件完了",
+  "dayDoneStreak": "日連続",
+  "dayDoneShare": "家族に見せる",
+  "dayDoneClose": "閉じる",
+  "dayDoneMessage": "今日のタスクはぜんぶ完了！{n}件おわりました 🍒",
+  "dayDoneShared": "家族チャットに送りました。",
+  "dayDoneShareFailed": "送信できませんでした。もう一度お試しください。"
 }

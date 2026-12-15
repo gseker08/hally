@@ -270,7 +270,7 @@ class _Celebration extends StatelessWidget {
       const SizedBox(height: HallySpace.sm),
       ClipRRect(
         borderRadius: BorderRadius.circular(HallyRadius.lg),
-        child: Image.asset((quiet ? HallyScene.rest : HallyScene.party).asset, height: 180, fit: BoxFit.contain, key: const Key('weekly.scene')),
+        child: HallyMascotScene(scene: quiet ? HallyScene.rest : HallyScene.party, size: 170, key: const Key('weekly.scene')),
       ),
       const SizedBox(height: HallySpace.md),
       if (quiet) ...[

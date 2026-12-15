@@ -7148,5 +7148,16 @@
   "lookBgButter": "Sarı",
   "lookBgSage": "Adaçayı",
   "lookBgMist": "Mavi",
-  "lookBgLavender": "Lavanta"
+  "lookBgLavender": "Lavanta",
+  "dayDoneTitle": "Hepsi bitti, harika gün!",
+  "dayDoneBody": "Bugün ailece {n} işi hallettiniz.",
+  "@dayDoneBody": {"placeholders": {"n": {"type": "int"}}},
+  "dayDoneTasks": "iş bitti",
+  "dayDoneStreak": "gün seri",
+  "dayDoneShare": "Aileme göster",
+  "dayDoneClose": "Kapat",
+  "dayDoneMessage": "Bugünkü işlerin hepsi bitti! {n} iş halledildi 🍒",
+  "@dayDoneMessage": {"placeholders": {"n": {"type": "int"}}},
+  "dayDoneShared": "Aile sohbetine gönderildi.",
+  "dayDoneShareFailed": "Gönderilemedi. Tekrar dene."
 }

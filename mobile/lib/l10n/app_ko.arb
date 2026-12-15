@@ -3136,5 +3136,14 @@
   "lookBgButter": "옐로",
   "lookBgSage": "세이지",
   "lookBgMist": "블루",
-  "lookBgLavender": "라벤더"
+  "lookBgLavender": "라벤더",
+  "dayDoneTitle": "모두 끝! 멋진 하루예요",
+  "dayDoneBody": "오늘 가족이 함께 {n}개의 일을 끝냈어요.",
+  "dayDoneTasks": "개 완료",
+  "dayDoneStreak": "일 연속",
+  "dayDoneShare": "가족에게 보여주기",
+  "dayDoneClose": "닫기",
+  "dayDoneMessage": "오늘 할 일을 모두 끝냈어요! {n}개 완료 🍒",
+  "dayDoneShared": "가족 채팅에 보냈어요.",
+  "dayDoneShareFailed": "보내지 못했어요. 다시 시도해 주세요."
 }

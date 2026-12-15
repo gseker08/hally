@@ -3208,5 +3208,14 @@
   "lookBgButter": "Yellow",
   "lookBgSage": "Sage",
   "lookBgMist": "Blue",
-  "lookBgLavender": "Lavender"
+  "lookBgLavender": "Lavender",
+  "dayDoneTitle": "All done, great day!",
+  "dayDoneBody": "Together you finished {n} tasks today.",
+  "dayDoneTasks": "tasks done",
+  "dayDoneStreak": "day streak",
+  "dayDoneShare": "Show my family",
+  "dayDoneClose": "Close",
+  "dayDoneMessage": "Everything for today is done! {n} tasks finished 🍒",
+  "dayDoneShared": "Sent to the family chat.",
+  "dayDoneShareFailed": "Couldn't send. Try again."
 }
