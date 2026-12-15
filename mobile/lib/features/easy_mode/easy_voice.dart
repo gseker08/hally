@@ -16,6 +16,7 @@ import '../child_mode/child_mode_repository.dart';
 import '../messages/kid_chats.dart' show kidChatsApiProvider;
 import 'easy_mode.dart';
 import 'easy_mood.dart' show easyReasonEmoji, easyReasonLabel;
+import 'easy_needs.dart' show EasyNeedAddScreen, easyNeedsProvider;
 import 'easy_voice_parser.dart';
 import 'package:hally/core/design/icons.dart';
 
@@ -264,6 +265,8 @@ class _EasyVoiceScreenState extends ConsumerState<EasyVoiceScreen> {
         if (contact == null) return _choose(forMessage: true, text: text);
         if (text.isEmpty) return _askText(contact);
         _confirmMessage(contact, text);
+      case VoiceNeed(:final items, :final today, :final health):
+        _askNeed(items, today: today, health: health);
       case VoiceUnknown():
         setState(() => _stage = _Stage.unknown);
         unawaited(_speak(l10n.easyVoiceUnknown));
@@ -429,6 +432,35 @@ class _EasyVoiceScreenState extends ConsumerState<EasyVoiceScreen> {
       return _askMood('Good', null);
     }
     home.checkedIn ? _tell(l10n.easyFineDone) : _confirm(_Ask(question: l10n.easyVoiceAskFine, yesLabel: l10n.easyVoiceYes, run: _fine));
+  }
+
+  /// "Bez ve ekmek lazım": read back, and only after "Evet" put on the family's list. Nothing named ("bir şey lazım")
+  /// opens "Neye ihtiyacın var?" instead.
+  void _askNeed(List<String> items, {required bool today, required bool health}) {
+    final l10n = AppLocalizations.of(context);
+    if (health && widget.home.consent != 'given') return _tell(l10n.easyVoiceHealthOff);
+    final list = [...items, if (health && items.isEmpty) l10n.easyNeedMedicineItem];
+    if (list.isEmpty) {
+      final nav = Navigator.of(context);
+      _closed = true;
+      nav.pushReplacement(MaterialPageRoute<void>(builder: (_) => EasyNeedAddScreen(home: widget.home)));
+      return;
+    }
+    final text = list.join(', ');
+    _confirm(_Ask(
+      question: l10n.easyVoiceAskNeed(text),
+      body: today ? l10n.easyNeedToday : null,
+      yesLabel: l10n.easyVoiceYes,
+      run: () async {
+        try {
+          await ref.read(easyApiProvider).addNeed(text, neededToday: today, health: health);
+          ref.invalidate(easyNeedsProvider);
+          _done(l10n.easyNeedSent);
+        } catch (e) {
+          _failed(e);
+        }
+      },
+    ));
   }
 
   /// "Eh işte" / "İyi değilim": read back, and only after "Evet" sent (like every other command).

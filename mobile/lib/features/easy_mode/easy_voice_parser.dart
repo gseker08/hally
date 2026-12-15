@@ -75,6 +75,16 @@ class VoiceMood extends EasyVoiceCommand {
   final String? reason;
 }
 
+/// "Bez ve ekmek lazım", "İlacım bitiyor": [items] as said (empty when only "bir şey lazım" was heard), [today] for
+/// "bugün", [health] when a medicine was named.
+class VoiceNeed extends EasyVoiceCommand {
+  const VoiceNeed(super.heard, this.items, {this.today = false, this.health = false});
+
+  final List<String> items;
+  final bool today;
+  final bool health;
+}
+
 class VoiceHelp extends EasyVoiceCommand {
   const VoiceHelp(super.heard);
 }
@@ -604,6 +614,119 @@ CallContact? _contactIn(List<String> tokens, List<CallContact> contacts, String 
   return null;
 }
 
+/// Words that make a sentence a need ("lazım", "bitti"), words around the items that are not part of them, words
+/// that join items, and "today", per language.
+const _needWords = <String, List<String>>{
+  'tr': ['lazım', 'lazim', 'ihtiyacım', 'ihtiyacim', 'ihtiyaç', 'ihtiyac', 'bitti', 'bitiyor', 'gerek', 'gerekiyor'],
+  'en': ['need', 'needs', 'run out', 'ran out', 'out of', 'running out', 'buy me', 'bring me'],
+  'de': ['brauche', 'brauchen', 'benötige', 'fehlt', 'fehlen', 'ist alle', 'sind alle', 'leer'],
+  'ja': ['必要', 'ほしい', '欲しい', '切れた', '切れそう', 'なくなった', '買ってきて'],
+  'ko': ['필요', '떨어졌', '떨어져', '사다 줘', '사 줘'],
+  'zh': ['需要', '没有了', '用完了', '快没了', '帮我买'],
+  'pt': ['preciso', 'precisa', 'precisamos', 'acabou', 'acabando', 'falta', 'faltando'],
+  'hi': ['चाहिए', 'ज़रूरत', 'जरूरत', 'खत्म', 'ख़त्म'],
+  'id': ['perlu', 'butuh', 'habis', 'belikan'],
+};
+
+const _needFiller = <String, List<String>>{
+  'tr': ['bana', 'bir', 'biraz', 'çok', 'artık', 'lütfen', 'benim', 'bize', 'de', 'da', 'şey', 'şu', 'evde', 'bugün', 'yarın', 'acele', 'olacak', 'oldu', 'için', 'alın', 'getirin', 'getirir', 'misin', 'mısın', 'mi', 'mı', 'yok'],
+  'en': ['i', 'we', 'some', 'a', 'an', 'the', 'more', 'of', 'please', 'today', 'tomorrow', 'me', 'my', 'am', 'are', 'is', 'have', "i'm", 'im'],
+  'de': ['ich', 'wir', 'etwas', 'ein', 'eine', 'einen', 'mehr', 'bitte', 'heute', 'morgen', 'mein', 'meine', 'die', 'der', 'das', 'ist', 'sind'],
+  'pt': ['eu', 'de', 'um', 'uma', 'mais', 'por', 'favor', 'hoje', 'amanhã', 'o', 'a', 'os', 'as', 'meu', 'minha'],
+  'hi': ['मुझे', 'हमें', 'कुछ', 'और', 'आज', 'कल', 'है', 'हैं', 'हो', 'गया', 'गई', 'की', 'का', 'के'],
+  'id': ['saya', 'aku', 'kami', 'tolong', 'sedikit', 'lagi', 'hari', 'ini', 'besok', 'sudah'],
+};
+
+const _needJoin = <String, List<String>>{
+  'tr': ['ve', 'ile', 'bir de', 'sonra'],
+  'en': ['and', 'also', 'plus'],
+  'de': ['und', 'auch'],
+  'ja': ['と', 'や'],
+  'ko': ['하고', '이랑', '랑', '과', '와'],
+  'zh': ['和', '还有', '跟'],
+  'pt': ['e', 'também'],
+  'hi': ['और', 'भी'],
+  'id': ['dan', 'juga'],
+};
+
+const _todayWords = <String, List<String>>{
+  'tr': ['bugün', 'bugun', 'hemen', 'şimdi', 'simdi'],
+  'en': ['today', 'now', 'right away', 'tonight'],
+  'de': ['heute', 'jetzt', 'sofort'],
+  'ja': ['今日', 'きょう', '今すぐ'],
+  'ko': ['오늘', '지금'],
+  'zh': ['今天', '马上', '现在'],
+  'pt': ['hoje', 'agora'],
+  'hi': ['आज', 'अभी'],
+  'id': ['hari ini', 'sekarang'],
+};
+
+/// "Acelesi yok" / "Bugün" spoken under "Ne zaman lazım?": true for today, false for no hurry, null when unclear.
+bool? parseNeedWhen(String words, String lang) {
+  final text = normalizeSpoken(words, lang);
+  if (text.isEmpty) return null;
+  final ns = _noSpaces(lang);
+  final tokens = text.split(' ');
+  final noRush = switch (lang) {
+    'tr' => ['acelesi yok', 'acele yok', 'acelesi', 'sonra', 'yarın', 'yarin'],
+    'en' => ['no rush', 'no hurry', 'later', 'whenever', 'tomorrow'],
+    'de' => ['keine eile', 'später', 'morgen'],
+    'ja' => ['急がない', 'いそがない', '後で', 'あとで', '明日'],
+    'ko' => ['급하지', '나중', '내일'],
+    'zh' => ['不急', '以后', '明天'],
+    'pt' => ['sem pressa', 'depois', 'amanhã'],
+    'hi' => ['जल्दी नहीं', 'बाद में', 'कल'],
+    'id' => ['tidak buru', 'nanti', 'besok'],
+    _ => ['no rush', 'later'],
+  };
+  if (_hasAny(text, tokens, noRush, ns)) return false;
+  if (_hasAny(text, tokens, _todayWords[lang] ?? _todayWords['en']!, ns)) return true;
+  return null;
+}
+
+/// The items in "Bez ve ekmek lazım" → [Bez, ekmek]: the sentence without the need words and fillers, cut at "ve",
+/// "and" or a comma. For languages without spaces the whole remaining text is one item.
+List<String> parseNeedItems(String heard, String lang) {
+  final need = _needWords[lang] ?? _needWords['en']!;
+  final join = _needJoin[lang] ?? _needJoin['en']!;
+  final today = _todayWords[lang] ?? _todayWords['en']!;
+  if (_noSpaces(lang)) {
+    var t = heard.trim();
+    for (final w in [...need, ...today, 'が', 'を', 'は', '了', '我', '请']) {
+      t = t.replaceAll(w, ' ');
+    }
+    for (final j in join) {
+      t = t.replaceAll(j, ',');
+    }
+    return [
+      for (final p in t.split(RegExp(r'[,，、。\s]+')))
+        if (p.trim().isNotEmpty) p.trim(),
+    ];
+  }
+  final filler = _needFiller[lang] ?? const <String>[];
+  final parts = <List<String>>[[]];
+  for (final raw in heard.trim().split(RegExp(r'\s+'))) {
+    final comma = raw.endsWith(',');
+    final word = raw.replaceAll(RegExp(r'[,.!?;:]+$'), '');
+    final n = normalizeSpoken(word, lang);
+    if (n.isEmpty) continue;
+    if (join.contains(n)) {
+      parts.add([]);
+      continue;
+    }
+    final isNeed = need.any((w) => !w.contains(' ') && n.startsWith(w));
+    if (!isNeed && !filler.contains(n) && !today.contains(n)) parts.last.add(word);
+    if (comma) parts.add([]);
+  }
+  final items = [
+    for (final p in parts)
+      if (p.isNotEmpty) p.join(' '),
+  ];
+  // Turkish capitals: "ilaç" → "İlaç", "ırmak" → "Irmak".
+  String upper(String c) => lang == 'tr' ? (c == 'i' ? 'İ' : c == 'ı' ? 'I' : c.toUpperCase()) : c.toUpperCase();
+  return [for (final i in items) upper(i[0]) + i.substring(1)];
+}
+
 /// What was said, as a command. Order matters: "Yardım" first (it always asks again), then numbers (a reading), then
 /// medicines, messages, calls, how they feel ("eh işte", "iyi değilim") and "İyiyim".
 EasyVoiceCommand parseEasyCommand(String heard, String lang, {List<EasyMedication> meds = const [], List<CallContact> contacts = const []}) {
@@ -616,6 +739,12 @@ EasyVoiceCommand parseEasyCommand(String heard, String lang, {List<EasyMedicatio
   if (_hasAny(text, tokens, w.help, ns)) return VoiceHelp(heard);
 
   final saysMed = _hasAny(text, tokens, w.med, ns) || (lang == 'tr' && tokens.any((t) => t.startsWith('ilac') || t.startsWith('ilaç')));
+  // "Bez lazım", "İlacım bitiyor": before medicines, so "ilacım bitti" is a need and "ilacımı aldım" stays a dose.
+  if (_hasAny(text, tokens, _needWords[lang] ?? _needWords['en']!, ns)) {
+    var items = parseNeedItems(heard, lang);
+    if (saysMed) items = [for (final i in items) if (!w.med.any(normalizeSpoken(i, lang).startsWith) && !normalizeSpoken(i, lang).startsWith('ilac')) i];
+    return VoiceNeed(heard, items, today: _hasAny(text, tokens, _todayWords[lang] ?? _todayWords['en']!, ns), health: saysMed);
+  }
   final named = [
     for (final m in meds)
       if (normalizeSpoken(m.name, lang).split(' ').where((x) => x.length >= 3 && !w.med.any(x.startsWith)).any((x) => _has(text, tokens, x, ns))) m,
