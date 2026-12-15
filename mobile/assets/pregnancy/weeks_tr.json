@@ -1,0 +1,552 @@
+{
+ "source": "NHS (nhs.uk, pregnancy week by week)",
+ "reviewed": false,
+ "weeks": {
+  "4": {
+   "emoji": "🌱",
+   "lengthCm": 0.1,
+   "weightG": null,
+   "size": "Bir haşhaş tanesi kadar",
+   "baby": [
+    "Döllenmiş yumurta rahim duvarına yerleşti; plasenta oluşmaya başladı.",
+    "Hücreler, ileride beyin, kalp ve diğer organları oluşturacak katmanlara ayrılıyor."
+   ],
+   "mother": [
+    "Adet gecikmesi çoğu zaman ilk işarettir; ev testi bu hafta pozitif çıkabilir.",
+    "Hafif kramp ya da lekelenme olabilir; endişelenirsen doktoruna danış."
+   ]
+  },
+  "5": {
+   "emoji": "🌱",
+   "lengthCm": 0.2,
+   "weightG": null,
+   "size": "Bir susam tanesi kadar",
+   "baby": [
+    "Sinir tüpü oluşuyor; beyin ve omurilik buradan gelişecek.",
+    "Küçük kalp tüpü şekillenmeye başladı."
+   ],
+   "mother": [
+    "Yorgunluk, göğüslerde hassasiyet ve sık idrara çıkma başlayabilir.",
+    "Folik asit almaya devam etmen önerilir; doktoruna sor."
+   ]
+  },
+  "6": {
+   "emoji": "🫘",
+   "lengthCm": 0.5,
+   "weightG": null,
+   "size": "Bir mercimek kadar",
+   "baby": [
+    "Kalp atışı başladı; ultrasonda titreşim olarak görülebilir.",
+    "Yüzün temel hatları, kol ve bacak tomurcukları belirmeye başlıyor."
+   ],
+   "mother": [
+    "Bulantı (sabah bulantısı) günün her saatinde olabilir.",
+    "Az ve sık yemek, kuru kraker bulantıya iyi gelebilir."
+   ]
+  },
+  "7": {
+   "emoji": "🫐",
+   "lengthCm": 1.0,
+   "weightG": null,
+   "size": "Bir yaban mersini kadar",
+   "baby": [
+    "Beyin hızla büyüyor; baş, vücudun geri kalanından büyük görünüyor.",
+    "Kol ve bacak tomurcukları uzuyor, el ve ayak plakaları beliriyor."
+   ],
+   "mother": [
+    "Bazı kokular ve yiyecekler birden itici gelebilir.",
+    "Duygu dalgalanmaları hormonlarla ilgilidir; çok normaldir."
+   ]
+  },
+  "8": {
+   "emoji": "🍇",
+   "lengthCm": 1.6,
+   "weightG": 1,
+   "size": "Bir ahududu kadar",
+   "baby": [
+    "Parmaklar belirmeye başladı, aralarında hâlâ perde var.",
+    "Bebek küçük hareketler yapıyor, ama sen henüz hissetmezsin."
+   ],
+   "mother": [
+    "İlk doktor kontrolün bu dönemde olabilir.",
+    "Göğüslerin büyüyebilir, damarlar daha belirgin görünebilir."
+   ]
+  },
+  "9": {
+   "emoji": "🍒",
+   "lengthCm": 2.3,
+   "weightG": 2,
+   "size": "Bir kiraz kadar",
+   "baby": [
+    "Kaslar gelişiyor; kol ve bacaklar bükülebiliyor.",
+    "Yüzde göz kapakları ve kulaklar şekilleniyor."
+   ],
+   "mother": [
+    "Bulantı ve yorgunluk bu haftalarda en yoğun hâlde olabilir.",
+    "Bol su içmek ve dinlenmek iyi gelir."
+   ]
+  },
+  "10": {
+   "emoji": "🍓",
+   "lengthCm": 3.1,
+   "weightG": 4,
+   "size": "Bir çilek kadar",
+   "baby": [
+    "Hayati organların hepsi yerinde ve çalışmaya başladı.",
+    "Tırnaklar ve diş tomurcukları oluşmaya başlıyor."
+   ],
+   "mother": [
+    "Bel çevren biraz genişleyebilir; giysiler daralmaya başlar.",
+    "Kabızlık ve şişkinlik sık görülür; lifli beslenme yardımcı olur."
+   ]
+  },
+  "11": {
+   "emoji": "🫒",
+   "lengthCm": 4.1,
+   "weightG": 7,
+   "size": "Bir zeytin kadar",
+   "baby": [
+    "Kemikler sertleşmeye başladı.",
+    "Bebek esneyip gerinebiliyor."
+   ],
+   "mother": [
+    "Bulantı bazı kişilerde azalmaya başlar.",
+    "Saçların ve tırnakların daha hızlı uzadığını fark edebilirsin."
+   ]
+  },
+  "12": {
+   "emoji": "🍋",
+   "lengthCm": 5.4,
+   "weightG": 14,
+   "size": "Bir misket limonu kadar",
+   "baby": [
+    "Bebek artık tamamen şekillendi; bundan sonra büyüyüp olgunlaşacak.",
+    "Refleksler gelişiyor; parmaklar açılıp kapanabiliyor."
+   ],
+   "mother": [
+    "İlk ultrason taraması genelde bu dönemde yapılır.",
+    "Rahim büyüyüp yukarı çıktıkça idrar sıklığı biraz azalabilir."
+   ]
+  },
+  "13": {
+   "emoji": "🍋",
+   "lengthCm": 7.4,
+   "weightG": 23,
+   "size": "Bir limon kadar",
+   "baby": [
+    "Ses telleri oluşuyor.",
+    "Bağırsaklar karın boşluğuna yerleşti."
+   ],
+   "mother": [
+    "İlk üç ay bitiyor; birçok kişi daha enerjik hisseder.",
+    "Karnın hafifçe belirginleşmeye başlayabilir."
+   ]
+  },
+  "14": {
+   "emoji": "🍑",
+   "lengthCm": 8.7,
+   "weightG": 43,
+   "size": "Bir şeftali kadar",
+   "baby": [
+    "Yüz ifadeleri yapabiliyor: kaşlarını çatabilir, yüzünü buruşturabilir.",
+    "Vücudu ince tüylerle (lanugo) kaplanmaya başlıyor."
+   ],
+   "mother": [
+    "İkinci üç ay başladı; genelde en rahat dönem olarak bilinir.",
+    "İştahın artabilir."
+   ]
+  },
+  "15": {
+   "emoji": "🍎",
+   "lengthCm": 10.1,
+   "weightG": 70,
+   "size": "Bir elma kadar",
+   "baby": [
+    "Bebek ışığı göz kapaklarının ardından algılayabiliyor.",
+    "Bacaklar kollardan daha uzun olmaya başladı."
+   ],
+   "mother": [
+    "Burun tıkanıklığı ya da diş eti kanaması olabilir.",
+    "Diş fırçalamaya ve diş hekimi kontrolüne devam et."
+   ]
+  },
+  "16": {
+   "emoji": "🥑",
+   "lengthCm": 11.6,
+   "weightG": 100,
+   "size": "Bir avokado kadar",
+   "baby": [
+    "Kas ve kemikler güçleniyor; hareketler daha koordineli.",
+    "Kulaklardaki küçük kemikler oluşuyor; sesleri duymaya hazırlanıyor."
+   ],
+   "mother": [
+    "Bazı kişiler ilk kıpırtıları bu hafta hissetmeye başlar.",
+    "Kıpırtılar ilk kez anneyse biraz daha geç (18–20. hafta) hissedilebilir."
+   ]
+  },
+  "17": {
+   "emoji": "🍐",
+   "lengthCm": 13.0,
+   "weightG": 140,
+   "size": "Bir armut kadar",
+   "baby": [
+    "Deri altında yağ birikmeye başladı.",
+    "Bebek parmaklarını emmeyi deneyebilir."
+   ],
+   "mother": [
+    "Karın büyüdükçe dengen değişir; düz ayakkabı rahat eder.",
+    "Yan yatarak uyumak daha rahat gelebilir."
+   ]
+  },
+  "18": {
+   "emoji": "🍠",
+   "lengthCm": 14.2,
+   "weightG": 190,
+   "size": "Bir tatlı patates kadar",
+   "baby": [
+    "Kulaklar yerine oturdu; senin kalp atışını ve sesini duyabilir.",
+    "Parmak izleri oluşuyor."
+   ],
+   "mother": [
+    "İlk kıpırtılar 'kelebek' ya da 'kabarcık' gibi hissedilebilir.",
+    "Sırt ve bel ağrısı başlayabilir."
+   ]
+  },
+  "19": {
+   "emoji": "🥭",
+   "lengthCm": 15.3,
+   "weightG": 240,
+   "size": "Bir mango kadar",
+   "baby": [
+    "Deriyi koruyan beyaz, yağlı bir tabaka (verniks) oluşuyor.",
+    "Uyku ve uyanıklık dönemleri belirginleşiyor."
+   ],
+   "mother": [
+    "Ayrıntılı ultrason (18–21. hafta) genelde bu dönemdedir.",
+    "Bacak krampları özellikle geceleri olabilir."
+   ]
+  },
+  "20": {
+   "emoji": "🍌",
+   "lengthCm": 25.6,
+   "weightG": 300,
+   "size": "Bir muz kadar",
+   "baby": [
+    "Yarı yoldasınız! Bebek baştan topuğa ölçülmeye başlar.",
+    "Bebek yutma alıştırması yapıyor."
+   ],
+   "mother": [
+    "Rahmin göbek hizasına ulaşmış olabilir.",
+    "Kıpırtılar her gün daha belirginleşebilir."
+   ]
+  },
+  "21": {
+   "emoji": "🥕",
+   "lengthCm": 26.7,
+   "weightG": 360,
+   "size": "Bir havuç kadar",
+   "baby": [
+    "Kıpırtılar güçleniyor; tekme, dönme hissedebilirsin.",
+    "Kaşlar ve göz kapakları tam oluştu."
+   ],
+   "mother": [
+    "Ciltte çatlaklar veya karında koyu bir çizgi belirebilir.",
+    "Mide yanması başlayabilir; az ve sık yemek iyi gelir."
+   ]
+  },
+  "22": {
+   "emoji": "🥥",
+   "lengthCm": 27.8,
+   "weightG": 430,
+   "size": "Bir hindistan cevizi kadar",
+   "baby": [
+    "Dudaklar ve kaşlar daha belirgin; yüzü yenidoğana benzemeye başladı.",
+    "Tutma refleksi güçleniyor."
+   ],
+   "mother": [
+    "Ayaklarda ve bileklerde hafif şişlik olabilir.",
+    "Ani ve belirgin şişlik, baş ağrısı ya da görme bozukluğu olursa hemen doktoruna başvur."
+   ]
+  },
+  "23": {
+   "emoji": "🍊",
+   "lengthCm": 28.9,
+   "weightG": 500,
+   "size": "Bir greyfurt kadar",
+   "baby": [
+    "Bebek güçlü seslere irkilerek tepki verebilir.",
+    "Akciğerler nefes almaya hazırlanıyor."
+   ],
+   "mother": [
+    "Karında kısa sertleşmeler (alıştırma kasılmaları) olabilir.",
+    "Bel ağrısı için yan yatıp dizlerin arasına yastık koymak rahatlatır."
+   ]
+  },
+  "24": {
+   "emoji": "🌽",
+   "lengthCm": 30.0,
+   "weightG": 600,
+   "size": "Bir mısır koçanı kadar",
+   "baby": [
+    "Seslere tepki veriyor; senin sesini ve kalp atışını duyabilir.",
+    "Uyku–uyanıklık düzeni belirginleşiyor; kıpırtılar bazı saatlerde artıyor."
+   ],
+   "mother": [
+    "Mide yanması, bacak krampları sık görülür.",
+    "Şeker yükleme testi genelde 24–28. haftalar arasında yapılır."
+   ]
+  },
+  "25": {
+   "emoji": "🥦",
+   "lengthCm": 34.6,
+   "weightG": 660,
+   "size": "Bir karnabahar kadar",
+   "baby": [
+    "Bebek kafasını ve ellerini bilinçli hareket ettirebiliyor.",
+    "Deri altındaki yağ arttıkça cildi daha az buruşuk."
+   ],
+   "mother": [
+    "Uyumakta zorlanabilirsin; destek yastıkları yardımcı olur.",
+    "Saç ve tırnaklarında değişiklik fark edebilirsin."
+   ]
+  },
+  "26": {
+   "emoji": "🥬",
+   "lengthCm": 35.6,
+   "weightG": 760,
+   "size": "Bir marul kadar",
+   "baby": [
+    "Gözler açılmaya başlıyor.",
+    "Akciğerler sürfaktan üretmeye başladı."
+   ],
+   "mother": [
+    "Sırt ağrısı ve uykusuzluk artabilir.",
+    "Kısa yürüyüşler ve esneme rahatlatabilir; doktoruna danış."
+   ]
+  },
+  "27": {
+   "emoji": "🥬",
+   "lengthCm": 36.6,
+   "weightG": 875,
+   "size": "Bir lahana kadar",
+   "baby": [
+    "Beyin hızla gelişiyor; bebek düzenli uyuyup uyanıyor.",
+    "Hıçkırık gibi ritmik kıpırtılar hissedebilirsin."
+   ],
+   "mother": [
+    "İkinci üç ayın son haftası.",
+    "Nefes darlığı hissedebilirsin; rahim diyaframa doğru büyüyor."
+   ]
+  },
+  "28": {
+   "emoji": "🍆",
+   "lengthCm": 37.6,
+   "weightG": 1000,
+   "size": "Bir patlıcan kadar",
+   "baby": [
+    "Gözlerini açıp kapayabiliyor, ışığa tepki veriyor.",
+    "Bebek baş aşağı dönmeye başlayabilir."
+   ],
+   "mother": [
+    "Üçüncü üç ay başladı; kontroller sıklaşabilir.",
+    "Kıpırtıların düzenini tanımak önemli; değişirse hemen ara."
+   ]
+  },
+  "29": {
+   "emoji": "🎃",
+   "lengthCm": 38.6,
+   "weightG": 1150,
+   "size": "Bir bal kabağı kadar",
+   "baby": [
+    "Kaslar ve akciğerler olgunlaşmaya devam ediyor.",
+    "Kemikler güçleniyor; bebek kalsiyum depoluyor."
+   ],
+   "mother": [
+    "Ağırlaşma, sık idrara çıkma geri dönebilir.",
+    "Bol su içmek ve sol yana yatmak rahatlatabilir."
+   ]
+  },
+  "30": {
+   "emoji": "🥒",
+   "lengthCm": 39.9,
+   "weightG": 1300,
+   "size": "Bir salatalık uzunluğunda",
+   "baby": [
+    "Bebeğin beyni ve vücudu hızla büyüyor.",
+    "Lanugo tüyleri azalmaya başladı."
+   ],
+   "mother": [
+    "Uyku bölünebilir; gündüz kısa dinlenmeler iyi gelir.",
+    "Mide yanması artabilir."
+   ]
+  },
+  "31": {
+   "emoji": "🥥",
+   "lengthCm": 41.1,
+   "weightG": 1500,
+   "size": "Bir hindistan cevizi kadar",
+   "baby": [
+    "Bebek bütün duyularını kullanabiliyor.",
+    "Hareketler daha güçlü ama alan daraldıkça farklı hissedilebilir."
+   ],
+   "mother": [
+    "Nefes darlığı ve yorgunluk artabilir.",
+    "Hastane çantasını hazırlamaya başlamak için iyi bir zaman."
+   ]
+  },
+  "32": {
+   "emoji": "🍍",
+   "lengthCm": 42.4,
+   "weightG": 1700,
+   "size": "Bir ananas kadar",
+   "baby": [
+    "Tırnaklar parmak uçlarına ulaştı.",
+    "Bebek çoğu zaman baş aşağı pozisyona geçmiş olabilir."
+   ],
+   "mother": [
+    "Karında sertleşmeler sıklaşabilir.",
+    "Kıpırtılar azaldı ya da değişti diye düşünürsen beklemeden ara."
+   ]
+  },
+  "33": {
+   "emoji": "🍍",
+   "lengthCm": 43.7,
+   "weightG": 1900,
+   "size": "Bir ananas kadar",
+   "baby": [
+    "Kafatası kemikleri doğum için hâlâ esnek.",
+    "Bağışıklık sistemi gelişiyor."
+   ],
+   "mother": [
+    "Kasık ve leğen kemiği ağrısı olabilir.",
+    "Doğum planını doktorunla konuşmak için iyi bir dönem."
+   ]
+  },
+  "34": {
+   "emoji": "🍈",
+   "lengthCm": 45.0,
+   "weightG": 2100,
+   "size": "Bir kavun kadar",
+   "baby": [
+    "Merkezi sinir sistemi olgunlaşıyor.",
+    "Akciğerler büyük ölçüde gelişti."
+   ],
+   "mother": [
+    "Görme bulanıklığı ya da ani şişlik olursa beklemeden doktoruna başvur.",
+    "Yorgunluk artabilir; dinlenmeye zaman ayır."
+   ]
+  },
+  "35": {
+   "emoji": "🍈",
+   "lengthCm": 46.2,
+   "weightG": 2400,
+   "size": "Bir kavun kadar",
+   "baby": [
+    "Bebek hızla kilo alıyor.",
+    "Böbrekler tam gelişti."
+   ],
+   "mother": [
+    "Bebek aşağı indiyse nefes alman kolaylaşabilir.",
+    "İdrara çıkma sıklığı yine artabilir."
+   ]
+  },
+  "36": {
+   "emoji": "🥬",
+   "lengthCm": 47.4,
+   "weightG": 2600,
+   "size": "Bir marul demeti kadar",
+   "baby": [
+    "Bebek doğuma hazırlık için aşağı inmeye başlayabilir.",
+    "Lanugo tüylerinin çoğu döküldü."
+   ],
+   "mother": [
+    "Kontroller haftalık olabilir.",
+    "Hastane çantası ve yol planı hazır olsun."
+   ]
+  },
+  "37": {
+   "emoji": "🍉",
+   "lengthCm": 48.6,
+   "weightG": 2900,
+   "size": "Küçük bir karpuz kadar",
+   "baby": [
+    "Bebek artık 'erken term' kabul ediliyor.",
+    "Emme ve yutma alıştırmaları sürüyor."
+   ],
+   "mother": [
+    "Doğum belirtilerini (düzenli kasılmalar, su gelmesi) öğren.",
+    "Su geldiyse ya da kanama olursa hemen doğum servisini ara."
+   ]
+  },
+  "38": {
+   "emoji": "🥬",
+   "lengthCm": 49.8,
+   "weightG": 3100,
+   "size": "Bir pırasa demeti kadar",
+   "baby": [
+    "Organlar dış dünyaya hazır.",
+    "Bebek kavrama refleksiyle parmağını sıkıca tutabilecek."
+   ],
+   "mother": [
+    "Pelvik basınç artabilir.",
+    "Kıpırtılar doğuma kadar devam eder; azalırsa hemen ara."
+   ]
+  },
+  "39": {
+   "emoji": "🍉",
+   "lengthCm": 50.7,
+   "weightG": 3300,
+   "size": "Bir karpuz kadar",
+   "baby": [
+    "Bebek tam term; her gün biraz daha yağ depoluyor.",
+    "Beyin gelişmeye devam ediyor."
+   ],
+   "mother": [
+    "Rahim ağzı doğuma hazırlanıyor olabilir.",
+    "Dinlenmeye ve iyi beslenmeye öncelik ver."
+   ]
+  },
+  "40": {
+   "emoji": "🎃",
+   "lengthCm": 51.2,
+   "weightG": 3400,
+   "size": "Bir bal kabağı kadar",
+   "baby": [
+    "Tahmini doğum haftası! Bebeklerin azı tam bu tarihte doğar.",
+    "Bebek doğmaya hazır."
+   ],
+   "mother": [
+    "Beklemek yorucu olabilir; bu çok normal.",
+    "Doktorun sonraki adımları seninle konuşacaktır."
+   ]
+  },
+  "41": {
+   "emoji": "🍉",
+   "lengthCm": 51.5,
+   "weightG": 3600,
+   "size": "Bir karpuz kadar",
+   "baby": [
+    "Bebek büyümeye ve hazırlanmaya devam ediyor.",
+    "Kıpırtılar düzenli hissedilmeli."
+   ],
+   "mother": [
+    "Doktorun ek kontroller ya da doğumu başlatma seçeneklerini konuşabilir.",
+    "Kıpırtılar azalırsa beklemeden doğum servisini ara."
+   ]
+  },
+  "42": {
+   "emoji": "🍉",
+   "lengthCm": 51.7,
+   "weightG": 3700,
+   "size": "Bir karpuz kadar",
+   "baby": [
+    "Bebek yakından izleniyor.",
+    "Doğum çok yakın."
+   ],
+   "mother": [
+    "Bu hafta genelde doğum başlatılır; doktorunla planı konuş.",
+    "Kıpırtılar azalırsa beklemeden doğum servisini ara."
+   ]
+  }
+ }
+}

@@ -1,0 +1,552 @@
+{
+ "source": "NHS (nhs.uk, pregnancy week by week)",
+ "reviewed": false,
+ "weeks": {
+  "4": {
+   "emoji": "🌱",
+   "lengthCm": 0.1,
+   "weightG": null,
+   "size": "Do tamanho de uma semente de papoula",
+   "baby": [
+    "O óvulo fecundado se fixou no útero; a placenta começa a se formar.",
+    "As células se organizam em camadas que vão formar cérebro, coração e outros órgãos."
+   ],
+   "mother": [
+    "O atraso da menstruação costuma ser o primeiro sinal; o teste pode dar positivo nesta semana.",
+    "Cólicas leves ou pequenos sangramentos podem acontecer; fale com o médico se estiver preocupada."
+   ]
+  },
+  "5": {
+   "emoji": "🌱",
+   "lengthCm": 0.2,
+   "weightG": null,
+   "size": "Do tamanho de um gergelim",
+   "baby": [
+    "O tubo neural está se formando; dele vão nascer o cérebro e a medula.",
+    "Um pequeno tubo cardíaco começa a tomar forma."
+   ],
+   "mother": [
+    "Cansaço, seios sensíveis e vontade frequente de urinar podem começar.",
+    "Continue tomando ácido fólico como orientado; pergunte ao médico."
+   ]
+  },
+  "6": {
+   "emoji": "🫘",
+   "lengthCm": 0.5,
+   "weightG": null,
+   "size": "Do tamanho de uma lentilha",
+   "baby": [
+    "O coração começou a bater; pode aparecer como uma piscada no ultrassom.",
+    "Os traços do rosto e os brotos de braços e pernas aparecem."
+   ],
+   "mother": [
+    "Enjoo (o 'enjoo matinal') pode vir a qualquer hora do dia.",
+    "Comer pouco e várias vezes e beliscar bolachas secas pode ajudar."
+   ]
+  },
+  "7": {
+   "emoji": "🫐",
+   "lengthCm": 1.0,
+   "weightG": null,
+   "size": "Do tamanho de um mirtilo",
+   "baby": [
+    "O cérebro cresce rápido; a cabeça parece grande perto do corpo.",
+    "Os brotos de braços e pernas se alongam; surgem as placas das mãos e pés."
+   ],
+   "mother": [
+    "Alguns cheiros e comidas podem ficar insuportáveis de repente.",
+    "Mudanças de humor vêm dos hormônios e são muito comuns."
+   ]
+  },
+  "8": {
+   "emoji": "🍇",
+   "lengthCm": 1.6,
+   "weightG": 1,
+   "size": "Do tamanho de uma framboesa",
+   "baby": [
+    "Os dedos começam a se formar, ainda unidos.",
+    "O bebê faz pequenos movimentos, mas você ainda não sente."
+   ],
+   "mother": [
+    "A primeira consulta pode ser por agora.",
+    "Os seios podem crescer e as veias ficar mais visíveis."
+   ]
+  },
+  "9": {
+   "emoji": "🍒",
+   "lengthCm": 2.3,
+   "weightG": 2,
+   "size": "Do tamanho de uma cereja",
+   "baby": [
+    "Os músculos se desenvolvem; braços e pernas já dobram.",
+    "Pálpebras e orelhas estão tomando forma."
+   ],
+   "mother": [
+    "Enjoo e cansaço podem estar no auge nestas semanas.",
+    "Beber bastante água e descansar ajuda."
+   ]
+  },
+  "10": {
+   "emoji": "🍓",
+   "lengthCm": 3.1,
+   "weightG": 4,
+   "size": "Do tamanho de um morango",
+   "baby": [
+    "Todos os órgãos vitais estão no lugar e começam a funcionar.",
+    "Unhas e brotos dos dentes começam a se formar."
+   ],
+   "mother": [
+    "A cintura pode engrossar um pouco; as roupas começam a apertar.",
+    "Prisão de ventre e inchaço são comuns; fibras ajudam."
+   ]
+  },
+  "11": {
+   "emoji": "🫒",
+   "lengthCm": 4.1,
+   "weightG": 7,
+   "size": "Do tamanho de uma azeitona",
+   "baby": [
+    "Os ossos começam a endurecer.",
+    "O bebê já boceja e se espreguiça."
+   ],
+   "mother": [
+    "Para algumas pessoas, o enjoo começa a diminuir.",
+    "Cabelo e unhas podem crescer mais rápido."
+   ]
+  },
+  "12": {
+   "emoji": "🍋",
+   "lengthCm": 5.4,
+   "weightG": 14,
+   "size": "Do tamanho de um limão",
+   "baby": [
+    "O bebê está totalmente formado; agora é crescer e amadurecer.",
+    "Os reflexos se desenvolvem; os dedos abrem e fecham."
+   ],
+   "mother": [
+    "O primeiro ultrassom costuma ser por agora.",
+    "Com o útero subindo, a vontade de urinar pode diminuir um pouco."
+   ]
+  },
+  "13": {
+   "emoji": "🍋",
+   "lengthCm": 7.4,
+   "weightG": 23,
+   "size": "Do tamanho de um limão-siciliano",
+   "baby": [
+    "As cordas vocais estão se formando.",
+    "O intestino se acomodou dentro da barriga."
+   ],
+   "mother": [
+    "O primeiro trimestre está acabando; muitas pessoas sentem mais energia.",
+    "A barriga pode começar a aparecer um pouco."
+   ]
+  },
+  "14": {
+   "emoji": "🍑",
+   "lengthCm": 8.7,
+   "weightG": 43,
+   "size": "Do tamanho de um pêssego",
+   "baby": [
+    "O bebê já faz caretas: franze a testa, aperta os olhos.",
+    "Pelinhos finos (lanugem) começam a cobrir o corpo."
+   ],
+   "mother": [
+    "Começou o segundo trimestre, em geral a fase mais tranquila.",
+    "O apetite pode aumentar."
+   ]
+  },
+  "15": {
+   "emoji": "🍎",
+   "lengthCm": 10.1,
+   "weightG": 70,
+   "size": "Do tamanho de uma maçã",
+   "baby": [
+    "O bebê percebe a luz através das pálpebras fechadas.",
+    "As pernas já são mais compridas que os braços."
+   ],
+   "mother": [
+    "Nariz entupido ou gengiva sangrando podem acontecer.",
+    "Continue escovando bem os dentes e vá ao dentista."
+   ]
+  },
+  "16": {
+   "emoji": "🥑",
+   "lengthCm": 11.6,
+   "weightG": 100,
+   "size": "Do tamanho de um abacate",
+   "baby": [
+    "Músculos e ossos ficam mais fortes; os movimentos mais coordenados.",
+    "Os ossinhos do ouvido se formam, preparando para ouvir."
+   ],
+   "mother": [
+    "Algumas pessoas sentem as primeiras 'borboletas' nesta semana.",
+    "Na primeira gravidez, os movimentos costumam ser sentidos um pouco depois (18–20 semanas)."
+   ]
+  },
+  "17": {
+   "emoji": "🍐",
+   "lengthCm": 13.0,
+   "weightG": 140,
+   "size": "Do tamanho de uma pera",
+   "baby": [
+    "Começa a se acumular gordura sob a pele.",
+    "O bebê pode tentar chupar o dedo."
+   ],
+   "mother": [
+    "Com a barriga crescendo, o equilíbrio muda; sapatos baixos ajudam.",
+    "Dormir de lado pode ficar mais confortável."
+   ]
+  },
+  "18": {
+   "emoji": "🍠",
+   "lengthCm": 14.2,
+   "weightG": 190,
+   "size": "Do tamanho de uma batata-doce",
+   "baby": [
+    "As orelhas estão no lugar; o bebê pode ouvir seu coração e sua voz.",
+    "As impressões digitais estão se formando."
+   ],
+   "mother": [
+    "Os primeiros movimentos podem parecer 'borboletas' ou 'bolhinhas'.",
+    "Dor nas costas pode começar."
+   ]
+  },
+  "19": {
+   "emoji": "🥭",
+   "lengthCm": 15.3,
+   "weightG": 240,
+   "size": "Do tamanho de uma manga",
+   "baby": [
+    "Uma camada branca e gordurosa (vérnix) se forma para proteger a pele.",
+    "Os períodos de sono e vigília ficam mais claros."
+   ],
+   "mother": [
+    "O ultrassom morfológico (18–21 semanas) costuma ser por agora.",
+    "Câimbras nas pernas podem acontecer, sobretudo à noite."
+   ]
+  },
+  "20": {
+   "emoji": "🍌",
+   "lengthCm": 25.6,
+   "weightG": 300,
+   "size": "Do tamanho de uma banana",
+   "baby": [
+    "Metade do caminho! Agora o bebê é medido da cabeça ao calcanhar.",
+    "O bebê está treinando engolir."
+   ],
+   "mother": [
+    "O topo do útero pode chegar à altura do umbigo.",
+    "Os movimentos podem ficar mais nítidos a cada dia."
+   ]
+  },
+  "21": {
+   "emoji": "🥕",
+   "lengthCm": 26.7,
+   "weightG": 360,
+   "size": "Do tamanho de uma cenoura",
+   "baby": [
+    "Os movimentos ficam mais fortes; você pode sentir chutes e viradas.",
+    "Sobrancelhas e pálpebras estão completas."
+   ],
+   "mother": [
+    "Estrias ou uma linha escura na barriga podem aparecer.",
+    "A azia pode começar; comer pouco e várias vezes ajuda."
+   ]
+  },
+  "22": {
+   "emoji": "🥥",
+   "lengthCm": 27.8,
+   "weightG": 430,
+   "size": "Do tamanho de um coco",
+   "baby": [
+    "Lábios e sobrancelhas mais definidos; o rosto já lembra um recém-nascido.",
+    "O reflexo de agarrar está mais forte."
+   ],
+   "mother": [
+    "Um leve inchaço nos pés e tornozelos pode acontecer.",
+    "Inchaço súbito ou forte, dor de cabeça ou visão turva: procure o médico na hora."
+   ]
+  },
+  "23": {
+   "emoji": "🍊",
+   "lengthCm": 28.9,
+   "weightG": 500,
+   "size": "Do tamanho de uma toranja",
+   "baby": [
+    "O bebê pode se assustar com sons altos.",
+    "Os pulmões se preparam para respirar."
+   ],
+   "mother": [
+    "Endurecimentos curtos da barriga (contrações de treino) podem acontecer.",
+    "Deitar de lado com um travesseiro entre os joelhos alivia as costas."
+   ]
+  },
+  "24": {
+   "emoji": "🌽",
+   "lengthCm": 30.0,
+   "weightG": 600,
+   "size": "Do tamanho de uma espiga de milho",
+   "baby": [
+    "O bebê reage a sons e ouve sua voz e seu coração.",
+    "O ritmo de sono e vigília fica mais claro; em certas horas ele mexe mais."
+   ],
+   "mother": [
+    "Azia e câimbras nas pernas são comuns.",
+    "O teste de glicose costuma ser feito entre 24 e 28 semanas."
+   ]
+  },
+  "25": {
+   "emoji": "🥦",
+   "lengthCm": 34.6,
+   "weightG": 660,
+   "size": "Do tamanho de uma couve-flor",
+   "baby": [
+    "O bebê já move a cabeça e as mãos de propósito.",
+    "Com mais gordura, a pele fica menos enrugada."
+   ],
+   "mother": [
+    "Dormir pode ficar mais difícil; travesseiros de apoio ajudam.",
+    "Você pode notar mudanças no cabelo e nas unhas."
+   ]
+  },
+  "26": {
+   "emoji": "🥬",
+   "lengthCm": 35.6,
+   "weightG": 760,
+   "size": "Do tamanho de uma alface",
+   "baby": [
+    "Os olhos começam a se abrir.",
+    "Os pulmões começaram a produzir surfactante."
+   ],
+   "mother": [
+    "Dor nas costas e dificuldade para dormir podem aumentar.",
+    "Caminhadas curtas e alongamentos leves ajudam; fale com o médico."
+   ]
+  },
+  "27": {
+   "emoji": "🥬",
+   "lengthCm": 36.6,
+   "weightG": 875,
+   "size": "Do tamanho de um repolho",
+   "baby": [
+    "O cérebro se desenvolve rápido; o bebê dorme e acorda com regularidade.",
+    "Você pode sentir movimentos ritmados, como soluços."
+   ],
+   "mother": [
+    "Última semana do segundo trimestre.",
+    "Pode faltar fôlego, porque o útero cresce em direção ao diafragma."
+   ]
+  },
+  "28": {
+   "emoji": "🍆",
+   "lengthCm": 37.6,
+   "weightG": 1000,
+   "size": "Do tamanho de uma berinjela",
+   "baby": [
+    "O bebê abre e fecha os olhos e reage à luz.",
+    "O bebê pode começar a virar de cabeça para baixo."
+   ],
+   "mother": [
+    "Começou o terceiro trimestre; as consultas podem ficar mais frequentes.",
+    "Conhecer o padrão de movimentos do bebê é importante; se mudar, ligue na hora."
+   ]
+  },
+  "29": {
+   "emoji": "🎃",
+   "lengthCm": 38.6,
+   "weightG": 1150,
+   "size": "Do tamanho de uma abóbora-manteiga",
+   "baby": [
+    "Músculos e pulmões continuam amadurecendo.",
+    "Os ossos ficam mais fortes; o bebê está guardando cálcio."
+   ],
+   "mother": [
+    "Sensação de peso e vontade frequente de urinar podem voltar.",
+    "Beber bastante água e deitar do lado esquerdo pode ajudar."
+   ]
+  },
+  "30": {
+   "emoji": "🥒",
+   "lengthCm": 39.9,
+   "weightG": 1300,
+   "size": "Do comprimento de um pepino",
+   "baby": [
+    "O cérebro e o corpo do bebê crescem rápido.",
+    "A lanugem começa a diminuir."
+   ],
+   "mother": [
+    "O sono pode ficar picado; descansos curtos durante o dia ajudam.",
+    "A azia pode piorar."
+   ]
+  },
+  "31": {
+   "emoji": "🥥",
+   "lengthCm": 41.1,
+   "weightG": 1500,
+   "size": "Do tamanho de um coco",
+   "baby": [
+    "O bebê já usa os cinco sentidos.",
+    "Os movimentos são fortes, mas podem parecer diferentes com menos espaço."
+   ],
+   "mother": [
+    "Falta de ar e cansaço podem aumentar.",
+    "Boa hora para começar a arrumar a mala da maternidade."
+   ]
+  },
+  "32": {
+   "emoji": "🍍",
+   "lengthCm": 42.4,
+   "weightG": 1700,
+   "size": "Do tamanho de um abacaxi",
+   "baby": [
+    "As unhas chegaram à ponta dos dedos.",
+    "Muitos bebês já estão de cabeça para baixo agora."
+   ],
+   "mother": [
+    "A barriga pode endurecer com mais frequência.",
+    "Se achar que os movimentos diminuíram ou mudaram, ligue sem esperar."
+   ]
+  },
+  "33": {
+   "emoji": "🍍",
+   "lengthCm": 43.7,
+   "weightG": 1900,
+   "size": "Do tamanho de um abacaxi",
+   "baby": [
+    "Os ossos do crânio continuam moles para o parto.",
+    "O sistema imunológico está se desenvolvendo."
+   ],
+   "mother": [
+    "Dor na pelve ou na virilha pode acontecer.",
+    "Boa hora para conversar sobre o plano de parto com o médico."
+   ]
+  },
+  "34": {
+   "emoji": "🍈",
+   "lengthCm": 45.0,
+   "weightG": 2100,
+   "size": "Do tamanho de um melão",
+   "baby": [
+    "O sistema nervoso central está amadurecendo.",
+    "Os pulmões estão quase prontos."
+   ],
+   "mother": [
+    "Visão turva ou inchaço súbito: procure o médico na hora.",
+    "O cansaço pode aumentar; reserve tempo para descansar."
+   ]
+  },
+  "35": {
+   "emoji": "🍈",
+   "lengthCm": 46.2,
+   "weightG": 2400,
+   "size": "Do tamanho de um melão-cantalupo",
+   "baby": [
+    "O bebê está ganhando peso rápido.",
+    "Os rins estão completamente formados."
+   ],
+   "mother": [
+    "Se o bebê desceu, respirar pode ficar mais fácil.",
+    "A vontade de urinar pode aumentar de novo."
+   ]
+  },
+  "36": {
+   "emoji": "🥬",
+   "lengthCm": 47.4,
+   "weightG": 2600,
+   "size": "Do tamanho de um pé de alface-romana",
+   "baby": [
+    "O bebê pode começar a descer, preparando-se para nascer.",
+    "A maior parte da lanugem já caiu."
+   ],
+   "mother": [
+    "As consultas podem passar a ser semanais.",
+    "Deixe a mala da maternidade e o plano de ida prontos."
+   ]
+  },
+  "37": {
+   "emoji": "🍉",
+   "lengthCm": 48.6,
+   "weightG": 2900,
+   "size": "Do tamanho de uma melancia pequena",
+   "baby": [
+    "O bebê agora é 'termo precoce'.",
+    "Os treinos de sugar e engolir continuam."
+   ],
+   "mother": [
+    "Conheça os sinais do parto (contrações regulares, bolsa rompida).",
+    "Se a bolsa romper ou houver sangramento, ligue para a maternidade na hora."
+   ]
+  },
+  "38": {
+   "emoji": "🥬",
+   "lengthCm": 49.8,
+   "weightG": 3100,
+   "size": "Do tamanho de um maço de alho-poró",
+   "baby": [
+    "Os órgãos estão prontos para o mundo lá fora.",
+    "O bebê vai conseguir apertar um dedo com força."
+   ],
+   "mother": [
+    "A pressão na pelve pode aumentar.",
+    "Os movimentos continuam até o parto; se diminuírem, ligue na hora."
+   ]
+  },
+  "39": {
+   "emoji": "🍉",
+   "lengthCm": 50.7,
+   "weightG": 3300,
+   "size": "Do tamanho de uma melancia",
+   "baby": [
+    "O bebê está a termo e guarda um pouco mais de gordura a cada dia.",
+    "O cérebro continua se desenvolvendo."
+   ],
+   "mother": [
+    "O colo do útero pode estar se preparando para o parto.",
+    "Priorize descanso e boa alimentação."
+   ]
+  },
+  "40": {
+   "emoji": "🎃",
+   "lengthCm": 51.2,
+   "weightG": 3400,
+   "size": "Do tamanho de uma abóbora",
+   "baby": [
+    "Semana da data prevista! Poucos bebês nascem exatamente no dia.",
+    "O bebê está pronto para nascer."
+   ],
+   "mother": [
+    "Esperar pode cansar; isso é totalmente normal.",
+    "O médico vai conversar com você sobre os próximos passos."
+   ]
+  },
+  "41": {
+   "emoji": "🍉",
+   "lengthCm": 51.5,
+   "weightG": 3600,
+   "size": "Do tamanho de uma melancia",
+   "baby": [
+    "O bebê continua crescendo e se preparando.",
+    "Você deve continuar sentindo movimentos regulares."
+   ],
+   "mother": [
+    "O médico pode falar de exames extras ou de induzir o parto.",
+    "Se os movimentos diminuírem, ligue para a maternidade sem esperar."
+   ]
+  },
+  "42": {
+   "emoji": "🍉",
+   "lengthCm": 51.7,
+   "weightG": 3700,
+   "size": "Do tamanho de uma melancia",
+   "baby": [
+    "O bebê está sendo acompanhado de perto.",
+    "O nascimento está muito perto."
+   ],
+   "mother": [
+    "Em geral o parto é induzido nesta semana; converse sobre o plano com o médico.",
+    "Se os movimentos diminuírem, ligue para a maternidade sem esperar."
+   ]
+  }
+ }
+}

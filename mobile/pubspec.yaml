@@ -68,6 +68,8 @@ flutter:
   assets:
     # Hand-drawn Hally illustrations (drawn for Hally, source in the design folder).
     - assets/illustrations/
+    # "Hafta hafta" cards, one file per language (general information; needs expert review before launch).
+    - assets/pregnancy/
 
   fonts:
     # Thin line icons (Phosphor Light, MIT); glyphs listed in core/design/icons.dart.

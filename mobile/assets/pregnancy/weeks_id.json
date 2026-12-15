@@ -1,0 +1,552 @@
+{
+ "source": "NHS (nhs.uk, pregnancy week by week)",
+ "reviewed": false,
+ "weeks": {
+  "4": {
+   "emoji": "🌱",
+   "lengthCm": 0.1,
+   "weightG": null,
+   "size": "Sebesar biji poppy",
+   "baby": [
+    "Sel telur yang dibuahi sudah menempel di dinding rahim; plasenta mulai terbentuk.",
+    "Sel-sel tersusun menjadi lapisan yang kelak membentuk otak, jantung, dan organ lain."
+   ],
+   "mother": [
+    "Telat haid sering jadi tanda pertama; tes kehamilan bisa positif minggu ini.",
+    "Kram ringan atau bercak bisa terjadi; bicarakan dengan dokter jika khawatir."
+   ]
+  },
+  "5": {
+   "emoji": "🌱",
+   "lengthCm": 0.2,
+   "weightG": null,
+   "size": "Sebesar biji wijen",
+   "baby": [
+    "Tabung saraf sedang terbentuk; otak dan sumsum tulang belakang tumbuh dari sini.",
+    "Tabung jantung kecil mulai terbentuk."
+   ],
+   "mother": [
+    "Lelah, payudara nyeri, dan sering buang air kecil bisa mulai terasa.",
+    "Tetap minum asam folat sesuai anjuran; tanyakan dokter."
+   ]
+  },
+  "6": {
+   "emoji": "🫘",
+   "lengthCm": 0.5,
+   "weightG": null,
+   "size": "Sebesar kacang lentil",
+   "baby": [
+    "Jantung mulai berdetak; di USG bisa terlihat seperti kedipan.",
+    "Bentuk dasar wajah dan tunas lengan serta kaki mulai muncul."
+   ],
+   "mother": [
+    "Mual (morning sickness) bisa datang kapan saja.",
+    "Makan sedikit tapi sering dan biskuit tawar bisa membantu."
+   ]
+  },
+  "7": {
+   "emoji": "🫐",
+   "lengthCm": 1.0,
+   "weightG": null,
+   "size": "Sebesar blueberry",
+   "baby": [
+    "Otak tumbuh cepat; kepala tampak besar dibanding tubuh.",
+    "Tunas lengan dan kaki memanjang; bakal tangan dan kaki muncul."
+   ],
+   "mother": [
+    "Beberapa bau dan makanan bisa tiba-tiba membuatmu mual.",
+    "Perubahan suasana hati terkait hormon dan sangat wajar."
+   ]
+  },
+  "8": {
+   "emoji": "🍇",
+   "lengthCm": 1.6,
+   "weightG": 1,
+   "size": "Sebesar raspberry",
+   "baby": [
+    "Jari-jari mulai terbentuk, masih berselaput.",
+    "Bayi bergerak kecil, tapi kamu belum bisa merasakannya."
+   ],
+   "mother": [
+    "Kontrol pertama ke dokter bisa sekitar minggu ini.",
+    "Payudara bisa membesar dan urat tampak lebih jelas."
+   ]
+  },
+  "9": {
+   "emoji": "🍒",
+   "lengthCm": 2.3,
+   "weightG": 2,
+   "size": "Sebesar ceri",
+   "baby": [
+    "Otot berkembang; lengan dan kaki sudah bisa ditekuk.",
+    "Kelopak mata dan telinga sedang terbentuk."
+   ],
+   "mother": [
+    "Mual dan lelah bisa paling berat di minggu-minggu ini.",
+    "Banyak minum air dan istirahat membantu."
+   ]
+  },
+  "10": {
+   "emoji": "🍓",
+   "lengthCm": 3.1,
+   "weightG": 4,
+   "size": "Sebesar stroberi",
+   "baby": [
+    "Semua organ penting sudah ada dan mulai bekerja.",
+    "Kuku dan bakal gigi mulai terbentuk."
+   ],
+   "mother": [
+    "Pinggang bisa sedikit melebar; baju mulai terasa sempit.",
+    "Sembelit dan kembung itu umum; makanan berserat membantu."
+   ]
+  },
+  "11": {
+   "emoji": "🫒",
+   "lengthCm": 4.1,
+   "weightG": 7,
+   "size": "Sebesar buah zaitun",
+   "baby": [
+    "Tulang mulai mengeras.",
+    "Bayi sudah bisa menguap dan meregang."
+   ],
+   "mother": [
+    "Pada sebagian orang, mual mulai berkurang.",
+    "Rambut dan kuku mungkin tumbuh lebih cepat."
+   ]
+  },
+  "12": {
+   "emoji": "🍋",
+   "lengthCm": 5.4,
+   "weightG": 14,
+   "size": "Sebesar jeruk nipis",
+   "baby": [
+    "Bayi sudah terbentuk lengkap; selanjutnya tumbuh dan matang.",
+    "Refleks berkembang; jari bisa membuka dan menutup."
+   ],
+   "mother": [
+    "USG pertama biasanya sekitar minggu ini.",
+    "Saat rahim naik, frekuensi buang air kecil bisa sedikit berkurang."
+   ]
+  },
+  "13": {
+   "emoji": "🍋",
+   "lengthCm": 7.4,
+   "weightG": 23,
+   "size": "Sebesar lemon",
+   "baby": [
+    "Pita suara sedang terbentuk.",
+    "Usus sudah masuk ke rongga perut."
+   ],
+   "mother": [
+    "Trimester pertama hampir selesai; banyak yang merasa lebih bertenaga.",
+    "Perut mungkin mulai sedikit terlihat."
+   ]
+  },
+  "14": {
+   "emoji": "🍑",
+   "lengthCm": 8.7,
+   "weightG": 43,
+   "size": "Sebesar buah persik",
+   "baby": [
+    "Bayi bisa membuat ekspresi: mengerutkan dahi, menyipitkan mata.",
+    "Rambut halus (lanugo) mulai menutupi tubuh."
+   ],
+   "mother": [
+    "Trimester kedua dimulai, biasanya masa paling nyaman.",
+    "Nafsu makan bisa meningkat."
+   ]
+  },
+  "15": {
+   "emoji": "🍎",
+   "lengthCm": 10.1,
+   "weightG": 70,
+   "size": "Sebesar apel",
+   "baby": [
+    "Bayi bisa merasakan cahaya dari balik kelopak mata yang tertutup.",
+    "Kaki kini lebih panjang dari lengan."
+   ],
+   "mother": [
+    "Hidung tersumbat atau gusi berdarah bisa terjadi.",
+    "Tetap sikat gigi dengan baik dan periksa ke dokter gigi."
+   ]
+  },
+  "16": {
+   "emoji": "🥑",
+   "lengthCm": 11.6,
+   "weightG": 100,
+   "size": "Sebesar alpukat",
+   "baby": [
+    "Otot dan tulang makin kuat; gerakan makin terkoordinasi.",
+    "Tulang kecil di telinga terbentuk, bersiap untuk mendengar."
+   ],
+   "mother": [
+    "Sebagian orang mulai merasakan gerakan pertama minggu ini.",
+    "Pada kehamilan pertama, gerakan biasanya terasa sedikit lebih lambat (minggu 18–20)."
+   ]
+  },
+  "17": {
+   "emoji": "🍐",
+   "lengthCm": 13.0,
+   "weightG": 140,
+   "size": "Sebesar buah pir",
+   "baby": [
+    "Lemak mulai menumpuk di bawah kulit.",
+    "Bayi mungkin mencoba mengisap jari."
+   ],
+   "mother": [
+    "Keseimbangan berubah seiring perut membesar; sepatu datar membantu.",
+    "Tidur menyamping mungkin lebih nyaman."
+   ]
+  },
+  "18": {
+   "emoji": "🍠",
+   "lengthCm": 14.2,
+   "weightG": 190,
+   "size": "Sebesar ubi jalar",
+   "baby": [
+    "Telinga sudah di tempatnya; bayi mungkin mendengar detak jantung dan suaramu.",
+    "Sidik jari sedang terbentuk."
+   ],
+   "mother": [
+    "Gerakan pertama bisa terasa seperti 'kupu-kupu' atau 'gelembung'.",
+    "Nyeri punggung bisa mulai muncul."
+   ]
+  },
+  "19": {
+   "emoji": "🥭",
+   "lengthCm": 15.3,
+   "weightG": 240,
+   "size": "Sebesar mangga",
+   "baby": [
+    "Lapisan putih berlemak (verniks) terbentuk untuk melindungi kulit.",
+    "Waktu tidur dan bangun makin jelas."
+   ],
+   "mother": [
+    "USG detail (minggu 18–21) biasanya sekitar minggu ini.",
+    "Kram kaki bisa terjadi, terutama malam hari."
+   ]
+  },
+  "20": {
+   "emoji": "🍌",
+   "lengthCm": 25.6,
+   "weightG": 300,
+   "size": "Sebesar pisang",
+   "baby": [
+    "Setengah jalan! Kini bayi diukur dari kepala sampai tumit.",
+    "Bayi sedang berlatih menelan."
+   ],
+   "mother": [
+    "Puncak rahim mungkin sudah setinggi pusar.",
+    "Gerakan bisa terasa makin jelas setiap hari."
+   ]
+  },
+  "21": {
+   "emoji": "🥕",
+   "lengthCm": 26.7,
+   "weightG": 360,
+   "size": "Sebesar wortel",
+   "baby": [
+    "Gerakan makin kuat; kamu bisa merasakan tendangan dan putaran.",
+    "Alis dan kelopak mata sudah lengkap."
+   ],
+   "mother": [
+    "Stretch mark atau garis gelap di perut bisa muncul.",
+    "Nyeri ulu hati bisa mulai; makan sedikit tapi sering membantu."
+   ]
+  },
+  "22": {
+   "emoji": "🥥",
+   "lengthCm": 27.8,
+   "weightG": 430,
+   "size": "Sebesar kelapa",
+   "baby": [
+    "Bibir dan alis makin jelas; wajah mulai mirip bayi baru lahir.",
+    "Refleks menggenggam makin kuat."
+   ],
+   "mother": [
+    "Kaki dan pergelangan kaki bisa sedikit bengkak.",
+    "Bengkak mendadak atau parah, sakit kepala, atau pandangan kabur: segera hubungi dokter."
+   ]
+  },
+  "23": {
+   "emoji": "🍊",
+   "lengthCm": 28.9,
+   "weightG": 500,
+   "size": "Sebesar jeruk bali",
+   "baby": [
+    "Bayi bisa kaget mendengar suara keras.",
+    "Paru-paru bersiap untuk bernapas."
+   ],
+   "mother": [
+    "Perut bisa mengencang sebentar (kontraksi latihan).",
+    "Berbaring menyamping dengan bantal di antara lutut meredakan nyeri punggung."
+   ]
+  },
+  "24": {
+   "emoji": "🌽",
+   "lengthCm": 30.0,
+   "weightG": 600,
+   "size": "Sebesar jagung",
+   "baby": [
+    "Bayi bereaksi terhadap suara dan bisa mendengar suara serta detak jantungmu.",
+    "Ritme tidur–bangun makin jelas; di jam tertentu ia lebih banyak bergerak."
+   ],
+   "mother": [
+    "Nyeri ulu hati dan kram kaki itu umum.",
+    "Tes gula biasanya dilakukan antara minggu 24 dan 28."
+   ]
+  },
+  "25": {
+   "emoji": "🥦",
+   "lengthCm": 34.6,
+   "weightG": 660,
+   "size": "Sebesar kembang kol",
+   "baby": [
+    "Bayi bisa menggerakkan kepala dan tangan dengan sengaja.",
+    "Dengan bertambahnya lemak, kulit makin tidak keriput."
+   ],
+   "mother": [
+    "Tidur bisa jadi lebih sulit; bantal penyangga membantu.",
+    "Kamu mungkin melihat perubahan pada rambut dan kuku."
+   ]
+  },
+  "26": {
+   "emoji": "🥬",
+   "lengthCm": 35.6,
+   "weightG": 760,
+   "size": "Sebesar selada",
+   "baby": [
+    "Mata mulai terbuka.",
+    "Paru-paru mulai membuat surfaktan."
+   ],
+   "mother": [
+    "Nyeri punggung dan susah tidur bisa bertambah.",
+    "Jalan santai singkat dan peregangan ringan bisa membantu; tanyakan dokter."
+   ]
+  },
+  "27": {
+   "emoji": "🥬",
+   "lengthCm": 36.6,
+   "weightG": 875,
+   "size": "Sebesar kubis",
+   "baby": [
+    "Otak berkembang cepat; bayi tidur dan bangun dengan teratur.",
+    "Kamu mungkin merasakan gerakan berirama seperti cegukan."
+   ],
+   "mother": [
+    "Minggu terakhir trimester kedua.",
+    "Napas bisa terasa pendek karena rahim tumbuh ke arah diafragma."
+   ]
+  },
+  "28": {
+   "emoji": "🍆",
+   "lengthCm": 37.6,
+   "weightG": 1000,
+   "size": "Sebesar terong",
+   "baby": [
+    "Bayi bisa membuka dan menutup mata serta bereaksi terhadap cahaya.",
+    "Bayi mungkin mulai berputar dengan kepala di bawah."
+   ],
+   "mother": [
+    "Trimester ketiga dimulai; kontrol bisa lebih sering.",
+    "Mengenali pola gerakan bayi itu penting; jika berubah, segera hubungi."
+   ]
+  },
+  "29": {
+   "emoji": "🎃",
+   "lengthCm": 38.6,
+   "weightG": 1150,
+   "size": "Sebesar labu butternut",
+   "baby": [
+    "Otot dan paru-paru terus matang.",
+    "Tulang makin kuat; bayi menyimpan kalsium."
+   ],
+   "mother": [
+    "Rasa berat dan sering buang air kecil bisa kembali.",
+    "Banyak minum dan berbaring miring ke kiri bisa membantu."
+   ]
+  },
+  "30": {
+   "emoji": "🥒",
+   "lengthCm": 39.9,
+   "weightG": 1300,
+   "size": "Sepanjang mentimun",
+   "baby": [
+    "Otak dan tubuh bayi tumbuh cepat.",
+    "Lanugo mulai menipis."
+   ],
+   "mother": [
+    "Tidur bisa sering terputus; istirahat singkat di siang hari membantu.",
+    "Nyeri ulu hati bisa makin terasa."
+   ]
+  },
+  "31": {
+   "emoji": "🥥",
+   "lengthCm": 41.1,
+   "weightG": 1500,
+   "size": "Sebesar kelapa",
+   "baby": [
+    "Bayi sudah bisa memakai kelima indranya.",
+    "Gerakan kuat, tapi bisa terasa berbeda karena ruang makin sempit."
+   ],
+   "mother": [
+    "Sesak napas dan lelah bisa bertambah.",
+    "Waktu yang baik untuk mulai menyiapkan tas persalinan."
+   ]
+  },
+  "32": {
+   "emoji": "🍍",
+   "lengthCm": 42.4,
+   "weightG": 1700,
+   "size": "Sebesar nanas",
+   "baby": [
+    "Kuku sudah sampai ujung jari.",
+    "Biasanya bayi sudah dengan kepala di bawah sekarang."
+   ],
+   "mother": [
+    "Perut mengencang bisa lebih sering.",
+    "Jika gerakan terasa berkurang atau berubah, segera hubungi tanpa menunggu."
+   ]
+  },
+  "33": {
+   "emoji": "🍍",
+   "lengthCm": 43.7,
+   "weightG": 1900,
+   "size": "Sebesar nanas",
+   "baby": [
+    "Tulang tengkorak tetap lunak untuk persalinan.",
+    "Sistem kekebalan sedang berkembang."
+   ],
+   "mother": [
+    "Nyeri panggul atau selangkangan bisa terjadi.",
+    "Waktu yang baik untuk membicarakan rencana persalinan dengan dokter."
+   ]
+  },
+  "34": {
+   "emoji": "🍈",
+   "lengthCm": 45.0,
+   "weightG": 2100,
+   "size": "Sebesar melon",
+   "baby": [
+    "Sistem saraf pusat sedang matang.",
+    "Paru-paru hampir selesai berkembang."
+   ],
+   "mother": [
+    "Pandangan kabur atau bengkak mendadak: segera hubungi dokter.",
+    "Lelah bisa bertambah; sisihkan waktu untuk istirahat."
+   ]
+  },
+  "35": {
+   "emoji": "🍈",
+   "lengthCm": 46.2,
+   "weightG": 2400,
+   "size": "Sebesar melon madu",
+   "baby": [
+    "Berat bayi bertambah dengan cepat.",
+    "Ginjal sudah berkembang sempurna."
+   ],
+   "mother": [
+    "Jika bayi sudah turun, bernapas bisa lebih lega.",
+    "Frekuensi buang air kecil bisa naik lagi."
+   ]
+  },
+  "36": {
+   "emoji": "🥬",
+   "lengthCm": 47.4,
+   "weightG": 2600,
+   "size": "Sebesar selada romaine",
+   "baby": [
+    "Bayi mungkin mulai turun, bersiap untuk lahir.",
+    "Sebagian besar lanugo sudah rontok."
+   ],
+   "mother": [
+    "Kontrol bisa jadi setiap minggu.",
+    "Siapkan tas persalinan dan rencana perjalanan."
+   ]
+  },
+  "37": {
+   "emoji": "🍉",
+   "lengthCm": 48.6,
+   "weightG": 2900,
+   "size": "Sebesar semangka kecil",
+   "baby": [
+    "Bayi kini dianggap 'cukup bulan awal'.",
+    "Latihan mengisap dan menelan terus berlanjut."
+   ],
+   "mother": [
+    "Kenali tanda persalinan (kontraksi teratur, ketuban pecah).",
+    "Jika ketuban pecah atau ada perdarahan, segera hubungi ruang bersalin."
+   ]
+  },
+  "38": {
+   "emoji": "🥬",
+   "lengthCm": 49.8,
+   "weightG": 3100,
+   "size": "Sebesar seikat daun bawang",
+   "baby": [
+    "Organ-organ siap untuk dunia luar.",
+    "Bayi akan bisa menggenggam jari dengan erat."
+   ],
+   "mother": [
+    "Tekanan di panggul bisa bertambah.",
+    "Gerakan berlanjut sampai lahir; jika berkurang, segera hubungi."
+   ]
+  },
+  "39": {
+   "emoji": "🍉",
+   "lengthCm": 50.7,
+   "weightG": 3300,
+   "size": "Sebesar semangka",
+   "baby": [
+    "Bayi sudah cukup bulan dan menyimpan sedikit lemak lagi setiap hari.",
+    "Otak terus berkembang."
+   ],
+   "mother": [
+    "Leher rahim mungkin sedang bersiap untuk persalinan.",
+    "Utamakan istirahat dan makanan bergizi."
+   ]
+  },
+  "40": {
+   "emoji": "🎃",
+   "lengthCm": 51.2,
+   "weightG": 3400,
+   "size": "Sebesar labu",
+   "baby": [
+    "Minggu perkiraan lahir! Hanya sedikit bayi yang lahir tepat di tanggalnya.",
+    "Bayi siap dilahirkan."
+   ],
+   "mother": [
+    "Menunggu bisa melelahkan; itu sangat wajar.",
+    "Dokter akan membicarakan langkah selanjutnya denganmu."
+   ]
+  },
+  "41": {
+   "emoji": "🍉",
+   "lengthCm": 51.5,
+   "weightG": 3600,
+   "size": "Sebesar semangka",
+   "baby": [
+    "Bayi terus tumbuh dan bersiap.",
+    "Kamu seharusnya tetap merasakan gerakan teratur."
+   ],
+   "mother": [
+    "Dokter mungkin membahas pemeriksaan tambahan atau induksi persalinan.",
+    "Jika gerakan berkurang, segera hubungi ruang bersalin tanpa menunggu."
+   ]
+  },
+  "42": {
+   "emoji": "🍉",
+   "lengthCm": 51.7,
+   "weightG": 3700,
+   "size": "Sebesar semangka",
+   "baby": [
+    "Bayi dipantau dengan saksama.",
+    "Kelahiran sudah sangat dekat."
+   ],
+   "mother": [
+    "Biasanya persalinan diinduksi minggu ini; bicarakan rencananya dengan dokter.",
+    "Jika gerakan berkurang, segera hubungi ruang bersalin tanpa menunggu."
+   ]
+  }
+ }
+}

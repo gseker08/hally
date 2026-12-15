@@ -84,7 +84,7 @@ public class CaptureProposalTests(HallyApiFactory api)
         api.Ai.Respond = _ => Items(
             Item("Kırmızı tişört giydir", "cuma günü", child: "Elif", quote: "cuma günü kırmızı tişört"),
             Item("10 yaprak getir", "Pazartesi", quote: "Pazartesi herkes 10 yaprak getirsin"),
-            Item("Veli toplantısı", "15 Kasım saat 10:00", kind: "event", quote: "15 Kasım saat 10:00'da veli toplantısı"));
+            Item("Veli toplantısı", "15 Kasım 2026 saat 10:00", kind: "event", quote: "15 Kasım 2026 saat 10:00'da veli toplantısı"));
 
         var res = await Capture(owner, familyId, WhatsAppDump);
         res.StatusCode.Should().Be(HttpStatusCode.Created);

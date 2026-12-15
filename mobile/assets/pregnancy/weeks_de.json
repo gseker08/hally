@@ -1,0 +1,552 @@
+{
+ "source": "NHS (nhs.uk, pregnancy week by week)",
+ "reviewed": false,
+ "weeks": {
+  "4": {
+   "emoji": "🌱",
+   "lengthCm": 0.1,
+   "weightG": null,
+   "size": "Etwa so groß wie ein Mohnkorn",
+   "baby": [
+    "Die befruchtete Eizelle hat sich in der Gebärmutter eingenistet; die Plazenta beginnt sich zu bilden.",
+    "Die Zellen ordnen sich in Schichten, aus denen Gehirn, Herz und andere Organe entstehen."
+   ],
+   "mother": [
+    "Das Ausbleiben der Periode ist oft das erste Zeichen; ein Schnelltest kann diese Woche positiv sein.",
+    "Leichte Krämpfe oder Schmierblutungen können vorkommen; sprich mit deiner Ärztin oder deinem Arzt, wenn du dir Sorgen machst."
+   ]
+  },
+  "5": {
+   "emoji": "🌱",
+   "lengthCm": 0.2,
+   "weightG": null,
+   "size": "Etwa so groß wie ein Sesamkorn",
+   "baby": [
+    "Das Neuralrohr entsteht; daraus wachsen Gehirn und Rückenmark.",
+    "Ein winziger Herzschlauch nimmt Form an."
+   ],
+   "mother": [
+    "Müdigkeit, empfindliche Brüste und häufiger Harndrang können beginnen.",
+    "Nimm weiter Folsäure wie empfohlen; frag deine Ärztin oder deinen Arzt."
+   ]
+  },
+  "6": {
+   "emoji": "🫘",
+   "lengthCm": 0.5,
+   "weightG": null,
+   "size": "Etwa so groß wie eine Linse",
+   "baby": [
+    "Das Herz hat zu schlagen begonnen; im Ultraschall kann es als Flackern zu sehen sein.",
+    "Erste Gesichtszüge sowie Arm- und Beinknospen erscheinen."
+   ],
+   "mother": [
+    "Übelkeit („Morgenübelkeit“) kann zu jeder Tageszeit auftreten.",
+    "Kleine, häufige Mahlzeiten und trockene Cracker können helfen."
+   ]
+  },
+  "7": {
+   "emoji": "🫐",
+   "lengthCm": 1.0,
+   "weightG": null,
+   "size": "Etwa so groß wie eine Heidelbeere",
+   "baby": [
+    "Das Gehirn wächst schnell; der Kopf wirkt im Vergleich zum Körper groß.",
+    "Arm- und Beinknospen werden länger, Hand- und Fußplatten erscheinen."
+   ],
+   "mother": [
+    "Manche Gerüche und Speisen können dich plötzlich abstoßen.",
+    "Stimmungsschwankungen hängen mit den Hormonen zusammen und sind ganz normal."
+   ]
+  },
+  "8": {
+   "emoji": "🍇",
+   "lengthCm": 1.6,
+   "weightG": 1,
+   "size": "Etwa so groß wie eine Himbeere",
+   "baby": [
+    "Die Finger beginnen sich zu bilden, noch mit Schwimmhäuten.",
+    "Dein Baby macht kleine Bewegungen, die du noch nicht spürst."
+   ],
+   "mother": [
+    "Der erste Arzttermin kann um diese Zeit sein.",
+    "Deine Brüste können wachsen, Venen deutlicher sichtbar werden."
+   ]
+  },
+  "9": {
+   "emoji": "🍒",
+   "lengthCm": 2.3,
+   "weightG": 2,
+   "size": "Etwa so groß wie eine Kirsche",
+   "baby": [
+    "Die Muskeln entwickeln sich; Arme und Beine können sich beugen.",
+    "Augenlider und Ohren nehmen Form an."
+   ],
+   "mother": [
+    "Übelkeit und Müdigkeit können in diesen Wochen am stärksten sein.",
+    "Viel trinken und ausruhen hilft."
+   ]
+  },
+  "10": {
+   "emoji": "🍓",
+   "lengthCm": 3.1,
+   "weightG": 4,
+   "size": "Etwa so groß wie eine Erdbeere",
+   "baby": [
+    "Alle lebenswichtigen Organe sind angelegt und beginnen zu arbeiten.",
+    "Nägel und Zahnknospen beginnen sich zu bilden."
+   ],
+   "mother": [
+    "Deine Taille kann etwas breiter werden; Kleidung wird enger.",
+    "Verstopfung und Blähungen sind häufig; ballaststoffreiche Kost hilft."
+   ]
+  },
+  "11": {
+   "emoji": "🫒",
+   "lengthCm": 4.1,
+   "weightG": 7,
+   "size": "Etwa so groß wie eine Olive",
+   "baby": [
+    "Die Knochen beginnen zu verhärten.",
+    "Dein Baby kann gähnen und sich strecken."
+   ],
+   "mother": [
+    "Bei manchen lässt die Übelkeit nach.",
+    "Haare und Nägel wachsen vielleicht schneller."
+   ]
+  },
+  "12": {
+   "emoji": "🍋",
+   "lengthCm": 5.4,
+   "weightG": 14,
+   "size": "Etwa so groß wie eine Limette",
+   "baby": [
+    "Dein Baby ist vollständig ausgebildet; jetzt wächst und reift es.",
+    "Reflexe entwickeln sich; die Finger können sich öffnen und schließen."
+   ],
+   "mother": [
+    "Der erste Ultraschall-Screening-Termin ist meist um diese Zeit.",
+    "Wenn die Gebärmutter nach oben wächst, musst du vielleicht etwas seltener zur Toilette."
+   ]
+  },
+  "13": {
+   "emoji": "🍋",
+   "lengthCm": 7.4,
+   "weightG": 23,
+   "size": "Etwa so groß wie eine Zitrone",
+   "baby": [
+    "Die Stimmbänder bilden sich.",
+    "Der Darm ist in die Bauchhöhle gewandert."
+   ],
+   "mother": [
+    "Das erste Trimester endet; viele fühlen sich energiegeladener.",
+    "Dein Bauch kann sich ein wenig zeigen."
+   ]
+  },
+  "14": {
+   "emoji": "🍑",
+   "lengthCm": 8.7,
+   "weightG": 43,
+   "size": "Etwa so groß wie ein Pfirsich",
+   "baby": [
+    "Dein Baby kann Grimassen schneiden: die Stirn runzeln oder blinzeln.",
+    "Feine Härchen (Lanugo) beginnen den Körper zu bedecken."
+   ],
+   "mother": [
+    "Das zweite Trimester hat begonnen, oft die angenehmste Phase.",
+    "Dein Appetit kann zunehmen."
+   ]
+  },
+  "15": {
+   "emoji": "🍎",
+   "lengthCm": 10.1,
+   "weightG": 70,
+   "size": "Etwa so groß wie ein Apfel",
+   "baby": [
+    "Dein Baby nimmt Licht durch die geschlossenen Lider wahr.",
+    "Die Beine sind jetzt länger als die Arme."
+   ],
+   "mother": [
+    "Eine verstopfte Nase oder Zahnfleischbluten können vorkommen.",
+    "Putz weiter gründlich die Zähne und geh zur Zahnärztin oder zum Zahnarzt."
+   ]
+  },
+  "16": {
+   "emoji": "🥑",
+   "lengthCm": 11.6,
+   "weightG": 100,
+   "size": "Etwa so groß wie eine Avocado",
+   "baby": [
+    "Muskeln und Knochen werden kräftiger; die Bewegungen koordinierter.",
+    "Die kleinen Gehörknöchelchen bilden sich, bereit zum Hören."
+   ],
+   "mother": [
+    "Manche spüren diese Woche das erste Flattern.",
+    "Beim ersten Kind spürt man Bewegungen oft etwas später (Woche 18–20)."
+   ]
+  },
+  "17": {
+   "emoji": "🍐",
+   "lengthCm": 13.0,
+   "weightG": 140,
+   "size": "Etwa so groß wie eine Birne",
+   "baby": [
+    "Unter der Haut beginnt sich Fett anzulagern.",
+    "Dein Baby versucht vielleicht, am Finger zu nuckeln."
+   ],
+   "mother": [
+    "Mit dem wachsenden Bauch ändert sich dein Gleichgewicht; flache Schuhe helfen.",
+    "Auf der Seite zu schlafen ist vielleicht bequemer."
+   ]
+  },
+  "18": {
+   "emoji": "🍠",
+   "lengthCm": 14.2,
+   "weightG": 190,
+   "size": "Etwa so groß wie eine Süßkartoffel",
+   "baby": [
+    "Die Ohren sind an ihrem Platz; dein Baby hört vielleicht deinen Herzschlag und deine Stimme.",
+    "Die Fingerabdrücke bilden sich."
+   ],
+   "mother": [
+    "Die ersten Bewegungen fühlen sich wie „Schmetterlinge“ oder „Bläschen“ an.",
+    "Rückenschmerzen können beginnen."
+   ]
+  },
+  "19": {
+   "emoji": "🥭",
+   "lengthCm": 15.3,
+   "weightG": 240,
+   "size": "Etwa so groß wie eine Mango",
+   "baby": [
+    "Eine weiße, fettige Schicht (Käseschmiere) schützt die Haut.",
+    "Schlaf- und Wachphasen werden deutlicher."
+   ],
+   "mother": [
+    "Der ausführliche Organ-Ultraschall (Woche 18–21) ist oft um diese Zeit.",
+    "Wadenkrämpfe können vor allem nachts auftreten."
+   ]
+  },
+  "20": {
+   "emoji": "🍌",
+   "lengthCm": 25.6,
+   "weightG": 300,
+   "size": "Etwa so groß wie eine Banane",
+   "baby": [
+    "Halbzeit! Dein Baby wird jetzt von Kopf bis Ferse gemessen.",
+    "Dein Baby übt das Schlucken."
+   ],
+   "mother": [
+    "Die Gebärmutter kann bis zum Bauchnabel reichen.",
+    "Die Bewegungen werden jeden Tag deutlicher."
+   ]
+  },
+  "21": {
+   "emoji": "🥕",
+   "lengthCm": 26.7,
+   "weightG": 360,
+   "size": "Etwa so groß wie eine Karotte",
+   "baby": [
+    "Die Bewegungen werden kräftiger; du spürst vielleicht Tritte und Drehungen.",
+    "Augenbrauen und Lider sind vollständig ausgebildet."
+   ],
+   "mother": [
+    "Dehnungsstreifen oder eine dunkle Linie am Bauch können erscheinen.",
+    "Sodbrennen kann beginnen; kleine, häufige Mahlzeiten helfen."
+   ]
+  },
+  "22": {
+   "emoji": "🥥",
+   "lengthCm": 27.8,
+   "weightG": 430,
+   "size": "Etwa so groß wie eine Kokosnuss",
+   "baby": [
+    "Lippen und Augenbrauen sind deutlicher; dein Baby sieht einem Neugeborenen ähnlicher.",
+    "Der Greifreflex wird stärker."
+   ],
+   "mother": [
+    "Leichte Schwellungen an Füßen und Knöcheln können vorkommen.",
+    "Plötzliche starke Schwellung, Kopfschmerzen oder Sehstörungen: sofort ärztlich melden."
+   ]
+  },
+  "23": {
+   "emoji": "🍊",
+   "lengthCm": 28.9,
+   "weightG": 500,
+   "size": "Etwa so groß wie eine Grapefruit",
+   "baby": [
+    "Dein Baby kann bei lauten Geräuschen zusammenzucken.",
+    "Die Lunge bereitet sich aufs Atmen vor."
+   ],
+   "mother": [
+    "Kurzes Hartwerden des Bauchs (Übungswehen) kann vorkommen.",
+    "Seitenlage mit einem Kissen zwischen den Knien entlastet den Rücken."
+   ]
+  },
+  "24": {
+   "emoji": "🌽",
+   "lengthCm": 30.0,
+   "weightG": 600,
+   "size": "Etwa so groß wie ein Maiskolben",
+   "baby": [
+    "Dein Baby reagiert auf Geräusche und hört deine Stimme und deinen Herzschlag.",
+    "Der Schlaf-Wach-Rhythmus wird deutlicher; zu manchen Zeiten bewegt es sich mehr."
+   ],
+   "mother": [
+    "Sodbrennen und Wadenkrämpfe sind häufig.",
+    "Der Zuckertest wird meist zwischen Woche 24 und 28 gemacht."
+   ]
+  },
+  "25": {
+   "emoji": "🥦",
+   "lengthCm": 34.6,
+   "weightG": 660,
+   "size": "Etwa so groß wie ein Blumenkohl",
+   "baby": [
+    "Dein Baby kann Kopf und Hände gezielt bewegen.",
+    "Mit mehr Fett wird die Haut weniger runzlig."
+   ],
+   "mother": [
+    "Schlafen kann schwieriger werden; Stillkissen helfen.",
+    "Du bemerkst vielleicht Veränderungen an Haaren und Nägeln."
+   ]
+  },
+  "26": {
+   "emoji": "🥬",
+   "lengthCm": 35.6,
+   "weightG": 760,
+   "size": "Etwa so groß wie ein Salatkopf",
+   "baby": [
+    "Die Augen beginnen sich zu öffnen.",
+    "Die Lunge hat begonnen, Surfactant zu bilden."
+   ],
+   "mother": [
+    "Rückenschmerzen und Schlafprobleme können zunehmen.",
+    "Kurze Spaziergänge und sanftes Dehnen helfen; frag deine Ärztin oder deinen Arzt."
+   ]
+  },
+  "27": {
+   "emoji": "🥬",
+   "lengthCm": 36.6,
+   "weightG": 875,
+   "size": "Etwa so groß wie ein Kohlkopf",
+   "baby": [
+    "Das Gehirn entwickelt sich rasch; dein Baby schläft und wacht regelmäßig.",
+    "Du spürst vielleicht rhythmische Bewegungen wie Schluckauf."
+   ],
+   "mother": [
+    "Die letzte Woche des zweiten Trimesters.",
+    "Kurzatmigkeit kann auftreten, weil die Gebärmutter Richtung Zwerchfell wächst."
+   ]
+  },
+  "28": {
+   "emoji": "🍆",
+   "lengthCm": 37.6,
+   "weightG": 1000,
+   "size": "Etwa so groß wie eine Aubergine",
+   "baby": [
+    "Dein Baby kann die Augen öffnen und schließen und reagiert auf Licht.",
+    "Dein Baby beginnt vielleicht, sich mit dem Kopf nach unten zu drehen."
+   ],
+   "mother": [
+    "Das dritte Trimester hat begonnen; Termine werden häufiger.",
+    "Das Bewegungsmuster deines Babys zu kennen ist wichtig; ändert es sich, sofort anrufen."
+   ]
+  },
+  "29": {
+   "emoji": "🎃",
+   "lengthCm": 38.6,
+   "weightG": 1150,
+   "size": "Etwa so groß wie ein Butternusskürbis",
+   "baby": [
+    "Muskeln und Lunge reifen weiter.",
+    "Die Knochen werden fester; dein Baby speichert Kalzium."
+   ],
+   "mother": [
+    "Schweregefühl und häufiger Harndrang können zurückkommen.",
+    "Viel trinken und auf der linken Seite liegen kann helfen."
+   ]
+  },
+  "30": {
+   "emoji": "🥒",
+   "lengthCm": 39.9,
+   "weightG": 1300,
+   "size": "Etwa so lang wie eine Gurke",
+   "baby": [
+    "Gehirn und Körper deines Babys wachsen schnell.",
+    "Die Lanugohärchen werden weniger."
+   ],
+   "mother": [
+    "Der Schlaf kann unterbrochen sein; kurze Pausen am Tag helfen.",
+    "Sodbrennen kann stärker werden."
+   ]
+  },
+  "31": {
+   "emoji": "🥥",
+   "lengthCm": 41.1,
+   "weightG": 1500,
+   "size": "Etwa so groß wie eine Kokosnuss",
+   "baby": [
+    "Dein Baby kann alle fünf Sinne nutzen.",
+    "Die Bewegungen sind kräftig, fühlen sich aber anders an, weil der Platz knapper wird."
+   ],
+   "mother": [
+    "Atemnot und Müdigkeit können zunehmen.",
+    "Ein guter Zeitpunkt, die Kliniktasche zu packen."
+   ]
+  },
+  "32": {
+   "emoji": "🍍",
+   "lengthCm": 42.4,
+   "weightG": 1700,
+   "size": "Etwa so groß wie eine Ananas",
+   "baby": [
+    "Die Nägel reichen bis zu den Fingerspitzen.",
+    "Dein Baby liegt jetzt oft mit dem Kopf nach unten."
+   ],
+   "mother": [
+    "Das Hartwerden des Bauchs kann häufiger werden.",
+    "Wenn du meinst, dass die Bewegungen weniger oder anders sind: sofort anrufen."
+   ]
+  },
+  "33": {
+   "emoji": "🍍",
+   "lengthCm": 43.7,
+   "weightG": 1900,
+   "size": "Etwa so groß wie eine Ananas",
+   "baby": [
+    "Die Schädelknochen bleiben für die Geburt weich.",
+    "Das Immunsystem entwickelt sich."
+   ],
+   "mother": [
+    "Schmerzen im Becken oder in der Leiste können auftreten.",
+    "Ein guter Zeitpunkt, den Geburtsplan mit deiner Ärztin oder deinem Arzt zu besprechen."
+   ]
+  },
+  "34": {
+   "emoji": "🍈",
+   "lengthCm": 45.0,
+   "weightG": 2100,
+   "size": "Etwa so groß wie eine Melone",
+   "baby": [
+    "Das zentrale Nervensystem reift.",
+    "Die Lunge ist weitgehend entwickelt."
+   ],
+   "mother": [
+    "Verschwommenes Sehen oder plötzliche Schwellung: sofort ärztlich melden.",
+    "Müdigkeit kann zunehmen; nimm dir Zeit zum Ausruhen."
+   ]
+  },
+  "35": {
+   "emoji": "🍈",
+   "lengthCm": 46.2,
+   "weightG": 2400,
+   "size": "Etwa so groß wie eine Honigmelone",
+   "baby": [
+    "Dein Baby nimmt schnell an Gewicht zu.",
+    "Die Nieren sind voll entwickelt."
+   ],
+   "mother": [
+    "Ist dein Baby tiefer gerutscht, atmest du vielleicht leichter.",
+    "Der Harndrang kann wieder zunehmen."
+   ]
+  },
+  "36": {
+   "emoji": "🥬",
+   "lengthCm": 47.4,
+   "weightG": 2600,
+   "size": "Etwa so groß wie ein Römersalat",
+   "baby": [
+    "Dein Baby rutscht vielleicht tiefer, um sich auf die Geburt vorzubereiten.",
+    "Die meisten Lanugohärchen sind verschwunden."
+   ],
+   "mother": [
+    "Termine können jetzt wöchentlich sein.",
+    "Kliniktasche und Fahrtplan sollten bereit sein."
+   ]
+  },
+  "37": {
+   "emoji": "🍉",
+   "lengthCm": 48.6,
+   "weightG": 2900,
+   "size": "Etwa so groß wie eine kleine Wassermelone",
+   "baby": [
+    "Dein Baby gilt jetzt als „früh termingerecht“.",
+    "Saugen und Schlucken werden weiter geübt."
+   ],
+   "mother": [
+    "Lerne die Geburtszeichen kennen (regelmäßige Wehen, Blasensprung).",
+    "Bei Blasensprung oder Blutung sofort den Kreißsaal anrufen."
+   ]
+  },
+  "38": {
+   "emoji": "🥬",
+   "lengthCm": 49.8,
+   "weightG": 3100,
+   "size": "Etwa so groß wie ein Bund Lauch",
+   "baby": [
+    "Die Organe sind bereit für die Welt draußen.",
+    "Dein Baby wird einen Finger fest umgreifen können."
+   ],
+   "mother": [
+    "Der Druck im Becken kann zunehmen.",
+    "Die Bewegungen gehen bis zur Geburt weiter; werden sie weniger, sofort anrufen."
+   ]
+  },
+  "39": {
+   "emoji": "🍉",
+   "lengthCm": 50.7,
+   "weightG": 3300,
+   "size": "Etwa so groß wie eine Wassermelone",
+   "baby": [
+    "Dein Baby ist termingerecht und lagert täglich etwas mehr Fett ein.",
+    "Das Gehirn entwickelt sich weiter."
+   ],
+   "mother": [
+    "Der Muttermund bereitet sich vielleicht auf die Geburt vor.",
+    "Ruhe und gutes Essen haben jetzt Vorrang."
+   ]
+  },
+  "40": {
+   "emoji": "🎃",
+   "lengthCm": 51.2,
+   "weightG": 3400,
+   "size": "Etwa so groß wie ein Kürbis",
+   "baby": [
+    "Die Termin-Woche! Nur wenige Babys kommen genau am Stichtag.",
+    "Dein Baby ist bereit, geboren zu werden."
+   ],
+   "mother": [
+    "Warten kann anstrengend sein; das ist ganz normal.",
+    "Deine Ärztin oder dein Arzt bespricht die nächsten Schritte mit dir."
+   ]
+  },
+  "41": {
+   "emoji": "🍉",
+   "lengthCm": 51.5,
+   "weightG": 3600,
+   "size": "Etwa so groß wie eine Wassermelone",
+   "baby": [
+    "Dein Baby wächst weiter und bereitet sich vor.",
+    "Du solltest weiterhin regelmäßige Bewegungen spüren."
+   ],
+   "mother": [
+    "Es können zusätzliche Kontrollen oder eine Einleitung besprochen werden.",
+    "Werden die Bewegungen weniger, ohne zu warten den Kreißsaal anrufen."
+   ]
+  },
+  "42": {
+   "emoji": "🍉",
+   "lengthCm": 51.7,
+   "weightG": 3700,
+   "size": "Etwa so groß wie eine Wassermelone",
+   "baby": [
+    "Dein Baby wird engmaschig überwacht.",
+    "Die Geburt ist sehr nah."
+   ],
+   "mother": [
+    "Meist wird in dieser Woche die Geburt eingeleitet; besprich den Plan mit deiner Ärztin oder deinem Arzt.",
+    "Werden die Bewegungen weniger, ohne zu warten den Kreißsaal anrufen."
+   ]
+  }
+ }
+}

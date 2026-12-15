@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -15,6 +16,7 @@ import 'package:hally/features/elder/elder.dart';
 import 'package:hally/features/elder/elder_screens.dart';
 import 'package:hally/features/expecting/pregnancy.dart';
 import 'package:hally/features/expecting/pregnancy_screens.dart';
+import 'package:hally/features/expecting/pregnancy_week_content.dart';
 import 'package:hally/features/family/family_repository.dart';
 import 'package:hally/features/messages/chat_realtime.dart';
 import 'package:hally/features/messages/messages_repository.dart';
@@ -173,6 +175,9 @@ Future<void> _loadFonts() async {
   await family('Plus Jakarta Sans', [for (final w in [400, 500, 600, 700, 800]) 'assets/fonts/PlusJakartaSans-$w.ttf']);
   await family('Bricolage Grotesque', ['assets/fonts/BricolageGrotesque-800.ttf']);
   await family('PhosphorLight', ['assets/fonts/PhosphorLight.ttf']);
+  if (File('/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf').existsSync()) {
+    await family('Noto Color Emoji', ['/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf']);
+  }
   final flutterRoot = Platform.environment['FLUTTER_ROOT'];
   if (flutterRoot != null) {
     await family('MaterialIcons', ['$flutterRoot/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);
@@ -320,6 +325,46 @@ void main() {
     expect(repo.sharedChildren, isFalse);
   });
 
+  test('every language has weeks 4–42, each with a size and two lines for the baby and for her', () {
+    for (final lang in pregnancyWeekLanguages) {
+      final raw = jsonDecode(File('assets/pregnancy/weeks_$lang.json').readAsStringSync()) as Map<String, dynamic>;
+      final weeks = raw['weeks'] as Map<String, dynamic>;
+      expect(weeks.keys.map(int.parse).toSet(), {for (var w = 4; w <= 42; w++) w}, reason: lang);
+      for (final e in weeks.entries) {
+        final c = PregnancyWeekContent.fromJson(int.parse(e.key), e.value as Map<String, dynamic>);
+        expect(c.size, isNotEmpty, reason: '$lang ${e.key}');
+        expect(c.baby, hasLength(2), reason: '$lang ${e.key}');
+        expect(c.mother, hasLength(2), reason: '$lang ${e.key}');
+        expect([...c.baby, ...c.mother].every((t) => t.trim().isNotEmpty), isTrue, reason: '$lang ${e.key}');
+      }
+    }
+  });
+
+  testWidgets('"Hafta hafta" shows the week card; her partner reads the second part by her name', (tester) async {
+    _phone(tester);
+    final c = ProviderContainer(overrides: [
+      ..._overrides(MemoryCareProfileStore(), _FakeRepo([_mine()])),
+      pregnancyWeekContentProvider.overrideWith((ref, lang) async => {
+            24: const PregnancyWeekContent(week: 24, emoji: '🌽', size: 'Bir mısır koçanı kadar', lengthCm: 30, weightG: 600,
+                baby: ['Seslere tepki veriyor.', 'Uyku düzeni belirginleşiyor.'], mother: ['Mide yanması olabilir.', 'Şeker testi yaklaşıyor.']),
+          }),
+    ]);
+    addTearDown(c.dispose);
+    await c.read(pregnanciesProvider('f1').future);
+    await tester.pumpWidget(_app(c, const Scaffold(body: SingleChildScrollView(child: PregnancyWeekCards(week: 24)))));
+    await tester.pumpAndSettle();
+    expect(find.text('Bir mısır koçanı kadar'), findsOneWidget);
+    expect(find.text('~30 cm · ~600 g (ortalama)'), findsOneWidget);
+    expect(find.text('Bu hafta bebeğinde'), findsOneWidget);
+    expect(find.text('Bu hafta sende'), findsOneWidget);
+    expect(find.text('Mide yanması olabilir.'), findsOneWidget);
+    expect(find.byKey(const Key('pregnancyWeeks.source')), findsOneWidget);
+
+    await tester.pumpWidget(_app(c, const Scaffold(body: SingleChildScrollView(child: PregnancyWeekCards(week: 24, carrierName: 'Güler')))));
+    await tester.pumpAndSettle();
+    expect(find.text('Güler için bu hafta'), findsOneWidget);
+  });
+
   for (final b in Brightness.values) {
     final suffix = b == Brightness.dark ? '-koyu' : '';
     testWidgets('screens render in ${b.name} mode', (tester) async {
@@ -334,10 +379,14 @@ void main() {
       await tester.pumpAndSettle();
       await _shot(tester, '1-bugun$suffix');
 
+      await tester.runAsync(() => c.read(pregnancyWeekContentProvider('tr').future));
       await tester.pumpWidget(_app(c, const PregnancyWeeksScreen(familyId: 'f1', pregnancyId: 'p1'), brightness: b));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('pregnancyWeeks.card')), findsOneWidget);
       await _shot(tester, '2-hafta-hafta$suffix');
+      await tester.scrollUntilVisible(find.byKey(const Key('pregnancyWeeks.mother')), 300, scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+      await _shot(tester, '2b-hafta-kartlari$suffix');
 
       await tester.pumpWidget(_app(c, const PregnancySharingScreen(familyId: 'f1', pregnancyId: 'p1'), brightness: b));
       await tester.pumpAndSettle();
