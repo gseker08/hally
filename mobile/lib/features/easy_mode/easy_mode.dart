@@ -32,6 +32,7 @@ import 'easy_call.dart';
 import 'easy_location.dart';
 import 'easy_messages.dart';
 import 'easy_mood.dart';
+import 'easy_needs.dart';
 import 'easy_voice.dart';
 import 'package:hally/core/design/icons.dart';
 import '../calls/callkit.dart';
@@ -153,6 +154,12 @@ abstract interface class EasyApi {
 
   /// The person's own answer to "Sağlık bilgileriniz tutulsun mu?".
   Future<void> answerConsent(bool accept);
+
+  /// "İhtiyaçlarım": open, taken ("Mert getiriyor") and recently bought needs.
+  Future<List<EasyNeed>> needs();
+
+  /// "Bez, ekmek" (comma separated) for the family's shopping list; tells the siblings.
+  Future<List<EasyNeed>> addNeed(String text, {bool neededToday = false, bool health = false});
 }
 
 class DioEasyApi implements EasyApi {
@@ -211,6 +218,17 @@ class DioEasyApi implements EasyApi {
 
   @override
   Future<void> answerConsent(bool accept) => _call(() => _dio.post<void>('/api/v1/elder/consent', data: {'accept': accept, 'version': '2026-12-07'}));
+
+  @override
+  Future<List<EasyNeed>> needs() => _call(() async => [
+        for (final n in (await _dio.get<List<dynamic>>('/api/v1/elder/needs')).data!) EasyNeed.fromJson(Map<String, dynamic>.from(n as Map)),
+      ]);
+
+  @override
+  Future<List<EasyNeed>> addNeed(String text, {bool neededToday = false, bool health = false}) => _call(() async => [
+        for (final n in (await _dio.post<List<dynamic>>('/api/v1/elder/needs', data: {'text': text, 'neededToday': neededToday, 'health': health})).data!)
+          EasyNeed.fromJson(Map<String, dynamic>.from(n as Map)),
+      ]);
 }
 
 final easyApiProvider = Provider<EasyApi>((ref) => DioEasyApi(ref.watch(childSessionStorageProvider)));
@@ -317,6 +335,7 @@ class _EasyShellState extends ConsumerState<EasyShell> with WidgetsBindingObserv
             ref.invalidate(kidChatListProvider);
             return;
           }
+          if (e.data['kind'] == 'NeedTaken') ref.invalidate(easyNeedsProvider);
           ref.invalidate(easyHomeProvider);
         });
         final token = await push.token();
@@ -441,6 +460,9 @@ class EasyHomeView extends ConsumerWidget {
               // New messages sit right under "İyiyim"; without any, "Mesajlar" waits below "Tansiyon yaz".
               const EasyMessagesSlot(top: true),
               for (final m in meds) Padding(padding: const EdgeInsets.only(bottom: HallySpace.sm + 2), child: _MedCard(med: m, now: now)),
+              // "İhtiyacım var" like "Tansiyon yaz": one row, the last two needs and who brings them.
+              const EasyNeedsRow(),
+              const SizedBox(height: HallySpace.sm + 2),
               if (healthOff)
                 _BigRow(
                   key: const Key('easy.consentOff'),
