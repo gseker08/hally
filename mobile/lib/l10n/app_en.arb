@@ -3195,5 +3195,18 @@
   "pregnancyMemoryTitleHint": "E.g. First scan",
   "pregnancyMemoryDelete": "Delete memory",
   "pregnancyMemoryFelt": "Felt by {names}",
-  "pregnancyNoteLabel": "Note (optional)"
+  "pregnancyNoteLabel": "Note (optional)",
+  "lookPick": "Choose a drawing",
+  "lookTitle": "Profile look",
+  "lookDrawing": "Drawing",
+  "lookBackground": "Background",
+  "lookUseInitial": "Show the initial",
+  "lookPhotoNote": "Choosing a drawing removes the photo. You can switch back to a photo any time.",
+  "lookDrawingLabel": "Drawing {n}",
+  "lookBgPowder": "Powder",
+  "lookBgPeach": "Peach",
+  "lookBgButter": "Yellow",
+  "lookBgSage": "Sage",
+  "lookBgMist": "Blue",
+  "lookBgLavender": "Lavender"
 }

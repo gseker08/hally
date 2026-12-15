@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/auth/auth_repository.dart';
+import '../../core/design/faces.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../kids/child_day_card.dart';
@@ -276,7 +277,6 @@ class _FamilyHero extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final shown = family.members.take(5).toList();
     final b = theme.brightness;
     return Container(
       decoration: BoxDecoration(
@@ -334,12 +334,18 @@ class _FamilyHero extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: HallySpace.md),
+                // Everyone as a tall "capsule" portrait: their drawn look, their photo or their initial.
                 SizedBox(
-                  height: 40,
-                  child: Stack(
+                  height: 122,
+                  child: ListView(
+                    key: const Key('family.capsules'),
+                    scrollDirection: Axis.horizontal,
+                    clipBehavior: Clip.none,
                     children: [
-                      for (final (i, m) in shown.indexed)
-                        Positioned(left: i * 28.0, child: MemberAvatar(name: m.displayName, photoUrl: m.photoUrl, size: 40, ring: true)),
+                      for (final m in family.members)
+                        _PersonCapsule(key: Key('family.capsule.${m.userId}'), name: m.displayName, look: m.look, photoUrl: m.photoUrl),
+                      for (final c in family.people)
+                        _PersonCapsule(key: Key('family.capsule.${c.id}'), name: c.firstName, look: c.look, photoUrl: c.photoUrl),
                     ],
                   ),
                 ),
@@ -347,6 +353,64 @@ class _FamilyHero extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// One person on the family card: a tall rounded portrait with their name under it. A drawn look fills the capsule;
+/// a photo or the initial sits in a circle on a soft background.
+class _PersonCapsule extends StatelessWidget {
+  const _PersonCapsule({super.key, required this.name, required this.look, required this.photoUrl});
+
+  final String name;
+  final String? look;
+  final String? photoUrl;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    const w = 58.0;
+    const h = 90.0;
+    final face = HallyLooks.face(look);
+    final Widget portrait = face != null
+        ? HallyFaceCapsule(face: face, width: w, height: h)
+        : Container(
+            width: w,
+            height: h,
+            alignment: Alignment.bottomCenter,
+            padding: const EdgeInsets.only(bottom: 6),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surface,
+              borderRadius: BorderRadius.circular(w / 2),
+              boxShadow: HallyShadows.lift(theme.brightness),
+            ),
+            child: photoUrl == null
+                ? HallyAvatar(name: name, size: w - 12)
+                : MemberAvatar(name: name, photoUrl: photoUrl, size: w - 12),
+          );
+    return Padding(
+      padding: const EdgeInsets.only(right: HallySpace.sm + 2),
+      child: Semantics(
+        label: name,
+        child: ExcludeSemantics(
+          child: Column(
+            children: [
+              portrait,
+              const SizedBox(height: 6),
+              SizedBox(
+                width: w + 8,
+                child: Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

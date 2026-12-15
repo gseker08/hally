@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../l10n/gen/app_localizations.dart';
+import 'faces.dart';
 import 'tokens.dart';
 import 'package:hally/core/design/icons.dart';
 
@@ -223,16 +224,38 @@ class HallyGlow extends StatelessWidget {
 
 /// Avatar with a colour chosen from the name, so each family member keeps the same colour.
 class HallyAvatar extends StatelessWidget {
-  const HallyAvatar({super.key, required this.name, this.size = 44, this.ring = false});
+  const HallyAvatar({super.key, required this.name, this.size = 44, this.ring = false, this.look});
 
   final String name;
   final double size;
   final bool ring;
 
+  /// The person's "Profil görünümü" look; when null, the one the family chose for [name] (see [HallyLooks.byName]),
+  /// else the initial.
+  final String? look;
+
   static Color colorFor(String name) => HallyColors.avatars[name.runes.fold<int>(7, (a, r) => (a * 31 + r) & 0x7fffffff) % HallyColors.avatars.length];
 
   @override
   Widget build(BuildContext context) {
+    if (look != null) return _drawn(context, look) ?? _initial(context);
+    return ValueListenableBuilder<Map<String, String>>(
+      valueListenable: HallyLooks.byName,
+      builder: (context, looks, _) => _drawn(context, looks[name]) ?? _initial(context),
+    );
+  }
+
+  Widget? _drawn(BuildContext context, String? look) {
+    final face = HallyLooks.face(look);
+    if (face == null) return null;
+    return Semantics(
+      label: name,
+      image: true,
+      child: HallyFaceAvatar(key: const Key('avatar.drawn'), face: face, size: size, ring: ring),
+    );
+  }
+
+  Widget _initial(BuildContext context) {
     final color = colorFor(name);
     final initial = name.trim().isEmpty ? '?' : name.trim().characters.first.toUpperCase();
     return Container(

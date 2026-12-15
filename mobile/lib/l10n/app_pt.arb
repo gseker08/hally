@@ -3059,5 +3059,18 @@
   "pregnancyMemoryTitleHint": "Ex.: Primeiro ultrassom",
   "pregnancyMemoryDelete": "Excluir lembrança",
   "pregnancyMemoryFelt": "{names} também sentiu",
-  "pregnancyNoteLabel": "Nota (opcional)"
+  "pregnancyNoteLabel": "Nota (opcional)",
+  "lookPick": "Escolher um desenho",
+  "lookTitle": "Aparência do perfil",
+  "lookDrawing": "Desenho",
+  "lookBackground": "Fundo",
+  "lookUseInitial": "Mostrar a inicial",
+  "lookPhotoNote": "Escolher um desenho remove a foto. Você pode voltar para uma foto quando quiser.",
+  "lookDrawingLabel": "Desenho {n}",
+  "lookBgPowder": "Rosado",
+  "lookBgPeach": "Pêssego",
+  "lookBgButter": "Amarelo",
+  "lookBgSage": "Sálvia",
+  "lookBgMist": "Azul",
+  "lookBgLavender": "Lavanda"
 }

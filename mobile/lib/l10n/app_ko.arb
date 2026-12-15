@@ -3123,5 +3123,18 @@
   "pregnancyMemoryTitleHint": "예: 첫 초음파",
   "pregnancyMemoryDelete": "추억 삭제",
   "pregnancyMemoryFelt": "{names} 님도 느낌",
-  "pregnancyNoteLabel": "메모 (선택)"
+  "pregnancyNoteLabel": "메모 (선택)",
+  "lookPick": "그림 선택",
+  "lookTitle": "프로필 모습",
+  "lookDrawing": "그림",
+  "lookBackground": "배경",
+  "lookUseInitial": "이니셜 표시",
+  "lookPhotoNote": "그림을 선택하면 사진이 삭제됩니다. 언제든 사진으로 바꿀 수 있어요.",
+  "lookDrawingLabel": "그림 {n}",
+  "lookBgPowder": "파우더",
+  "lookBgPeach": "피치",
+  "lookBgButter": "옐로",
+  "lookBgSage": "세이지",
+  "lookBgMist": "블루",
+  "lookBgLavender": "라벤더"
 }

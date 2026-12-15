@@ -2366,6 +2366,11 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasDefaultValue("Child")
                         .HasColumnName("kind");
 
+                    b.Property<string>("Look")
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("look");
+
                     b.Property<DateTimeOffset?>("PausedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("paused_at");
@@ -2630,6 +2635,11 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasMaxLength(24)
                         .HasColumnType("character varying(24)")
                         .HasColumnName("kinship");
+
+                    b.Property<string>("Look")
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("look");
 
                     b.Property<string>("PhotoContentType")
                         .HasMaxLength(40)

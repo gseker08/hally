@@ -7134,5 +7134,19 @@
   "pregnancyMemoryDelete": "Anıyı sil",
   "pregnancyMemoryFelt": "Hisseden: {names}",
   "@pregnancyMemoryFelt": {"placeholders": {"names": {"type": "String"}}},
-  "pregnancyNoteLabel": "Not (isteğe bağlı)"
+  "pregnancyNoteLabel": "Not (isteğe bağlı)",
+  "lookPick": "Çizim seç",
+  "lookTitle": "Profil görünümü",
+  "lookDrawing": "Çizim",
+  "lookBackground": "Arka plan",
+  "lookUseInitial": "Baş harfini göster",
+  "lookPhotoNote": "Çizim seçersen fotoğraf kaldırılır. İstediğin zaman fotoğrafa dönebilirsin.",
+  "lookDrawingLabel": "Çizim {n}",
+  "@lookDrawingLabel": {"placeholders": {"n": {"type": "int"}}},
+  "lookBgPowder": "Pudra",
+  "lookBgPeach": "Şeftali",
+  "lookBgButter": "Sarı",
+  "lookBgSage": "Adaçayı",
+  "lookBgMist": "Mavi",
+  "lookBgLavender": "Lavanta"
 }
