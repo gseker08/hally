@@ -180,10 +180,10 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(due == null ? l10n.pregnancyDatePick : l10n.pregnancyConsentRequired)));
           return;
         }
-        final nickname = _baby.nickname.text.trim();
+        final names = _baby.nicknames;
         final added = await ref
             .read(pregnancyRepositoryProvider)
-            .create(widget.familyId, nickname: nickname.isEmpty ? null : nickname, dueDate: due, consent: true);
+            .create(widget.familyId, nickname: names.first, dueDate: due, consent: true, babyCount: _baby.babyCount, nicknames: names);
         ref.invalidate(pregnanciesProvider(widget.familyId));
         // With no children yet, the app opens on the baby's day.
         final kids = (family?.children.isNotEmpty ?? false) || _kids.any((k) => k.name.text.trim().isNotEmpty);
