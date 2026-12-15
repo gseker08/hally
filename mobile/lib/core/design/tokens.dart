@@ -4,7 +4,8 @@ import 'package:flutter/services.dart';
 /// Hally design tokens ("Soft Living & Soft Cherry"). Keep raw colour values here only; widgets read them through
 /// the theme, [HallyColors] helpers or [HallyModule].
 ///
-/// Light mode: warm cream canvas, white cards, natural dark-green ink and six controlled pastels.
+/// Light mode ("Sıcak ışık", 2026-12): white canvas with a soft light glow on top of Today and the welcome flow,
+/// white floating cards, natural dark-green ink and six controlled pastels.
 /// Dark mode is its own palette (deep forest canvas, muted pastel tints, light accents), not an inverted light one.
 abstract final class HallyColors {
   // ── Brand ────────────────────────────────────────────────────────────────
@@ -91,8 +92,15 @@ abstract final class HallyColors {
   static const line = Color(0xFFE7E1D8);
   /// Neutral fill for selected chips/segments: cherry stays on the main actions.
   static const selected = Color(0xFFECE5DB);
-  static const canvas = Color(0xFFF7F3ED);
+  /// Screen background: white since the "Sıcak ışık" theme (was cream #F7F3ED).
+  static const canvas = Color(0xFFFFFFFF);
   static const surface = Color(0xFFFFFFFF);
+
+  /// The old warm cream, kept for quiet fills on the white canvas (segments, inputs at rest, chips, stat tiles).
+  static const canvasSoft = Color(0xFFF8F4EF);
+
+  /// Hairline around white cards on the white canvas, lighter than [line].
+  static const lineSoft = Color(0xFFF0EAE4);
 
   static const inkDark = Color(0xFFEEF0EA);
   static const inkMutedDark = Color(0xFFA9B5AC);
@@ -209,17 +217,50 @@ abstract final class HallyGradients {
   static const cherry = LinearGradient(colors: [Color(0xFF914057), Color(0xFF9C4960)]);
 }
 
+/// The soft light at the top of Today and the welcome flow: peach in the morning, lavender in the evening, from the
+/// palette's own pastels. Dark mode uses deep, muted versions so the light never glares.
+abstract final class HallyGlow {
+  static const morningTop = Color(0xFFF8D9C4);
+  static const morningMid = Color(0xFFFBE9DD);
+  static const eveningTop = Color(0xFFDCD3F0);
+  static const eveningMid = Color(0xFFECE6F6);
+  static const blushTop = Color(0xFFF4D3D8);
+  static const blushMid = Color(0xFFF6E2D6);
+
+  static const morningTopDark = Color(0xFF3E2C2A);
+  static const morningMidDark = Color(0xFF262A28);
+  static const eveningTopDark = Color(0xFF34304E);
+  static const eveningMidDark = Color(0xFF262A33);
+  static const blushTopDark = Color(0xFF4A2430);
+  static const blushMidDark = Color(0xFF2E2526);
+
+  /// Morning light until 17:00, evening light after (and before 05:00).
+  static bool isEvening(DateTime now) => now.hour >= 17 || now.hour < 5;
+}
+
 abstract final class HallyShadows {
-  /// Light, warm, barely-there card lift.
+  /// Warm card lift: white cards float a little over the white canvas.
   static List<BoxShadow> soft(Brightness b) => b == Brightness.dark
       ? const []
-      : [BoxShadow(color: const Color(0xFF374B45).withValues(alpha: 0.06), blurRadius: 18, offset: const Offset(0, 6))];
+      : [
+          BoxShadow(color: const Color(0xFF6E3C46).withValues(alpha: 0.09), blurRadius: 24, offset: const Offset(0, 8)),
+          BoxShadow(color: const Color(0xFF6E3C46).withValues(alpha: 0.04), blurRadius: 4, offset: const Offset(0, 1)),
+        ];
+
+  /// The glow under a filled cherry pill button.
+  static List<BoxShadow> button(Brightness b) => [
+        BoxShadow(
+          color: (b == Brightness.dark ? HallyColors.cherryStrongDark : HallyColors.cherryStrong).withValues(alpha: b == Brightness.dark ? 0.22 : 0.32),
+          blurRadius: 22,
+          offset: const Offset(0, 10),
+        ),
+      ];
 
   static List<BoxShadow> glow(Color c) => [BoxShadow(color: c.withValues(alpha: 0.18), blurRadius: 16, offset: const Offset(0, 6))];
 
   /// Floating bars (bottom navigation).
   static List<BoxShadow> float(Brightness b) => [
-        BoxShadow(color: const Color(0xFF374B45).withValues(alpha: b == Brightness.dark ? 0.0 : 0.08), blurRadius: 24, offset: const Offset(0, 8)),
+        BoxShadow(color: const Color(0xFF6E3C46).withValues(alpha: b == Brightness.dark ? 0.0 : 0.12), blurRadius: 30, offset: const Offset(0, 12)),
         if (b == Brightness.dark) BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 24, offset: const Offset(0, 8)),
       ];
 }

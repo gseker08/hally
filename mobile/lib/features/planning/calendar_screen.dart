@@ -703,16 +703,17 @@ class _DayChip extends StatelessWidget {
     final theme = Theme.of(context);
     final isToday = DateUtils.isSameDay(day, DateTime.now());
     final fg = selected ? theme.colorScheme.surface : theme.colorScheme.onSurface;
+    // "Sıcak ışık": every day is a soft pill, the chosen one an ink pill.
     return InkWell(
-      borderRadius: BorderRadius.circular(HallyRadius.md),
+      borderRadius: BorderRadius.circular(HallyRadius.pill),
       onTap: onTap,
       child: AnimatedContainer(
         duration: HallyMotion.fast,
         margin: const EdgeInsets.all(2),
-        padding: const EdgeInsets.symmetric(vertical: HallySpace.sm),
+        padding: const EdgeInsets.symmetric(vertical: HallySpace.sm + 2),
         decoration: BoxDecoration(
-          color: selected ? theme.colorScheme.onSurface : null,
-          borderRadius: BorderRadius.circular(HallyRadius.md),
+          color: selected ? theme.colorScheme.onSurface : theme.colorScheme.surfaceContainer,
+          borderRadius: BorderRadius.circular(HallyRadius.pill),
           border: isToday && !selected ? Border.all(color: HallyColors.accent(HallyColors.cherry, theme.brightness), width: 1.5) : null,
         ),
         child: Column(
