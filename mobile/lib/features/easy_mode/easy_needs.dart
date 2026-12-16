@@ -96,15 +96,16 @@ class EasyNeedsRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final b = theme.brightness;
     final home = ref.watch(easyHomeProvider).value;
     final needs = [
       for (final n in ref.watch(easyNeedsProvider).value ?? const <EasyNeed>[])
         if (!n.bought) n,
     ];
     final lines = [for (final n in needs.take(2)) '${n.text} · ${easyNeedStatus(l10n, n)}'];
-    return Material(
-      color: HallyColors.softOf(HallyModule.shopping, b),
+    return DecoratedBox(
+      decoration: easyCardDecoration(theme),
+      child: Material(
+      type: MaterialType.transparency,
       borderRadius: BorderRadius.circular(HallyRadius.lg),
       child: InkWell(
         key: const Key('easy.needs'),
@@ -113,7 +114,7 @@ class EasyNeedsRow extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsets.all(HallySpace.md),
           child: Row(children: [
-            Icon(HallyIcons.shoppingCartSimple, size: 34, color: HallyColors.readableOn(HallyModule.shopping, b)),
+            const HallyIconBadge(icon: HallyIcons.shoppingCartSimple, color: HallyModule.shopping, size: 56),
             const SizedBox(width: HallySpace.sm + 4),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -129,6 +130,7 @@ class EasyNeedsRow extends ConsumerWidget {
             const Icon(HallyIcons.caretRight, size: 32),
           ]),
         ),
+      ),
       ),
     );
   }

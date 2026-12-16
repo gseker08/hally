@@ -420,6 +420,8 @@ void main() {
       await tester.tap(find.byKey(const Key('easy.voice.cancel')));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(find.byKey(const Key('easy.measure')), 200, scrollable: find.byType(Scrollable).first);
+      await tester.ensureVisible(find.byKey(const Key('easy.measure')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('easy.measure')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('easy.measure.voice')));

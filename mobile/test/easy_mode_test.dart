@@ -253,6 +253,8 @@ void main() {
     expect(find.byKey(const Key('easy.measure')), findsNothing);
 
     // Changing their mind on the same phone.
+    await tester.ensureVisible(find.byKey(const Key('easy.consentOff')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('easy.consentOff')));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const Key('easy.consent.yes')));
@@ -284,6 +286,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('easy.mood.done')), findsOneWidget);
     expect(find.text('Ailene iletildi · 09:13'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('easy.taken.m1')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('easy.taken.m1')));
     await tester.pumpAndSettle();
     expect(find.text('Kaydedildi, ailen gördü'), findsOneWidget);

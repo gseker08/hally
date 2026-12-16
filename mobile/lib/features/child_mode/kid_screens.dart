@@ -10,6 +10,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/api/api_client.dart';
 import '../../core/design/brand.dart';
 import '../../core/design/celebrate.dart';
+import '../../core/design/faces.dart';
+import '../../core/design/glow.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -269,14 +271,34 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
             }
             final pages = [_ApprovalCelebration(home: h, child: _KidToday(home: h)), const KidFamilyPage(), _KidJar(home: h), _KidRewards(home: h)];
             final unread = ref.watch(kidChatListProvider).value?.totalUnread ?? 0;
+            final theme = Theme.of(context);
+            final dark = theme.brightness == Brightness.dark;
             return Scaffold(
-              body: SafeArea(
-                child: RefreshIndicator(
-                  onRefresh: () => ref.refresh(childHomeProvider.future),
-                  child: pages[_tab],
+              body: Stack(children: [
+                // "Sıcak ışık" on Bugünüm only; the other tabs stay plain.
+                if (_tab == 0) const Positioned(top: 0, left: 0, right: 0, child: HallyTopGlow()),
+                SafeArea(
+                  child: RefreshIndicator(
+                    onRefresh: () => ref.refresh(childHomeProvider.future),
+                    child: pages[_tab],
+                  ),
                 ),
-              ),
-              bottomNavigationBar: NavigationBar(
+              ]),
+              // A floating pill like the parents' bar, so the kid screen feels like the same app.
+              bottomNavigationBar: SafeArea(
+                minimum: const EdgeInsets.fromLTRB(HallySpace.md, 0, HallySpace.md, HallySpace.sm),
+                child: Container(
+                  key: const Key('kid.nav'),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(HallyRadius.pill),
+                    border: Border.all(color: dark ? HallyColors.lineDark : HallyColors.lineSoft),
+                    boxShadow: HallyShadows.float(theme.brightness),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(HallyRadius.pill),
+                    child: NavigationBar(
+                height: 68,
+                backgroundColor: theme.colorScheme.surface.withValues(alpha: 0.97),
                 selectedIndex: _tab,
                 onDestinationSelected: (i) {
                   if (i == 0 && _tab != 0) ref.invalidate(childHomeProvider);
@@ -293,6 +315,9 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
                   NavigationDestination(
                       key: const Key('kid.tab.rewards'), icon: const Icon(HallyIcons.gift), selectedIcon: const Icon(HallyIcons.gift), label: l10n.kidTabRewards),
                 ],
+                    ),
+                  ),
+                ),
               ),
             );
           },
@@ -390,41 +415,32 @@ class _KidToday extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final b = theme.brightness;
     final locale = Localizations.localeOf(context).toLanguageTag();
     final next = home.nextReward;
     final todo = home.today.where((i) => !i.isDone).length;
     return ListView(
       padding: const EdgeInsets.all(HallySpace.md),
       children: [
-        // The child's own colour and initial, then the day and the greeting.
+        // The child's drawn avatar (or initial in their colour), the day, the greeting and the streak.
         Row(
           children: [
-            Container(
-              width: 48,
-              height: 48,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: childColor(home.color),
-                border: Border.all(color: HallyColors.softOf(childColor(home.color), b), width: 3),
-              ),
-              child: Text(home.firstName.characters.first.toUpperCase(),
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 20)),
-            ),
+            _KidAvatar(home: home),
             const SizedBox(width: HallySpace.sm + 4),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(DateFormat('EEEE', locale).format(DateTime.now()), style: theme.textTheme.bodySmall),
+                  Text(DateFormat('EEEE', locale).format(DateTime.now()),
+                      style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                   // Holding the greeting is the hidden parent exit (no button a child could find).
                   ParentExitGesture(
-                    child: Text(l10n.kidHello(home.firstName), key: const Key('kid.hello'), style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+                    child: Text(l10n.kidHello(home.firstName),
+                        key: const Key('kid.hello'), style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
                   ),
                 ],
               ),
             ),
+            if (home.streakDays > 0) _StreakPill(days: home.streakDays),
           ],
         ),
         const SizedBox(height: HallySpace.md),
@@ -464,6 +480,75 @@ class _KidToday extends ConsumerWidget {
   }
 }
 
+/// The child's drawn look in a white ring with a soft shadow, or their initial in their colour.
+class _KidAvatar extends StatelessWidget {
+  const _KidAvatar({required this.home});
+
+  final ChildHome home;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = Theme.of(context).brightness;
+    final face = HallyLooks.face(home.look);
+    final color = childColor(home.color);
+    return DecoratedBox(
+      key: Key(face == null ? 'kid.avatar.initial' : 'kid.avatar.drawn'),
+      decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: HallyShadows.soft(b)),
+      child: face != null
+          ? HallyFaceAvatar(face: face, size: 56)
+          : Container(
+              width: 56,
+              height: 56,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: color, border: Border.all(color: HallyColors.softOf(color, b), width: 3)),
+              child:
+                  Text(home.firstName.characters.first.toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 22)),
+            ),
+    );
+  }
+}
+
+/// "5 gün" next to the greeting: the cherry streak, on a white pill.
+class _StreakPill extends StatelessWidget {
+  const _StreakPill({required this.days});
+
+  final int days;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final b = theme.brightness;
+    final fire = HallyColors.accent(HallyColors.apricot, b);
+    return Container(
+      key: const Key('kid.streak'),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(HallyRadius.pill),
+        border: Border.all(color: b == Brightness.dark ? HallyColors.lineDark : HallyColors.lineSoft),
+        boxShadow: b == Brightness.dark ? null : HallyShadows.soft(b),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(HallyIcons.fire, size: 16, color: fire),
+        const SizedBox(width: 4),
+        Text(l10n.kidStreak(days), style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700, color: fire)),
+      ]),
+    );
+  }
+}
+
+/// A white (dark: surface) card with a thin border and a soft shadow: the child Today's cards in "Sıcak ışık".
+BoxDecoration _kidCard(ThemeData theme, {Color? border}) {
+  final b = theme.brightness;
+  return BoxDecoration(
+    color: theme.colorScheme.surface,
+    borderRadius: BorderRadius.circular(HallyRadius.lg + 4),
+    border: Border.all(color: border ?? (b == Brightness.dark ? HallyColors.lineDark : HallyColors.lineSoft), width: border == null ? 1 : 2),
+    boxShadow: b == Brightness.dark ? null : HallyShadows.soft(b),
+  );
+}
+
 /// The cherry count (counting up while cherries fly in), the streak, and how far the next reward is.
 class _CherryCard extends StatelessWidget {
   const _CherryCard({required this.home, required this.next});
@@ -479,69 +564,75 @@ class _CherryCard extends StatelessWidget {
     final cherry = HallyColors.accent(HallyColors.cherry, b);
     final reward = next;
     return Container(
-      padding: const EdgeInsets.all(HallySpace.md),
-      decoration: BoxDecoration(color: HallyColors.softOf(HallyColors.cherry, b), borderRadius: BorderRadius.circular(HallyRadius.lg + 4)),
+      key: const Key('kid.cherryCard'),
+      padding: const EdgeInsets.fromLTRB(HallySpace.sm + 4, HallySpace.md, HallySpace.md, HallySpace.md),
+      decoration: _kidCard(theme),
       child: ValueListenableBuilder<int>(
         valueListenable: kidCherriesInFlight,
         builder: (_, flying, __) {
           final shown = home.balance - flying;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          return Row(
             children: [
-              Row(
-                children: [
-                  HallyBump(
-                    key: kidBalanceKey,
-                    value: shown,
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      const CherryIcon(size: 36),
-                      const SizedBox(width: 6),
-                      Text('$shown', key: const Key('kid.balance'), style: theme.textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800, color: cherry)),
-                    ]),
-                  ),
-                  const SizedBox(width: HallySpace.sm),
-                  Expanded(child: Text(l10n.kidCherries, style: theme.textTheme.titleSmall)),
-                  if (home.streakDays > 0)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(HallyRadius.pill)),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(HallyIcons.fire, size: 15, color: HallyColors.accent(HallyColors.apricot, b)),
-                        const SizedBox(width: 4),
-                        Text(l10n.kidStreak(home.streakDays), style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700)),
-                      ]),
-                    ),
-                ],
-              ),
-              if (reward != null) ...[
-                const SizedBox(height: HallySpace.sm + 2),
-                Row(
+              // The mascot lives in the counter: happy, and beaming once the next reward is reached.
+              HallyMascot(size: 92, mood: reward != null && shown >= reward.cost ? HallyMascotMood.joyful : HallyMascotMood.happy),
+              const SizedBox(width: HallySpace.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Icon(HallyIcons.gift, size: 16, color: HallyColors.readableOn(HallyColors.cherry, b)),
-                    const SizedBox(width: 6),
-                    Expanded(child: Text(l10n.kidNextReward(reward.title), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700))),
-                    Text('${math.min(shown, reward.cost)}/${reward.cost}', style: TextStyle(fontWeight: FontWeight.w700, color: cherry)),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        HallyBump(
+                          key: kidBalanceKey,
+                          value: shown,
+                          child: Text('$shown',
+                              key: const Key('kid.balance'),
+                              style: theme.textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800, color: cherry, height: 1)),
+                        ),
+                        const SizedBox(width: HallySpace.sm),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 3),
+                            child: Text(l10n.kidCherries, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (reward != null) ...[
+                      const SizedBox(height: HallySpace.sm + 2),
+                      Row(
+                        children: [
+                          Icon(HallyIcons.gift, size: 16, color: theme.colorScheme.onSurfaceVariant),
+                          const SizedBox(width: 6),
+                          Expanded(
+                              child: Text(l10n.kidNextReward(reward.title),
+                                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600))),
+                          Text('${math.min(shown, reward.cost)}/${reward.cost}', style: TextStyle(fontWeight: FontWeight.w700, color: cherry)),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(HallyRadius.pill),
+                        child: TweenAnimationBuilder<double>(
+                          tween: Tween(end: reward.cost == 0 ? 1 : (shown / reward.cost).clamp(0.0, 1.0)),
+                          duration: (MediaQuery.maybeDisableAnimationsOf(context) ?? false) ? Duration.zero : HallyMotion.medium,
+                          builder: (_, v, __) => LinearProgressIndicator(
+                            value: v,
+                            minHeight: 10,
+                            color: cherry,
+                            backgroundColor: HallyColors.softOf(HallyColors.cherry, b),
+                          ),
+                        ),
+                      ),
+                      if (reward.cost > shown) ...[
+                        const SizedBox(height: 6),
+                        Text(l10n.kidMore(reward.cost - shown), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                      ],
+                    ],
                   ],
                 ),
-                const SizedBox(height: 6),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(HallyRadius.pill),
-                  child: TweenAnimationBuilder<double>(
-                    tween: Tween(end: reward.cost == 0 ? 1 : (shown / reward.cost).clamp(0.0, 1.0)),
-                    duration: (MediaQuery.maybeDisableAnimationsOf(context) ?? false) ? Duration.zero : HallyMotion.medium,
-                    builder: (_, v, __) => LinearProgressIndicator(
-                      value: v,
-                      minHeight: 12,
-                      color: cherry,
-                      backgroundColor: theme.colorScheme.surface.withValues(alpha: b == Brightness.dark ? 0.3 : 0.75),
-                    ),
-                  ),
-                ),
-                if (reward.cost > shown) ...[
-                  const SizedBox(height: 6),
-                  Text(l10n.kidMore(reward.cost - shown), style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.readableOn(HallyColors.cherry, b))),
-                ],
-              ],
+              ),
             ],
           );
         },
@@ -564,7 +655,7 @@ class _KidTaskCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final b = theme.brightness;
-    final line = b == Brightness.dark ? HallyColors.lineDark : HallyColors.line;
+    final line = b == Brightness.dark ? HallyColors.lineDark : HallyColors.lineSoft;
     final butter = HallyColors.accent(HallyColors.butter, b);
     return Padding(
       padding: const EdgeInsets.only(bottom: HallySpace.sm + 2),
@@ -572,22 +663,24 @@ class _KidTaskCard extends StatelessWidget {
         color: item.isDone ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5) : theme.colorScheme.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(HallyRadius.lg + 4),
-          side: BorderSide(color: item.isPending ? butter : line, width: 1.5),
+          side: BorderSide(color: item.isPending ? butter : line, width: item.isPending ? 2 : 1),
         ),
+        elevation: item.isDone || b == Brightness.dark ? 0 : 1,
+        shadowColor: const Color(0xFF6E3C46).withValues(alpha: 0.14),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 76),
+            constraints: const BoxConstraints(minHeight: 84),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: HallySpace.md, vertical: HallySpace.sm + 4),
               child: Row(
                 children: [
                   Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(color: HallyColors.softOf(color, b), borderRadius: BorderRadius.circular(16)),
-                    child: Icon(item.isHabit ? HallyIcons.fire : HallyIcons.listChecks, size: 24, color: HallyColors.readableOn(color, b)),
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(color: HallyColors.softOf(color, b), borderRadius: BorderRadius.circular(18)),
+                    child: Icon(item.isHabit ? HallyIcons.fire : HallyIcons.listChecks, size: 26, color: HallyColors.readableOn(color, b)),
                   ),
                   const SizedBox(width: HallySpace.md),
                   Expanded(
@@ -595,7 +688,7 @@ class _KidTaskCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(item.title,
-                            style: theme.textTheme.titleMedium?.copyWith(
+                            style: theme.textTheme.titleLarge?.copyWith(
                                 fontWeight: FontWeight.w700,
                                 decoration: item.isDone ? TextDecoration.lineThrough : null,
                                 color: item.isDone ? theme.colorScheme.onSurfaceVariant : null)),
@@ -751,10 +844,10 @@ class _DoneCircle extends StatelessWidget {
     final filled = item.isDone || item.isPending;
     return AnimatedContainer(
       duration: HallyMotion.medium,
-      width: 44,
-      height: 44,
+      width: 52,
+      height: 52,
       decoration: BoxDecoration(shape: BoxShape.circle, color: filled ? color : null, border: Border.all(color: color, width: 3)),
-      child: filled ? Icon(HallyIcons.check, color: Theme.of(context).colorScheme.onPrimary, size: 24) : null,
+      child: filled ? Icon(HallyIcons.check, color: Theme.of(context).colorScheme.onPrimary, size: 28) : null,
     );
   }
 }
@@ -790,8 +883,10 @@ class _ScreenPanel extends StatelessWidget {
     final color = HallyColors.accent(low ? HallyColors.apricot : HallyColors.mist, b);
     final share = limit == null || limit == 0 ? 0.0 : (left! / limit).clamp(0.0, 1.0);
     final calm = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    return _Panel(
-      color: HallyColors.softOf(HallyColors.mist, b),
+    return Container(
+      key: const Key('kid.screenCard'),
+      padding: const EdgeInsets.all(HallySpace.md),
+      decoration: _kidCard(theme),
       child: Row(
         children: [
           // On open the ring drains like sand from full to what is left today.
@@ -803,15 +898,17 @@ class _ScreenPanel extends StatelessWidget {
             builder: (_, v, child) => Transform.scale(
               scale: low && !calm ? 1 + 0.08 * math.sin(math.pi * ((1 - v) / (1 - share + 0.0001)).clamp(0.0, 1.0)) : 1,
               child: SizedBox.square(
-                dimension: 56,
+                dimension: 68,
                 child: Stack(alignment: Alignment.center, children: [
-                  CircularProgressIndicator(value: v, strokeWidth: 6, strokeCap: StrokeCap.round, color: color, backgroundColor: color.withValues(alpha: 0.15)),
+                  SizedBox.expand(
+                      child: CircularProgressIndicator(
+                          value: v, strokeWidth: 7, strokeCap: StrokeCap.round, color: color, backgroundColor: color.withValues(alpha: 0.15))),
                   child!,
                 ]),
               ),
             ),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(left == null ? '∞' : '$left', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+              Text(left == null ? '∞' : '$left', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
             ]),
           ),
           const SizedBox(width: HallySpace.md),
@@ -819,8 +916,11 @@ class _ScreenPanel extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(l10n.kidScreenTitle, style: theme.textTheme.titleSmall?.copyWith(color: HallyColors.readableOn(low ? HallyColors.apricot : HallyColors.mist, b), fontWeight: FontWeight.w700)),
-                if (left != null) Text('$left ${l10n.kidScreenLeft}', style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                Text(l10n.kidScreenTitle,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                        color: low ? HallyColors.readableOn(HallyColors.apricot, b) : theme.colorScheme.onSurface, fontWeight: FontWeight.w700)),
+                if (left != null)
+                  Text('$left ${l10n.kidScreenLeft}', style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               ],
             ),
           ),

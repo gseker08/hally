@@ -3257,6 +3257,7 @@
   "easyNeedCleaning": "Cleaning",
   "easyNeedTooMany": "The list is full. Try again once some are bought.",
   "easyVoiceAskNeed": "Tell your family: {items}?",
+  "easyFamily": "My family",
   "pregnancyBabyCountLabel": "How many babies are you expecting?",
   "pregnancyBabyCountTwins": "2 · Twins",
   "pregnancyBabyCountTriplets": "3 · Triplets",

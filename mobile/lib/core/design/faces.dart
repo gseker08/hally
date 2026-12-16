@@ -32,6 +32,11 @@ abstract final class HallyIllustration {
   static const cherryLight = Color(0xFFC0647B);
   static const stem = Color(0xFF5F7F5A);
   static const leaf = Color(0xFF8FAE86);
+
+  /// Mood faces: sunny, pale and peach.
+  static const moodGood = Color(0xFFF4D36F);
+  static const moodOkay = Color(0xFFF0E1A2);
+  static const moodUnwell = Color(0xFFF2BE98);
 }
 
 enum HallyHair { long, bob, bun, pigtails, kid, short, bald }
@@ -500,6 +505,88 @@ class _MascotPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_MascotPainter old) => old.mood != mood;
+}
+
+enum HallyMoodKind { good, okay, unwell }
+
+/// A drawn mood face (Kolay mod "Bugün nasılsın?"): a warm round face that smiles, stays flat or worries. Replaces
+/// emoji, which look different on every phone.
+class HallyMoodFace extends StatelessWidget {
+  const HallyMoodFace({super.key, required this.kind, this.size = 56});
+
+  final HallyMoodKind kind;
+  final double size;
+
+  /// 'Good' / 'Okay' / 'Unwell' (API values) to a face; anything else is "okay".
+  static HallyMoodKind of(String mood) => switch (mood) {
+        'Good' => HallyMoodKind.good,
+        'Unwell' => HallyMoodKind.unwell,
+        _ => HallyMoodKind.okay,
+      };
+
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox.square(dimension: size, child: CustomPaint(painter: _MoodPainter(kind)));
+}
+
+class _MoodPainter extends CustomPainter {
+  _MoodPainter(this.kind);
+
+  final HallyMoodKind kind;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 40);
+    final face = switch (kind) {
+      HallyMoodKind.good => HallyIllustration.moodGood,
+      HallyMoodKind.okay => HallyIllustration.moodOkay,
+      HallyMoodKind.unwell => HallyIllustration.moodUnwell,
+    };
+    canvas.drawCircle(const Offset(20, 20), 19, Paint()..color = face);
+    canvas.drawCircle(const Offset(14, 13), 4, Paint()..color = Colors.white.withValues(alpha: 0.35));
+    final line = Paint()
+      ..color = HallyIllustration.eye
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+    final dot = Paint()..color = HallyIllustration.eye;
+    switch (kind) {
+      case HallyMoodKind.good:
+        canvas.drawPath(
+            Path()
+              ..moveTo(11.5, 17.5)
+              ..relativeQuadraticBezierTo(2.5, -3, 5, 0)
+              ..moveTo(23.5, 17.5)
+              ..relativeQuadraticBezierTo(2.5, -3, 5, 0)
+              ..moveTo(13, 24)
+              ..relativeQuadraticBezierTo(7, 7, 14, 0),
+            line);
+        final cheek = Paint()..color = HallyIllustration.cheek.withValues(alpha: 0.45);
+        canvas.drawCircle(const Offset(10, 23), 2.6, cheek);
+        canvas.drawCircle(const Offset(30, 23), 2.6, cheek);
+      case HallyMoodKind.okay:
+        canvas.drawCircle(const Offset(14, 17), 1.9, dot);
+        canvas.drawCircle(const Offset(26, 17), 1.9, dot);
+        canvas.drawLine(const Offset(14.5, 26), const Offset(25.5, 26), line);
+      case HallyMoodKind.unwell:
+        canvas.drawCircle(const Offset(14, 18), 1.9, dot);
+        canvas.drawCircle(const Offset(26, 18), 1.9, dot);
+        canvas.drawPath(
+            Path()
+              ..moveTo(11, 13)
+              ..lineTo(16, 11.5)
+              ..moveTo(29, 13)
+              ..lineTo(24, 11.5)
+              ..moveTo(14, 28)
+              ..relativeQuadraticBezierTo(6, -5.5, 12, 0),
+            line);
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_MoodPainter old) => old.kind != kind;
 }
 
 /// A four-point sparkle, for the light around illustrations.

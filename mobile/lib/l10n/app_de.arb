@@ -3185,6 +3185,7 @@
   "easyNeedCleaning": "Putzmittel",
   "easyNeedTooMany": "Die Liste ist voll. Versuch es später noch mal.",
   "easyVoiceAskNeed": "Soll ich deiner Familie sagen: {items}?",
+  "easyFamily": "Meine Familie",
   "pregnancyBabyCountLabel": "Wie viele Babys erwartet ihr?",
   "pregnancyBabyCountTwins": "2 · Zwillinge",
   "pregnancyBabyCountTriplets": "3 · Drillinge",

@@ -43,32 +43,39 @@ class EasyVoiceButton extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final b = theme.brightness;
-    final brand = HallyColors.accent(HallyColors.cherry, b);
-    return Material(
-      color: theme.colorScheme.surface,
-      borderRadius: BorderRadius.circular(HallyRadius.lg + 4),
-      child: InkWell(
-        key: const Key('easy.voice'),
-        borderRadius: BorderRadius.circular(HallyRadius.lg + 4),
-        onTap: () => openEasyVoice(context, home: home, onHelp: onHelp),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: HallySpace.md, vertical: HallySpace.sm + 4),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(HallyRadius.lg + 4), border: Border.all(color: brand, width: 2.5)),
-          child: Row(children: [
-            Container(
-              width: 60,
-              height: 60,
-              decoration: BoxDecoration(color: brand, shape: BoxShape.circle),
-              child: Icon(HallyIcons.microphone, size: 34, color: b == Brightness.dark ? HallyColors.canvasDark : Colors.white),
-            ),
-            const SizedBox(width: HallySpace.sm + 6),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(l10n.easyVoiceButton, style: _easyText.copyWith(fontSize: 26, color: brand)),
-                Text(l10n.easyVoiceButtonHint, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-              ]),
-            ),
-          ]),
+    final dark = b == Brightness.dark;
+    // One big cherry button (dark: pink, dark text): the only filled cherry on the Kolay mod home.
+    final fill = dark ? HallyColors.cherryDark : HallyColors.cherryStrong;
+    final on = dark ? HallyColors.canvasDark : Colors.white;
+    final radius = BorderRadius.circular(HallyRadius.lg + 4);
+    return DecoratedBox(
+      decoration: BoxDecoration(borderRadius: radius, boxShadow: HallyShadows.button(b)),
+      child: Material(
+        color: fill,
+        borderRadius: radius,
+        child: InkWell(
+          key: const Key('easy.voice'),
+          borderRadius: radius,
+          onTap: () => openEasyVoice(context, home: home, onHelp: onHelp),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: HallySpace.md, vertical: HallySpace.md),
+            child: Row(children: [
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(color: on.withValues(alpha: dark ? 0.12 : 0.18), shape: BoxShape.circle),
+                child: Icon(HallyIcons.microphone, size: 34, color: on),
+              ),
+              const SizedBox(width: HallySpace.sm + 6),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(l10n.easyVoiceButton, style: _easyText.copyWith(fontSize: 28, color: on)),
+                  Text(l10n.easyVoiceButtonHint,
+                      style: theme.textTheme.bodyLarge?.copyWith(fontFamily: HallyFonts.body, color: on.withValues(alpha: 0.9))),
+                ]),
+              ),
+            ]),
+          ),
         ),
       ),
     );

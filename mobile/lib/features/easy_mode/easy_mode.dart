@@ -6,11 +6,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/config/app_config.dart';
+import '../../core/design/glow.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -434,13 +436,19 @@ class EasyHomeView extends ConsumerWidget {
           if (m.today.isNotEmpty) m,
     ];
     return Scaffold(
-      body: SafeArea(
+      body: Stack(children: [
+        // "Sıcak ışık", kept very light here: Kolay mod is about contrast.
+        const Positioned(top: 0, left: 0, right: 0, child: HallyTopGlow(height: 300)),
+        SafeArea(
         child: RefreshIndicator(
           onRefresh: () => ref.refresh(easyHomeProvider.future),
           child: ListView(
             key: const Key('easy.home'),
             padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.md, HallySpace.md, HallySpace.xl),
             children: [
+              Text(DateFormat.MMMMEEEEd(Localizations.localeOf(context).toLanguageTag()).format(now),
+                  key: const Key('easy.date'),
+                  style: theme.textTheme.titleMedium?.copyWith(fontFamily: HallyFonts.body, fontWeight: FontWeight.w600, color: theme.colorScheme.onSurfaceVariant)),
               Row(children: [
                 Expanded(
                   // Holding the greeting for three seconds asks for the parents' PIN (leaving Kolay mod).
@@ -495,27 +503,38 @@ class EasyHomeView extends ConsumerWidget {
               const EasyMessagesSlot(top: false),
               if (contacts.isNotEmpty) ...[
                 const SizedBox(height: HallySpace.md),
+                Text(l10n.easyFamily, style: _easyText.copyWith(fontSize: 22, color: theme.colorScheme.onSurface)),
+                const SizedBox(height: HallySpace.sm),
                 Row(children: [
                   for (final (i, c) in contacts.take(3).indexed) ...[
                     if (i > 0) const SizedBox(width: HallySpace.sm + 2),
                     Expanded(
-                      child: Material(
-                        color: theme.colorScheme.surface,
+                      child: DecoratedBox(
+                        decoration: easyCardDecoration(theme),
+                        child: Material(
+                        type: MaterialType.transparency,
                         borderRadius: BorderRadius.circular(HallyRadius.lg),
                         child: InkWell(
                           key: Key('easy.call.${c.to}'),
                           borderRadius: BorderRadius.circular(HallyRadius.lg),
                           onTap: c.available ? () => showEasyCallChoice(context, ref, to: c.to, name: c.party.name.split(' ').first) : null,
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: HallySpace.md),
+                            padding: const EdgeInsets.symmetric(vertical: HallySpace.md, horizontal: 4),
                             child: Column(children: [
-                              HallyAvatar(name: c.party.name, size: 56),
+                              HallyAvatar(name: c.party.name, size: 64),
                               const SizedBox(height: HallySpace.sm),
                               Text(c.party.name.split(' ').first,
-                                  maxLines: 1, overflow: TextOverflow.ellipsis, style: _easyText.copyWith(fontSize: 18, fontWeight: FontWeight.w700)),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: _easyText.copyWith(fontSize: 20, fontWeight: FontWeight.w700, color: theme.colorScheme.onSurface)),
+                              if (c.available) ...[
+                                const SizedBox(height: HallySpace.xs + 2),
+                                _CallPill(label: l10n.easyCall),
+                              ],
                             ]),
                           ),
                         ),
+                      ),
                       ),
                     ),
                   ],
@@ -530,7 +549,8 @@ class EasyHomeView extends ConsumerWidget {
             ],
           ),
         ),
-      ),
+        ),
+      ]),
     );
   }
 }
@@ -805,14 +825,13 @@ class _MedCardState extends ConsumerState<_MedCard> {
                     ? ''
                     : l10n.easyMedNext(next.time);
     final subtitle = [if (m.dose != null) m.dose!, if (when.isNotEmpty) when].join(' · ');
-    return Material(
-      color: open != null ? HallyColors.softOf(HallyColors.cherry, b) : theme.colorScheme.surface,
-      borderRadius: BorderRadius.circular(HallyRadius.lg),
+    final done = open == null && last != null;
+    return Container(
+      decoration: easyCardDecoration(theme, accent: open != null ? HallyColors.accent(HallyColors.cherry, b) : null),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.md, HallySpace.sm + 4, HallySpace.md),
         child: Row(children: [
-          Icon(open == null && last != null ? HallyIcons.checkCircle : HallyIcons.pill,
-              size: 34, color: open == null && last != null ? HallyColors.accent(HallyColors.sage, b) : HallyColors.accent(HallyColors.cherry, b)),
+          HallyIconBadge(icon: done ? HallyIcons.checkCircle : HallyIcons.pill, color: done ? HallyColors.sage : HallyColors.powder, size: 56),
           const SizedBox(width: HallySpace.sm + 4),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -823,7 +842,8 @@ class _MedCardState extends ConsumerState<_MedCard> {
           if (open != null)
             FilledButton(
               key: Key('easy.taken.${m.id}'),
-              style: FilledButton.styleFrom(minimumSize: const Size(96, 56), textStyle: _easyText.copyWith(fontSize: 20)),
+              style: FilledButton.styleFrom(
+                  minimumSize: const Size(104, 56), shape: const StadiumBorder(), textStyle: _easyText.copyWith(fontSize: 20)),
               onPressed: _busy ? null : _taken,
               child: Text(l10n.easyTaken),
             ),
@@ -845,8 +865,10 @@ class _BigRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Material(
-      color: theme.colorScheme.surface,
+    return DecoratedBox(
+      decoration: easyCardDecoration(theme),
+      child: Material(
+      type: MaterialType.transparency,
       borderRadius: BorderRadius.circular(HallyRadius.lg),
       child: InkWell(
         borderRadius: BorderRadius.circular(HallyRadius.lg),
@@ -854,7 +876,7 @@ class _BigRow extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(HallySpace.md),
           child: Row(children: [
-            Icon(icon, size: 34, color: HallyColors.accent(color, theme.brightness)),
+            HallyIconBadge(icon: icon, color: color, size: 56),
             const SizedBox(width: HallySpace.sm + 4),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -866,6 +888,42 @@ class _BigRow extends StatelessWidget {
           ]),
         ),
       ),
+      ),
+    );
+  }
+}
+
+/// Kolay mod cards in "Sıcak ışık": white (dark: surface) with a clearer border than elsewhere, and a soft shadow in
+/// light mode. [accent] draws a stronger border, for a medicine that is due now.
+BoxDecoration easyCardDecoration(ThemeData theme, {Color? accent}) {
+  final b = theme.brightness;
+  final dark = b == Brightness.dark;
+  return BoxDecoration(
+    color: theme.colorScheme.surface,
+    borderRadius: BorderRadius.circular(HallyRadius.lg),
+    border: Border.all(color: accent ?? (dark ? HallyColors.lineDark : HallyColors.line), width: accent == null ? 1.5 : 2.5),
+    boxShadow: dark ? null : HallyShadows.soft(b),
+  );
+}
+
+/// The small "Ara" pill under a family member's face.
+class _CallPill extends StatelessWidget {
+  const _CallPill({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = Theme.of(context).brightness;
+    final ink = HallyColors.readableOn(HallyColors.sage, b);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: HallySpace.sm + 4, vertical: 6),
+      decoration: BoxDecoration(color: HallyColors.softOf(HallyColors.sage, b), borderRadius: BorderRadius.circular(HallyRadius.pill)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(HallyIcons.phone, size: 20, color: ink),
+        const SizedBox(width: 4),
+        Text(label, style: _easyText.copyWith(fontSize: 18, fontWeight: FontWeight.w700, color: ink)),
+      ]),
     );
   }
 }
