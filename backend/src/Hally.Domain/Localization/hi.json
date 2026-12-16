@@ -304,6 +304,8 @@
   "pregnancy.firstKick.body": "{by} ने पहली हलचल महसूस की। यह बेबी बुक में जुड़ गया।",
   "pregnancy.firstKick.title": "{baby} पहली बार हिला!",
   "pregnancy.ourBaby": "हमारा बच्चा",
+  "pregnancy.ride.body": "{checkup} · {when}",
+  "pregnancy.ride.title": "{by} आपको ले जाएँगे",
   "prep.done.body": "{name} ने तैयार किया",
   "prep.done.title": "✓ {title} तैयार",
   "prep.evening.bag": "{name}: स्कूल बैग",

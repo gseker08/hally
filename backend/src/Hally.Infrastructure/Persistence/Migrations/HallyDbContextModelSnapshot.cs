@@ -1903,6 +1903,127 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.ToTable("pregnancies", (string)null);
                 });
 
+            modelBuilder.Entity("Hally.Domain.Expecting.PregnancyCheckup", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<string>("Doctor")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("doctor");
+
+                    b.Property<Guid?>("DriverUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("driver_user_id");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Place")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("place");
+
+                    b.Property<Guid>("PregnancyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pregnancy_id");
+
+                    b.PrimitiveCollection<List<int>>("RemindMinutes")
+                        .IsRequired()
+                        .HasColumnType("integer[]")
+                        .HasColumnName("remind_minutes");
+
+                    b.Property<string>("Result")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("result");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("title");
+
+                    b.HasKey("Id")
+                        .HasName("pk_pregnancy_checkups");
+
+                    b.HasIndex("DriverUserId")
+                        .HasDatabaseName("ix_pregnancy_checkups_driver_user_id");
+
+                    b.HasIndex("FamilyId")
+                        .HasDatabaseName("ix_pregnancy_checkups_family_id");
+
+                    b.HasIndex("PregnancyId", "At")
+                        .HasDatabaseName("ix_pregnancy_checkups_pregnancy_id_at");
+
+                    b.ToTable("pregnancy_checkups", (string)null);
+                });
+
+            modelBuilder.Entity("Hally.Domain.Expecting.PregnancyCheckupQuestion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CheckupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("checkup_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<bool>("Done")
+                        .HasColumnType("boolean")
+                        .HasColumnName("done");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("text");
+
+                    b.HasKey("Id")
+                        .HasName("pk_pregnancy_checkup_questions");
+
+                    b.HasIndex("CheckupId")
+                        .HasDatabaseName("ix_pregnancy_checkup_questions_checkup_id");
+
+                    b.HasIndex("FamilyId")
+                        .HasDatabaseName("ix_pregnancy_checkup_questions_family_id");
+
+                    b.ToTable("pregnancy_checkup_questions", (string)null);
+                });
+
             modelBuilder.Entity("Hally.Domain.Expecting.PregnancyKick", b =>
                 {
                     b.Property<Guid>("Id")
@@ -6847,6 +6968,46 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_pregnancies_families_family_id");
+                });
+
+            modelBuilder.Entity("Hally.Domain.Expecting.PregnancyCheckup", b =>
+                {
+                    b.HasOne("Hally.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("DriverUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_pregnancy_checkups_users_driver_user_id");
+
+                    b.HasOne("Hally.Domain.Families.Family", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_pregnancy_checkups_families_family_id");
+
+                    b.HasOne("Hally.Domain.Expecting.Pregnancy", null)
+                        .WithMany()
+                        .HasForeignKey("PregnancyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_pregnancy_checkups_pregnancies_pregnancy_id");
+                });
+
+            modelBuilder.Entity("Hally.Domain.Expecting.PregnancyCheckupQuestion", b =>
+                {
+                    b.HasOne("Hally.Domain.Expecting.PregnancyCheckup", null)
+                        .WithMany()
+                        .HasForeignKey("CheckupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_pregnancy_checkup_questions_pregnancy_checkups_checkup_id");
+
+                    b.HasOne("Hally.Domain.Families.Family", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_pregnancy_checkup_questions_families_family_id");
                 });
 
             modelBuilder.Entity("Hally.Domain.Expecting.PregnancyKick", b =>

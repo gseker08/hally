@@ -304,6 +304,8 @@
   "pregnancy.firstKick.body": "{by} 님이 첫 태동을 느꼈어요. 아기 수첩에 기록됐어요.",
   "pregnancy.firstKick.title": "{baby}가 처음으로 움직였어요!",
   "pregnancy.ourBaby": "우리 아기",
+  "pregnancy.ride.body": "{checkup} · {when}",
+  "pregnancy.ride.title": "{by} 님이 데려다줄 거예요",
   "prep.done.body": "준비한 사람: {name}",
   "prep.done.title": "✓ {title} 준비 완료",
   "prep.evening.bag": "{name}: 책가방",

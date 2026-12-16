@@ -6,6 +6,9 @@ public enum ReminderTarget
 {
     Task,
     Event,
+
+    /// <summary>A "Bebek bekliyorum" check-up: only the pregnant person and those who see everything hear it.</summary>
+    PregnancyCheckup,
 }
 
 public enum ReminderStatus
@@ -269,6 +272,12 @@ public enum NotificationKind
 
     /// <summary>"Mert de hissetti" to the pregnant person (target = the pregnancy).</summary>
     PregnancyFeltToo,
+
+    /// <summary>"Mert seni götürecek": someone claimed the ride to a check-up (target = the pregnancy).</summary>
+    PregnancyRide,
+
+    /// <summary>A check-up reminder ("Şeker yükleme testi, yarın 09:00"; target = the pregnancy).</summary>
+    PregnancyCheckup,
 
     /// <summary>"Hasan bir şey istedi: Bez" with "Ben alırım": a relative added a need on Kolay mod (target = the first item).</summary>
     ElderNeedAdded,

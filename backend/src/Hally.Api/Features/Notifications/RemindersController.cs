@@ -21,7 +21,8 @@ public class CreateReminderRequestValidator : AbstractValidator<CreateReminderRe
 {
     public CreateReminderRequestValidator()
     {
-        RuleFor(x => x.Target).IsInEnum();
+        // Pregnancy check-up reminders are made by the check-up itself (only its viewers may know about it).
+        RuleFor(x => x.Target).Must(t => t is ReminderTarget.Task or ReminderTarget.Event);
         RuleFor(x => x.TargetId).NotEmpty();
     }
 }
@@ -36,7 +37,8 @@ public class RemindersController(HallyDbContext db, IAnalytics analytics, Billin
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<ReminderDto>>> List(Guid familyId, [FromQuery] Guid? targetId, CancellationToken ct)
     {
-        var query = db.Reminders.AsNoTracking().Where(r => r.FamilyId == familyId && r.Status == ReminderStatus.Scheduled);
+        var query = db.Reminders.AsNoTracking()
+            .Where(r => r.FamilyId == familyId && r.Status == ReminderStatus.Scheduled && r.Target != ReminderTarget.PregnancyCheckup);
         if (targetId is { } t)
         {
             query = query.Where(r => r.TargetId == t);

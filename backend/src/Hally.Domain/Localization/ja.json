@@ -304,6 +304,8 @@
   "pregnancy.firstKick.body": "{by}さんが初めての胎動を感じました。ベビーブックに記録しました。",
   "pregnancy.firstKick.title": "{baby}が初めて動きました！",
   "pregnancy.ourBaby": "赤ちゃん",
+  "pregnancy.ride.body": "{checkup} · {when}",
+  "pregnancy.ride.title": "{by}さんが送ってくれます",
   "prep.done.body": "準備した人：{name}",
   "prep.done.title": "✓ {title} 準備完了",
   "prep.evening.bag": "{name}：学校のかばん",

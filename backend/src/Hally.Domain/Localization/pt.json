@@ -304,6 +304,8 @@
   "pregnancy.firstKick.body": "{by} sentiu o primeiro movimento. Já está no diário do bebê.",
   "pregnancy.firstKick.title": "{baby} se mexeu pela primeira vez!",
   "pregnancy.ourBaby": "Nosso bebê",
+  "pregnancy.ride.body": "{checkup} · {when}",
+  "pregnancy.ride.title": "{by} vai levar você",
   "prep.done.body": "Preparada por {name}",
   "prep.done.title": "✓ {title} pronta",
   "prep.evening.bag": "{name}: mochila da escola",
