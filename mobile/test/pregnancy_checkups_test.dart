@@ -1,0 +1,342 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:hally/core/auth/auth_repository.dart';
+import 'package:hally/core/design/theme.dart';
+import 'package:hally/features/expecting/pregnancy.dart';
+import 'package:hally/features/expecting/pregnancy_checkups.dart';
+import 'package:hally/features/family/family_repository.dart';
+import 'package:hally/l10n/gen/app_localizations.dart';
+
+const _members = [
+  FamilyMember(userId: 'u1', displayName: 'Güler', role: 'Parent'),
+  FamilyMember(userId: 'u2', displayName: 'Mert', role: 'Parent'),
+];
+
+const _family = FamilyDetails(
+    id: 'f1', name: 'Yılmaz', timeZoneId: 'Europe/Istanbul', members: _members, children: [], caresForChildren: true, caresForElders: false);
+
+Pregnancy _preg({bool mine = true}) => Pregnancy(
+      id: 'p1',
+      view: PregnancyView.full,
+      mine: mine,
+      carrierUserId: 'u1',
+      carrierName: 'Güler',
+      nickname: 'Fıstık',
+      dueDate: DateTime.now().add(const Duration(days: 112)),
+      dueMonth: '2027-04',
+      daysLeft: 112,
+      week: 24,
+      dayOfWeek: 0,
+      trimester: 2,
+      sharing: mine ? const {'u2': PregnancyView.full} : null,
+    );
+
+DateTime _day(int days, int hour, [int minute = 0]) {
+  final n = DateTime.now();
+  return DateTime(n.year, n.month, n.day + days, hour, minute);
+}
+
+List<PregnancyCheckup> _sample() => [
+      PregnancyCheckup(
+          id: 'c0',
+          kind: CheckupKind.routine,
+          title: 'Rutin kontrol',
+          at: _day(-8, 11),
+          doctor: 'Dr. Kaya',
+          result: 'Her şey yolunda, tansiyon normal.'),
+      PregnancyCheckup(
+        id: 'c1',
+        kind: CheckupKind.test,
+        title: 'Şeker yükleme testi',
+        at: _day(2, 9),
+        doctor: 'Dr. Kaya',
+        place: 'Merkez Hst.',
+        remindMinutes: const [1440, 120],
+        driverUserId: 'u2',
+        questions: const [
+          CheckupQuestion(id: 'q1', text: 'Testten önce ne kadar aç kalmalıyım?'),
+          CheckupQuestion(id: 'q2', text: 'Demir ilacına devam mı?', done: true),
+          CheckupQuestion(id: 'q3', text: 'Spor yapabilir miyim?'),
+        ],
+        createdByUserId: 'u1',
+      ),
+      PregnancyCheckup(id: 'c2', kind: CheckupKind.ultrasound, title: 'Ultrason (2. düzey)', at: _day(21, 14, 30), createdByUserId: 'u1'),
+      PregnancyCheckup(id: 'c3', kind: CheckupKind.routine, title: 'Rutin kontrol', at: _day(31, 11), remindMinutes: const [1440], createdByUserId: 'u1'),
+    ];
+
+class _Repo implements PregnancyCheckupRepository {
+  _Repo(this.items);
+
+  List<PregnancyCheckup> items;
+  CheckupDraft? created;
+  final rides = <(String, bool)>[];
+  final questions = <String>[];
+
+  PregnancyCheckup _get(String id) => items.firstWhere((c) => c.id == id);
+
+  @override
+  Future<List<PregnancyCheckup>> list(String familyId, String pregnancyId) async => items;
+
+  @override
+  Future<PregnancyCheckup> create(String familyId, String pregnancyId, CheckupDraft draft) async {
+    created = draft;
+    final c = PregnancyCheckup(id: 'n${items.length}', kind: draft.kind, title: draft.title, at: draft.at, remindMinutes: draft.remindMinutes);
+    items = [...items, c];
+    return c;
+  }
+
+  @override
+  Future<PregnancyCheckup> update(String familyId, String pregnancyId, String checkupId, CheckupDraft draft) async => _get(checkupId);
+
+  @override
+  Future<void> delete(String familyId, String pregnancyId, String checkupId) async => items = items.where((c) => c.id != checkupId).toList();
+
+  @override
+  Future<PregnancyCheckup> ride(String familyId, String pregnancyId, String checkupId, {required bool take}) async {
+    rides.add((checkupId, take));
+    return _get(checkupId);
+  }
+
+  @override
+  Future<PregnancyCheckup> setResult(String familyId, String pregnancyId, String checkupId, String? result) async => _get(checkupId);
+
+  @override
+  Future<PregnancyCheckup> addQuestion(String familyId, String pregnancyId, String checkupId, String text) async {
+    questions.add(text);
+    return _get(checkupId);
+  }
+
+  @override
+  Future<PregnancyCheckup> setQuestionDone(String familyId, String pregnancyId, String checkupId, String questionId, bool done) async =>
+      _get(checkupId);
+
+  @override
+  Future<PregnancyCheckup> deleteQuestion(String familyId, String pregnancyId, String checkupId, String questionId) async => _get(checkupId);
+}
+
+class _Pregnancies implements PregnancyRepository {
+  _Pregnancies(this.items);
+
+  final List<Pregnancy> items;
+
+  @override
+  Future<List<Pregnancy>> list(String familyId, {bool archived = false}) async => items;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+Future<ProviderContainer> _container(_Repo repo, {bool mine = true, String me = 'u1'}) async {
+  final c = ProviderContainer(overrides: [
+    meProvider.overrideWith((ref) async => Me(id: me, displayName: me == 'u1' ? 'Güler' : 'Mert', locale: 'tr', families: const [FamilyRef(id: 'f1', name: 'Yılmaz')])),
+    familyProvider.overrideWith((ref, id) async => _family),
+    pregnancyRepositoryProvider.overrideWithValue(_Pregnancies([_preg(mine: mine)])),
+    pregnancyCheckupRepositoryProvider.overrideWithValue(repo),
+  ]);
+  await c.read(familyProvider('f1').future);
+  await c.read(pregnanciesProvider('f1').future);
+  await c.read(meProvider.future);
+  return c;
+}
+
+Widget _app(ProviderContainer c, Widget home, {Brightness brightness = Brightness.light}) => UncontrolledProviderScope(
+      container: c,
+      child: RepaintBoundary(
+        key: const Key('shotRoot'),
+        child: MaterialApp.router(
+          debugShowCheckedModeBanner: false,
+          theme: buildHallyTheme(brightness),
+          locale: const Locale('tr'),
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          routerConfig: GoRouter(routes: [GoRoute(path: '/', builder: (_, __) => home)]),
+        ),
+      ),
+    );
+
+void _phone(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1080, 2340);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+}
+
+/// With SHOTS=dir, saves a PNG of the screen for review.
+Future<void> _shot(WidgetTester tester, String name) async {
+  final dir = Platform.environment['SHOTS'];
+  if (dir == null) return;
+  await tester.runAsync(() async {
+    final render = tester.renderObject<RenderRepaintBoundary>(find.byKey(const Key('shotRoot')));
+    final image = await render.toImage(pixelRatio: 2);
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    File('$dir/$name.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+  });
+}
+
+Future<void> _loadFonts() async {
+  if (Platform.environment['SHOTS'] == null) return;
+  Future<void> family(String name, List<String> files) async {
+    final loader = FontLoader(name);
+    for (final f in files) {
+      loader.addFont(Future.value(ByteData.sublistView(File(f).readAsBytesSync())));
+    }
+    await loader.load();
+  }
+
+  await family('Plus Jakarta Sans', [for (final w in [400, 500, 600, 700, 800]) 'assets/fonts/PlusJakartaSans-$w.ttf']);
+  await family('Bricolage Grotesque', ['assets/fonts/BricolageGrotesque-800.ttf']);
+  await family('PhosphorLight', ['assets/fonts/PhosphorLight.ttf']);
+  final flutterRoot = Platform.environment['FLUTTER_ROOT'];
+  if (flutterRoot != null) {
+    await family('MaterialIcons', ['$flutterRoot/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);
+  }
+}
+
+void main() {
+  setUpAll(_loadFonts);
+
+  test('a check-up reads the server answer; reminders read as words', () async {
+    final c = PregnancyCheckup.fromJson(const {
+      'id': 'c',
+      'kind': 'Ultrasound',
+      'title': 'Ultrason',
+      'at': '2027-01-05T11:30:00Z',
+      'remindMinutes': [1440, 120],
+      'questions': [
+        {'id': 'q', 'text': 'Cinsiyet?', 'done': false}
+      ],
+    });
+    expect(c.kind, CheckupKind.ultrasound);
+    expect(c.questions.single.text, 'Cinsiyet?');
+    final l10n = await AppLocalizations.delegate.load(const Locale('tr'));
+    expect(checkupRemindersText(l10n, c.remindMinutes), '1 gün önce + 2 sa önce');
+  });
+
+  testWidgets('upcoming, past and results; she sees who takes her', (tester) async {
+    _phone(tester);
+    final c = await _container(_Repo(_sample()));
+    addTearDown(c.dispose);
+    await tester.pumpWidget(_app(c, const PregnancyCheckupsScreen(familyId: 'f1', pregnancyId: 'p1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Şeker yükleme testi'), findsOneWidget);
+    expect(find.text('Mert götürüyor'), findsOneWidget);
+    expect(find.text('Sorular (3)'), findsOneWidget);
+    expect(find.text('Kim götürecek: henüz kimse'), findsNWidgets(2));
+    expect(find.byKey(const Key('checkups.take.c2')), findsNothing, reason: 'she does not take herself');
+    await tester.scrollUntilVisible(find.byKey(const Key('checkups.noAdvice')), 300, scrollable: find.byType(Scrollable).first);
+    expect(find.byKey(const Key('checkups.noAdvice')), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Sonuçlar'), -300, scrollable: find.byType(Scrollable).first);
+
+    await tester.tap(find.text('Sonuçlar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sonuç: Her şey yolunda, tansiyon normal.'), findsOneWidget);
+    expect(find.text('Şeker yükleme testi'), findsNothing);
+  });
+
+  testWidgets('her partner says "Ben götürürüm"', (tester) async {
+    _phone(tester);
+    final repo = _Repo(_sample());
+    final c = await _container(repo, mine: false, me: 'u2');
+    addTearDown(c.dispose);
+    await tester.pumpWidget(_app(c, const PregnancyCheckupsScreen(familyId: 'f1', pregnancyId: 'p1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Sen götürüyorsun'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('checkups.take.c2')));
+    await tester.pumpAndSettle();
+    expect(repo.rides, [('c2', true)]);
+  });
+
+  testWidgets('adding a check-up: the kind names it, two reminders by default', (tester) async {
+    _phone(tester);
+    final repo = _Repo([]);
+    final c = await _container(repo);
+    addTearDown(c.dispose);
+    await tester.pumpWidget(_app(c, const PregnancyCheckupsScreen(familyId: 'f1', pregnancyId: 'p1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Yaklaşan kontrol yok'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('checkups.add')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('checkupForm.kind.Test')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(find.byKey(const Key('checkupForm.save'))).onPressed, isNull, reason: 'no day and time yet');
+    await tester.tap(find.byKey(const Key('checkupForm.day')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tamam'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('checkupForm.time')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tamam'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('checkupForm.save')));
+    await tester.tap(find.byKey(const Key('checkupForm.save')));
+    await tester.pumpAndSettle();
+    expect(repo.created?.title, 'Test');
+    expect(repo.created?.kind, CheckupKind.test);
+    expect(repo.created?.remindMinutes, [1440, 120]);
+  });
+
+  testWidgets('the sheet keeps "Doktora soracaklarım"', (tester) async {
+    _phone(tester);
+    final repo = _Repo(_sample());
+    final c = await _container(repo);
+    addTearDown(c.dispose);
+    await tester.pumpWidget(_app(c, const PregnancyCheckupsScreen(familyId: 'f1', pregnancyId: 'p1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Şeker yükleme testi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Doktora soracaklarım'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('checkupSheet.questionField')), 'Ne zaman sonuç çıkar?');
+    await tester.tap(find.byKey(const Key('checkupSheet.addQuestion')));
+    await tester.pumpAndSettle();
+    expect(repo.questions, ['Ne zaman sonuç çıkar?']);
+  });
+
+  for (final b in Brightness.values) {
+    final suffix = b == Brightness.dark ? '-koyu' : '';
+    testWidgets('check-up screens render in ${b.name} mode', (tester) async {
+      _phone(tester);
+      final c = await _container(_Repo(_sample()));
+      addTearDown(c.dispose);
+      await tester.pumpWidget(_app(c, const PregnancyCheckupsScreen(familyId: 'f1', pregnancyId: 'p1'), brightness: b));
+      await tester.pumpAndSettle();
+      await _shot(tester, '1-kontroller$suffix');
+
+      await tester.tap(find.text('Şeker yükleme testi'));
+      await tester.pumpAndSettle();
+      await _shot(tester, '2-kontrol-ayrinti$suffix');
+      Navigator.of(tester.element(find.byKey(const Key('checkupSheet.questionField')))).pop();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('checkups.add')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('checkupForm.kind.Ultrasound')));
+      await tester.enterText(find.byKey(const Key('checkupForm.doctor')), 'Dr. Kaya');
+      await tester.pumpAndSettle();
+      await _shot(tester, '3-kontrol-ekle$suffix');
+      Navigator.of(tester.element(find.byKey(const Key('checkupForm.save')))).pop();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Sonuçlar'));
+      await tester.pumpAndSettle();
+      await _shot(tester, '4-sonuclar$suffix');
+
+      final partner = await _container(_Repo(_sample()), mine: false, me: 'u2');
+      addTearDown(partner.dispose);
+      await tester.pumpWidget(_app(partner, const PregnancyCheckupsScreen(familyId: 'f1', pregnancyId: 'p1'), brightness: b));
+      await tester.pumpAndSettle();
+      await _shot(tester, '5-es-tarafi$suffix');
+    });
+  }
+}
