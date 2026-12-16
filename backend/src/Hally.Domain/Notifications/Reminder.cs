@@ -279,6 +279,9 @@ public enum NotificationKind
     /// <summary>A check-up reminder ("Şeker yükleme testi, yarın 09:00"; target = the pregnancy).</summary>
     PregnancyCheckup,
 
+    /// <summary>"Güler sana bir hazırlık işi verdi: Ana kucağı" (target = the pregnancy).</summary>
+    PregnancyPrep,
+
     /// <summary>"Hasan bir şey istedi: Bez" with "Ben alırım": a relative added a need on Kolay mod (target = the first item).</summary>
     ElderNeedAdded,
 

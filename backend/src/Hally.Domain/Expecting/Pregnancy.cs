@@ -91,6 +91,11 @@ public class Pregnancy : Entity
 
     public bool Active => BornAt is null && ClosedAt is null;
 
+    /// <summary>The "Hazırlık" lists were filled with Hally's suggestions once; emptying them does not bring them back.</summary>
+    public bool PrepSeeded { get; private set; }
+
+    public void MarkPrepSeeded() => PrepSeeded = true;
+
     /// <summary>Closes the record quietly: the countdown, week card and reminders go, and no one else sees it any more.</summary>
     public void Close(DateTimeOffset now)
     {

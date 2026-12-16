@@ -25,6 +25,7 @@ import 'features/auth/sign_in_screen.dart';
 import 'features/billing/paywall_screen.dart';
 import 'features/points/points_screen.dart';
 import 'features/expecting/pregnancy_checkups.dart' show PregnancyCheckupsRoute;
+import 'features/expecting/pregnancy_prep.dart' show PregnancyPrepListRoute, PregnancyPrepRoute;
 import 'features/expecting/pregnancy_kicks.dart' show PregnancyKicksRoute;
 import 'features/expecting/pregnancy_screens.dart' show PregnancyRoute;
 import 'features/privacy/consents.dart';
@@ -214,6 +215,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/care-people', builder: (_, __) => const CarePeopleRoute()),
       GoRoute(path: '/pregnancy/:id/weeks', builder: (_, s) => PregnancyRoute(pregnancyId: s.pathParameters['id']!)),
       GoRoute(path: '/pregnancy/:id/checkups', builder: (_, s) => PregnancyCheckupsRoute(pregnancyId: s.pathParameters['id']!)),
+      GoRoute(path: '/pregnancy/:id/prep', builder: (_, s) => PregnancyPrepRoute(pregnancyId: s.pathParameters['id']!)),
+      GoRoute(
+          path: '/pregnancy/:id/prep/:list',
+          builder: (_, s) => PregnancyPrepListRoute(pregnancyId: s.pathParameters['id']!, list: s.pathParameters['list']!)),
       GoRoute(path: '/pregnancy/:id/kicks', builder: (_, s) => PregnancyKicksRoute(pregnancyId: s.pathParameters['id']!)),
       GoRoute(path: '/pregnancy/:id/memories', builder: (_, s) => PregnancyKicksRoute(pregnancyId: s.pathParameters['id']!, memories: true)),
       GoRoute(path: '/pregnancy/:id/sharing', builder: (_, s) => PregnancyRoute(pregnancyId: s.pathParameters['id']!, sharing: true)),
