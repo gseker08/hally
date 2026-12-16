@@ -73,6 +73,7 @@ String? notificationRoute(String? kind, {String? targetKind, String? targetId, S
     'PregnancyFirstKick' || 'PregnancyFeltToo' when id != null => '/pregnancy/$id/kicks',
     'PregnancyCheckup' || 'PregnancyRide' when id != null => '/pregnancy/$id/checkups',
     'PregnancyPrep' when id != null => '/pregnancy/$id/prep',
+    'PregnancyHelp' || 'PregnancyHelpTaken' || 'PregnancySupport' when id != null => '/pregnancy/$id/help',
     'ProfilePaused' => '/care-people',
     'TrialEnding' => '/plan',
     'ReferralJoined' => '/invite-family',
