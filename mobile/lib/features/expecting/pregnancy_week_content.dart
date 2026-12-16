@@ -62,10 +62,13 @@ String _num(double v) => v < 10 ? v.toStringAsFixed(1).replaceAll('.0', '') : v.
 /// "Bu hafta bebeğinde" and "Bu hafta sende" for [week]. [carrierName] is set when someone else is reading
 /// (their partner): the second part is then about them by name.
 class PregnancyWeekCards extends ConsumerWidget {
-  const PregnancyWeekCards({super.key, required this.week, this.carrierName});
+  const PregnancyWeekCards({super.key, required this.week, this.carrierName, this.babyCount = 1});
 
   final int week;
   final String? carrierName;
+
+  /// Twins and more: the size is per baby, with a note that each may be a little smaller.
+  final int babyCount;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -116,10 +119,9 @@ class PregnancyWeekCards extends ConsumerWidget {
                 Text(c.size, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                 if (c.lengthCm != null)
                   Text(
-                      c.weightG == null
-                          ? l10n.pregnancyWeekLength(_num(c.lengthCm!))
-                          : l10n.pregnancyWeekLengthWeight(_num(c.lengthCm!), c.weightG!),
+                      c.weightG == null ? l10n.pregnancyWeekLength(_num(c.lengthCm!)) : l10n.pregnancyWeekLengthWeight(_num(c.lengthCm!), c.weightG!),
                       style: mute),
+                if (babyCount > 1) Text(l10n.pregnancyWeekMultipleNote, key: const Key('pregnancyWeeks.multipleNote'), style: mute),
               ]),
             ),
           ]),
@@ -127,7 +129,8 @@ class PregnancyWeekCards extends ConsumerWidget {
       ),
       HallySectionHeader(title: l10n.pregnancyWeekBaby, color: HallyModule.health),
       list(const Key('pregnancyWeeks.baby'), c.baby, HallyModule.health, HallyIcons.baby),
-      HallySectionHeader(title: carrierName == null ? l10n.pregnancyWeekMother : l10n.pregnancyWeekMotherOf(carrierName!), color: HallyModule.calendar),
+      HallySectionHeader(
+          title: carrierName == null ? l10n.pregnancyWeekMother : l10n.pregnancyWeekMotherOf(carrierName!), color: HallyModule.calendar),
       list(const Key('pregnancyWeeks.mother'), c.mother, HallyModule.calendar, HallyIcons.heart),
       const SizedBox(height: HallySpace.sm),
       Text(l10n.pregnancyWeekSource, key: const Key('pregnancyWeeks.source'), style: mute),

@@ -45,36 +45,71 @@ public record PregnancyDto(
     DateTimeOffset? BornAt,
     Guid? BornChildId,
     IReadOnlyList<PregnancyViewerDto>? Sharing,
-    DateTimeOffset? ClosedAt = null);
+    DateTimeOffset? ClosedAt = null,
+    int BabyCount = 1,
+    IReadOnlyList<string?>? Nicknames = null,
+    IReadOnlyList<Guid>? BornChildIds = null);
 
 /// <param name="Consent">The pregnant person's explicit consent (KVKK) for keeping this health data; required.</param>
 /// <param name="Version">Which version of the consent text was shown.</param>
-public record CreatePregnancyRequest(string? Nickname, DateOnly DueDate, bool Consent, string? Version = null);
+/// <param name="BabyCount">1, or 2 for twins, 3 for triplets… (up to 6).</param>
+/// <param name="Nicknames">One per baby ("Fıstık", "Badem"); null or empty for a baby without one. When given, it wins
+/// over <paramref name="Nickname"/>.</param>
+public record CreatePregnancyRequest(string? Nickname, DateOnly DueDate, bool Consent, string? Version = null, int BabyCount = 1,
+    IReadOnlyList<string?>? Nicknames = null);
 
-public record UpdatePregnancyRequest(string? Nickname, DateOnly DueDate);
+/// <param name="BabyCount">Left out: unchanged.</param>
+public record UpdatePregnancyRequest(string? Nickname, DateOnly DueDate, int? BabyCount = null, IReadOnlyList<string?>? Nicknames = null);
+
+/// <summary>One baby of twins (or more) in "Bebek doğdu".</summary>
+public record BornBabyRequest(string FirstName, decimal? WeightKg = null, decimal? HeightCm = null, string? Color = null);
 
 public record SharePregnancyRequest(IReadOnlyList<PregnancyViewerDto> Viewers, bool ShowToChildren);
 
 /// <param name="KeepRecords">Keep the pregnancy as an archive (true) or delete it now.</param>
 /// <param name="HealthConsent">A parent's consent for the baby's health card; needed when a weight or length is given.</param>
-public record PregnancyBornRequest(string FirstName, DateOnly BornOn, decimal? WeightKg = null, decimal? HeightCm = null, bool KeepRecords = true,
-    bool HealthConsent = false, string? Color = null);
+/// <param name="Babies">Twins and more: one entry per baby, each becoming its own child profile. When given, it is used
+/// instead of <paramref name="FirstName"/>/<paramref name="WeightKg"/>/<paramref name="HeightCm"/>/<paramref name="Color"/>.</param>
+public record PregnancyBornRequest(string? FirstName, DateOnly BornOn, decimal? WeightKg = null, decimal? HeightCm = null, bool KeepRecords = true,
+    bool HealthConsent = false, string? Color = null, IReadOnlyList<BornBabyRequest>? Babies = null)
+{
+    public IReadOnlyList<BornBabyRequest> AllBabies => Babies is { Count: > 0 } ? Babies : [new BornBabyRequest(FirstName ?? "", WeightKg, HeightCm, Color)];
+}
+
+/// <summary>"Bebek doğdu" answer: the new child profiles (one for a single baby).</summary>
+public record PregnancyBornDto(IReadOnlyList<ChildDto> Children);
 
 /// <summary>What a child's phone shows: "Kardeşin geliyor" and the days left (nothing else).</summary>
 public record SiblingCountdownDto(int DaysLeft);
 
 public class CreatePregnancyRequestValidator : AbstractValidator<CreatePregnancyRequest>
 {
-    public CreatePregnancyRequestValidator() => RuleFor(x => x.Nickname).MaximumLength(Pregnancy.MaxNickname);
+    public CreatePregnancyRequestValidator()
+    {
+        RuleFor(x => x.Nickname).MaximumLength(Pregnancy.MaxNickname);
+        RuleFor(x => x.BabyCount).InclusiveBetween(1, Pregnancy.MaxBabies);
+    }
+}
+
+public class BornBabyRequestValidator : AbstractValidator<BornBabyRequest>
+{
+    public BornBabyRequestValidator()
+    {
+        RuleFor(x => x.FirstName).NotEmpty().MaximumLength(40);
+        RuleFor(x => x.WeightKg).InclusiveBetween(0.3m, 8m).When(x => x.WeightKg is not null);
+        RuleFor(x => x.HeightCm).InclusiveBetween(25m, 70m).When(x => x.HeightCm is not null);
+    }
 }
 
 public class PregnancyBornRequestValidator : AbstractValidator<PregnancyBornRequest>
 {
     public PregnancyBornRequestValidator()
     {
-        RuleFor(x => x.FirstName).NotEmpty().MaximumLength(40);
+        RuleFor(x => x.FirstName).NotEmpty().MaximumLength(40).When(x => x.Babies is not { Count: > 0 });
         RuleFor(x => x.WeightKg).InclusiveBetween(0.3m, 8m).When(x => x.WeightKg is not null);
         RuleFor(x => x.HeightCm).InclusiveBetween(25m, 70m).When(x => x.HeightCm is not null);
+        RuleFor(x => x.Babies!.Count).LessThanOrEqualTo(Pregnancy.MaxBabies).When(x => x.Babies is not null);
+        RuleForEach(x => x.Babies).SetValidator(new BornBabyRequestValidator());
     }
 }
 
@@ -116,7 +151,7 @@ public class PregnancyService(HallyDbContext db, TimeProvider clock)
 
         var now = clock.GetUtcNow();
         var today = FamilyTimeZone.LocalDate(now, await db.FamilyTimeZoneAsync(familyId, ct));
-        var pregnancy = new Pregnancy(familyId, userId, request.Nickname, request.DueDate, today, now);
+        var pregnancy = new Pregnancy(familyId, userId, request.Nickname, request.DueDate, today, now, request.BabyCount, request.Nicknames);
         db.Pregnancies.Add(pregnancy);
         db.ConsentRecords.Add(new ConsentRecord(ConsentKind.Pregnancy, ConsentAction.Given, userId, familyId, null, "self",
             request.Version ?? ConsentTexts.Current, now));
@@ -128,7 +163,7 @@ public class PregnancyService(HallyDbContext db, TimeProvider clock)
     {
         var p = await FindOwnAsync(familyId, id, userId, ct);
         var today = FamilyTimeZone.LocalDate(clock.GetUtcNow(), await db.FamilyTimeZoneAsync(familyId, ct));
-        p.Update(request.Nickname, request.DueDate, today);
+        p.Update(request.Nickname, request.DueDate, today, request.BabyCount, request.Nicknames);
         await db.SaveChangesAsync(ct);
         return (await ToDtosAsync(familyId, [p], userId, ct))[0];
     }
@@ -171,9 +206,9 @@ public class PregnancyService(HallyDbContext db, TimeProvider clock)
         return (await ToDtosAsync(familyId, [p], userId, ct))[0];
     }
 
-    /// <summary>"Bebek doğdu": the baby becomes a child profile. The pregnant person or a parent who sees everything can
-    /// do it (often the partner, from the hospital corridor).</summary>
-    public async Task<ChildDto> BornAsync(Guid familyId, Guid id, PregnancyBornRequest request, Guid userId, CancellationToken ct)
+    /// <summary>"Bebek doğdu": the baby becomes a child profile (twins: one profile each). The pregnant person or a
+    /// parent who sees everything can do it (often the partner, from the hospital corridor).</summary>
+    public async Task<PregnancyBornDto> BornAsync(Guid familyId, Guid id, PregnancyBornRequest request, Guid userId, CancellationToken ct)
     {
         var p = await FindVisibleAsync(familyId, id, userId, ct, tracked: true);
         if (p.ViewOf(userId) != PregnancyView.Full)
@@ -193,29 +228,39 @@ public class PregnancyService(HallyDbContext db, TimeProvider clock)
             throw new DomainException("pregnancy.born_on_invalid", "Check the birth date.");
         }
 
-        var wantsHealth = request.WeightKg is not null || request.HeightCm is not null;
-        if (wantsHealth && !request.HealthConsent)
+        var babies = request.AllBabies;
+        if (babies.Count > p.BabyCount)
+        {
+            throw new DomainException("pregnancy.baby_count_invalid", "Choose how many babies.");
+        }
+
+        if (babies.Any(b => b.WeightKg is not null || b.HeightCm is not null) && !request.HealthConsent)
         {
             throw new DomainException("health.consent_required", "Give your consent to keep the baby's health card.");
         }
 
         var family = await db.Families.Include(f => f.Children).FirstAsync(f => f.Id == familyId, ct);
-        var child = family.AddChild(request.FirstName, request.BornOn.Year, request.Color);
-        if (request.HealthConsent)
+        var children = new List<Child>();
+        foreach (var baby in babies)
         {
-            child.GiveHealthConsent(HealthConsentMode.Parent, userId, now);
-            db.ConsentRecords.Add(new ConsentRecord(ConsentKind.Health, ConsentAction.Given, userId, familyId, child.Id, "parent",
-                ConsentTexts.Current, now));
-        }
+            var child = family.AddChild(baby.FirstName, request.BornOn.Year, baby.Color);
+            children.Add(child);
+            if (request.HealthConsent)
+            {
+                child.GiveHealthConsent(HealthConsentMode.Parent, userId, now);
+                db.ConsentRecords.Add(new ConsentRecord(ConsentKind.Health, ConsentAction.Given, userId, familyId, child.Id, "parent",
+                    ConsentTexts.Current, now));
+            }
 
-        if (wantsHealth)
-        {
-            db.GrowthMeasurements.Add(new GrowthMeasurement(familyId, child.Id, request.BornOn, request.HeightCm, request.WeightKg, null, userId, today, now));
+            if (baby.WeightKg is not null || baby.HeightCm is not null)
+            {
+                db.GrowthMeasurements.Add(new GrowthMeasurement(familyId, child.Id, request.BornOn, baby.HeightCm, baby.WeightKg, null, userId, today, now));
+            }
         }
 
         if (request.KeepRecords)
         {
-            p.Born(child.Id, now);
+            p.Born(children.Select(c => c.Id).ToList(), now);
         }
         else
         {
@@ -223,7 +268,7 @@ public class PregnancyService(HallyDbContext db, TimeProvider clock)
             db.ConsentRecords.Add(new ConsentRecord(ConsentKind.Pregnancy, ConsentAction.Withdrawn, userId, familyId, null, null, ConsentTexts.Current, now));
         }
         await db.SaveChangesAsync(ct);
-        return ChildDto.From(child);
+        return new PregnancyBornDto(children.Select(ChildDto.From).ToList());
     }
 
     /// <summary>"Hamilelik kaydını kapat" (not a birth): with <paramref name="keepRecords"/> the record stays in the pregnant
@@ -310,7 +355,8 @@ public class PregnancyService(HallyDbContext db, TimeProvider clock)
                 p.ShowToChildren, p.BornAt, p.BornChildId,
                 mine
                     ? p.FullViewers.Select(v => new PregnancyViewerDto(v, "Full")).Concat(p.CountdownViewers.Select(v => new PregnancyViewerDto(v, "Countdown"))).ToList()
-                    : null, p.ClosedAt);
+                    : null, p.ClosedAt, p.BabyCount,
+                Enumerable.Range(0, p.BabyCount).Select(p.NicknameOf).ToList(), full ? p.BornChildIds : null);
         }).ToList();
     }
 }
@@ -348,8 +394,14 @@ public class PregnanciesController(PregnancyService pregnancies) : ControllerBas
     [HttpPost("{id:guid}/born")]
     [Idempotent]
     [ProducesResponseType<ChildDto>(201)]
-    public async Task<IActionResult> Born(Guid familyId, Guid id, PregnancyBornRequest request, CancellationToken ct) =>
-        StatusCode(201, await pregnancies.BornAsync(familyId, id, request, User.UserId(), ct));
+    [ProducesResponseType<PregnancyBornDto>(201)]
+    public async Task<IActionResult> Born(Guid familyId, Guid id, PregnancyBornRequest request, CancellationToken ct)
+    {
+        var born = await pregnancies.BornAsync(familyId, id, request, User.UserId(), ct);
+
+        // A request with "babies" (twins and more) gets every child; the single-baby form keeps its old answer.
+        return StatusCode(201, request.Babies is { Count: > 0 } ? born : born.Children[0]);
+    }
 
     [HttpPost("{id:guid}/close")]
     public async Task<IActionResult> Close(Guid familyId, Guid id, ClosePregnancyRequest request, CancellationToken ct)

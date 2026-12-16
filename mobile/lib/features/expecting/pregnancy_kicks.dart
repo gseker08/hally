@@ -12,11 +12,11 @@ import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../family/family_repository.dart';
 import 'pregnancy.dart';
-import 'pregnancy_screens.dart' show pregnancyErrorText;
+import 'pregnancy_screens.dart' show pregnancyBabyColor, pregnancyErrorText;
 
 /// "Kıpırdadı!": the time a movement was felt. Hally shows the pattern only; no count target and no "too few" alert.
 class PregnancyKick {
-  const PregnancyKick({required this.id, required this.at, this.note, this.first = false, this.feltBy = const []});
+  const PregnancyKick({required this.id, required this.at, this.note, this.first = false, this.feltBy = const [], this.baby});
 
   factory PregnancyKick.fromJson(Map<String, dynamic> j) => PregnancyKick(
         id: j['id'] as String,
@@ -24,9 +24,13 @@ class PregnancyKick {
         note: j['note'] as String?,
         first: j['first'] as bool? ?? false,
         feltBy: [for (final u in (j['feltBy'] as List? ?? const [])) u as String],
+        baby: j['baby'] as int?,
       );
 
   final String id;
+
+  /// Twins and more: which baby (0-based); null for "Bilmiyorum".
+  final int? baby;
   final DateTime at;
   final String? note;
   final bool first;
@@ -37,7 +41,8 @@ class PregnancyKick {
 
 /// "İlkler": a page of the baby book.
 class PregnancyMemory {
-  const PregnancyMemory({required this.id, required this.kind, this.title, required this.on, required this.week, this.note, this.feltBy = const [], this.kickId});
+  const PregnancyMemory(
+      {required this.id, required this.kind, this.title, required this.on, required this.week, this.note, this.feltBy = const [], this.kickId});
 
   factory PregnancyMemory.fromJson(Map<String, dynamic> j) => PregnancyMemory(
         id: j['id'] as String,
@@ -67,8 +72,9 @@ class PregnancyMemory {
 abstract interface class PregnancyKickRepository {
   Future<List<PregnancyKick>> kicks(String familyId, String pregnancyId, {int days = 7});
 
-  /// [notify]: for the very first one, tell whom she shares everything with.
-  Future<PregnancyKick> add(String familyId, String pregnancyId, {String? note, bool notify = true});
+  /// [notify]: for the very first one, tell whom she shares everything with. [baby]: twins and more, which baby
+  /// (0-based); null for "Bilmiyorum".
+  Future<PregnancyKick> add(String familyId, String pregnancyId, {String? note, bool notify = true, int? baby});
 
   Future<void> delete(String familyId, String pregnancyId, String kickId);
 
@@ -105,8 +111,9 @@ class ApiPregnancyKickRepository implements PregnancyKickRepository {
       });
 
   @override
-  Future<PregnancyKick> add(String familyId, String pregnancyId, {String? note, bool notify = true}) => _call(() async {
-        final res = await _api.dio.post<Map<String, dynamic>>('${_base(familyId, pregnancyId)}/kicks', data: {'note': note, 'notify': notify});
+  Future<PregnancyKick> add(String familyId, String pregnancyId, {String? note, bool notify = true, int? baby}) => _call(() async {
+        final res =
+            await _api.dio.post<Map<String, dynamic>>('${_base(familyId, pregnancyId)}/kicks', data: {'note': note, 'notify': notify, 'baby': baby});
         return PregnancyKick.fromJson(res.data!);
       });
 
@@ -143,11 +150,11 @@ final pregnancyKickRepositoryProvider = Provider<PregnancyKickRepository>((ref) 
 
 typedef PregnancyKey = ({String familyId, String pregnancyId});
 
-final pregnancyKicksProvider = FutureProvider.autoDispose.family<List<PregnancyKick>, PregnancyKey>(
-    (ref, k) => ref.watch(pregnancyKickRepositoryProvider).kicks(k.familyId, k.pregnancyId));
+final pregnancyKicksProvider = FutureProvider.autoDispose
+    .family<List<PregnancyKick>, PregnancyKey>((ref, k) => ref.watch(pregnancyKickRepositoryProvider).kicks(k.familyId, k.pregnancyId));
 
-final pregnancyMemoriesProvider = FutureProvider.autoDispose.family<List<PregnancyMemory>, PregnancyKey>(
-    (ref, k) => ref.watch(pregnancyKickRepositoryProvider).memories(k.familyId, k.pregnancyId));
+final pregnancyMemoriesProvider = FutureProvider.autoDispose
+    .family<List<PregnancyMemory>, PregnancyKey>((ref, k) => ref.watch(pregnancyKickRepositoryProvider).memories(k.familyId, k.pregnancyId));
 
 /// How many kicks fell in each two-hour slot of the day (12 slots) over [kicks].
 List<int> kickPattern(Iterable<PregnancyKick> kicks) {
@@ -191,7 +198,7 @@ class PregnancyKicksScreen extends ConsumerWidget {
 
   PregnancyKey get _key => (familyId: familyId, pregnancyId: pregnancyId);
 
-  Future<void> _tap(BuildContext context, WidgetRef ref, Pregnancy p, {bool withNote = false}) async {
+  Future<void> _tap(BuildContext context, WidgetRef ref, Pregnancy p, {bool withNote = false, int? baby}) async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final memories = await ref.read(pregnancyMemoriesProvider(_key).future).catchError((_) => const <PregnancyMemory>[]);
@@ -202,13 +209,13 @@ class PregnancyKicksScreen extends ConsumerWidget {
         context: context,
         isScrollControlled: true,
         showDragHandle: true,
-        builder: (_) => _KickSheet(familyId: familyId, pregnancy: p, first: first),
+        builder: (_) => _KickSheet(familyId: familyId, pregnancy: p, first: first, baby: baby),
       );
       return;
     }
     HapticFeedback.mediumImpact();
     try {
-      final kick = await ref.read(pregnancyKickRepositoryProvider).add(familyId, p.id);
+      final kick = await ref.read(pregnancyKickRepositoryProvider).add(familyId, p.id, baby: baby);
       ref.invalidate(pregnancyKicksProvider(_key));
       messenger.removeCurrentSnackBar();
       messenger.showSnackBar(SnackBar(
@@ -328,36 +335,41 @@ class PregnancyKicksScreen extends ConsumerWidget {
                 padding: const EdgeInsets.all(HallySpace.md + 2),
                 decoration: BoxDecoration(color: HallyColors.softOf(HallyModule.health, b), borderRadius: BorderRadius.circular(HallyRadius.lg + 4)),
                 child: Column(children: [
-                  Text(l10n.pregnancyKicksAsk(name), textAlign: TextAlign.center, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                  Text(p.multiple ? l10n.pregnancyKicksWho : l10n.pregnancyKicksAsk(name),
+                      textAlign: TextAlign.center, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                   const SizedBox(height: HallySpace.md),
-                  Semantics(
-                    button: true,
-                    label: l10n.pregnancyKicksTap,
-                    child: GestureDetector(
-                      onLongPress: () => _tap(context, ref, p, withNote: true),
-                      child: HallyPressable(
-                        key: const Key('pregnancyKicks.tap'),
-                        onTap: () => _tap(context, ref, p),
-                        child: Container(
-                          width: 150,
-                          height: 150,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: theme.colorScheme.primary,
-                            boxShadow: [BoxShadow(color: theme.colorScheme.primary.withValues(alpha: 0.18), spreadRadius: 12)],
+                  if (p.multiple)
+                    _WhoMoved(pregnancy: p, onTap: (baby, withNote) => _tap(context, ref, p, withNote: withNote, baby: baby))
+                  else
+                    Semantics(
+                      button: true,
+                      label: l10n.pregnancyKicksTap,
+                      child: GestureDetector(
+                        onLongPress: () => _tap(context, ref, p, withNote: true),
+                        child: HallyPressable(
+                          key: const Key('pregnancyKicks.tap'),
+                          onTap: () => _tap(context, ref, p),
+                          child: Container(
+                            width: 150,
+                            height: 150,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: theme.colorScheme.primary,
+                              boxShadow: [BoxShadow(color: theme.colorScheme.primary.withValues(alpha: 0.18), spreadRadius: 12)],
+                            ),
+                            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                              Icon(HallyIcons.heartbeat, size: 36, color: theme.colorScheme.onPrimary),
+                              const SizedBox(height: 4),
+                              Text(l10n.pregnancyKicksTap,
+                                  style: TextStyle(
+                                      fontFamily: HallyFonts.display, fontWeight: FontWeight.w800, fontSize: 22, color: theme.colorScheme.onPrimary)),
+                            ]),
                           ),
-                          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                            Icon(HallyIcons.heartbeat, size: 36, color: theme.colorScheme.onPrimary),
-                            const SizedBox(height: 4),
-                            Text(l10n.pregnancyKicksTap,
-                                style: TextStyle(fontFamily: HallyFonts.display, fontWeight: FontWeight.w800, fontSize: 22, color: theme.colorScheme.onPrimary)),
-                          ]),
                         ),
                       ),
                     ),
-                  ),
                   const SizedBox(height: HallySpace.md + 4),
-                  Text(l10n.pregnancyKicksTapHint, textAlign: TextAlign.center, style: mute),
+                  Text(p.multiple ? l10n.pregnancyKicksWhoHint : l10n.pregnancyKicksTapHint, textAlign: TextAlign.center, style: mute),
                 ]),
               )
             else
@@ -374,6 +386,7 @@ class PregnancyKicksScreen extends ConsumerWidget {
                     key: Key('pregnancyKicks.kick.${k.id}'),
                     avatar: k.feltBy.isNotEmpty || (me != null && k.feltBy.contains(me)) ? const Icon(HallyIcons.handHeart, size: 18) : null,
                     label: Text([
+                      if (p.multiple) k.baby == null ? l10n.pregnancyKicksUnknown : pregnancyBabyName(l10n, p, k.baby!),
                       DateFormat.Hm().format(k.at),
                       if (k.note != null) k.note!,
                       if (k.feltBy.isNotEmpty) l10n.pregnancyKicksFeltBy(_names(family, k.feltBy)),
@@ -413,7 +426,8 @@ class PregnancyKicksScreen extends ConsumerWidget {
                   ]),
                   const SizedBox(height: 4),
                   Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                    for (final h in ['00', '06', '12', '18', '24']) Text(h, style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                    for (final h in ['00', '06', '12', '18', '24'])
+                      Text(h, style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                   ]),
                 ]),
               ),
@@ -437,6 +451,71 @@ class PregnancyKicksScreen extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Twins and more: "Kim kıpırdadı?" — a circle per baby in its own colour and "Bilmiyorum". A tap logs it; a long
+/// press adds a note.
+class _WhoMoved extends StatelessWidget {
+  const _WhoMoved({required this.pregnancy, required this.onTap});
+
+  final Pregnancy pregnancy;
+  final void Function(int? baby, bool withNote) onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final b = theme.brightness;
+    final p = pregnancy;
+    final size = p.babyCount <= 2 ? 100.0 : 84.0;
+
+    Widget circle(Key key, String label, Color? color, int? baby) => Semantics(
+          button: true,
+          label: label,
+          child: GestureDetector(
+            onLongPress: () => onTap(baby, true),
+            child: HallyPressable(
+              key: key,
+              onTap: () => onTap(baby, false),
+              child: Container(
+                width: size,
+                height: size,
+                alignment: Alignment.center,
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: color ?? theme.colorScheme.surface,
+                  border: color == null ? Border.all(color: HallyColors.accent(HallyColors.cherry, b), width: 2) : null,
+                  boxShadow: color == null ? null : [BoxShadow(color: color.withValues(alpha: 0.18), spreadRadius: 6)],
+                ),
+                // One line, shrunk to fit: "Bilmiyorum" must never break mid-word.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(label,
+                      maxLines: 1,
+                      style: TextStyle(
+                          fontFamily: HallyFonts.display,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16,
+                          color: color == null
+                              ? HallyColors.accent(HallyColors.cherryStrong, b)
+                              : (b == Brightness.dark ? HallyColors.canvasDark : Colors.white))),
+                ),
+              ),
+            ),
+          ),
+        );
+
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: HallySpace.sm + 4,
+      runSpacing: HallySpace.sm + 4,
+      children: [
+        for (var i = 0; i < p.babyCount; i++) circle(Key('pregnancyKicks.baby.$i'), pregnancyBabyName(l10n, p, i), pregnancyBabyColor(i, b), i),
+        circle(const Key('pregnancyKicks.unknown'), l10n.pregnancyKicksUnknown, null, null),
+      ],
     );
   }
 }
@@ -485,11 +564,14 @@ class _FirstKickCard extends StatelessWidget {
 
 /// The very first kick ("İlk kıpırtı!", with a note and who to tell) or a kick with a note (long press).
 class _KickSheet extends ConsumerStatefulWidget {
-  const _KickSheet({required this.familyId, required this.pregnancy, required this.first});
+  const _KickSheet({required this.familyId, required this.pregnancy, required this.first, this.baby});
 
   final String familyId;
   final Pregnancy pregnancy;
   final bool first;
+
+  /// Twins and more: the baby whose circle was tapped (null for "Bilmiyorum").
+  final int? baby;
 
   @override
   ConsumerState<_KickSheet> createState() => _KickSheetState();
@@ -512,7 +594,9 @@ class _KickSheetState extends ConsumerState<_KickSheet> {
     setState(() => _busy = true);
     try {
       final note = _note.text.trim();
-      await ref.read(pregnancyKickRepositoryProvider).add(widget.familyId, widget.pregnancy.id, note: note.isEmpty ? null : note, notify: _notify);
+      await ref
+          .read(pregnancyKickRepositoryProvider)
+          .add(widget.familyId, widget.pregnancy.id, note: note.isEmpty ? null : note, notify: _notify, baby: widget.baby);
       HapticFeedback.mediumImpact();
       final key = (familyId: widget.familyId, pregnancyId: widget.pregnancy.id);
       ref.invalidate(pregnancyKicksProvider(key));
@@ -530,7 +614,10 @@ class _KickSheetState extends ConsumerState<_KickSheet> {
     final theme = Theme.of(context);
     final p = widget.pregnancy;
     final family = ref.watch(familyProvider(widget.familyId)).value;
-    final full = [for (final e in (p.sharing ?? const <String, PregnancyView>{}).entries) if (e.value == PregnancyView.full) e.key];
+    final full = [
+      for (final e in (p.sharing ?? const <String, PregnancyView>{}).entries)
+        if (e.value == PregnancyView.full) e.key
+    ];
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: SafeArea(
@@ -597,7 +684,10 @@ class PregnancyMemoriesScreen extends ConsumerWidget {
           ? FloatingActionButton.extended(
               key: const Key('pregnancyMemories.add'),
               onPressed: () => showModalBottomSheet<void>(
-                  context: context, isScrollControlled: true, showDragHandle: true, builder: (_) => _MemorySheet(familyId: familyId, pregnancyId: pregnancyId)),
+                  context: context,
+                  isScrollControlled: true,
+                  showDragHandle: true,
+                  builder: (_) => _MemorySheet(familyId: familyId, pregnancyId: pregnancyId)),
               icon: const Icon(HallyIcons.plus),
               label: Text(l10n.pregnancyMemoryAdd),
             )
@@ -722,7 +812,8 @@ class _MemorySheetState extends ConsumerState<_MemorySheet> {
                 subtitle: Text(DateFormat('d MMMM y', Localizations.localeOf(context).toLanguageTag()).format(_on),
                     style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
                 onTap: () async {
-                  final picked = await showDatePicker(context: context, initialDate: _on, firstDate: now.subtract(const Duration(days: 300)), lastDate: now);
+                  final picked =
+                      await showDatePicker(context: context, initialDate: _on, firstDate: now.subtract(const Duration(days: 300)), lastDate: now);
                   if (picked != null) setState(() => _on = picked);
                 },
               ),

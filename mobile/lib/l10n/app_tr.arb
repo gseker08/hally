@@ -7297,5 +7297,30 @@
         "type": "String"
       }
     }
-  }
+  },
+  "pregnancyBabyCountLabel": "Kaç bebek bekliyorsunuz?",
+  "pregnancyBabyCountTwins": "2 · İkiz",
+  "pregnancyBabyCountTriplets": "3 · Üçüz",
+  "pregnancyBabyCountMoreValue": "{n} bebek",
+  "@pregnancyBabyCountMoreValue": {"placeholders": {"n": {"type": "int"}}},
+  "pregnancyNicknamesLabel": "Şimdilik ne diyelim?",
+  "pregnancyBabyNumber": "{n}. bebek",
+  "@pregnancyBabyNumber": {"placeholders": {"n": {"type": "int"}}},
+  "pregnancyMultipleNote": "Birden çok bebekte doktorun farklı bir doğum tarihi planlayabilir; tarihi istediğin an değiştirebilirsin. Bebek sayısını sonradan da düzeltebilirsin.",
+  "pregnancyOurTwins": "İkizlerimiz",
+  "pregnancyOurTriplets": "Üçüzlerimiz",
+  "pregnancyOurBabies": "Bebeklerimiz",
+  "pregnancyNamesAnd": "{first} ve {last}",
+  "@pregnancyNamesAnd": {"placeholders": {"first": {"type": "String"}, "last": {"type": "String"}}},
+  "pregnancyHeroLabelMany": "{names} · {group} yolda",
+  "@pregnancyHeroLabelMany": {"placeholders": {"names": {"type": "String"}, "group": {"type": "String"}}},
+  "pregnancyHeroGroup": "{group} yolda",
+  "@pregnancyHeroGroup": {"placeholders": {"group": {"type": "String"}}},
+  "pregnancyWeekMultipleNote": "Birden çok bebekte her bebek tek bebeğe göre biraz daha küçük olabilir.",
+  "pregnancyKicksWho": "Kim kıpırdadı?",
+  "pregnancyKicksUnknown": "Bilmiyorum",
+  "pregnancyKicksWhoHint": "Hangisi olduğunu ayırt etmek zor olabilir; \"Bilmiyorum\" da kaydedilir.",
+  "pregnancyBornTitleMany": "Hoş geldiniz bebeklerim",
+  "pregnancyBornBodyMany": "Her biri kendi çocuk profili olur: beslenme, uyku ve sağlık kartı ayrı tutulur.",
+  "pregnancyBornAddMany": "Bebekleri ekle"
 }

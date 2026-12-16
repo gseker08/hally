@@ -40,6 +40,9 @@ class Pregnancy {
     this.bornAt,
     this.bornChildId,
     this.sharing,
+    this.babyCount = 1,
+    this.nicknames = const [],
+    this.bornChildIds = const [],
   });
 
   factory Pregnancy.fromJson(Map<String, dynamic> j) => Pregnancy(
@@ -58,6 +61,11 @@ class Pregnancy {
         showToChildren: j['showToChildren'] as bool? ?? false,
         bornAt: j['bornAt'] == null ? null : DateTime.parse(j['bornAt'] as String).toLocal(),
         bornChildId: j['bornChildId'] as String?,
+        babyCount: j['babyCount'] as int? ?? 1,
+        nicknames: [
+          for (final n in (j['nicknames'] as List?) ?? [j['nickname']]) n as String?
+        ],
+        bornChildIds: [for (final c in (j['bornChildIds'] as List?) ?? const []) c as String],
         sharing: j['sharing'] == null
             ? null
             : {
@@ -99,8 +107,28 @@ class Pregnancy {
   /// Only for the pregnant person: user id → what they see.
   final Map<String, PregnancyView>? sharing;
 
+  /// 1, or 2 for twins, 3 for triplets… (up to [maxPregnancyBabies]).
+  final int babyCount;
+
+  /// One per baby ("Fıstık", "Badem"); null for a baby without one yet.
+  final List<String?> nicknames;
+
+  /// Every child profile made at the birth (twins: two).
+  final List<String> bornChildIds;
+
   bool get full => view == PregnancyView.full;
+
+  bool get multiple => babyCount > 1;
+
+  /// The nickname of baby [index] (0-based), or null.
+  String? nicknameOf(int index) {
+    final n = index < nicknames.length ? nicknames[index]?.trim() : (index == 0 ? nickname?.trim() : null);
+    return (n?.isNotEmpty ?? false) ? n : null;
+  }
 }
+
+/// Twins, triplets…: "4+" goes up to this.
+const maxPregnancyBabies = 6;
 
 /// Days of a full term (40 weeks), counted by doctors from the last period.
 const pregnancyTermDays = 280;
@@ -117,19 +145,49 @@ int pregnancyWeekOn(DateTime dueDate, DateTime day) {
 }
 
 /// 1 for weeks 0–13, 2 for 14–27, 3 from 28.
-int trimesterOfWeek(int week) => week < 14 ? 1 : week < 28 ? 2 : 3;
+int trimesterOfWeek(int week) => week < 14
+    ? 1
+    : week < 28
+        ? 2
+        : 3;
 
-/// What the app calls the baby: its nickname, else "Bebeğimiz".
-String pregnancyName(AppLocalizations l10n, Pregnancy p) => (p.nickname?.trim().isNotEmpty ?? false) ? p.nickname!.trim() : l10n.pregnancyOurBaby;
+/// What the app calls the baby: its nickname, else "Bebeğimiz". Twins and more: "Fıstık ve Badem" when every baby has
+/// a nickname, else "İkizlerimiz" / "Üçüzlerimiz" / "Bebeklerimiz".
+String pregnancyName(AppLocalizations l10n, Pregnancy p) {
+  if (!p.multiple) return p.nicknameOf(0) ?? l10n.pregnancyOurBaby;
+  final names = [for (var i = 0; i < p.babyCount; i++) p.nicknameOf(i)];
+  if (names.any((n) => n == null)) return pregnancyGroupName(l10n, p.babyCount);
+  return l10n.pregnancyNamesAnd(names.take(names.length - 1).join(', '), names.last!);
+}
+
+/// "İkizlerimiz" (2), "Üçüzlerimiz" (3), "Bebeklerimiz" (more).
+String pregnancyGroupName(AppLocalizations l10n, int count) => switch (count) {
+      2 => l10n.pregnancyOurTwins,
+      3 => l10n.pregnancyOurTriplets,
+      _ => l10n.pregnancyOurBabies,
+    };
+
+/// What the app calls baby [index] of twins: its nickname, else "1. bebek".
+String pregnancyBabyName(AppLocalizations l10n, Pregnancy p, int index) => p.nicknameOf(index) ?? l10n.pregnancyBabyNumber(index + 1);
+
+/// One baby of twins (or more) in "Bebek doğdu".
+class BornBaby {
+  const BornBaby({required this.firstName, this.weightKg});
+
+  final String firstName;
+  final double? weightKg;
+}
 
 abstract interface class PregnancyRepository {
   /// Active pregnancies shared with the user (their own included); with [archived] also the born ones.
   Future<List<Pregnancy>> list(String familyId, {bool archived = false});
 
   /// [consent]: the pregnant person's explicit consent for keeping this health data (required).
-  Future<Pregnancy> create(String familyId, {String? nickname, required DateTime dueDate, required bool consent});
+  /// Twins and more: [babyCount] with one of [nicknames] per baby (null for none yet).
+  Future<Pregnancy> create(String familyId,
+      {String? nickname, required DateTime dueDate, required bool consent, int babyCount = 1, List<String?>? nicknames});
 
-  Future<Pregnancy> update(String familyId, String id, {String? nickname, required DateTime dueDate});
+  Future<Pregnancy> update(String familyId, String id, {String? nickname, required DateTime dueDate, int? babyCount, List<String?>? nicknames});
 
   /// "Kimler görsün?": [viewers] maps user ids to what they see; people left out see nothing.
   Future<Pregnancy> share(String familyId, String id, {required Map<String, PregnancyView> viewers, required bool showToChildren});
@@ -138,6 +196,10 @@ abstract interface class PregnancyRepository {
   Future<ChildProfile> born(String familyId, String id,
       {required String firstName, required DateTime bornOn, double? weightKg, bool keepRecords = true, bool healthConsent = false});
 
+  /// Twins and more: every baby becomes its own child profile; all are returned.
+  Future<List<ChildProfile>> bornMany(String familyId, String id,
+      {required List<BornBaby> babies, required DateTime bornOn, bool keepRecords = true, bool healthConsent = false});
+
   Future<void> delete(String familyId, String id);
 
   /// "Kaydı kapat": no reason asked. [keepRecords] keeps it in the pregnant person's archive only; otherwise it is
@@ -145,8 +207,7 @@ abstract interface class PregnancyRepository {
   Future<void> close(String familyId, String id, {required bool keepRecords});
 }
 
-String _date(DateTime d) =>
-    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+String _date(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
 class ApiPregnancyRepository implements PregnancyRepository {
   ApiPregnancyRepository(this._api);
@@ -170,21 +231,33 @@ class ApiPregnancyRepository implements PregnancyRepository {
       });
 
   @override
-  Future<Pregnancy> create(String familyId, {String? nickname, required DateTime dueDate, required bool consent}) => _call(() async {
-        final res = await _api.dio
-            .post<Map<String, dynamic>>(_base(familyId), data: {'nickname': nickname, 'dueDate': _date(dueDate), 'consent': consent});
-        return Pregnancy.fromJson(res.data!);
-      });
-
-  @override
-  Future<Pregnancy> update(String familyId, String id, {String? nickname, required DateTime dueDate}) => _call(() async {
-        final res = await _api.dio.put<Map<String, dynamic>>('${_base(familyId)}/$id', data: {'nickname': nickname, 'dueDate': _date(dueDate)});
-        return Pregnancy.fromJson(res.data!);
-      });
-
-  @override
-  Future<Pregnancy> share(String familyId, String id, {required Map<String, PregnancyView> viewers, required bool showToChildren}) =>
+  Future<Pregnancy> create(String familyId,
+          {String? nickname, required DateTime dueDate, required bool consent, int babyCount = 1, List<String?>? nicknames}) =>
       _call(() async {
+        final res = await _api.dio.post<Map<String, dynamic>>(_base(familyId), data: {
+          'nickname': nickname ?? nicknames?.firstOrNull,
+          'dueDate': _date(dueDate),
+          'consent': consent,
+          'babyCount': babyCount,
+          if (nicknames != null) 'nicknames': nicknames,
+        });
+        return Pregnancy.fromJson(res.data!);
+      });
+
+  @override
+  Future<Pregnancy> update(String familyId, String id, {String? nickname, required DateTime dueDate, int? babyCount, List<String?>? nicknames}) =>
+      _call(() async {
+        final res = await _api.dio.put<Map<String, dynamic>>('${_base(familyId)}/$id', data: {
+          'nickname': nickname ?? nicknames?.firstOrNull,
+          'dueDate': _date(dueDate),
+          if (babyCount != null) 'babyCount': babyCount,
+          if (nicknames != null) 'nicknames': nicknames,
+        });
+        return Pregnancy.fromJson(res.data!);
+      });
+
+  @override
+  Future<Pregnancy> share(String familyId, String id, {required Map<String, PregnancyView> viewers, required bool showToChildren}) => _call(() async {
         final res = await _api.dio.put<Map<String, dynamic>>('${_base(familyId)}/$id/sharing', data: {
           'viewers': [
             for (final e in viewers.entries) {'userId': e.key, 'view': e.value.wire}
@@ -209,6 +282,21 @@ class ApiPregnancyRepository implements PregnancyRepository {
       });
 
   @override
+  Future<List<ChildProfile>> bornMany(String familyId, String id,
+          {required List<BornBaby> babies, required DateTime bornOn, bool keepRecords = true, bool healthConsent = false}) =>
+      _call(() async {
+        final res = await _api.dio.post<Map<String, dynamic>>('${_base(familyId)}/$id/born', data: {
+          'bornOn': _date(bornOn),
+          'keepRecords': keepRecords,
+          'healthConsent': healthConsent,
+          'babies': [
+            for (final b in babies) {'firstName': b.firstName, 'weightKg': b.weightKg}
+          ],
+        });
+        return [for (final c in res.data!['children'] as List) ChildProfile.fromJson(c as Map<String, dynamic>)];
+      });
+
+  @override
   Future<void> delete(String familyId, String id) => _call(() => _api.dio.delete<dynamic>('${_base(familyId)}/$id'));
 
   @override
@@ -226,7 +314,10 @@ final pregnanciesProvider =
 /// only gets a line on Today.
 final pregnancyProfilesProvider = Provider.family<List<Pregnancy>, String>((ref, familyId) {
   final all = ref.watch(pregnanciesProvider(familyId)).value ?? const <Pregnancy>[];
-  return [for (final p in all) if (p.full && p.bornAt == null) p];
+  return [
+    for (final p in all)
+      if (p.full && p.bornAt == null) p
+  ];
 });
 
 /// The pregnancy whose day the app shows, or null. It is picked in "Kimin gününe bakıyorsun?"; a family with no
