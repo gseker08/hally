@@ -21,6 +21,7 @@ import '../planning/planning_repository.dart';
 import '../profile/profile_screen.dart' show ProfileButton;
 import 'pregnancy.dart';
 import 'pregnancy_checkups.dart' show NextCheckupCard;
+import 'pregnancy_prep.dart' show PregnancyPrepMineLine;
 import 'pregnancy_week_content.dart';
 
 /// The snackbar text for a failed pregnancy call.
@@ -571,7 +572,7 @@ class PregnancyTodayScreen extends ConsumerWidget {
                 _Shortcut('weeks', HallyIcons.babyCarriage, HallyModule.health, l10n.pregnancyShortcutWeeks, '/pregnancy/${p.id}/weeks'),
                 _Shortcut('kicks', HallyIcons.heartbeat, HallyModule.health, l10n.pregnancyKicksTitle, '/pregnancy/${p.id}/kicks'),
                 _Shortcut('memories', HallyIcons.bookOpen, HallyModule.kids, l10n.pregnancyMemoriesTitle, '/pregnancy/${p.id}/memories'),
-                _Shortcut('prep', HallyIcons.listChecks, HallyModule.tasks, l10n.pregnancyShortcutPrep, '/prep'),
+                _Shortcut('prep', HallyIcons.listChecks, HallyModule.tasks, l10n.pregnancyShortcutPrep, '/pregnancy/${p.id}/prep'),
                 _Shortcut('calendar', HallyIcons.calendarCheck, HallyModule.calendar, l10n.pregnancyShortcutCalendar, '/pregnancy/${p.id}/checkups'),
                 if (p.mine) _Shortcut('sharing', HallyIcons.eye, HallyModule.messages, l10n.pregnancySharingTitle, '/pregnancy/${p.id}/sharing'),
               ]),
@@ -800,6 +801,8 @@ class PregnancyStatusStrip extends ConsumerWidget {
               onTap: p.full ? () => ref.read(careProfileProvider.notifier).select(p.id) : null,
             ),
           ),
+        // Someone who sees only the countdown still sees the prep items given to them.
+        for (final p in list.where((p) => !p.full)) PregnancyPrepMineLine(familyId: familyId, pregnancyId: p.id),
       ],
     );
   }
