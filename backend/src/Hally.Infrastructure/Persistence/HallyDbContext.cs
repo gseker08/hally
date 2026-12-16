@@ -86,6 +86,8 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
     public DbSet<Hally.Domain.Expecting.PregnancyCheckup> PregnancyCheckups => Set<Hally.Domain.Expecting.PregnancyCheckup>();
     public DbSet<Hally.Domain.Expecting.PregnancyCheckupQuestion> PregnancyCheckupQuestions => Set<Hally.Domain.Expecting.PregnancyCheckupQuestion>();
     public DbSet<Hally.Domain.Expecting.PregnancyPrepItem> PregnancyPrepItems => Set<Hally.Domain.Expecting.PregnancyPrepItem>();
+    public DbSet<Hally.Domain.Expecting.PregnancyHelp> PregnancyHelps => Set<Hally.Domain.Expecting.PregnancyHelp>();
+    public DbSet<Hally.Domain.Expecting.PregnancyFeeling> PregnancyFeelings => Set<Hally.Domain.Expecting.PregnancyFeeling>();
     public DbSet<EventRide> EventRides => Set<EventRide>();
     public DbSet<PrepTemplate> PrepTemplates => Set<PrepTemplate>();
     public DbSet<PrepList> PrepLists => Set<PrepList>();
@@ -1107,6 +1109,24 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<User>().WithMany().HasForeignKey(x => x.AssigneeUserId).OnDelete(DeleteBehavior.SetNull);
             e.HasOne<User>().WithMany().HasForeignKey(x => x.DoneByUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<Hally.Domain.Expecting.PregnancyHelp>(e =>
+        {
+            e.Property(x => x.Text).HasMaxLength(Hally.Domain.Expecting.PregnancyHelp.MaxText);
+            e.HasIndex(x => x.PregnancyId);
+            e.HasOne<Hally.Domain.Expecting.Pregnancy>().WithMany().HasForeignKey(x => x.PregnancyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.ClaimedByUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<Hally.Domain.Expecting.PregnancyFeeling>(e =>
+        {
+            e.Property(x => x.Feeling).HasConversion<string>().HasMaxLength(20);
+            e.HasIndex(x => new { x.PregnancyId, x.Day }).IsUnique();
+            e.HasIndex(x => x.Day);
+            e.HasOne<Hally.Domain.Expecting.Pregnancy>().WithMany().HasForeignKey(x => x.PregnancyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
         });
 
         b.Entity<Hally.Domain.School.Exam>(e =>

@@ -282,6 +282,15 @@ public enum NotificationKind
     /// <summary>"Güler sana bir hazırlık işi verdi: Ana kucağı" (target = the pregnancy).</summary>
     PregnancyPrep,
 
+    /// <summary>"Güler yardım listesine ekledi: Cuma akşam yemeği" to everyone who sees the pregnancy (target = the pregnancy).</summary>
+    PregnancyHelp,
+
+    /// <summary>"Zeynep üstlendi: Cuma akşam yemeği" to the pregnant person (target = the pregnancy).</summary>
+    PregnancyHelpTaken,
+
+    /// <summary>"Güler bugün biraz desteğe ihtiyaç duyuyor" to those she shares everything with (target = the pregnancy).</summary>
+    PregnancySupport,
+
     /// <summary>"Hasan bir şey istedi: Bez" with "Ben alırım": a relative added a need on Kolay mod (target = the first item).</summary>
     ElderNeedAdded,
 
