@@ -21,6 +21,7 @@ import '../planning/planning_repository.dart';
 import '../profile/profile_screen.dart' show ProfileButton;
 import 'pregnancy.dart';
 import 'pregnancy_checkups.dart' show NextCheckupCard;
+import 'pregnancy_help.dart' show PregnancyFeelingCard, PregnancyHelpOpenLine;
 import 'pregnancy_prep.dart' show PregnancyPrepMineLine;
 import 'pregnancy_week_content.dart';
 
@@ -28,6 +29,7 @@ import 'pregnancy_week_content.dart';
 String pregnancyErrorText(AppLocalizations l10n, Object error) => switch (error is ApiException ? error.code : null) {
       'pregnancy.due_date_invalid' || 'pregnancy.born_on_invalid' || 'checkup.time_invalid' => l10n.pregnancyDateInvalid,
       'checkup.ride_taken' => l10n.checkupsRideTaken,
+      'help.taken' => l10n.helpPregTakenError,
       'pregnancy.consent_required' => l10n.pregnancyConsentRequired,
       'health.consent_required' => l10n.pregnancyBornHealthConsentRequired,
       'pregnancy.exists' => l10n.pregnancyExists,
@@ -566,6 +568,7 @@ class PregnancyTodayScreen extends ConsumerWidget {
                   ),
                 ),
               ),
+              PregnancyFeelingCard(familyId: familyId, pregnancy: p),
               NextCheckupCard(familyId: familyId, pregnancy: p),
               const SizedBox(height: HallySpace.md),
               _Shortcuts(items: [
@@ -573,6 +576,7 @@ class PregnancyTodayScreen extends ConsumerWidget {
                 _Shortcut('kicks', HallyIcons.heartbeat, HallyModule.health, l10n.pregnancyKicksTitle, '/pregnancy/${p.id}/kicks'),
                 _Shortcut('memories', HallyIcons.bookOpen, HallyModule.kids, l10n.pregnancyMemoriesTitle, '/pregnancy/${p.id}/memories'),
                 _Shortcut('prep', HallyIcons.listChecks, HallyModule.tasks, l10n.pregnancyShortcutPrep, '/pregnancy/${p.id}/prep'),
+                _Shortcut('help', HallyIcons.handHeart, HallyModule.kids, l10n.helpPregShortcut, '/pregnancy/${p.id}/help'),
                 _Shortcut('calendar', HallyIcons.calendarCheck, HallyModule.calendar, l10n.pregnancyShortcutCalendar, '/pregnancy/${p.id}/checkups'),
                 if (p.mine) _Shortcut('sharing', HallyIcons.eye, HallyModule.messages, l10n.pregnancySharingTitle, '/pregnancy/${p.id}/sharing'),
               ]),
@@ -802,7 +806,10 @@ class PregnancyStatusStrip extends ConsumerWidget {
             ),
           ),
         // Someone who sees only the countdown still sees the prep items given to them.
-        for (final p in list.where((p) => !p.full)) PregnancyPrepMineLine(familyId: familyId, pregnancyId: p.id),
+        for (final p in list.where((p) => !p.full)) ...[
+          PregnancyHelpOpenLine(familyId: familyId, pregnancyId: p.id),
+          PregnancyPrepMineLine(familyId: familyId, pregnancyId: p.id),
+        ],
       ],
     );
   }

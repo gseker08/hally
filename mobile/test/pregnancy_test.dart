@@ -15,6 +15,7 @@ import 'package:hally/core/design/theme.dart';
 import 'package:hally/features/elder/elder.dart';
 import 'package:hally/features/elder/elder_screens.dart';
 import 'package:hally/features/expecting/pregnancy.dart';
+import 'package:hally/features/expecting/pregnancy_help.dart';
 import 'package:hally/features/expecting/pregnancy_screens.dart';
 import 'package:hally/features/expecting/pregnancy_week_content.dart';
 import 'package:hally/features/family/family_repository.dart';
@@ -147,7 +148,19 @@ List<Override> _overrides(MemoryCareProfileStore store, _FakeRepo repo, {FamilyD
       chatRealtimeProvider.overrideWithValue(NoChatRealtime()),
       chatListProvider.overrideWith((ref, id) async => const ChatList(chats: [], totalUnread: 0)),
       inboxProvider.overrideWith((ref) async => const Inbox(unread: 0, items: [])),
+      pregnancyHelpRepositoryProvider.overrideWithValue(_NoHelp()),
     ];
+
+class _NoHelp implements PregnancyHelpRepository {
+  @override
+  Future<List<PregnancyHelpItem>> list(String familyId, String pregnancyId) async => const [];
+
+  @override
+  Future<PregnancyFeeling> feeling(String familyId, String pregnancyId) async => const PregnancyFeeling();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 Widget _app(ProviderContainer c, Widget home, {Brightness brightness = Brightness.light}) => UncontrolledProviderScope(
       container: c,
@@ -299,6 +312,8 @@ void main() {
     expect(find.byKey(const Key('pregnancy.hero')), findsOneWidget);
     expect(find.text('112'), findsOneWidget);
     expect(find.textContaining('24. hafta'), findsWidgets);
+    expect(find.byKey(const Key('pregnancyToday.feeling')), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('pregnancyToday.shortcut.kicks')), 200);
     expect(find.byKey(const Key('pregnancyToday.shortcut.kicks')), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Ekmek al'), 200);
     expect(find.text('Ekmek al'), findsOneWidget);
