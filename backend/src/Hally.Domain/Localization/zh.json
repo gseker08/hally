@@ -304,6 +304,8 @@
   "pregnancy.firstKick.body": "{by}感受到了第一次胎动，已记入宝宝手册。",
   "pregnancy.firstKick.title": "{baby}第一次动了！",
   "pregnancy.ourBaby": "我们的宝宝",
+  "pregnancy.ride.body": "{checkup} · {when}",
+  "pregnancy.ride.title": "{by}会送你去",
   "prep.done.body": "准备人：{name}",
   "prep.done.title": "✓ {title} 已准备好",
   "prep.evening.bag": "{name}：书包",

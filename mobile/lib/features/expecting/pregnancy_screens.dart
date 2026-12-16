@@ -20,11 +20,13 @@ import '../notifications/notifications_screen.dart' show NotificationBell;
 import '../planning/planning_repository.dart';
 import '../profile/profile_screen.dart' show ProfileButton;
 import 'pregnancy.dart';
+import 'pregnancy_checkups.dart' show NextCheckupCard;
 import 'pregnancy_week_content.dart';
 
 /// The snackbar text for a failed pregnancy call.
 String pregnancyErrorText(AppLocalizations l10n, Object error) => switch (error is ApiException ? error.code : null) {
-      'pregnancy.due_date_invalid' || 'pregnancy.born_on_invalid' => l10n.pregnancyDateInvalid,
+      'pregnancy.due_date_invalid' || 'pregnancy.born_on_invalid' || 'checkup.time_invalid' => l10n.pregnancyDateInvalid,
+      'checkup.ride_taken' => l10n.checkupsRideTaken,
       'pregnancy.consent_required' => l10n.pregnancyConsentRequired,
       'health.consent_required' => l10n.pregnancyBornHealthConsentRequired,
       'pregnancy.exists' => l10n.pregnancyExists,
@@ -563,13 +565,14 @@ class PregnancyTodayScreen extends ConsumerWidget {
                   ),
                 ),
               ),
+              NextCheckupCard(familyId: familyId, pregnancy: p),
               const SizedBox(height: HallySpace.md),
               _Shortcuts(items: [
                 _Shortcut('weeks', HallyIcons.babyCarriage, HallyModule.health, l10n.pregnancyShortcutWeeks, '/pregnancy/${p.id}/weeks'),
                 _Shortcut('kicks', HallyIcons.heartbeat, HallyModule.health, l10n.pregnancyKicksTitle, '/pregnancy/${p.id}/kicks'),
                 _Shortcut('memories', HallyIcons.bookOpen, HallyModule.kids, l10n.pregnancyMemoriesTitle, '/pregnancy/${p.id}/memories'),
                 _Shortcut('prep', HallyIcons.listChecks, HallyModule.tasks, l10n.pregnancyShortcutPrep, '/prep'),
-                _Shortcut('calendar', HallyIcons.calendarCheck, HallyModule.calendar, l10n.pregnancyShortcutCalendar, '/calendar'),
+                _Shortcut('calendar', HallyIcons.calendarCheck, HallyModule.calendar, l10n.pregnancyShortcutCalendar, '/pregnancy/${p.id}/checkups'),
                 if (p.mine) _Shortcut('sharing', HallyIcons.eye, HallyModule.messages, l10n.pregnancySharingTitle, '/pregnancy/${p.id}/sharing'),
               ]),
               HallySectionHeader(title: l10n.pregnancyTodaySection, color: HallyModule.tasks, count: tasks.length + events.length),

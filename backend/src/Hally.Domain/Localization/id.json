@@ -304,6 +304,8 @@
   "pregnancy.firstKick.body": "{by} merasakan gerakan pertama. Sudah dicatat di buku bayi.",
   "pregnancy.firstKick.title": "{baby} bergerak untuk pertama kali!",
   "pregnancy.ourBaby": "Bayi kami",
+  "pregnancy.ride.body": "{checkup} · {when}",
+  "pregnancy.ride.title": "{by} akan mengantarmu",
   "prep.done.body": "Disiapkan oleh {name}",
   "prep.done.title": "✓ {title} siap",
   "prep.evening.bag": "{name}: tas sekolah",

@@ -37,6 +37,17 @@ public class ReminderDispatcher(HallyDbContext db, NotificationPublisher publish
         var sent = 0;
         foreach (var reminder in due)
         {
+            if (reminder.Target == ReminderTarget.PregnancyCheckup)
+            {
+                if (await SendCheckupAsync(reminder, zones[reminder.FamilyId], members.Where(m => m.FamilyId == reminder.FamilyId).Select(m => (m.Id, m.Locale)),
+                        now, ct))
+                {
+                    sent++;
+                }
+
+                continue;
+            }
+
             var target = await LoadTarget(reminder, ct);
             if (target is null || now - reminder.FireAt > MaxLateness)
             {
@@ -66,6 +77,29 @@ public class ReminderDispatcher(HallyDbContext db, NotificationPublisher publish
         await publisher.FlushPushAsync(ct);
         logger.LogInformation("Reminders: {Sent} sent, {Cancelled} cancelled", sent, due.Count - sent);
         return sent;
+    }
+
+    /// <summary>A pregnancy check-up reminds only the pregnant person and those she shares everything with (asked at the
+    /// moment it fires, so someone she stopped sharing with no longer hears it); the notification opens the check-ups.</summary>
+    private async Task<bool> SendCheckupAsync(Reminder reminder, string zone, IEnumerable<(Guid Id, string Locale)> members, DateTimeOffset now,
+        CancellationToken ct)
+    {
+        var c = await db.PregnancyCheckups.AsNoTracking().FirstOrDefaultAsync(x => x.Id == reminder.TargetId && x.FamilyId == reminder.FamilyId, ct);
+        var p = c is null ? null : await db.Pregnancies.AsNoTracking().FirstOrDefaultAsync(x => x.Id == c.PregnancyId, ct);
+        if (c is null || p is not { Active: true } || now - reminder.FireAt > MaxLateness)
+        {
+            reminder.Cancel();
+            return false;
+        }
+
+        foreach (var (id, locale) in members.Where(m => p.ViewOf(m.Id) == Hally.Domain.Expecting.PregnancyView.Full))
+        {
+            var (title, body) = NotificationTexts.Reminder(locale, c.Title, FamilyTimeZone.ToFamilyTime(c.At, zone), false, FamilyTimeZone.ToFamilyTime(now, zone));
+            await publisher.AddAsync(id, reminder.FamilyId, NotificationKind.PregnancyCheckup, title, body, null, p.Id, $"rem:{reminder.Id:N}:{id:N}", ct);
+        }
+
+        reminder.MarkSent(now);
+        return true;
     }
 
     private async Task<(string Title, DateTimeOffset? At, bool AllDay, List<Guid> ChildIds)?> LoadTarget(Reminder r, CancellationToken ct)
