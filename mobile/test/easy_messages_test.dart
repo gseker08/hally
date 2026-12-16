@@ -319,6 +319,8 @@ void main() {
     await tester.pumpAndSettle();
     await _shot(tester, '1-ana-ekran-yeni-mesaj');
 
+    await tester.ensureVisible(find.byKey(const Key('easy.messages.new'), skipOffstage: false));
+    await tester.pumpAndSettle();
     expect(find.text('2 yeni mesaj'), findsOneWidget);
     expect(find.text('Güler yazdı'), findsOneWidget);
     expect(find.byKey(const Key('easy.messages')), findsNothing);
@@ -423,6 +425,8 @@ void main() {
     await tester.pumpWidget(_app(const _Host(), _Chats(unread: false), location: location));
     await tester.pumpAndSettle();
     await _shot(tester, '7-konum-sorusu');
+    await tester.scrollUntilVisible(find.byKey(const Key('easy.location.yes')), 200, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     expect(find.text('Ailen seni haritada görmek istiyor'), findsOneWidget);
 
     await tester.ensureVisible(find.byKey(const Key('easy.location.yes')));

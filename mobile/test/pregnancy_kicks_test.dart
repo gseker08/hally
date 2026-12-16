@@ -23,7 +23,7 @@ const _members = [
 const _family = FamilyDetails(
     id: 'f1', name: 'Yılmaz', timeZoneId: 'Europe/Istanbul', members: _members, children: [], caresForChildren: true, caresForElders: false);
 
-Pregnancy _preg({bool mine = true}) => Pregnancy(
+Pregnancy _preg({bool mine = true, bool twins = false}) => Pregnancy(
       id: 'p1',
       view: PregnancyView.full,
       mine: mine,
@@ -37,6 +37,8 @@ Pregnancy _preg({bool mine = true}) => Pregnancy(
       dayOfWeek: 0,
       trimester: 2,
       sharing: mine ? const {'u2': PregnancyView.full} : null,
+      babyCount: twins ? 2 : 1,
+      nicknames: twins ? const ['Fıstık', 'Badem'] : const ['Fıstık'],
     );
 
 DateTime _at(int daysAgo, int hour, int minute) {
@@ -52,6 +54,7 @@ class _Kicks implements PregnancyKickRepository {
   List<PregnancyKick> items;
   List<PregnancyMemory> mems;
   ({String? note, bool notify})? added;
+  int? addedBaby;
   final felt = <String>[];
   final deleted = <String>[];
 
@@ -59,9 +62,10 @@ class _Kicks implements PregnancyKickRepository {
   Future<List<PregnancyKick>> kicks(String familyId, String pregnancyId, {int days = 7}) async => items;
 
   @override
-  Future<PregnancyKick> add(String familyId, String pregnancyId, {String? note, bool notify = true}) async {
+  Future<PregnancyKick> add(String familyId, String pregnancyId, {String? note, bool notify = true, int? baby}) async {
     added = (note: note, notify: notify);
-    final k = PregnancyKick(id: 'k${items.length + 1}', at: DateTime.now(), note: note, first: mems.every((m) => !m.firstKick));
+    addedBaby = baby;
+    final k = PregnancyKick(id: 'k${items.length + 1}', at: DateTime.now(), note: note, first: mems.every((m) => !m.firstKick), baby: baby);
     if (k.first) mems = [...mems, PregnancyMemory(id: 'mk', kind: 'FirstKick', on: DateTime.now(), week: 24, note: note, kickId: k.id)];
     items = [...items, k];
     return k;
@@ -106,11 +110,11 @@ class _Pregnancies extends Fake implements PregnancyRepository {
   Future<List<Pregnancy>> list(String familyId, {bool archived = false}) async => items;
 }
 
-Future<ProviderContainer> _container(_Kicks kicks, {bool mine = true, String me = 'u1'}) async {
+Future<ProviderContainer> _container(_Kicks kicks, {bool mine = true, String me = 'u1', bool twins = false}) async {
   final c = ProviderContainer(overrides: [
     meProvider.overrideWith((ref) async => Me(id: me, displayName: me == 'u1' ? 'Güler' : 'Mert', locale: 'tr', families: const [FamilyRef(id: 'f1', name: 'Yılmaz')])),
     familyProvider.overrideWith((ref, id) async => _family),
-    pregnancyRepositoryProvider.overrideWithValue(_Pregnancies([_preg(mine: mine)])),
+    pregnancyRepositoryProvider.overrideWithValue(_Pregnancies([_preg(mine: mine, twins: twins)])),
     pregnancyKickRepositoryProvider.overrideWithValue(kicks),
   ]);
   await c.read(familyProvider('f1').future);
@@ -266,6 +270,42 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('İlk ultrason · 23. hafta'), findsOneWidget);
   });
+
+  List<PregnancyKick> twinKicks() => [
+        for (final k in _week())
+          PregnancyKick(id: k.id, at: k.at, note: k.note, feltBy: k.feltBy, baby: k.id == 't1' ? 1 : k.id == 't2' ? null : k.id.codeUnits.last % 2),
+      ];
+
+  testWidgets('twins: "Kim kıpırdadı?" logs which baby, or "Bilmiyorum"', (tester) async {
+    _phone(tester);
+    final kicks = _Kicks(kicks: twinKicks(), memories: [PregnancyMemory(id: 'mk', kind: 'FirstKick', on: DateTime.now(), week: 23, kickId: 'k0')]);
+    final c = await _container(kicks, twins: true);
+    addTearDown(c.dispose);
+    await tester.pumpWidget(_app(c, const PregnancyKicksScreen(familyId: 'f1', pregnancyId: 'p1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Kim kıpırdadı?'), findsOneWidget);
+    expect(find.byKey(const Key('pregnancyKicks.tap')), findsNothing);
+    await tester.tap(find.byKey(const Key('pregnancyKicks.baby.1')));
+    await tester.pumpAndSettle();
+    expect(kicks.addedBaby, 1);
+    await tester.tap(find.byKey(const Key('pregnancyKicks.unknown')));
+    await tester.pumpAndSettle();
+    expect(kicks.addedBaby, isNull);
+    expect(find.textContaining('Badem · '), findsWidgets);
+  });
+
+  for (final b in Brightness.values) {
+    final suffix = b == Brightness.dark ? '-koyu' : '';
+    testWidgets('twin kicks render in ${b.name} mode', (tester) async {
+      _phone(tester);
+      final kicks = _Kicks(kicks: twinKicks(), memories: [PregnancyMemory(id: 'mk', kind: 'FirstKick', on: DateTime.now(), week: 23, kickId: 'k0')]);
+      final c = await _container(kicks, twins: true);
+      addTearDown(c.dispose);
+      await tester.pumpWidget(_app(c, const PregnancyKicksScreen(familyId: 'f1', pregnancyId: 'p1'), brightness: b));
+      await tester.pumpAndSettle();
+      await _shot(tester, 'ikiz-3-kipirti$suffix');
+    });
+  }
 
   for (final b in Brightness.values) {
     final suffix = b == Brightness.dark ? '-koyu' : '';

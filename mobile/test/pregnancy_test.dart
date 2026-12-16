@@ -52,6 +52,24 @@ Pregnancy _mine({Map<String, PregnancyView>? sharing}) => Pregnancy(
       sharing: sharing ?? const {'u2': PregnancyView.full},
     );
 
+Pregnancy _twins() => Pregnancy(
+      id: 'p1',
+      view: PregnancyView.full,
+      mine: true,
+      carrierUserId: 'u1',
+      carrierName: 'Güler',
+      nickname: 'Fıstık',
+      dueDate: DateTime.now().add(const Duration(days: 112)),
+      dueMonth: '2027-04',
+      daysLeft: 112,
+      week: 24,
+      dayOfWeek: 0,
+      trimester: 2,
+      sharing: const {'u2': PregnancyView.full},
+      babyCount: 2,
+      nicknames: const ['Fıstık', 'Badem'],
+    );
+
 final _today = TodayData(
   overdue: const [],
   dueToday: const [
@@ -69,21 +87,24 @@ class _FakeRepo implements PregnancyRepository {
   List<Pregnancy> items;
   Map<String, PregnancyView>? sharedWith;
   bool? sharedChildren;
-  ({DateTime due, bool consent, String? nickname})? created;
+  ({DateTime due, bool consent, String? nickname, int babyCount, List<String?>? nicknames})? created;
+  List<BornBaby>? bornBabies;
 
   @override
   Future<List<Pregnancy>> list(String familyId, {bool archived = false}) async => items;
 
   @override
-  Future<Pregnancy> create(String familyId, {String? nickname, required DateTime dueDate, required bool consent}) async {
-    created = (due: dueDate, consent: consent, nickname: nickname);
+  Future<Pregnancy> create(String familyId,
+      {String? nickname, required DateTime dueDate, required bool consent, int babyCount = 1, List<String?>? nicknames}) async {
+    created = (due: dueDate, consent: consent, nickname: nickname, babyCount: babyCount, nicknames: nicknames);
     final p = _mine(sharing: const {});
     items = [p];
     return p;
   }
 
   @override
-  Future<Pregnancy> update(String familyId, String id, {String? nickname, required DateTime dueDate}) async => items.first;
+  Future<Pregnancy> update(String familyId, String id, {String? nickname, required DateTime dueDate, int? babyCount, List<String?>? nicknames}) async =>
+      items.first;
 
   @override
   Future<Pregnancy> share(String familyId, String id, {required Map<String, PregnancyView> viewers, required bool showToChildren}) async {
@@ -96,6 +117,13 @@ class _FakeRepo implements PregnancyRepository {
   Future<ChildProfile> born(String familyId, String id,
           {required String firstName, required DateTime bornOn, double? weightKg, bool keepRecords = true, bool healthConsent = false}) async =>
       ChildProfile(id: 'b1', firstName: firstName, birthYear: bornOn.year, color: 'peach');
+
+  @override
+  Future<List<ChildProfile>> bornMany(String familyId, String id,
+      {required List<BornBaby> babies, required DateTime bornOn, bool keepRecords = true, bool healthConsent = false}) async {
+    bornBabies = babies;
+    return [for (final (i, b) in babies.indexed) ChildProfile(id: 'b$i', firstName: b.firstName, birthYear: bornOn.year, color: 'peach')];
+  }
 
   @override
   Future<void> delete(String familyId, String id) async => items = [];
@@ -364,6 +392,162 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Güler için bu hafta'), findsOneWidget);
   });
+
+  test('twins: names joined, unnamed babies fall back to "İkizlerimiz"', () async {
+    final l10n = await AppLocalizations.delegate.load(const Locale('tr'));
+    expect(pregnancyName(l10n, _twins()), 'Fıstık ve Badem');
+    expect(pregnancyHeroLabel(l10n, _twins()), 'Fıstık ve Badem · İkizlerimiz yolda');
+    final unnamed = Pregnancy.fromJson(const {
+      'id': 'p2',
+      'view': 'Full',
+      'mine': true,
+      'carrierUserId': 'u1',
+      'dueMonth': '2027-04',
+      'daysLeft': 100,
+      'babyCount': 3,
+      'nicknames': ['Fıstık', null, null],
+    });
+    expect(pregnancyName(l10n, unnamed), 'Üçüzlerimiz');
+    expect(pregnancyHeroLabel(l10n, unnamed), 'Üçüzlerimiz yolda');
+    expect(pregnancyBabyName(l10n, unnamed, 1), '2. bebek');
+    // An old server answer without "nicknames" is one baby.
+    final old = Pregnancy.fromJson(const {'id': 'p3', 'view': 'Full', 'carrierUserId': 'u1', 'nickname': 'Minik', 'daysLeft': 3});
+    expect(old.babyCount, 1);
+    expect(pregnancyName(l10n, old), 'Minik');
+  });
+
+  testWidgets('twins: the add sheet asks how many and a nickname for each', (tester) async {
+    _phone(tester);
+    final repo = _FakeRepo([]);
+    final c = ProviderContainer(overrides: _overrides(MemoryCareProfileStore(), repo));
+    addTearDown(c.dispose);
+    await tester.pumpWidget(_app(
+        c,
+        Consumer(
+            builder: (context, ref, _) => Scaffold(
+                body: Center(
+                    child: TextButton(
+                        key: const Key('open'), onPressed: () => showPregnancySheet(context, ref, familyId: 'f1'), child: const Text('open')))))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('pregnancy.nickname.1')), findsNothing);
+    await tester.tap(find.text('2 · İkiz'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('pregnancy.nickname')), 'Fıstık');
+    await tester.enterText(find.byKey(const Key('pregnancy.nickname.1')), 'Badem');
+    expect(find.byKey(const Key('pregnancy.multipleNote')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('pregnancy.date')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tamam'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('pregnancy.consent')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('pregnancy.consent')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('pregnancy.save')));
+    await tester.tap(find.byKey(const Key('pregnancy.save')));
+    await tester.pumpAndSettle();
+    expect(repo.created?.babyCount, 2);
+    expect(repo.created?.nicknames, ['Fıstık', 'Badem']);
+  });
+
+  testWidgets('twins: Today shows both, the born form makes a child each', (tester) async {
+    _phone(tester);
+    final repo = _FakeRepo([_twins()]);
+    final c = ProviderContainer(overrides: _overrides(MemoryCareProfileStore('p1'), repo));
+    addTearDown(c.dispose);
+    await c.read(familyProvider('f1').future);
+    await c.read(pregnanciesProvider('f1').future);
+    await tester.pumpWidget(_app(c, PregnancyTodayScreen(familyId: 'f1', pregnancy: _twins())));
+    await tester.pumpAndSettle();
+    expect(find.text('Fıstık ve Badem · İkizlerimiz yolda'), findsOneWidget);
+    expect(find.byKey(const Key('pregnancy.baby.1')), findsOneWidget);
+
+    await tester.pumpWidget(_app(
+        c,
+        Consumer(
+            builder: (context, ref, _) => Scaffold(
+                body: Center(
+                    child: TextButton(
+                        key: const Key('born'),
+                        onPressed: () => showPregnancyBornSheet(context, ref, familyId: 'f1', pregnancy: _twins()),
+                        child: const Text('born')))))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('born')));
+    await tester.pumpAndSettle();
+    expect(find.text('Hoş geldiniz bebeklerim'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('pregnancyBorn.name')), 'Defne');
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(find.byKey(const Key('pregnancyBorn.save'))).onPressed, isNull, reason: 'each baby needs a name');
+    await tester.enterText(find.byKey(const Key('pregnancyBorn.name.1')), 'Deniz');
+    await tester.enterText(find.byKey(const Key('pregnancyBorn.weight.1')), '2,4');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('pregnancyBorn.healthConsent')));
+    await tester.tap(find.byKey(const Key('pregnancyBorn.healthConsent')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('pregnancyBorn.save')));
+    await tester.tap(find.byKey(const Key('pregnancyBorn.save')));
+    await tester.pumpAndSettle();
+    expect(repo.bornBabies?.map((b) => b.firstName), ['Defne', 'Deniz']);
+    expect(repo.bornBabies?.last.weightKg, 2.4);
+    expect(find.text('Defne ve Deniz aileye katıldı'), findsOneWidget);
+  });
+
+  for (final b in Brightness.values) {
+    final suffix = b == Brightness.dark ? '-koyu' : '';
+    testWidgets('twin screens render in ${b.name} mode', (tester) async {
+      _phone(tester);
+      final repo = _FakeRepo([_twins()]);
+      final c = ProviderContainer(overrides: _overrides(MemoryCareProfileStore('p1'), repo));
+      addTearDown(c.dispose);
+      await c.read(familyProvider('f1').future);
+      await c.read(pregnanciesProvider('f1').future);
+
+      await tester.pumpWidget(_app(
+          c,
+          Consumer(
+              builder: (context, ref, _) => Scaffold(
+                  body: SafeArea(
+                      child: Column(children: [
+                    TextButton(
+                        key: const Key('edit'),
+                        onPressed: () => showPregnancySheet(context, ref, familyId: 'f1', pregnancy: _twins()),
+                        child: const Text('edit')),
+                    TextButton(
+                        key: const Key('born'),
+                        onPressed: () => showPregnancyBornSheet(context, ref, familyId: 'f1', pregnancy: _twins()),
+                        child: const Text('born')),
+                  ])))),
+          brightness: b));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('edit')));
+      await tester.pumpAndSettle();
+      await _shot(tester, 'ikiz-1-kac-bebek$suffix');
+      Navigator.of(tester.element(find.byKey(const Key('pregnancy.save')))).pop();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('born')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('pregnancyBorn.name')), 'Defne');
+      await tester.enterText(find.byKey(const Key('pregnancyBorn.weight')), '2,6');
+      await tester.enterText(find.byKey(const Key('pregnancyBorn.name.1')), 'Deniz');
+      await tester.enterText(find.byKey(const Key('pregnancyBorn.weight.1')), '2,4');
+      await tester.pumpAndSettle();
+      await _shot(tester, 'ikiz-4-dogdu$suffix');
+
+      await tester.pumpWidget(_app(c, PregnancyTodayScreen(familyId: 'f1', pregnancy: _twins()), brightness: b));
+      await tester.pumpAndSettle();
+      await _shot(tester, 'ikiz-2-bugun$suffix');
+
+      await tester.runAsync(() => c.read(pregnancyWeekContentProvider('tr').future));
+      await tester.pumpWidget(_app(c, const PregnancyWeeksScreen(familyId: 'f1', pregnancyId: 'p1'), brightness: b));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byKey(const Key('pregnancyWeeks.multipleNote')), 300, scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+      await _shot(tester, 'ikiz-2b-hafta$suffix');
+    });
+  }
 
   for (final b in Brightness.values) {
     final suffix = b == Brightness.dark ? '-koyu' : '';

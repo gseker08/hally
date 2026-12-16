@@ -13,8 +13,9 @@ public class PregnancyKick : Entity
 
     private PregnancyKick() { }
 
-    public PregnancyKick(Guid familyId, Guid pregnancyId, DateTimeOffset at, string? note, Guid loggedBy, bool first)
+    public PregnancyKick(Guid familyId, Guid pregnancyId, DateTimeOffset at, string? note, Guid loggedBy, bool first, int? baby = null)
     {
+        Baby = baby;
         FamilyId = familyId;
         PregnancyId = pregnancyId;
         At = at;
@@ -26,6 +27,9 @@ public class PregnancyKick : Entity
     public Guid FamilyId { get; private set; }
     public Guid PregnancyId { get; private set; }
     public DateTimeOffset At { get; private set; }
+
+    /// <summary>Twins and more: which baby it was (0-based), or null for "Bilmiyorum" (and for a single baby).</summary>
+    public int? Baby { get; private set; }
 
     /// <summary>"hıçkırık gibi".</summary>
     public string? Note { get; private set; }

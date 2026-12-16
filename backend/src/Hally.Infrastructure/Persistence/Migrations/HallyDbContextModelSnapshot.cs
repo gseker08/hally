@@ -1823,6 +1823,10 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<int>("BabyCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("baby_count");
+
                     b.Property<DateTimeOffset?>("BornAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("born_at");
@@ -1830,6 +1834,11 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("BornChildId")
                         .HasColumnType("uuid")
                         .HasColumnName("born_child_id");
+
+                    b.PrimitiveCollection<List<Guid>>("BornChildIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("born_child_ids");
 
                     b.Property<Guid>("CarrierUserId")
                         .HasColumnType("uuid")
@@ -1870,6 +1879,11 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("nickname");
 
+                    b.PrimitiveCollection<List<string>>("Nicknames")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("nicknames");
+
                     b.Property<bool>("ShowToChildren")
                         .HasColumnType("boolean")
                         .HasColumnName("show_to_children");
@@ -1898,6 +1912,10 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("At")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("at");
+
+                    b.Property<int?>("Baby")
+                        .HasColumnType("integer")
+                        .HasColumnName("baby");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")

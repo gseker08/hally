@@ -561,7 +561,8 @@ class _Pregnancies extends Fake implements PregnancyRepository {
   Future<List<Pregnancy>> list(String familyId, {bool archived = false}) async => const [];
 
   @override
-  Future<Pregnancy> create(String familyId, {String? nickname, required DateTime dueDate, required bool consent}) async {
+  Future<Pregnancy> create(String familyId,
+      {String? nickname, required DateTime dueDate, required bool consent, int babyCount = 1, List<String?>? nicknames}) async {
     created.add(dueDate);
     return Pregnancy(id: 'p1', view: PregnancyView.full, mine: true, carrierUserId: 'u1', dueMonth: '', daysLeft: 180, dueDate: dueDate);
   }

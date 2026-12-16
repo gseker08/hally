@@ -24,6 +24,9 @@ public class Pregnancy : Entity
 {
     public const int MaxNickname = 30;
 
+    /// <summary>Twins, triplets…: "4+" in the app goes up to this.</summary>
+    public const int MaxBabies = 6;
+
     /// <summary>A full term is 40 weeks (280 days) from the last period.</summary>
     public const int TermDays = 280;
 
@@ -32,13 +35,14 @@ public class Pregnancy : Entity
 
     private Pregnancy() { }
 
-    public Pregnancy(Guid familyId, Guid carrierUserId, string? nickname, DateOnly dueDate, DateOnly today, DateTimeOffset now)
+    public Pregnancy(Guid familyId, Guid carrierUserId, string? nickname, DateOnly dueDate, DateOnly today, DateTimeOffset now,
+        int babyCount = 1, IReadOnlyList<string?>? nicknames = null)
     {
         FamilyId = familyId;
         CarrierUserId = carrierUserId;
         CreatedAt = now;
         ConsentAt = now;
-        Update(nickname, dueDate, today);
+        Update(nickname, dueDate, today, babyCount, nicknames);
     }
 
     public Guid FamilyId { get; private set; }
@@ -46,8 +50,18 @@ public class Pregnancy : Entity
     /// <summary>The pregnant family member; the record is theirs alone to change, share or delete.</summary>
     public Guid CarrierUserId { get; private set; }
 
-    /// <summary>What the family calls the baby for now ("Fıstık"); optional.</summary>
+    /// <summary>What the family calls the (first) baby for now ("Fıstık"); optional. Same as <c>Nicknames[0]</c>.</summary>
     public string? Nickname { get; private set; }
+
+    /// <summary>How many babies: 1, or 2 for twins, 3 for triplets… (up to <see cref="MaxBabies"/>).</summary>
+    public int BabyCount { get; private set; } = 1;
+
+    /// <summary>One nickname per baby ("Fıstık", "Badem"); an empty string for a baby without one yet. Always
+    /// <see cref="BabyCount"/> long.</summary>
+    public List<string> Nicknames { get; private set; } = [];
+
+    /// <summary>All the child profiles made at the birth (twins: two); the first is also <see cref="BornChildId"/>.</summary>
+    public List<Guid> BornChildIds { get; private set; } = [];
 
     /// <summary>The estimated due date the doctor gave (or 280 days after the last period).</summary>
     public DateOnly DueDate { get; private set; }
@@ -91,10 +105,25 @@ public class Pregnancy : Entity
         ShowToChildren = false;
     }
 
-    public void Update(string? nickname, DateOnly dueDate, DateOnly today)
+    /// <param name="nicknames">One per baby; when left out, <paramref name="nickname"/> names the first baby and the
+    /// others keep the names they had.</param>
+    public void Update(string? nickname, DateOnly dueDate, DateOnly today, int? babyCount = null, IReadOnlyList<string?>? nicknames = null)
     {
-        nickname = string.IsNullOrWhiteSpace(nickname) ? null : nickname.Trim();
-        if (nickname is { Length: > MaxNickname })
+        var count = babyCount ?? Math.Max(BabyCount, nicknames?.Count ?? 1);
+        if (count < 1 || count > MaxBabies)
+        {
+            throw new DomainException("pregnancy.baby_count_invalid", "Choose how many babies.");
+        }
+
+        if (nicknames is not null && nicknames.Count > count)
+        {
+            throw new DomainException("pregnancy.baby_count_invalid", "Choose how many babies.");
+        }
+
+        var names = Enumerable.Range(0, count)
+            .Select(i => Clean(nicknames is not null ? nicknames.ElementAtOrDefault(i) : i == 0 ? nickname : Nicknames.ElementAtOrDefault(i)))
+            .ToList();
+        if (names.Any(n => n is { Length: > MaxNickname }))
         {
             throw new DomainException("pregnancy.nickname_too_long", $"Keep the name under {MaxNickname} characters.");
         }
@@ -104,9 +133,16 @@ public class Pregnancy : Entity
             throw new DomainException("pregnancy.due_date_invalid", "Check the due date.");
         }
 
-        Nickname = nickname;
+        BabyCount = count;
+        Nicknames = names.Select(n => n ?? "").ToList();
+        Nickname = names[0];
         DueDate = dueDate;
     }
+
+    private static string? Clean(string? name) => string.IsNullOrWhiteSpace(name) ? null : name.Trim();
+
+    /// <summary>The nickname of baby <paramref name="index"/> (0-based), or null when it has none.</summary>
+    public string? NicknameOf(int index) => Nicknames.ElementAtOrDefault(index) is { Length: > 0 } n ? n : null;
 
     /// <summary>"Kimler görsün?": replaces who sees what. The caller checks that each id is an adult of this family
     /// and not the pregnant person themselves.</summary>
@@ -136,7 +172,10 @@ public class Pregnancy : Entity
         : CountdownViewers.Contains(userId) ? PregnancyView.Countdown
         : null;
 
-    public void Born(Guid childId, DateTimeOffset now)
+    public void Born(Guid childId, DateTimeOffset now) => Born([childId], now);
+
+    /// <summary>Twins and more: every baby became its own child profile.</summary>
+    public void Born(IReadOnlyList<Guid> childIds, DateTimeOffset now)
     {
         if (!Active)
         {
@@ -144,7 +183,8 @@ public class Pregnancy : Entity
         }
 
         BornAt = now;
-        BornChildId = childId;
+        BornChildId = childIds[0];
+        BornChildIds = [.. childIds];
     }
 
     /// <summary>Days until the due date; 0 on the day, negative once it has passed.</summary>

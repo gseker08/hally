@@ -13,11 +13,13 @@ using Microsoft.EntityFrameworkCore;
 namespace Hally.Api.Features.Expecting;
 
 /// <param name="FeltBy">Others who tapped "Ben de hissettim".</param>
-public record PregnancyKickDto(Guid Id, DateTimeOffset At, string? Note, bool First, IReadOnlyList<Guid> FeltBy);
+/// <param name="Baby">Twins and more: which baby (0-based); null for "Bilmiyorum".</param>
+public record PregnancyKickDto(Guid Id, DateTimeOffset At, string? Note, bool First, IReadOnlyList<Guid> FeltBy, int? Baby = null);
 
 /// <param name="At">When it was felt; now when left out (may be up to a day back, never ahead).</param>
 /// <param name="Notify">For the first kick: tell the people who see everything ("Mert'e haber ver").</param>
-public record AddPregnancyKickRequest(DateTimeOffset? At = null, string? Note = null, bool Notify = true);
+/// <param name="Baby">Twins and more: which baby moved (0-based); null for "Bilmiyorum".</param>
+public record AddPregnancyKickRequest(DateTimeOffset? At = null, string? Note = null, bool Notify = true, int? Baby = null);
 
 public record PregnancyMemoryDto(Guid Id, string Kind, string? Title, DateOnly On, int Week, string? Note, IReadOnlyList<Guid> FeltBy, Guid? KickId = null);
 
@@ -61,8 +63,13 @@ public class PregnancyKickService(HallyDbContext db, NotificationPublisher publi
             throw new DomainException("pregnancy.kick_time_invalid", "Check the time.");
         }
 
+        if (request.Baby is { } b && (b < 0 || b >= p.BabyCount || p.BabyCount == 1))
+        {
+            throw new DomainException("pregnancy.baby_invalid", "Choose which baby.");
+        }
+
         var first = !await db.PregnancyKicks.AnyAsync(k => k.PregnancyId == id, ct);
-        var kick = new PregnancyKick(familyId, id, at, request.Note, userId, first);
+        var kick = new PregnancyKick(familyId, id, at, request.Note, userId, first, request.Baby);
         db.PregnancyKicks.Add(kick);
         if (first)
         {
@@ -72,7 +79,7 @@ public class PregnancyKickService(HallyDbContext db, NotificationPublisher publi
                 kick.Id));
             if (request.Notify)
             {
-                await NotifyAsync(p, p.FullViewers, "pregnancy.firstKick", NotificationKind.PregnancyFirstKick, userId, ct);
+                await NotifyAsync(p, p.FullViewers, "pregnancy.firstKick", NotificationKind.PregnancyFirstKick, userId, ct, baby: kick.Baby);
             }
         }
 
@@ -111,7 +118,7 @@ public class PregnancyKickService(HallyDbContext db, NotificationPublisher publi
         if (!kick.FeltBy.Contains(userId))
         {
             kick.FeltToo(userId);
-            await NotifyAsync(p, [p.CarrierUserId], "pregnancy.feltToo", NotificationKind.PregnancyFeltToo, userId, ct, kick.Id);
+            await NotifyAsync(p, [p.CarrierUserId], "pregnancy.feltToo", NotificationKind.PregnancyFeltToo, userId, ct, kick.Id, kick.Baby);
             await db.SaveChangesAsync(ct);
             await publisher.FlushPushAsync(ct);
         }
@@ -165,7 +172,7 @@ public class PregnancyKickService(HallyDbContext db, NotificationPublisher publi
         await db.SaveChangesAsync(ct);
     }
 
-    private async Task NotifyAsync(Pregnancy p, IEnumerable<Guid> to, string key, NotificationKind kind, Guid by, CancellationToken ct, Guid? stamp = null)
+    private async Task NotifyAsync(Pregnancy p, IEnumerable<Guid> to, string key, NotificationKind kind, Guid by, CancellationToken ct, Guid? stamp = null, int? baby = null)
     {
         var ids = to.Where(u => u != by).ToList();
         if (ids.Count == 0)
@@ -176,9 +183,10 @@ public class PregnancyKickService(HallyDbContext db, NotificationPublisher publi
         var byName = await db.Users.AsNoTracking().Where(u => u.Id == by).Select(u => u.DisplayName).FirstAsync(ct);
         foreach (var u in await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id)).Select(u => new { u.Id, u.Locale }).ToListAsync(ct))
         {
-            var baby = p.Nickname ?? Texts.Get(u.Locale, "pregnancy.ourBaby");
-            await publisher.AddAsync(u.Id, p.FamilyId, kind, Texts.Get(u.Locale, $"{key}.title", ("baby", baby), ("by", byName)),
-                Texts.Get(u.Locale, $"{key}.body", ("baby", baby), ("by", byName)), null, p.Id, $"{key}:{p.Id:N}:{stamp ?? p.Id:N}:{u.Id:N}", ct);
+            // Twins: the baby who moved, when the pregnant person knew which; otherwise "Bebeğimiz".
+            var name = (baby is { } b ? p.NicknameOf(b) : p.BabyCount == 1 ? p.Nickname : null) ?? Texts.Get(u.Locale, "pregnancy.ourBaby");
+            await publisher.AddAsync(u.Id, p.FamilyId, kind, Texts.Get(u.Locale, $"{key}.title", ("baby", name), ("by", byName)),
+                Texts.Get(u.Locale, $"{key}.body", ("baby", name), ("by", byName)), null, p.Id, $"{key}:{p.Id:N}:{stamp ?? p.Id:N}:{u.Id:N}", ct);
         }
     }
 
@@ -189,7 +197,7 @@ public class PregnancyKickService(HallyDbContext db, NotificationPublisher publi
         return p is not null && p.ViewOf(userId) == PregnancyView.Full ? p : throw new NotFoundException("pregnancy.not_found", "Not found.");
     }
 
-    private static PregnancyKickDto ToDto(PregnancyKick k) => new(k.Id, k.At, k.Note, k.First, k.FeltBy);
+    private static PregnancyKickDto ToDto(PregnancyKick k) => new(k.Id, k.At, k.Note, k.First, k.FeltBy, k.Baby);
 }
 
 [ApiController]
