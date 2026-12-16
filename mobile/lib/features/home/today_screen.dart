@@ -86,7 +86,10 @@ class TodayScreen extends ConsumerWidget {
               return ref.refresh(todayProvider(familyId).future);
             },
             child: CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+              // The platform's own feel: on Android the list stops at the top (stretch) and the refresh spinner shows.
+              // Forced bouncing let the page hang pulled down on some phones, and taps are ignored until it settles,
+              // so the cards' X buttons stopped working.
+              physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 SliverToBoxAdapter(
                   child: TodayHero(
