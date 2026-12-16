@@ -210,6 +210,16 @@ class ChildScreen {
   int? get minutesLeft => limitMinutes == null ? null : ((limitMinutes! * 60 - usedSeconds) / 60).ceil().clamp(0, 24 * 60);
 }
 
+/// "Kardeşin geliyor": what a child's phone knows of a pregnancy, only the days left (and whether it is twins).
+class ChildSibling {
+  const ChildSibling({required this.daysLeft, this.babyCount = 1});
+
+  factory ChildSibling.fromJson(Map<String, dynamic> j) => ChildSibling(daysLeft: j['daysLeft'] as int? ?? 0, babyCount: j['babyCount'] as int? ?? 1);
+
+  final int daysLeft;
+  final int babyCount;
+}
+
 class ChildHome {
   const ChildHome({
     required this.childId,
@@ -233,6 +243,7 @@ class ChildHome {
     this.prep = const [],
     this.earned = 0,
     this.badges = const [],
+    this.sibling,
   });
 
   factory ChildHome.fromJson(Map<String, dynamic> j) {
@@ -259,6 +270,7 @@ class ChildHome {
       prep: [for (final l in j['prep'] as List? ?? const []) PrepList.fromJson(l as Map<String, dynamic>)],
       earned: j['earned'] as int? ?? 0,
       badges: [for (final b in j['badges'] as List? ?? const []) b as String],
+      sibling: j['sibling'] == null ? null : ChildSibling.fromJson(j['sibling'] as Map<String, dynamic>),
     );
   }
 
@@ -321,6 +333,7 @@ class ChildHome {
           prep: prep,
           earned: earned,
           badges: badges,
+          sibling: sibling,
         );
 
   /// Every cherry ever earned (spending never lowers it): the tree's level comes from this.
@@ -328,6 +341,9 @@ class ChildHome {
 
   /// Badge ids earned so far (see `kidBadges` for the whole list).
   final List<String> badges;
+
+  /// "Kardeşin geliyor": a pregnancy the parent chose to show on the children's phones; days left only.
+  final ChildSibling? sibling;
 
   /// The cheapest reward still out of reach (the "next reward" bar).
   ChildReward? get nextReward {

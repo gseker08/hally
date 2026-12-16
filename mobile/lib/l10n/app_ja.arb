@@ -3310,5 +3310,12 @@
   "feelTellTitle": "知らせますか？",
   "feelTellBody": "すべてを見せている人に、詳細なしで「今日は少しサポートがほしい」とだけ伝わります。",
   "feelTellYes": "はい、知らせる",
-  "feelTellNo": "いいえ、記録だけ"
+  "feelTellNo": "いいえ、記録だけ",
+  "kidSiblingComing": "きょうだいがやってくる！",
+  "kidSiblingsComing": "きょうだいたちがやってくる！",
+  "pregnancyCountdownWho": "{name}さんに赤ちゃんが生まれます",
+  "pregnancyCountdownWhoMany": "{name}さんに{n}人の赤ちゃんが生まれます",
+  "pregnancyCountdownDue": "予定：{month}",
+  "helpPregSeeAll": "すべて見る",
+  "checkupsYouDrive": "あなたが送ります：{title}"
 }

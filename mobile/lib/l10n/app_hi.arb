@@ -3246,5 +3246,12 @@
   "feelTellTitle": "क्या बता दें?",
   "feelTellBody": "जिन्हें आपने सब कुछ दिखाया है, उन्हें बिना ब्योरे के बस यह संदेश जाएगा कि आज आपको थोड़े सहारे की ज़रूरत है।",
   "feelTellYes": "हाँ, बता दें",
-  "feelTellNo": "नहीं, बस सेव करें"
+  "feelTellNo": "नहीं, बस सेव करें",
+  "kidSiblingComing": "आपका छोटा भाई या बहन आ रहा है!",
+  "kidSiblingsComing": "आपके छोटे भाई-बहन आ रहे हैं!",
+  "pregnancyCountdownWho": "{name} बच्चे की उम्मीद से हैं",
+  "pregnancyCountdownWhoMany": "{name} {n} बच्चों की उम्मीद से हैं",
+  "pregnancyCountdownDue": "अनुमानित: {month}",
+  "helpPregSeeAll": "सब देखें",
+  "checkupsYouDrive": "आप ले जा रहे हैं: {title}"
 }

@@ -451,7 +451,9 @@ class _KidToday extends ConsumerWidget {
         if (home.school case final school?) KidSchoolCards(school: school),
         if (home.prep.isNotEmpty) KidPrepCards(lists: home.prep),
         for (final exam in home.exams.take(2)) _KidExamCard(exam: exam),
-        if (home.specialDays.where((d) => d.daysLeft <= 14).firstOrNull case final day?) _KidSpecialDayCard(day: day, own: day.childId == home.childId),
+        if (home.sibling case final sibling?) KidSiblingCard(sibling: sibling),
+        if (home.specialDays.where((d) => d.daysLeft <= 14).firstOrNull case final day?)
+          _KidSpecialDayCard(day: day, own: day.childId == home.childId),
         const _LockSetupCard(),
         _CherryCard(home: home, next: next),
         const SizedBox(height: HallySpace.sm),
@@ -720,6 +722,36 @@ class _KidTaskCard extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// "Kardeşin geliyor! 112 gün kaldı": only the count, never anything about the pregnancy.
+class KidSiblingCard extends StatelessWidget {
+  const KidSiblingCard({super.key, required this.sibling});
+
+  final ChildSibling sibling;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final b = theme.brightness;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: HallySpace.md),
+      child: Container(
+        key: const Key('kid.sibling'),
+        padding: const EdgeInsets.symmetric(horizontal: HallySpace.md, vertical: HallySpace.lg),
+        decoration: BoxDecoration(color: HallyColors.softOf(HallyColors.peach, b), borderRadius: BorderRadius.circular(HallyRadius.lg)),
+        child: Column(children: [
+          Text(sibling.babyCount > 1 ? l10n.kidSiblingsComing : l10n.kidSiblingComing,
+              textAlign: TextAlign.center, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          Text('${sibling.daysLeft}',
+              key: const Key('kid.sibling.days'),
+              style: theme.textTheme.displayMedium?.copyWith(fontWeight: FontWeight.w800, color: HallyColors.readableOn(HallyColors.peach, b))),
+          Text(l10n.pregnancyDaysLeftUnit, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+        ]),
       ),
     );
   }

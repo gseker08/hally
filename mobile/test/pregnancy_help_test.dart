@@ -327,7 +327,8 @@ void main() {
     addTearDown(c.dispose);
     await tester.pumpWidget(_app(c, const Scaffold(body: PregnancyStatusStrip(familyId: 'f1'))));
     await tester.pumpAndSettle();
-    expect(find.text('Yardım listesi: 2 boş iş'), findsOneWidget);
+    expect(find.byKey(const Key('pregnancyStrip.help.p1')), findsOneWidget);
+    expect(find.byKey(const Key('helpPreg.take.h2')), findsOneWidget);
   });
 
   for (final b in Brightness.values) {

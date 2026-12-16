@@ -3310,5 +3310,12 @@
   "feelTellTitle": "要告诉他们吗？",
   "feelTellBody": "你分享全部内容的人会收到一条不含细节的消息：\"今天需要一点支持\"。",
   "feelTellYes": "好，告诉他们",
-  "feelTellNo": "不用，只记录"
+  "feelTellNo": "不用，只记录",
+  "kidSiblingComing": "弟弟妹妹要来啦！",
+  "kidSiblingsComing": "弟弟妹妹们要来啦！",
+  "pregnancyCountdownWho": "{name}在等宝宝出生",
+  "pregnancyCountdownWhoMany": "{name}在等{n}个宝宝出生",
+  "pregnancyCountdownDue": "预计：{month}",
+  "helpPregSeeAll": "查看全部",
+  "checkupsYouDrive": "你送她去：{title}"
 }

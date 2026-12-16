@@ -3246,5 +3246,12 @@
   "feelTellTitle": "Beri tahu mereka?",
   "feelTellBody": "Orang yang kamu bagikan semuanya akan menerima pesan singkat tanpa detail bahwa kamu butuh sedikit dukungan hari ini.",
   "feelTellYes": "Ya, beri tahu",
-  "feelTellNo": "Tidak, simpan saja"
+  "feelTellNo": "Tidak, simpan saja",
+  "kidSiblingComing": "Adikmu akan datang!",
+  "kidSiblingsComing": "Adik-adikmu akan datang!",
+  "pregnancyCountdownWho": "{name} sedang menanti bayi",
+  "pregnancyCountdownWhoMany": "{name} sedang menanti {n} bayi",
+  "pregnancyCountdownDue": "Perkiraan: {month}",
+  "helpPregSeeAll": "Lihat semua",
+  "checkupsYouDrive": "Kamu yang mengantar: {title}"
 }

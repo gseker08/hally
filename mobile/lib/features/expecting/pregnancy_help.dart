@@ -560,32 +560,67 @@ class _TellSheet extends StatelessWidget {
   }
 }
 
-/// For someone who sees only the countdown: "Yardım listesi: 2 boş iş ›" under the countdown strip.
-class PregnancyHelpOpenLine extends ConsumerWidget {
-  const PregnancyHelpOpenLine({super.key, required this.familyId, required this.pregnancyId});
+/// For someone who sees only the countdown, under the countdown on Today: the open help items (theirs first) with
+/// "Ben alırım", and "Tümünü gör".
+class PregnancyHelpPreview extends ConsumerWidget {
+  const PregnancyHelpPreview({super.key, required this.familyId, required this.pregnancyId, this.max = 3});
 
   final String familyId;
   final String pregnancyId;
+  final int max;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final items = ref.watch(pregnancyHelpProvider((familyId: familyId, pregnancyId: pregnancyId))).value;
-    final open = items?.where((h) => !h.done && h.claimedByUserId == null).length ?? 0;
-    if (open == 0) return const SizedBox.shrink();
+    final key = (familyId: familyId, pregnancyId: pregnancyId);
+    final items = ref.watch(pregnancyHelpProvider(key)).value;
+    final me = ref.watch(meProvider).value?.id;
+    final open = [
+      ...?items?.where((h) => !h.done && h.claimedByUserId == me && me != null),
+      ...?items?.where((h) => !h.done && h.claimedByUserId == null),
+    ];
+    if (open.isEmpty) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    return InkWell(
-      key: Key('pregnancyStrip.help.$pregnancyId'),
-      onTap: () => context.push('/pregnancy/$pregnancyId/help'),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(HallySpace.md, 0, HallySpace.md, HallySpace.sm),
-        child: Row(children: [
-          Icon(HallyIcons.handHeart, size: 18, color: theme.colorScheme.primary),
-          const SizedBox(width: HallySpace.sm),
-          Expanded(child: Text(l10n.helpPregStripOpen(open), style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary))),
-          Icon(HallyIcons.caretRight, size: 16, color: theme.colorScheme.primary),
+    final free = open.where((h) => h.claimedByUserId == null).length;
+
+    Future<void> run(Future<void> Function(PregnancyHelpRepository r) fn) async {
+      final messenger = ScaffoldMessenger.of(context);
+      try {
+        await fn(ref.read(pregnancyHelpRepositoryProvider));
+        ref.invalidate(pregnancyHelpProvider(key));
+      } catch (e) {
+        messenger.showSnackBar(SnackBar(content: Text(pregnancyErrorText(l10n, e))));
+      }
+    }
+
+    return Column(key: Key('pregnancyStrip.help.$pregnancyId'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      HallySectionHeader(
+        title: l10n.helpPregTitle,
+        color: HallyModule.kids,
+        count: free,
+        action: TextButton(
+          key: Key('pregnancyStrip.helpAll.$pregnancyId'),
+          style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
+          onPressed: () => context.push('/pregnancy/$pregnancyId/help'),
+          child: Text(l10n.helpPregSeeAll),
+        ),
+      ),
+      Card(
+        margin: EdgeInsets.zero,
+        child: Column(children: [
+          for (final (n, h) in open.take(max).indexed) ...[
+            if (n > 0) const Divider(height: 1, indent: HallySpace.md, endIndent: HallySpace.md),
+            _HelpTile(
+              item: h,
+              me: me,
+              canTake: true,
+              canEdit: false,
+              onTake: (take) => run((r) => r.claim(familyId, pregnancyId, h.id, take: take)),
+              onDone: (v) => run((r) => r.done(familyId, pregnancyId, h.id, v)),
+              onEdit: () {},
+            ),
+          ],
         ]),
       ),
-    );
+    ]);
   }
 }

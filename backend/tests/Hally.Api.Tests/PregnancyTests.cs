@@ -11,7 +11,7 @@ namespace Hally.Api.Tests;
 public record PregnancyViewerBody(Guid UserId, string View);
 public record PregnancyBody(Guid Id, string View, bool Mine, Guid CarrierUserId, string? CarrierName, string? Nickname, DateOnly? DueDate, string DueMonth,
     int DaysLeft, int? Week, int? DayOfWeek, int? Trimester, bool ShowToChildren, DateTimeOffset? BornAt, Guid? BornChildId, List<PregnancyViewerBody>? Sharing);
-public record SiblingBody(int DaysLeft);
+public record SiblingBody(int DaysLeft, int BabyCount = 1);
 public record ChildHomeSiblingBody(SiblingBody? Sibling);
 
 [Collection(ApiCollection.Name)]
