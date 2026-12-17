@@ -3465,5 +3465,10 @@
   "checkupReadDone": "読み取った文字を結果に追加しました。確認して保存してください。Hallyは内容を解釈しません。",
   "paywallHealthPhotos": "予防接種記録や検査結果を写真から読み取る機能はHally Plusで使えます。読み取りは電話の中で行います。",
   "planRowHealthPhotosTitle": "写真から読み取り",
-  "planRowHealthPhotosHint": "予防接種記録と検査結果を電話の中で読み取り"
+  "planRowHealthPhotosHint": "予防接種記録と検査結果を電話の中で読み取り",
+  "checkupsCalendarTitle": "電話のカレンダーに追加",
+  "checkupsCalendarBody": "健診はこの電話の「Hally」カレンダーにだけ、タイトルと時刻つきで表示されます。カレンダーをGoogleやiCloudで共有していると、共有相手にも見える場合があります。",
+  "checkupsCalendarOn": "健診を電話のカレンダーに追加しました",
+  "checkupsCalendarOff": "健診を電話のカレンダーから削除しました",
+  "checkupsCalendarNoAccess": "カレンダーへのアクセスがないと追加できません。電話の設定でHallyに許可できます。"
 }

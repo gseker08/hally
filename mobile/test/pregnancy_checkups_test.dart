@@ -13,6 +13,8 @@ import 'package:hally/core/auth/auth_repository.dart';
 import 'package:hally/core/design/theme.dart';
 import 'package:hally/features/expecting/pregnancy.dart';
 import 'package:hally/features/expecting/pregnancy_checkups.dart';
+import 'package:hally/features/billing/billing_repository.dart';
+import 'package:hally/features/calendar_sync/calendar_sync.dart';
 import 'package:hally/features/family/family_repository.dart';
 import 'package:hally/features/health/photo_reading.dart';
 import 'package:hally/l10n/gen/app_localizations.dart';
@@ -136,6 +138,49 @@ class _Pregnancies implements PregnancyRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _Phone implements PhoneCalendarGateway {
+  var access_ = CalendarAccess.notDetermined;
+  final cals = <PhoneCalendar>[];
+  final titles = <String>[];
+
+  @override
+  Future<CalendarAccess> access() async => access_;
+
+  @override
+  Future<bool> requestAccess() async {
+    access_ = CalendarAccess.granted;
+    return true;
+  }
+
+  @override
+  Future<List<PhoneCalendar>> calendars() async => List.of(cals);
+
+  @override
+  Future<String> createCalendar(String name, String colorHex) async {
+    cals.add(PhoneCalendar(id: 'hally', name: name, provider: CalendarProvider.other, colorHex: colorHex));
+    return 'hally';
+  }
+
+  @override
+  Future<String> createEvent(String calendarId, {required String title, required DateTime start, required DateTime end, required bool allDay, String? location}) async {
+    titles.add(title);
+    return 'ev${titles.length}';
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Storage implements CalendarSyncStorage {
+  CalendarSyncSettings? value = const CalendarSyncSettings(familyId: 'f1');
+
+  @override
+  Future<CalendarSyncSettings?> read() async => value;
+
+  @override
+  Future<void> write(CalendarSyncSettings settings) async => value = settings;
+}
+
 Future<ProviderContainer> _container(_Repo repo, {bool mine = true, String me = 'u1', List<Override> extra = const []}) async {
   final c = ProviderContainer(overrides: [
     ...extra,
@@ -165,7 +210,10 @@ Widget _app(ProviderContainer c, Widget home, {Brightness brightness = Brightnes
             GlobalCupertinoLocalizations.delegate,
           ],
           supportedLocales: AppLocalizations.supportedLocales,
-          routerConfig: GoRouter(routes: [GoRoute(path: '/', builder: (_, __) => home)]),
+          routerConfig: GoRouter(routes: [
+            GoRoute(path: '/', builder: (_, __) => home),
+            GoRoute(path: '/paywall', builder: (_, s) => Scaffold(body: Text('paywall ${s.uri.queryParameters['trigger']}'))),
+          ]),
         ),
       ),
     );
@@ -306,6 +354,43 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.questions, ['Ne zaman sonuç çıkar?']);
   });
+
+  for (final plus in [true, false]) {
+    testWidgets('"Telefon takvimime ekle" puts the check-ups in the phone calendar (plus: $plus)', (tester) async {
+      _phone(tester);
+      final phone = _Phone();
+      final storage = _Storage();
+      final c = await _container(_Repo(_sample()), extra: [
+        phoneCalendarGatewayProvider.overrideWithValue(phone),
+        calendarSyncStorageProvider.overrideWithValue(storage),
+        entitlementProvider.overrideWith((ref) async => null),
+        planLimitsProvider.overrideWithValue(PlanLimits(maxAdults: 6, scansPerWeek: 0, scansPerMonth: 0, activeShareLinks: 0, remindersPerItem: 5, calendarSync: plus)),
+      ]);
+      addTearDown(c.dispose);
+      await tester.pumpWidget(_app(c, const PregnancyCheckupsScreen(familyId: 'f1', pregnancyId: 'p1')));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byKey(const Key('checkups.noAdvice')), 300, scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+      if (!plus) {
+        expect(find.text('Plus'), findsOneWidget);
+        await tester.tap(find.byKey(const Key('checkups.calendarSwitch')));
+        await tester.pumpAndSettle();
+        expect(find.text('paywall calendar_sync'), findsOneWidget);
+        expect(phone.titles, isEmpty);
+        return;
+      }
+      await _shot(tester, '8-takvime-ekle');
+      await tester.tap(find.byKey(const Key('checkups.calendarSwitch')));
+      await tester.pumpAndSettle();
+      expect(storage.value!.exportCheckups, isTrue);
+      expect(storage.value!.exportEnabled, isFalse, reason: 'family events are not switched on with it');
+      expect(phone.titles, containsAll(['Şeker yükleme testi', 'Ultrason (2. düzey)']));
+      expect(find.text('Kontroller telefon takvimine eklendi'), findsOneWidget);
+      await _shot(tester, '9-takvime-eklendi');
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+    });
+  }
 
   for (final b in Brightness.values) {
     testWidgets('"Fotoğraftan oku" puts the text read on the phone into the result (${b.name})', (tester) async {

@@ -3401,5 +3401,10 @@
   "checkupReadDone": "Teks yang dibaca ditambahkan ke hasil. Periksa lalu simpan; Hally tidak menafsirkannya.",
   "paywallHealthPhotos": "Membaca kartu imunisasi dan hasil tes dari foto tersedia di Hally Plus. Pembacaan dilakukan di ponselmu.",
   "planRowHealthPhotosTitle": "Baca dari foto",
-  "planRowHealthPhotosHint": "Kartu imunisasi dan hasil tes, dibaca di ponsel"
+  "planRowHealthPhotosHint": "Kartu imunisasi dan hasil tes, dibaca di ponsel",
+  "checkupsCalendarTitle": "Tambah ke kalender ponsel",
+  "checkupsCalendarBody": "Kontrol hanya muncul di kalender \"Hally\" ponsel ini, dengan judul dan jam. Jika kalendermu dibagikan lewat Google atau iCloud, orang di sana juga bisa melihatnya.",
+  "checkupsCalendarOn": "Kontrol ditambahkan ke kalender ponsel",
+  "checkupsCalendarOff": "Kontrol dihapus dari kalender ponsel",
+  "checkupsCalendarNoAccess": "Tanpa izin kalender tidak bisa ditambahkan. Kamu bisa mengizinkan Hally di pengaturan ponsel."
 }

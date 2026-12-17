@@ -77,3 +77,11 @@ Week = completed weeks from `280 − daysLeft` (so 112 days left = 24+0). Hally 
   dd.mm.yyyy / d/m/yy, one entry per dose column, birth date and signature lines skipped), review sheet with ticks;
   future dates are added as upcoming. Results are copied as read into the result field, never interpreted.
 - Plus flag `PlanLimits.HealthPhotos`, trigger `health_photos` (checked in the app; nothing reaches the server).
+
+## Kontroller telefon takviminde (Plus)
+
+- "Telefon takvimime ekle" on the Kontroller screen (carrier and Full viewers only) sets `CalendarSyncSettings.exportCheckups`
+  on that phone (device storage, off by default). Calendar sync then writes the check-ups into the phone's "Hally"
+  calendar (title, one hour, place); family events are not switched on with it. Countdown viewers never get them.
+- Check-ups never go into the family ICS link or the server's family calendar. Gated by `calendarSync` (Plus).
+

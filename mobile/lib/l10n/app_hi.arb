@@ -3401,5 +3401,10 @@
   "checkupReadDone": "पढ़ी गई लिखावट नतीजे में जोड़ दी गई। जाँचकर सेव करें; Hally इसका मतलब नहीं बताता।",
   "paywallHealthPhotos": "फ़ोटो से टीका कार्ड और जाँच नतीजे पढ़ना Hally Plus में मिलता है। पढ़ना आपके फ़ोन पर होता है।",
   "planRowHealthPhotosTitle": "फ़ोटो से पढ़ना",
-  "planRowHealthPhotosHint": "टीका कार्ड और जाँच नतीजे, फ़ोन पर पढ़े जाते हैं"
+  "planRowHealthPhotosHint": "टीका कार्ड और जाँच नतीजे, फ़ोन पर पढ़े जाते हैं",
+  "checkupsCalendarTitle": "फ़ोन कैलेंडर में जोड़ें",
+  "checkupsCalendarBody": "जाँचें सिर्फ़ इस फ़ोन के \"Hally\" कैलेंडर में शीर्षक और समय के साथ दिखेंगी। अगर आपका कैलेंडर Google या iCloud से साझा है, तो वहाँ के लोग भी देख सकते हैं।",
+  "checkupsCalendarOn": "जाँचें फ़ोन कैलेंडर में जुड़ गईं",
+  "checkupsCalendarOff": "जाँचें फ़ोन कैलेंडर से हटा दी गईं",
+  "checkupsCalendarNoAccess": "कैलेंडर अनुमति के बिना नहीं जोड़ सकते। फ़ोन की सेटिंग में Hally को अनुमति दें।"
 }

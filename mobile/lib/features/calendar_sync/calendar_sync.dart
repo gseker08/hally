@@ -12,6 +12,8 @@ import '../../core/auth/token_storage.dart';
 import '../family/family_repository.dart';
 import '../planning/planning_repository.dart';
 import '../billing/billing_repository.dart';
+import '../expecting/pregnancy.dart';
+import '../expecting/pregnancy_checkups.dart';
 
 /// Calendar sync works through the phone's own calendars (Android Calendar Provider / iOS EventKit): Google, iCloud
 /// and Outlook accounts that are on the phone show up there, so Hally needs no passwords and no Google or Microsoft
@@ -39,9 +41,16 @@ CalendarProvider providerOf(String? accountName, String? accountType) {
   final n = (accountName ?? '').toLowerCase();
   bool mail(List<String> domains) => domains.any((d) => n.endsWith('@$d'));
   if (t.contains('google') || n == 'gmail' || n.contains('google') || mail(['gmail.com', 'googlemail.com'])) return CalendarProvider.google;
-  if (n.contains('icloud') || t.contains('icloud') || t.contains('apple') || mail(['icloud.com', 'me.com', 'mac.com'])) return CalendarProvider.icloud;
-  if (t.contains('exchange') || t.contains('outlook') || t.contains('microsoft') || t.contains('office') || t.contains('eas') ||
-      n.contains('outlook') || n.contains('exchange') || mail(['outlook.com', 'hotmail.com', 'live.com', 'msn.com'])) {
+  if (n.contains('icloud') || t.contains('icloud') || t.contains('apple') || mail(['icloud.com', 'me.com', 'mac.com']))
+    return CalendarProvider.icloud;
+  if (t.contains('exchange') ||
+      t.contains('outlook') ||
+      t.contains('microsoft') ||
+      t.contains('office') ||
+      t.contains('eas') ||
+      n.contains('outlook') ||
+      n.contains('exchange') ||
+      mail(['outlook.com', 'hotmail.com', 'live.com', 'msn.com'])) {
     return CalendarProvider.outlook;
   }
   return CalendarProvider.other;
@@ -105,7 +114,8 @@ abstract interface class PhoneCalendarGateway {
   Future<List<PhoneEvent>> events(DateTime from, DateTime to, List<String> calendarIds);
   Future<String> createCalendar(String name, String colorHex);
   Future<void> deleteCalendar(String id);
-  Future<String> createEvent(String calendarId, {required String title, required DateTime start, required DateTime end, required bool allDay, String? location});
+  Future<String> createEvent(String calendarId,
+      {required String title, required DateTime start, required DateTime end, required bool allDay, String? location});
   Future<void> deleteEvent(String instanceId);
   Future<void> openEvent(String instanceId);
 }
@@ -157,8 +167,10 @@ class DevicePhoneCalendarGateway implements PhoneCalendarGateway {
             accountName: c.accountName,
             colorHex: c.colorHex,
             readOnly: c.readOnly,
-            subscribed: (c.accountType ?? '').toLowerCase().contains('subscri') || (c.accountType ?? '').toLowerCase().contains('birthday') ||
-                c.id.contains('#holiday@') || (c.accountName ?? '').contains('#holiday@'),
+            subscribed: (c.accountType ?? '').toLowerCase().contains('subscri') ||
+                (c.accountType ?? '').toLowerCase().contains('birthday') ||
+                c.id.contains('#holiday@') ||
+                (c.accountName ?? '').contains('#holiday@'),
           ),
     ];
   }
@@ -219,6 +231,7 @@ class CalendarSyncSettings {
     this.busyOnly = false,
     this.exportEnabled = false,
     this.exportChildId,
+    this.exportCheckups = false,
     this.hallyCalendarId,
     this.exported = const {},
     this.inviteDone = false,
@@ -230,12 +243,12 @@ class CalendarSyncSettings {
   factory CalendarSyncSettings.fromJson(Map<String, dynamic> j) => CalendarSyncSettings(
         familyId: j['familyId'] as String?,
         calendars: {
-          for (final e in (j['calendars'] as Map? ?? const {}).entries)
-            e.key as String: e.value == 'family' ? ShareMode.family : ShareMode.onlyMe,
+          for (final e in (j['calendars'] as Map? ?? const {}).entries) e.key as String: e.value == 'family' ? ShareMode.family : ShareMode.onlyMe,
         },
         busyOnly: j['busyOnly'] as bool? ?? false,
         exportEnabled: j['exportEnabled'] as bool? ?? false,
         exportChildId: j['exportChildId'] as String?,
+        exportCheckups: j['exportCheckups'] as bool? ?? false,
         hallyCalendarId: j['hallyCalendarId'] as String?,
         exported: {
           for (final e in (j['exported'] as Map? ?? const {}).entries)
@@ -258,6 +271,9 @@ class CalendarSyncSettings {
 
   /// Export only events tagged with this child; null exports every family event.
   final String? exportChildId;
+
+  /// Pregnancy check-ups this person can fully see go to the "Hally" calendar too (set on the Kontroller screen).
+  final bool exportCheckups;
   final String? hallyCalendarId;
   final Map<String, ExportedEvent> exported;
   final bool inviteDone;
@@ -269,9 +285,15 @@ class CalendarSyncSettings {
   final String? feedUrl;
   final DateTime? lastSync;
 
-  bool get isEmpty => calendars.isEmpty && !exportEnabled;
+  bool get isEmpty => calendars.isEmpty && !exportEnabled && !exportCheckups;
 
-  List<String> get familyCalendarIds => [for (final e in calendars.entries) if (e.value == ShareMode.family) e.key];
+  /// Something goes to the phone's "Hally" calendar.
+  bool get exportsAnything => exportEnabled || exportCheckups;
+
+  List<String> get familyCalendarIds => [
+        for (final e in calendars.entries)
+          if (e.value == ShareMode.family) e.key
+      ];
 
   Map<String, dynamic> toJson() => {
         'familyId': familyId,
@@ -279,8 +301,11 @@ class CalendarSyncSettings {
         'busyOnly': busyOnly,
         'exportEnabled': exportEnabled,
         'exportChildId': exportChildId,
+        'exportCheckups': exportCheckups,
         'hallyCalendarId': hallyCalendarId,
-        'exported': {for (final e in exported.entries) e.key: [e.value.phoneId, e.value.fingerprint]},
+        'exported': {
+          for (final e in exported.entries) e.key: [e.value.phoneId, e.value.fingerprint]
+        },
         'inviteDone': inviteDone,
         'sharedBefore': sharedBefore,
         'feedUrl': feedUrl,
@@ -292,6 +317,7 @@ class CalendarSyncSettings {
     bool? busyOnly,
     bool? exportEnabled,
     Object? exportChildId = _keep,
+    bool? exportCheckups,
     Object? hallyCalendarId = _keep,
     Map<String, ExportedEvent>? exported,
     bool? inviteDone,
@@ -305,6 +331,7 @@ class CalendarSyncSettings {
         busyOnly: busyOnly ?? this.busyOnly,
         exportEnabled: exportEnabled ?? this.exportEnabled,
         exportChildId: exportChildId == _keep ? this.exportChildId : exportChildId as String?,
+        exportCheckups: exportCheckups ?? this.exportCheckups,
         hallyCalendarId: hallyCalendarId == _keep ? this.hallyCalendarId : hallyCalendarId as String?,
         exported: exported ?? this.exported,
         inviteDone: inviteDone ?? this.inviteDone,
@@ -538,7 +565,10 @@ class CalendarSyncService {
   Future<CalendarSyncSettings> _share(CalendarSyncSettings s, String familyId, PhoneCalendarGateway phone, DateTime from, DateTime to) async {
     final api = _ref.read(calendarSyncApiProvider);
     final calendars = {for (final c in await phone.calendars()) c.id: c};
-    final ids = [for (final id in s.familyCalendarIds) if (calendars.containsKey(id) && id != s.hallyCalendarId) id];
+    final ids = [
+      for (final id in s.familyCalendarIds)
+        if (calendars.containsKey(id) && id != s.hallyCalendarId) id
+    ];
     if (ids.isEmpty) {
       if (s.sharedBefore) await api.stopSharing(familyId);
       return s.copyWith(sharedBefore: false);
@@ -564,7 +594,7 @@ class CalendarSyncService {
 
   Future<CalendarSyncSettings> _export(CalendarSyncSettings s, String familyId, PhoneCalendarGateway phone, DateTime from, DateTime to) async {
     final existing = {for (final c in await phone.calendars()) c.id};
-    if (!s.exportEnabled) {
+    if (!s.exportsAnything) {
       if (s.hallyCalendarId case final id? when existing.contains(id)) await phone.deleteCalendar(id);
       return s.copyWith(hallyCalendarId: null, exported: const {});
     }
@@ -577,10 +607,12 @@ class CalendarSyncService {
       exported = {};
     }
 
-    final events = await _ref.read(planningRepositoryProvider).events(familyId, from, to);
+    final events = s.exportEnabled ? await _ref.read(planningRepositoryProvider).events(familyId, from, to) : const <EventItem>[];
     final wanted = <String, EventItem>{
       for (final e in events)
         if (s.exportChildId == null || e.childIds.contains(s.exportChildId)) exportKey(e): e,
+      if (s.exportCheckups)
+        for (final e in await _checkupEvents(familyId, from, to)) exportKey(e): e,
     };
     for (final key in exported.keys.toList()) {
       final e = wanted[key];
@@ -602,6 +634,23 @@ class CalendarSyncService {
       exported[entry.key] = ExportedEvent(id, exportFingerprint(e));
     }
     return s.copyWith(hallyCalendarId: calendarId, exported: exported);
+  }
+
+  /// Check-ups of the pregnancies this person may fully see (their own, or "Her şey"), as calendar entries.
+  /// Countdown viewers never get them; a pregnancy that can't be read simply adds nothing.
+  Future<List<EventItem>> _checkupEvents(String familyId, DateTime from, DateTime to) async {
+    final out = <EventItem>[];
+    final pregnancies = await _ref.read(pregnancyRepositoryProvider).list(familyId);
+    for (final p in pregnancies) {
+      if (!p.mine && !p.full) continue;
+      try {
+        for (final c in await _ref.read(pregnancyCheckupRepositoryProvider).list(familyId, p.id)) {
+          if (c.at.isBefore(from) || c.at.isAfter(to)) continue;
+          out.add(checkupCalendarEvent(c));
+        }
+      } catch (_) {}
+    }
+    return out;
   }
 
   /// Stops everything on this phone: forgets the calendars, clears what was shared and removes the "Hally" calendar.
@@ -684,7 +733,10 @@ final outsideEventsProvider = FutureProvider.autoDispose.family<List<OutsideEven
     try {
       if (await phone.access() == CalendarAccess.granted) {
         final calendars = {for (final c in await phone.calendars()) c.id: c};
-        final ids = [for (final id in settings.calendars.keys) if (calendars.containsKey(id) && id != settings.hallyCalendarId) id];
+        final ids = [
+          for (final id in settings.calendars.keys)
+            if (calendars.containsKey(id) && id != settings.hallyCalendarId) id
+        ];
         for (final e in await phone.events(range.from, range.to, ids)) {
           final c = calendars[e.calendarId]!;
           result.add(OutsideEvent(
@@ -726,5 +778,15 @@ final outsideEventsProvider = FutureProvider.autoDispose.family<List<OutsideEven
 });
 
 /// Whether the phone has a calendar plugin at all (false in tests and on unsupported platforms).
-final phoneCalendarAvailableProvider = FutureProvider.autoDispose<bool>(
-    (ref) async => await ref.watch(phoneCalendarGatewayProvider).access() != CalendarAccess.unavailable);
+final phoneCalendarAvailableProvider =
+    FutureProvider.autoDispose<bool>((ref) async => await ref.watch(phoneCalendarGatewayProvider).access() != CalendarAccess.unavailable);
+
+/// A check-up as a phone calendar entry: its own title, one hour, the place if given. Questions and results stay in Hally.
+EventItem checkupCalendarEvent(PregnancyCheckup c) => EventItem(
+      id: 'checkup-${c.id}',
+      title: c.title,
+      startsAt: c.at,
+      allDay: false,
+      endsAt: c.at.add(const Duration(hours: 1)),
+      location: c.place,
+    );
