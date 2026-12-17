@@ -4,6 +4,8 @@ using Hally.Api.Common;
 using Hally.Api.Features.Events;
 using Hally.Api.Features.Notifications;
 using Hally.Domain.Common;
+using Hally.Domain.Families;
+using Hally.Domain.Feeding;
 using Hally.Domain.Notifications;
 using Hally.Domain.Planning;
 using Hally.Domain.Points;
@@ -31,6 +33,10 @@ public record ReportChildDto(Guid ChildId, string FirstName, string Color, IRead
     int? ScreenAvgMinutes, int? SleepAvgMinutes, int Cherries, int Activities);
 
 /// <summary>A relative's week of "Bugün nasılsın?" answers from Kolay mod (days without an answer are left out).</summary>
+/// <summary>"Bebeğin haftası" (babies under a year): feeds and diaper changes logged this week, how many of those were at
+/// night (22:00-06:00) and the days counted, so the app can show a daily average.</summary>
+public record ReportBabyDto(Guid ChildId, string FirstName, string Color, int Feeds, int Diapers, int NightWakes, int Days);
+
 public record ReportElderMoodDto(Guid PersonId, string FirstName, int Good, int Okay, int Unwell);
 
 public record ReportUpcomingExamDto(Guid ChildId, string ChildName, string Subject, DateOnly Date);
@@ -44,7 +50,7 @@ public record ReportNextWeekDto(DateOnly WeekStart, IReadOnlyList<ReportUpcoming
 /// <param name="Quiet">Nothing was logged at all (no report notification goes out for such a week).</param>
 public record WeeklyReportDto(int Offset, DateOnly WeekStart, DateOnly WeekEnd, int TasksDone, int TasksDonePrevious, int Events, int Exams,
     IReadOnlyList<ReportAdultDto> Adults, int HelperCompleted, IReadOnlyList<ReportChildDto> Children, ReportNextWeekDto NextWeek, string? Tip, bool Quiet,
-    IReadOnlyList<ReportElderMoodDto>? ElderMoods = null);
+    IReadOnlyList<ReportElderMoodDto>? ElderMoods = null, IReadOnlyList<ReportBabyDto>? Babies = null);
 
 /// <summary>
 /// "Haftanın özeti": the family's week (Monday-Sunday, family time zone) in one place, and the Sunday-evening (or
@@ -146,11 +152,37 @@ public class WeeklyReportService(HallyDbContext db, NotificationPublisher publis
                 elderMoods.Count(m => m.ChildId == e.Id && m.Mood == Hally.Domain.Mood.Mood.Unwell)))
             .ToList();
 
+        // Babies under a year on Sunday: their feeds and diapers (the same records the night rota counts wakes from).
+        var babies = children.Where(c => c.Kind == CareKind.Child && c.BornOn is { } born && born <= sunday && sunday.DayNumber - born.DayNumber < 365).ToList();
+        var babyIds = babies.Select(c => c.Id).ToList();
+        var babyRows = new List<ReportBabyDto>();
+        if (babyIds.Count > 0)
+        {
+            var feeds = await db.FeedingEntries.AsNoTracking().Where(f => babyIds.Contains(f.ChildId) && f.At >= start && f.At < end)
+                .Select(f => new { f.ChildId, f.At }).ToListAsync(ct);
+            var diapers = await db.DiaperEntries.AsNoTracking().Where(d => babyIds.Contains(d.ChildId) && d.At >= start && d.At < end)
+                .Select(d => new { d.ChildId, d.At }).ToListAsync(ct);
+            foreach (var baby in babies)
+            {
+                var (f, d) = (feeds.Where(x => x.ChildId == baby.Id).ToList(), diapers.Where(x => x.ChildId == baby.Id).ToList());
+                if (f.Count + d.Count == 0)
+                {
+                    continue;
+                }
+
+                var night = f.Select(x => x.At).Concat(d.Select(x => x.At)).Count(at => Hally.Domain.Feeding.NightRota.IsNight(FamilyTimeZone.ToFamilyTime(at, tz).DateTime));
+                // Days the baby was there this week, so far: born mid-week counts from the birth day.
+                var first = baby.BornOn!.Value > monday ? baby.BornOn.Value : monday;
+                var last = today < sunday ? today : sunday;
+                babyRows.Add(new ReportBabyDto(baby.Id, baby.FirstName, baby.Color, f.Count, d.Count, night, Math.Max(1, last.DayNumber - first.DayNumber + 1)));
+            }
+        }
+
         var weekExams = exams.Count(e => e.Date <= sunday);
         var quiet = thisWeek.Count == 0 && events.Count == 0 && weekExams == 0
                     && rows.All(r => r.StudyMinutes == 0 && r.ScreenAvgMinutes is null && r.SleepAvgMinutes is null && r.Cherries == 0);
         return new WeeklyReportDto(week, monday, sunday, thisWeek.Count, done.Count - thisWeek.Count, events.Count, weekExams,
-            adults, thisWeek.Count(t => t.CompletedByHelper), rows, next, tip, quiet && moodRows.Count == 0, moodRows);
+            adults, thisWeek.Count(t => t.CompletedByHelper), rows, next, tip, quiet && moodRows.Count == 0 && babyRows.Count == 0, moodRows, babyRows);
     }
 
     /// <summary>The notification body: a few counts, most telling first.</summary>
@@ -176,6 +208,11 @@ public class WeeklyReportService(HallyDbContext db, NotificationPublisher publis
         foreach (var e in (r.ElderMoods ?? []).Where(e => e.Unwell > 0).Take(1))
         {
             parts.Add(Texts.Plural(lang, "report.body.elderUnwell", e.Unwell, ("name", e.FirstName)));
+        }
+
+        foreach (var b in (r.Babies ?? []).Take(1))
+        {
+            parts.Add(Texts.Get(lang, "report.body.baby", ("name", b.FirstName), ("feeds", b.Feeds), ("diapers", b.Diapers)));
         }
 
         if (r.NextWeek.Exams.Count > 0)

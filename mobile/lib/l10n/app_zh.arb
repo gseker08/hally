@@ -3363,5 +3363,12 @@
   "nightMyNights": "你的值班夜",
   "nightNoneMine": "接下来一周你没有夜班。",
   "nightWakesTitle": "起夜 · 最近7天",
-  "nightWakesCount": "{n}次"
+  "nightWakesCount": "{n}次",
+  "reportBabyTitle": "{name}本周",
+  "reportBabyFeeds": "喂奶 / 天",
+  "reportBabyDiapers": "尿布 / 天",
+  "reportBabyNight": "起夜",
+  "reportBabyNote": "本周共喂奶{feeds}次，换尿布{diapers}次。",
+  "privacyPointPregnancy": "\"我们在等宝宝\"为可选功能，属于健康数据。只有怀孕的本人可以用自己的账号、在同意后添加；不会保存家庭以外任何人的信息。默认只有本人可见，由本人决定谁能看到什么。产检结果和\"你好吗？\"只对本人及被授予\"全部\"权限的父母可见；\"你好吗？\"的回答90天后删除。在\"下载我的数据\"中，这些记录只提供给怀孕的本人。Hally不提供医疗建议。",
+  "privacyPointBaby": "宝宝日记（尿布、喂奶、疫苗）属于健康数据，只在你的家庭内可见。在夜班表中，保姆和家庭成员只能看到自己的值班夜；夜里谁起了几次只有父母能看到。"
 }

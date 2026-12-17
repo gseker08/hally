@@ -346,6 +346,7 @@
   "referral.joined.body_capped": "Teşekkürler! Bu yılki hediye sınırına ulaştınız; {family} ailesi yine de 1 ay Plus kazandı.",
   "referral.joined.title": "🎁 {family} ailesi davetinle katıldı",
   "reminder.taskOpen": "Bu görev hâlâ açık.",
+  "report.body.baby": "{name}: bu hafta {feeds} beslenme, {diapers} bez.",
   "report.body.cherries": "{count} kiraz kazanıldı.",
   "report.body.childExams.one": "{name} 1 sınava girdi.",
   "report.body.childExams.other": "{name} {count} sınava girdi.",

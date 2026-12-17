@@ -28,6 +28,13 @@ public static class FullExport
     private const string MyThreads =
         "SELECT x.id FROM message_threads x WHERE x.family_id = @f AND (x.kind = 'Family' OR x.user_a = @u OR x.user_b = @u)";
 
+    /// <summary>The caller's own pregnancies. Everything hanging off a pregnancy (kicks, check-ups and results,
+    /// "Nasılsın?", prep and help lists) is the pregnant person's health data, so only they get it, like the
+    /// pregnancy itself.</summary>
+    private const string MyPregnancies = "SELECT y.id FROM pregnancies y WHERE y.family_id = @f AND y.carrier_user_id = @u";
+
+    private const string MyPregnancy = "t.pregnancy_id IN (" + MyPregnancies + ")";
+
     private static readonly Dictionary<string, string> PersonalInFamily = new(StringComparer.Ordinal)
     {
         ["conversations"] = "t.user_id = @u",
@@ -45,6 +52,13 @@ public static class FullExport
         ["place_visits"] = "(t.subject_id = @u OR t.subject_id = ANY(@c))",
         // Health data of the pregnant person: only theirs, never the partner's even when it is shared with them.
         ["pregnancies"] = "t.carrier_user_id = @u",
+        ["pregnancy_kicks"] = MyPregnancy,
+        ["pregnancy_memories"] = MyPregnancy,
+        ["pregnancy_checkups"] = MyPregnancy,
+        ["pregnancy_checkup_questions"] = "t.checkup_id IN (SELECT z.id FROM pregnancy_checkups z WHERE z.pregnancy_id IN (" + MyPregnancies + "))",
+        ["pregnancy_prep_items"] = MyPregnancy,
+        ["pregnancy_helps"] = MyPregnancy,
+        ["pregnancy_feelings"] = MyPregnancy,
     };
 
     /// <summary>Family tables that reach the family only through a parent row.</summary>

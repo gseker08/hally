@@ -72,6 +72,7 @@ class WeeklyReport {
     this.tip,
     required this.quiet,
     this.elderMoods = const [],
+    this.babies = const [],
   });
 
   factory WeeklyReport.fromJson(Map<String, dynamic> j) {
@@ -111,6 +112,17 @@ class WeeklyReport {
         for (final e in (j['elderMoods'] as List? ?? const []))
           (name: (e as Map)['firstName'] as String, good: e['good'] as int, okay: e['okay'] as int, unwell: e['unwell'] as int),
       ],
+      babies: [
+        for (final b in (j['babies'] as List? ?? const []))
+          (
+            name: (b as Map)['firstName'] as String,
+            color: b['color'] as String,
+            feeds: b['feeds'] as int,
+            diapers: b['diapers'] as int,
+            nightWakes: b['nightWakes'] as int,
+            days: b['days'] as int,
+          ),
+      ],
     );
   }
 
@@ -133,6 +145,9 @@ class WeeklyReport {
 
   /// Relatives' "Bugün nasılsın?" answers this week (Kolay mod), for "Babam bu hafta".
   final List<({String name, int good, int okay, int unwell})> elderMoods;
+
+  /// Babies under a year: feeds and diapers logged this week over [days] days, and how many were at night.
+  final List<({String name, String color, int feeds, int diapers, int nightWakes, int days})> babies;
 }
 
 typedef _ReportArgs = (String familyId, int? offset);
@@ -359,6 +374,51 @@ class _ReportBody extends StatelessWidget {
                       ),
                     ],
                   ]),
+                ]),
+              ),
+            ),
+          ],
+          for (final b in r.babies) ...[
+            const SizedBox(height: HallySpace.sm),
+            Card(
+              key: Key('report.baby.${b.name}'),
+              margin: EdgeInsets.zero,
+              child: Padding(
+                padding: const EdgeInsets.all(HallySpace.md),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    CircleAvatar(radius: 5, backgroundColor: childColor(b.color)),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(l10n.reportBabyTitle(b.name), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                    ),
+                  ]),
+                  const SizedBox(height: HallySpace.sm),
+                  IntrinsicHeight(
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    for (final (i, (value, label, color)) in [
+                      ((b.feeds / b.days).round(), l10n.reportBabyFeeds, HallyModule.health),
+                      ((b.diapers / b.days).round(), l10n.reportBabyDiapers, HallyModule.diaper),
+                      (b.nightWakes, l10n.reportBabyNight, HallyColors.lavender),
+                    ].indexed) ...[
+                      if (i > 0) const SizedBox(width: HallySpace.sm),
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: HallySpace.sm, horizontal: 4),
+                          decoration:
+                              BoxDecoration(color: HallyColors.softOf(color, theme.brightness), borderRadius: BorderRadius.circular(HallyRadius.md)),
+                          child: Column(children: [
+                            Text('$value', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                            Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: theme.textTheme.labelSmall),
+                          ]),
+                        ),
+                      ),
+                    ],
+                  ])),
+                  if (b.days > 1) ...[
+                    const SizedBox(height: 6),
+                    Text(l10n.reportBabyNote(b.feeds, b.diapers), style: muted?.copyWith(fontSize: 12)),
+                  ],
                 ]),
               ),
             ),

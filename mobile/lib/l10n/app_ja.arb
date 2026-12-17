@@ -3363,5 +3363,12 @@
   "nightMyNights": "あなたの当番の夜",
   "nightNoneMine": "来週はあなたの当番はありません。",
   "nightWakesTitle": "夜間対応・過去7日",
-  "nightWakesCount": "{n}回"
+  "nightWakesCount": "{n}回",
+  "reportBabyTitle": "今週の{name}",
+  "reportBabyFeeds": "授乳 / 日",
+  "reportBabyDiapers": "おむつ / 日",
+  "reportBabyNight": "夜間対応",
+  "reportBabyNote": "今週の合計：授乳{feeds}回、おむつ{diapers}回。",
+  "privacyPointPregnancy": "「赤ちゃんを待っています」は任意で、健康データです。妊娠している本人だけが自分のアカウントで同意のうえ登録し、家族以外の人の情報は保存しません。初期設定では本人だけが見られ、誰に何を見せるかは本人が選びます。健診の結果と「調子はどう？」は本人と「すべて」を許可された親だけに表示され、「調子はどう？」の回答は90日後に削除されます。データのダウンロードでは、これらの記録は本人にだけ渡されます。Hallyは医療的な助言をしません。",
+  "privacyPointBaby": "赤ちゃん日記（おむつ・授乳・予防接種）は健康データで、家族の中だけに表示されます。夜の当番では、シッターと家族メンバーは自分の夜だけを見られ、夜に誰が何回起きたかは親だけが見られます。"
 }
