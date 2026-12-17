@@ -3470,5 +3470,6 @@
   "checkupsCalendarBody": "검진은 이 휴대폰의 \"Hally\" 캘린더에만 제목과 시간으로 표시돼요. 캘린더를 Google이나 iCloud로 공유 중이면 공유한 사람도 볼 수 있어요.",
   "checkupsCalendarOn": "검진을 휴대폰 캘린더에 추가했어요",
   "checkupsCalendarOff": "검진을 휴대폰 캘린더에서 뺐어요",
-  "checkupsCalendarNoAccess": "캘린더 권한이 없으면 추가할 수 없어요. 휴대폰 설정에서 Hally에 권한을 줄 수 있어요."
+  "checkupsCalendarNoAccess": "캘린더 권한이 없으면 추가할 수 없어요. 휴대폰 설정에서 Hally에 권한을 줄 수 있어요.",
+  "calendarCheckupOf": "임신 검진 · {name}"
 }

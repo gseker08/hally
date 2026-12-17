@@ -14,6 +14,8 @@ import '../calendar_sync/calendar_sync_screens.dart';
 import '../family/family_repository.dart';
 import '../exams/exam_screens.dart';
 import '../elder/elder.dart';
+import '../expecting/pregnancy.dart';
+import '../expecting/pregnancy_checkups.dart' show CalendarCheckupCard, PregnancyCheckup, calendarCheckupsProvider;
 import '../family/children.dart';
 import '../notifications/reminder_sheet.dart';
 import '../sharing/helper_share_sheet.dart';
@@ -139,6 +141,15 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     // Phone and shared calendars belong to the whole family view: a child filter hides them, like untagged events.
     final outside =
         caregiver || child != null ? const <OutsideEvent>[] : ref.watch(outsideEventsProvider(range)).value ?? const <OutsideEvent>[];
+    // Pregnancy check-ups: only for those who see them in full; on the "Bebeğimiz" profile only that pregnancy's,
+    // and not on a child's or a relative's view.
+    final pregnancy = ref.watch(activePregnancyProvider(familyId));
+    final checkups = caregiver || (pregnancy == null && (child != null || ref.watch(activeElderProvider(familyId)) != null))
+        ? const <(Pregnancy, PregnancyCheckup)>[]
+        : [
+            for (final x in ref.watch(calendarCheckupsProvider(familyId)).value ?? const <(Pregnancy, PregnancyCheckup)>[])
+              if (pregnancy == null || x.$1.id == pregnancy.id) x,
+          ];
     // Open tasks with a date join the day's rail and the dots; the API already hides what a caregiver may not see.
     final tasks = filterForProfile(ref, familyId, ref.watch(tasksProvider((familyId, 'Open'))).value ?? const <TaskItem>[], (t) => t.childIds)
         .where((t) => t.dueAt != null)
@@ -154,6 +165,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             if (DateUtils.isSameDay(t.dueAt, d)) dotOf(t.childIds),
           for (final e in outside)
             if (_onDay(e, d)) muted,
+          for (final x in checkups)
+            if (DateUtils.isSameDay(x.$2.at, d)) HallyModule.health,
         ];
 
     return Scaffold(
@@ -262,7 +275,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 final outsideToday = outside.where((e) => _onDay(e, _selected)).toList();
                 final studyRows = ExamStudyRows(familyId: familyId, day: _selected, childId: child);
                 final tasksToday = tasks.where((t) => DateUtils.isSameDay(t.dueAt, _selected)).toList();
-                if (today.isEmpty && outsideToday.isEmpty && tasksToday.isEmpty && !ref.watch(hasStudyRowsProvider((familyId, _selected, child)))) {
+                final checkupsToday = checkups.where((x) => DateUtils.isSameDay(x.$2.at, _selected)).toList();
+                if (today.isEmpty && outsideToday.isEmpty && tasksToday.isEmpty && checkupsToday.isEmpty && !ref.watch(hasStudyRowsProvider((familyId, _selected, child)))) {
                   return HallyEmptyState(icon: HallyIcons.calendarCheck, title: l10n.calendarEmpty, body: l10n.calendarEmptyBody);
                 }
                 final rows = <(DateTime, bool, Color, Widget)>[
@@ -302,6 +316,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                         ),
                       )
                     ),
+                  for (final x in checkupsToday)
+                    (x.$2.at, false, HallyModule.health, CalendarCheckupCard(familyId: familyId, pregnancy: x.$1, checkup: x.$2)),
                   for (final t in tasksToday)
                     if (!t.allDay) (t.dueAt!, false, HallyModule.tasks, TaskTile(key: ValueKey('calendar.task.${t.id}'), task: t, familyId: familyId, color: HallyColors.mint)),
                 ];

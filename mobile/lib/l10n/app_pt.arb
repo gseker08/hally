@@ -3406,5 +3406,6 @@
   "checkupsCalendarBody": "As consultas aparecem só no calendário \"Hally\" deste celular, com título e horário. Se o seu calendário é compartilhado pelo Google ou iCloud, quem está lá também pode ver.",
   "checkupsCalendarOn": "Consultas adicionadas ao calendário do celular",
   "checkupsCalendarOff": "Consultas removidas do calendário do celular",
-  "checkupsCalendarNoAccess": "Sem acesso ao calendário não dá para adicionar. Você pode permitir para o Hally nos ajustes do celular."
+  "checkupsCalendarNoAccess": "Sem acesso ao calendário não dá para adicionar. Você pode permitir para o Hally nos ajustes do celular.",
+  "calendarCheckupOf": "Consulta do pré-natal · {name}"
 }

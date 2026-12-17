@@ -16,6 +16,8 @@ import 'package:hally/features/expecting/pregnancy_checkups.dart';
 import 'package:hally/features/billing/billing_repository.dart';
 import 'package:hally/features/calendar_sync/calendar_sync.dart';
 import 'package:hally/features/family/family_repository.dart';
+import 'package:hally/features/planning/calendar_screen.dart';
+import 'package:hally/features/planning/planning_repository.dart';
 import 'package:hally/features/health/photo_reading.dart';
 import 'package:hally/l10n/gen/app_localizations.dart';
 
@@ -27,9 +29,9 @@ const _members = [
 const _family = FamilyDetails(
     id: 'f1', name: 'Yılmaz', timeZoneId: 'Europe/Istanbul', members: _members, children: [], caresForChildren: true, caresForElders: false);
 
-Pregnancy _preg({bool mine = true}) => Pregnancy(
+Pregnancy _preg({bool mine = true, PregnancyView view = PregnancyView.full}) => Pregnancy(
       id: 'p1',
-      view: PregnancyView.full,
+      view: view,
       mine: mine,
       carrierUserId: 'u1',
       carrierName: 'Güler',
@@ -171,6 +173,20 @@ class _Phone implements PhoneCalendarGateway {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _Planning implements PlanningRepository {
+  @override
+  Future<List<EventItem>> events(String familyId, DateTime from, DateTime to) async {
+    final n = DateTime.now();
+    return [EventItem(id: 'e1', title: 'Piyano dersi', startsAt: DateTime(n.year, n.month, n.day, 17), allDay: false)];
+  }
+
+  @override
+  Future<List<TaskItem>> tasks(String familyId, {required String state}) async => const [];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 class _Storage implements CalendarSyncStorage {
   CalendarSyncSettings? value = const CalendarSyncSettings(familyId: 'f1');
 
@@ -181,12 +197,13 @@ class _Storage implements CalendarSyncStorage {
   Future<void> write(CalendarSyncSettings settings) async => value = settings;
 }
 
-Future<ProviderContainer> _container(_Repo repo, {bool mine = true, String me = 'u1', List<Override> extra = const []}) async {
+Future<ProviderContainer> _container(_Repo repo,
+    {bool mine = true, String me = 'u1', PregnancyView view = PregnancyView.full, List<Override> extra = const []}) async {
   final c = ProviderContainer(overrides: [
     ...extra,
     meProvider.overrideWith((ref) async => Me(id: me, displayName: me == 'u1' ? 'Güler' : 'Mert', locale: 'tr', families: const [FamilyRef(id: 'f1', name: 'Yılmaz')])),
     familyProvider.overrideWith((ref, id) async => _family),
-    pregnancyRepositoryProvider.overrideWithValue(_Pregnancies([_preg(mine: mine)])),
+    pregnancyRepositoryProvider.overrideWithValue(_Pregnancies([_preg(mine: mine, view: view)])),
     pregnancyCheckupRepositoryProvider.overrideWithValue(repo),
   ]);
   await c.read(familyProvider('f1').future);
@@ -353,6 +370,35 @@ void main() {
     await tester.tap(find.byKey(const Key('checkupSheet.addQuestion')));
     await tester.pumpAndSettle();
     expect(repo.questions, ['Ne zaman sonuç çıkar?']);
+  });
+
+  for (final b in Brightness.values) {
+    testWidgets('the family calendar shows the check-up to those who see it in full (${b.name})', (tester) async {
+      _phone(tester);
+      final today = [..._sample(), PregnancyCheckup(id: 'c9', kind: CheckupKind.test, title: 'Kan tahlili', at: _day(0, 9, 30), driverUserId: 'u2')];
+      final c = await _container(_Repo(today), mine: false, me: 'u2', extra: [planningRepositoryProvider.overrideWithValue(_Planning())]);
+      addTearDown(c.dispose);
+      await tester.pumpWidget(_app(c, const CalendarScreen(), brightness: b));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('calendar.checkup.c9')), findsOneWidget);
+      expect(find.text('09:30 · Gebelik kontrolü · Fıstık · Sen götürüyorsun'), findsOneWidget);
+      expect(find.text('Piyano dersi'), findsOneWidget);
+      await _shot(tester, '10-takvimde-kontrol${b == Brightness.dark ? '-koyu' : ''}');
+      await tester.tap(find.byKey(const Key('calendar.checkup.c9')));
+      await tester.pumpAndSettle();
+      expect(find.text('Doktora soracaklarım'), findsOneWidget);
+    });
+  }
+
+  testWidgets('a countdown viewer never sees check-ups on the calendar', (tester) async {
+    _phone(tester);
+    final c = await _container(_Repo([PregnancyCheckup(id: 'c9', kind: CheckupKind.test, title: 'Kan tahlili', at: _day(0, 9, 30))]),
+        mine: false, me: 'u2', view: PregnancyView.countdown, extra: [planningRepositoryProvider.overrideWithValue(_Planning())]);
+    addTearDown(c.dispose);
+    await tester.pumpWidget(_app(c, const CalendarScreen()));
+    await tester.pumpAndSettle();
+    expect(find.text('Piyano dersi'), findsOneWidget);
+    expect(find.byKey(const Key('calendar.checkup.c9')), findsNothing);
   });
 
   for (final plus in [true, false]) {

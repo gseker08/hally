@@ -3542,5 +3542,6 @@
   "checkupsCalendarBody": "Check-ups appear only in this phone's \"Hally\" calendar, with title and time. If your phone calendar is shared through Google or iCloud, people there may see them too.",
   "checkupsCalendarOn": "Check-ups added to your phone calendar",
   "checkupsCalendarOff": "Check-ups removed from your phone calendar",
-  "checkupsCalendarNoAccess": "I can't add them without calendar access. You can allow it for Hally in your phone settings."
+  "checkupsCalendarNoAccess": "I can't add them without calendar access. You can allow it for Hally in your phone settings.",
+  "calendarCheckupOf": "Pregnancy check-up · {name}"
 }

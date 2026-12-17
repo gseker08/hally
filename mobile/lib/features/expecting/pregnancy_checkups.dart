@@ -215,6 +215,54 @@ final pregnancyCheckupRepositoryProvider = Provider<PregnancyCheckupRepository>(
 final pregnancyCheckupsProvider = FutureProvider.autoDispose
     .family<List<PregnancyCheckup>, PregnancyKey>((ref, k) => ref.watch(pregnancyCheckupRepositoryProvider).list(k.familyId, k.pregnancyId));
 
+/// Check-ups for the family calendar: only pregnancies this person sees in full (their own, or "Her şey"), never a
+/// countdown viewer's. A pregnancy that can't be read adds nothing.
+final calendarCheckupsProvider = FutureProvider.autoDispose.family<List<(Pregnancy, PregnancyCheckup)>, String>((ref, familyId) async {
+  final out = <(Pregnancy, PregnancyCheckup)>[];
+  for (final p in await ref.watch(pregnanciesProvider(familyId).future)) {
+    if ((!p.mine && !p.full) || p.bornAt != null) continue;
+    try {
+      for (final c in await ref.watch(pregnancyCheckupsProvider((familyId: familyId, pregnancyId: p.id)).future)) {
+        out.add((p, c));
+      }
+    } catch (_) {}
+  }
+  return out;
+});
+
+/// A check-up on the family calendar's day list; opens the same sheet as on the Kontroller screen.
+class CalendarCheckupCard extends ConsumerWidget {
+  const CalendarCheckupCard({super.key, required this.familyId, required this.pregnancy, required this.checkup});
+
+  final String familyId;
+  final Pregnancy pregnancy;
+  final PregnancyCheckup checkup;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final me = ref.watch(meProvider).value?.id;
+    final family = ref.watch(familyProvider(familyId)).value;
+    final c = checkup;
+    final driver = c.driverUserId;
+    return Card(
+      child: ListTile(
+        key: Key('calendar.checkup.${c.id}'),
+        onTap: () => showCheckupSheet(context, familyId: familyId, pregnancy: pregnancy, checkupId: c.id),
+        contentPadding: const EdgeInsets.only(left: HallySpace.md, right: HallySpace.sm),
+        title: Text(c.title, style: theme.textTheme.titleSmall),
+        subtitle: Text([
+          TimeOfDay.fromDateTime(c.at).format(context),
+          l10n.calendarCheckupOf(pregnancyName(l10n, pregnancy)),
+          if (driver != null) driver == me ? l10n.checkupsDrivingMe : l10n.checkupsDriving(_firstName(family, driver)),
+        ].join(' · ')),
+        trailing: Icon(c.kind.icon, color: HallyColors.accent(HallyModule.health, theme.brightness)),
+      ),
+    );
+  }
+}
+
 /// The next check-up still ahead, for Today.
 final nextCheckupProvider = Provider.autoDispose.family<PregnancyCheckup?, PregnancyKey>((ref, k) {
   final now = DateTime.now();
@@ -1014,7 +1062,8 @@ class _CheckupCalendarRowState extends ConsumerState<CheckupCalendarRow> {
         Container(
           width: 40,
           height: 40,
-          decoration: BoxDecoration(color: HallyColors.softOf(HallyColors.lavender, theme.brightness), borderRadius: BorderRadius.circular(HallyRadius.sm)),
+          decoration:
+              BoxDecoration(color: HallyColors.softOf(HallyColors.lavender, theme.brightness), borderRadius: BorderRadius.circular(HallyRadius.sm)),
           child: Icon(HallyIcons.calendarDots, size: 20, color: HallyColors.accent(HallyColors.lavender, theme.brightness)),
         ),
         const SizedBox(width: HallySpace.md),
