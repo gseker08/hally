@@ -3296,6 +3296,101 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.ToTable("feeding_entries", (string)null);
                 });
 
+            modelBuilder.Entity("Hally.Domain.Feeding.NightRota", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.PrimitiveCollection<List<Guid>>("ByDay")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("by_day")
+                        .HasDefaultValueSql("'{}'::uuid[]");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("mode");
+
+                    b.PrimitiveCollection<List<Guid>>("People")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("people")
+                        .HasDefaultValueSql("'{}'::uuid[]");
+
+                    b.Property<TimeOnly>("RemindAt")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("remind_at");
+
+                    b.Property<DateOnly>("StartsOn")
+                        .HasColumnType("date")
+                        .HasColumnName("starts_on");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_night_rotas");
+
+                    b.HasIndex("FamilyId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_night_rotas_family_id");
+
+                    b.ToTable("night_rotas", (string)null);
+                });
+
+            modelBuilder.Entity("Hally.Domain.Feeding.NightRotaSwap", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("by_user_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<DateOnly>("Night")
+                        .HasColumnType("date")
+                        .HasColumnName("night");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_night_rota_swaps");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_night_rota_swaps_user_id");
+
+                    b.HasIndex("FamilyId", "Night")
+                        .IsUnique()
+                        .HasDatabaseName("ix_night_rota_swaps_family_id_night");
+
+                    b.ToTable("night_rota_swaps", (string)null);
+                });
+
             modelBuilder.Entity("Hally.Domain.Goals.FamilyGoal", b =>
                 {
                     b.Property<Guid>("Id")
@@ -7596,6 +7691,33 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_feeding_entries_families_family_id");
+                });
+
+            modelBuilder.Entity("Hally.Domain.Feeding.NightRota", b =>
+                {
+                    b.HasOne("Hally.Domain.Families.Family", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_night_rotas_families_family_id");
+                });
+
+            modelBuilder.Entity("Hally.Domain.Feeding.NightRotaSwap", b =>
+                {
+                    b.HasOne("Hally.Domain.Families.Family", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_night_rota_swaps_families_family_id");
+
+                    b.HasOne("Hally.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_night_rota_swaps_users_user_id");
                 });
 
             modelBuilder.Entity("Hally.Domain.Goals.FamilyGoal", b =>

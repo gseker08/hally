@@ -13,6 +13,7 @@ import '../feeding/feeding_repository.dart';
 import '../feeding/feeding_screen.dart' show feedingAgo, feedingSideLabel, showAddFeedingSheet;
 import '../sleep/sleep_repository.dart';
 import 'diaper.dart';
+import 'night_rota.dart' show NightTonightCard;
 
 /// "3 günlük", "4 haftalık", "5 aylık" from the birth day.
 String babyAge(AppLocalizations l10n, DateTime bornOn, DateTime now) {
@@ -38,6 +39,7 @@ class BabyDayCards extends ConsumerWidget {
     if (babies.isEmpty) return const SizedBox.shrink();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       for (final c in babies) BabyDayCard(familyId: familyId, child: c, now: t),
+      NightTonightCard(familyId: familyId),
     ]);
   }
 }

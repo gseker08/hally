@@ -294,6 +294,12 @@ public enum NotificationKind
     /// <summary>"Yarın aşı var": a planned vaccine (date from the doctor's card) is due tomorrow.</summary>
     VaccineDue,
 
+    /// <summary>"Bu gece sıra sende": the evening reminder of the night rota.</summary>
+    NightTurn,
+
+    /// <summary>"Mert bu geceyi sana devretti" after "Değiş".</summary>
+    NightSwap,
+
     /// <summary>"Hasan bir şey istedi: Bez" with "Ben alırım": a relative added a need on Kolay mod (target = the first item).</summary>
     ElderNeedAdded,
 

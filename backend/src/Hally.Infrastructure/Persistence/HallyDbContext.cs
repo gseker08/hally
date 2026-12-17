@@ -62,6 +62,8 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
     public DbSet<SleepEntry> SleepEntries => Set<SleepEntry>();
     public DbSet<FeedingEntry> FeedingEntries => Set<FeedingEntry>();
     public DbSet<DiaperEntry> DiaperEntries => Set<DiaperEntry>();
+    public DbSet<NightRota> NightRotas => Set<NightRota>();
+    public DbSet<NightRotaSwap> NightRotaSwaps => Set<NightRotaSwap>();
     public DbSet<Hally.Domain.Mood.MoodCheck> MoodChecks => Set<Hally.Domain.Mood.MoodCheck>();
     public DbSet<Hally.Domain.Activities.FamilyActivity> FamilyActivities => Set<Hally.Domain.Activities.FamilyActivity>();
     public DbSet<Hally.Domain.Goals.FamilyGoal> FamilyGoals => Set<Hally.Domain.Goals.FamilyGoal>();
@@ -891,6 +893,22 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<User>().WithMany().HasForeignKey(x => x.ByUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<NightRota>(e =>
+        {
+            e.Property(x => x.Mode).HasConversion<string>().HasMaxLength(10);
+            e.Property(x => x.People).HasDefaultValueSql("'{}'::uuid[]");
+            e.Property(x => x.ByDay).HasDefaultValueSql("'{}'::uuid[]");
+            e.HasIndex(x => x.FamilyId).IsUnique();
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<NightRotaSwap>(e =>
+        {
+            e.HasIndex(x => new { x.FamilyId, x.Night }).IsUnique();
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         b.Entity<Hally.Domain.Care.CaregiverHandover>(e =>

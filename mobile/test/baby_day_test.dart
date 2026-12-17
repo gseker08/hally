@@ -13,6 +13,7 @@ import 'package:hally/core/auth/auth_repository.dart';
 import 'package:hally/core/design/theme.dart';
 import 'package:hally/features/baby/baby_day.dart';
 import 'package:hally/features/baby/diaper.dart';
+import 'package:hally/features/baby/night_rota.dart';
 import 'package:hally/features/family/family_repository.dart';
 import 'package:hally/features/feeding/feeding_repository.dart';
 import 'package:hally/features/kids/kids_screen.dart';
@@ -84,6 +85,7 @@ List<Override> _overrides(List<ChildProfile> babies, _Diapers diapers) => [
       meProvider.overrideWith((ref) async => _me),
       familyProvider.overrideWith((ref, id) async => _family(babies)),
       diaperRepositoryProvider.overrideWithValue(diapers),
+      nightRotaProvider.overrideWith((ref, id) async => NightRota(tonight: NightItem(night: DateTime.now()))),
       feedingStatusProvider.overrideWith((ref, id) async => {
             for (final b in babies)
               b.id: ChildFeedingStatus(
@@ -160,9 +162,8 @@ Future<void> _loadFonts() async {
     await loader.load();
   }
 
-  await family('Plus Jakarta Sans', [
-    for (final w in [400, 500, 600, 700, 800]) 'assets/fonts/PlusJakartaSans-$w.ttf'
-  ]);
+  await family('Figtree', [for (final w in [400, 500, 600, 700, 800]) 'assets/fonts/Figtree-$w.ttf']);
+  await family('Hally Lira', [for (final w in [400, 500, 600, 700, 800]) 'assets/fonts/HallyLira-$w.ttf']);
   await family('Bricolage Grotesque', ['assets/fonts/BricolageGrotesque-800.ttf']);
   await family('PhosphorLight', ['assets/fonts/PhosphorLight.ttf']);
   if (File('/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf').existsSync()) {

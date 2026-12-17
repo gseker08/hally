@@ -280,6 +280,7 @@ IconData _iconFor(InboxItem n) => switch (n.kind) {
       'ScreenTimeGoal' => HallyIcons.timer,
       'MedicationDue' || 'MedicationMissed' || 'MedicationRefill' => HallyIcons.pill,
       'VaccineDue' => HallyIcons.syringe,
+      'NightTurn' || 'NightSwap' => HallyIcons.moonStars,
       'MeasurementAlert' => HallyIcons.heartbeat,
       'HelpCall' || 'HelpHandled' => HallyIcons.siren,
       'CheckInMissed' => HallyIcons.smileyMeh,
