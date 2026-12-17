@@ -3443,5 +3443,9 @@
   "namesHarmonySyllables": "同じ音節数",
   "namesHarmonyRhyme": "語尾が似ている",
   "namesHarmonyTooAlike": "{sibling}の{name}ととても似ていて、間違えやすいかもしれません。",
-  "namesHarmonyPair": "{baby}：{a} · {sibling}：{b}"
+  "namesHarmonyPair": "{baby}：{a} · {sibling}：{b}",
+  "namesHarmonyKidsTitle": "きょうだいとの相性",
+  "namesHarmonyKidPair": "{a}と{b}",
+  "namesHarmonyWithKid": "{name}と",
+  "namesHarmonyTooAlikeKid": "{name}ととても似ていて、間違えやすいかもしれません。"
 }

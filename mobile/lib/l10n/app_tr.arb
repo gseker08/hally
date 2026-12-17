@@ -7608,5 +7608,12 @@
   "namesHarmonyTooAlike": "{sibling} için seçilen {name} ismine çok benziyor, karışabilir.",
   "@namesHarmonyTooAlike": {"placeholders": {"sibling": {"type": "String"}, "name": {"type": "String"}}},
   "namesHarmonyPair": "{baby}: {a} · {sibling}: {b}",
-  "@namesHarmonyPair": {"placeholders": {"baby": {"type": "String"}, "a": {"type": "String"}, "sibling": {"type": "String"}, "b": {"type": "String"}}}
+  "@namesHarmonyPair": {"placeholders": {"baby": {"type": "String"}, "a": {"type": "String"}, "sibling": {"type": "String"}, "b": {"type": "String"}}},
+  "namesHarmonyKidsTitle": "Kardeşleriyle uyum",
+  "namesHarmonyKidPair": "{a} ve {b}",
+  "@namesHarmonyKidPair": {"placeholders": {"a": {"type": "String"}, "b": {"type": "String"}}},
+  "namesHarmonyWithKid": "{name} ile",
+  "@namesHarmonyWithKid": {"placeholders": {"name": {"type": "String"}}},
+  "namesHarmonyTooAlikeKid": "{name} ismine çok benziyor, karışabilir.",
+  "@namesHarmonyTooAlikeKid": {"placeholders": {"name": {"type": "String"}}}
 }

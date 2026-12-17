@@ -3443,5 +3443,9 @@
   "namesHarmonySyllables": "gleich viele Silben",
   "namesHarmonyRhyme": "ähnliche Endungen",
   "namesHarmonyTooAlike": "Sehr ähnlich wie {name} (für {sibling}); könnte verwechselt werden.",
-  "namesHarmonyPair": "{baby}: {a} · {sibling}: {b}"
+  "namesHarmonyPair": "{baby}: {a} · {sibling}: {b}",
+  "namesHarmonyKidsTitle": "Mit den Geschwistern",
+  "namesHarmonyKidPair": "{a} und {b}",
+  "namesHarmonyWithKid": "Mit {name}",
+  "namesHarmonyTooAlikeKid": "Sehr ähnlich wie {name}; könnte verwechselt werden."
 }

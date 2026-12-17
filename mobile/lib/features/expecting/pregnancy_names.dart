@@ -475,8 +475,14 @@ class _PregnancyNamesScreenState extends ConsumerState<PregnancyNamesScreen> {
             if (ref.watch(pregnancyNamesProvider((familyId: widget.familyId, pregnancyId: widget.pregnancyId, baby: j))).value case final o?)
               (p.nicknameOf(j) ?? l10n.namesBabyN(j + 1), o),
     ];
+    // Brothers and sisters already in the family (not relatives): their names are fixed, so they only get the notes.
+    final kids = [
+      for (final c in family?.children ?? const <ChildProfile>[])
+        if (c.kind == 'Child' && c.firstName.trim().isNotEmpty) c.firstName.trim().split(' ').first,
+    ];
     final together = (names?.voters ?? 1) > 1;
     final shortlist = together ? names?.matches ?? const <String>[] : names?.liked ?? const <String>[];
+    final kidPairs = babyNamePairs(shortlist, kids);
 
     return Scaffold(
       appBar: AppBar(
@@ -542,6 +548,8 @@ class _PregnancyNamesScreenState extends ConsumerState<PregnancyNamesScreen> {
                   ),
                 for (final (who, o) in others)
                   if (deck.isNotEmpty && o.chosen != null) _HarmonyLine(name: deck.first.name, sibling: who, siblingName: o.chosen!),
+                for (final kid in kids)
+                  if (deck.isNotEmpty) _HarmonyLine(name: deck.first.name, sibling: kid, siblingName: kid, born: true),
                 const SizedBox(height: HallySpace.md),
                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   _RoundButton(
@@ -656,6 +664,10 @@ class _PregnancyNamesScreenState extends ConsumerState<PregnancyNamesScreen> {
                     pairs: babyNamePairs(shortlist, _siblingShortlist(o)),
                   ),
                 ],
+                if (kidPairs.isNotEmpty) ...[
+                  const SizedBox(height: HallySpace.lg),
+                  _PairsSection(baby: '', sibling: kids.join(', '), pairs: kidPairs, born: true),
+                ],
                 const SizedBox(height: HallySpace.md),
                 Text(l10n.namesMeaningNote, style: mute),
               ],
@@ -681,11 +693,14 @@ List<String> _harmonyWords(AppLocalizations l10n, Set<NameHarmony> h) => [
 
 /// Under the card for twins: how this name sits next to the sibling's decided name.
 class _HarmonyLine extends StatelessWidget {
-  const _HarmonyLine({required this.name, required this.sibling, required this.siblingName});
+  const _HarmonyLine({required this.name, required this.sibling, required this.siblingName, this.born = false});
 
   final String name;
   final String sibling;
   final String siblingName;
+
+  /// An older brother or sister already in the family: their own name, nothing to decide.
+  final bool born;
 
   @override
   Widget build(BuildContext context) {
@@ -697,14 +712,16 @@ class _HarmonyLine extends StatelessWidget {
     if (!alike && words.isEmpty) return const SizedBox.shrink();
     final color = alike ? HallyColors.error : HallyModule.kids;
     return Padding(
-      key: Key('names.harmony.$sibling'),
+      key: Key(born ? 'names.harmony.kid.$sibling' : 'names.harmony.$sibling'),
       padding: const EdgeInsets.only(top: HallySpace.sm),
       child: Row(children: [
         Icon(alike ? HallyIcons.info : HallyIcons.sparkle, size: 18, color: HallyColors.readableOn(color, theme.brightness)),
         const SizedBox(width: 6),
         Expanded(
           child: Text(
-            alike ? l10n.namesHarmonyTooAlike(sibling, siblingName) : '${l10n.namesHarmonyWith(sibling, siblingName)} · ${words.join(' · ')}',
+            alike
+                ? (born ? l10n.namesHarmonyTooAlikeKid(siblingName) : l10n.namesHarmonyTooAlike(sibling, siblingName))
+                : '${born ? l10n.namesHarmonyWithKid(siblingName) : l10n.namesHarmonyWith(sibling, siblingName)} · ${words.join(' · ')}',
             style: theme.textTheme.bodySmall?.copyWith(color: alike ? HallyColors.readableOn(HallyColors.error, theme.brightness) : null),
           ),
         ),
@@ -715,18 +732,21 @@ class _HarmonyLine extends StatelessWidget {
 
 /// Twins: the pairs from both shortlists that sound best together.
 class _PairsSection extends StatelessWidget {
-  const _PairsSection({required this.baby, required this.sibling, required this.pairs});
+  const _PairsSection({required this.baby, required this.sibling, required this.pairs, this.born = false});
 
   final String baby;
   final String sibling;
   final List<(String, String, Set<NameHarmony>)> pairs;
 
+  /// With brothers and sisters already born: "Defne ve Ela".
+  final bool born;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    return Column(key: Key('names.pairs.$sibling'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      HallySectionHeader(title: l10n.namesHarmonyTitle, color: HallyModule.kids, count: pairs.length),
+    return Column(key: Key(born ? 'names.pairs.kids' : 'names.pairs.$sibling'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      HallySectionHeader(title: born ? l10n.namesHarmonyKidsTitle : l10n.namesHarmonyTitle, color: HallyModule.kids, count: pairs.length),
       if (pairs.isEmpty)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: HallySpace.sm),
@@ -740,7 +760,8 @@ class _PairsSection extends StatelessWidget {
               if (i > 0) const Divider(height: 1, indent: HallySpace.md, endIndent: HallySpace.md),
               ListTile(
                 key: Key('names.pair.$a.$b'),
-                title: Text(l10n.namesHarmonyPair(baby, a, sibling, b), style: const TextStyle(fontWeight: FontWeight.w700)),
+                title: Text(born ? l10n.namesHarmonyKidPair(a, b) : l10n.namesHarmonyPair(baby, a, sibling, b),
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text(_harmonyWords(l10n, h).join(' · ')),
               ),
             ],

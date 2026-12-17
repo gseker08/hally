@@ -3379,5 +3379,9 @@
   "namesHarmonySyllables": "jumlah suku kata sama",
   "namesHarmonyRhyme": "akhiran mirip",
   "namesHarmonyTooAlike": "Sangat mirip {name} untuk {sibling}; bisa tertukar.",
-  "namesHarmonyPair": "{baby}: {a} · {sibling}: {b}"
+  "namesHarmonyPair": "{baby}: {a} · {sibling}: {b}",
+  "namesHarmonyKidsTitle": "Dengan kakak-kakaknya",
+  "namesHarmonyKidPair": "{a} dan {b}",
+  "namesHarmonyWithKid": "Dengan {name}",
+  "namesHarmonyTooAlikeKid": "Sangat mirip {name}; bisa tertukar."
 }

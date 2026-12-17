@@ -3443,5 +3443,9 @@
   "namesHarmonySyllables": "音节数相同",
   "namesHarmonyRhyme": "结尾相似",
   "namesHarmonyTooAlike": "和{sibling}的{name}很像，容易弄混。",
-  "namesHarmonyPair": "{baby}：{a} · {sibling}：{b}"
+  "namesHarmonyPair": "{baby}：{a} · {sibling}：{b}",
+  "namesHarmonyKidsTitle": "与哥哥姐姐的搭配",
+  "namesHarmonyKidPair": "{a}和{b}",
+  "namesHarmonyWithKid": "与{name}",
+  "namesHarmonyTooAlikeKid": "和{name}很像，容易弄混。"
 }

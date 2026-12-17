@@ -3379,5 +3379,9 @@
   "namesHarmonySyllables": "एक जितने अक्षर",
   "namesHarmonyRhyme": "अंत मिलते-जुलते",
   "namesHarmonyTooAlike": "{sibling} के लिए चुने {name} से बहुत मिलता है, उलझन हो सकती है।",
-  "namesHarmonyPair": "{baby}: {a} · {sibling}: {b}"
+  "namesHarmonyPair": "{baby}: {a} · {sibling}: {b}",
+  "namesHarmonyKidsTitle": "भाई-बहनों के साथ",
+  "namesHarmonyKidPair": "{a} और {b}",
+  "namesHarmonyWithKid": "{name} के साथ",
+  "namesHarmonyTooAlikeKid": "{name} से बहुत मिलता है, उलझन हो सकती है।"
 }

@@ -460,4 +460,22 @@ void main() {
     await tester.pumpAndSettle();
     await _shot(tester, '15-ikiz-uyum-koyu');
   });
+
+  testWidgets('brothers and sisters already in the family: notes and pairs with their names', (tester) async {
+    _phone(tester);
+    final names = _Names(mine: [('Ada', true), ('Defne', true), ('Elanur', true)]);
+    names.added.add(('Elanaz', false));
+    await tester.pumpWidget(_app(_overrides(names)));
+    await tester.pumpAndSettle();
+    expect(_cardName(tester), 'Elanaz');
+    expect(find.text('Ela ismine çok benziyor, karışabilir.'), findsOneWidget);
+    await _shot(tester, '17-kardes-benzer-acik');
+    await tester.scrollUntilVisible(find.byKey(const Key('names.pairs.kids')), 200, scrollable: _namesList);
+    await tester.drag(_namesList, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(find.text('Kardeşleriyle uyum'), findsOneWidget);
+    expect(find.text('Ada ve Ela'), findsOneWidget);
+    expect(find.text('Elanur ve Ela'), findsNothing, reason: 'too alike to pair');
+    await _shot(tester, '16-kardes-uyum-acik');
+  });
 }
