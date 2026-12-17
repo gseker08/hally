@@ -19,7 +19,8 @@ public record BalanceMemberDto(
     int Feedings,
     int Shopping,
     int Medications,
-    int Total);
+    int Total,
+    bool IsRelative = false);
 
 /// <summary>
 /// A gentle nudge when one parent carries more than <see cref="BalanceController.HeavyShare"/> of the work: the next
@@ -64,7 +65,7 @@ public class BalanceController(HallyDbContext db, TimeProvider clock) : Controll
         var end = FamilyTimeZone.StartOfDay(last.AddDays(1), tz);
 
         var members = await db.FamilyMembers.AsNoTracking().Where(m => m.FamilyId == familyId)
-            .Join(db.Users.AsNoTracking(), m => m.UserId, u => u.Id, (m, u) => new { m.UserId, m.Role, u.DisplayName, m.CreatedAt })
+            .Join(db.Users.AsNoTracking(), m => m.UserId, u => u.Id, (m, u) => new { m.UserId, m.Role, u.DisplayName, m.CreatedAt, Relative = m.Role == FamilyRole.Caregiver && m.Kinship != null })
             .OrderBy(m => m.CreatedAt).ToListAsync(ct);
         var ids = members.Select(m => m.UserId).ToList();
 
@@ -88,7 +89,7 @@ public class BalanceController(HallyDbContext db, TimeProvider clock) : Controll
         {
             int Of(Dictionary<Guid, int> d) => d.GetValueOrDefault(m.UserId);
             var (t, r, f, s, d) = (Of(tasks), Of(runs), Of(feeds), Of(shopping), Of(doses));
-            return new BalanceMemberDto(m.UserId, m.DisplayName, m.Role == FamilyRole.Caregiver ? "Caregiver" : "Parent", t, r, f, s, d, t + r + f + s + d);
+            return new BalanceMemberDto(m.UserId, m.DisplayName, m.Role == FamilyRole.Caregiver ? "Caregiver" : "Parent", t, r, f, s, d, t + r + f + s + d, m.Relative);
         }).ToList();
         var total = rows.Sum(r => r.Total);
 

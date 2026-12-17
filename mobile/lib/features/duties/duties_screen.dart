@@ -190,7 +190,7 @@ class _DutiesScreenState extends ConsumerState<DutiesScreen> {
                                       _who(context, d.slot(kind)),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: theme.textTheme.bodyMedium?.copyWith(color: d.slot(kind).assigned ? null : theme.colorScheme.outline),
+                                      style: theme.textTheme.bodyMedium?.copyWith(color: d.slot(kind).assigned ? null : theme.colorScheme.onSurfaceVariant),
                                     ),
                                   ],
                                 ),

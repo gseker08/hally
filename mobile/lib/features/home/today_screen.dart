@@ -769,7 +769,7 @@ class TodayEventTile extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            width: 58,
+            width: 58 + textGrowth(context, 40),
             child: Padding(
               padding: const EdgeInsets.only(top: HallySpace.md),
               child:

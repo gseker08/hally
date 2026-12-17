@@ -11,6 +11,7 @@ class BalanceMember {
     required this.userId,
     required this.name,
     required this.role,
+    this.isRelative = false,
     this.tasks = 0,
     this.schoolRuns = 0,
     this.feedings = 0,
@@ -22,6 +23,7 @@ class BalanceMember {
         userId: j['userId'] as String,
         name: j['name'] as String,
         role: j['role'] as String,
+        isRelative: j['isRelative'] as bool? ?? false,
         tasks: _i(j['tasks']),
         schoolRuns: _i(j['schoolRuns']),
         feedings: _i(j['feedings']),
@@ -34,6 +36,9 @@ class BalanceMember {
 
   /// "Parent" or "Caregiver".
   final String role;
+
+  /// "Aile üyesi": a caregiver with a kinship, such as a grandmother. Only the label differs.
+  final bool isRelative;
   final int tasks;
   final int schoolRuns;
   final int feedings;

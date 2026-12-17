@@ -115,6 +115,7 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
                           child: ChoiceChip(
                             key: Key('timetable.child.${c.id}'),
                             avatar: ChildBadge(child: c, size: 20),
+                            showCheckmark: false,
                             label: Text(c.firstName),
                             selected: c.id == child.id,
                             selectedColor: HallyColors.softOf(childColor(c.color), Theme.of(context).brightness),

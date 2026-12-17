@@ -336,7 +336,7 @@ class _FamilyHero extends ConsumerWidget {
                 const SizedBox(height: HallySpace.md),
                 // Everyone as a tall "capsule" portrait: their drawn look, their photo or their initial.
                 SizedBox(
-                  height: 122,
+                  height: 122 + textGrowth(context, 18),
                   child: ListView(
                     key: const Key('family.capsules'),
                     scrollDirection: Axis.horizontal,

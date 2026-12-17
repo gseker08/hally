@@ -79,6 +79,7 @@ class _HealthScreenState extends ConsumerState<HealthScreen> {
                               ChoiceChip(
                                 key: Key('health.child.${c.id}'),
                                 avatar: ChildBadge(child: c, size: 22),
+                                showCheckmark: false,
                                 label: Text(c.firstName),
                                 selected: c.id == child.id,
                                 onSelected: (_) => setState(() => _childId = c.id),

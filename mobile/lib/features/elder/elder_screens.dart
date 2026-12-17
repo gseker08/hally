@@ -231,12 +231,15 @@ class ElderStatusStrip extends ConsumerWidget {
       for (final st in ref.watch(elderStatusProvider(familyId)).value ?? const <ElderStatus>[])
         if (st.mood != null) st.personId: st,
     };
+    // Without the permission the server sends no medicines, which is not the same as having none.
+    final seesMeds = ref.watch(canSeeMedicinesProvider);
     String line(ChildProfile e) {
-      final medsLine = _medsLine(context, l10n, meds.where((m) => m.childId == e.id && m.active).toList());
       final st = moods[e.id];
-      if (st == null) return medsLine;
-      final label = st.mood == 'Unwell' ? l10n.moodUnwell : easyMoodLabel(l10n, st.mood!);
-      return '${easyMoodEmoji(st.mood!)} $label · $medsLine';
+      final label = st == null ? null : (st.mood == 'Unwell' ? l10n.moodUnwell : easyMoodLabel(l10n, st.mood!));
+      return [
+        if (st != null) '${easyMoodEmoji(st.mood!)} $label',
+        if (seesMeds) _medsLine(context, l10n, meds.where((m) => m.childId == e.id && m.active).toList()),
+      ].join(' · ');
     }
 
     return Column(
@@ -249,7 +252,7 @@ class ElderStatusStrip extends ConsumerWidget {
               dense: true,
               leading: ChildBadge(child: e, size: 30),
               title: Text(elderName(l10n, e), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-              subtitle: Text(line(e)),
+              subtitle: line(e).isEmpty ? null : Text(line(e)),
               trailing: Text(l10n.careProfileSwitch, style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary)),
               onTap: () => ref.read(careProfileProvider.notifier).select(e.id),
             ),
@@ -286,6 +289,7 @@ class ElderTodayScreen extends ConsumerWidget {
     final locale = Localizations.localeOf(context);
     final date = DateFormat('d MMMM EEEE', locale.toLanguageTag()).format(DateTime.now());
     final name = elderName(l10n, elder);
+    final seesMeds = ref.watch(canSeeMedicinesProvider);
 
     final d = today.value;
     final tasks = d == null ? const <TaskItem>[] : filterForProfile(ref, familyId, [...d.overdue, ...d.dueToday], (t) => t.childIds);
@@ -331,22 +335,26 @@ class ElderTodayScreen extends ConsumerWidget {
             ],
             Row(
               children: [
-                Expanded(
-                    child: _Tile(
-                        key: const Key('elderToday.meds'),
-                        value: '${meds.fold<int>(0, (n, m) => n + m.dosesLast24h)}',
-                        label: l10n.elderTileDoses,
-                        color: HallyModule.medications,
-                        onTap: () => _openMeds(context, ref))),
-                const SizedBox(width: HallySpace.sm + 2),
+                if (seesMeds) ...[
+                  Expanded(
+                      child: _Tile(
+                          key: const Key('elderToday.meds'),
+                          value: '${meds.fold<int>(0, (n, m) => n + m.dosesLast24h)}',
+                          label: l10n.elderTileDoses,
+                          color: HallyModule.medications,
+                          onTap: () => _openMeds(context, ref))),
+                  const SizedBox(width: HallySpace.sm + 2),
+                ],
                 Expanded(
                     child: _Tile(value: '${events.length}', label: l10n.todayTileEvents, color: HallyModule.calendar, onTap: () => context.go('/calendar'))),
                 const SizedBox(width: HallySpace.sm + 2),
                 Expanded(child: _Tile(value: '${tasks.length}', label: l10n.todayTileTasks, color: HallyModule.tasks, onTap: () => context.push('/tasks'))),
               ],
             ),
-            HallySectionHeader(title: l10n.elderMedsToday, color: HallyModule.medications, count: meds.isEmpty ? null : meds.length),
-            if (meds.isEmpty)
+            if (seesMeds) HallySectionHeader(title: l10n.elderMedsToday, color: HallyModule.medications, count: meds.isEmpty ? null : meds.length),
+            if (!seesMeds)
+              const SizedBox.shrink()
+            else if (meds.isEmpty)
               Card(
                 child: ListTile(
                   leading: const HallyIconBadge(icon: HallyIcons.pill, color: HallyModule.medications, size: 36),
@@ -462,30 +470,37 @@ class ElderProfileScreen extends ConsumerWidget {
     }
     final meds = (ref.watch(medicationsProvider(familyId)).value ?? const <Medication>[]).where((m) => m.childId == elder.id && m.active).toList();
     final age = elder.birthYear == null ? null : DateTime.now().year - elder.birthYear!;
+    final seesMeds = ref.watch(canSeeMedicinesProvider);
     void open(String route) {
       ref.read(childFilterProvider.notifier).state = elder.id;
       context.push(route);
     }
 
-    Widget action(String key, IconData icon, String label, String route) => Expanded(
-          child: HallyPressable(
-            key: Key('elder.action.$key'),
-            onTap: () => open(route),
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: HallySpace.sm + 2),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surface,
-                borderRadius: BorderRadius.circular(HallyRadius.md),
-                border: Border.all(color: theme.colorScheme.outlineVariant),
-              ),
-              child: Column(children: [
-                Icon(icon, color: theme.colorScheme.primary),
-                const SizedBox(height: 4),
-                Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700)),
-              ]),
-            ),
+    // With a large text size the buttons keep their whole label and scroll sideways instead of sharing the width.
+    final wide = textGrowth(context, 20) > 2;
+    Widget action(String key, IconData icon, String label, String route) {
+      final button = HallyPressable(
+        key: Key('elder.action.$key'),
+        onTap: () => open(route),
+        child: Container(
+          padding: EdgeInsets.symmetric(vertical: HallySpace.sm + 2, horizontal: wide ? HallySpace.md : 4),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            borderRadius: BorderRadius.circular(HallyRadius.md),
+            border: Border.all(color: theme.colorScheme.outlineVariant),
           ),
-        );
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(icon, color: theme.colorScheme.primary),
+            const SizedBox(height: 4),
+            Text(label,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700, height: 1.15)),
+          ]),
+        ),
+      );
+      return wide ? button : Expanded(child: button);
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -531,32 +546,43 @@ class ElderProfileScreen extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: HallySpace.md),
-          Row(children: [
-            action('meds', HallyIcons.pill, l10n.shortcutMedications, '/medications'),
-            const SizedBox(width: HallySpace.sm),
-            action('measure', HallyIcons.heartbeat, l10n.shortcutMeasurements, '/measurements?person=${elder.id}'),
-            const SizedBox(width: HallySpace.sm),
-            action('health', HallyIcons.firstAidKit, l10n.shortcutHealthCard, '/health'),
-            const SizedBox(width: HallySpace.sm),
-            action('map', HallyIcons.mapPin, l10n.shortcutMap, '/map'),
-            if (!caregiver) ...[
-              const SizedBox(width: HallySpace.sm),
-              action('vault', HallyIcons.folder, l10n.elderDocuments, '/vault'),
-            ],
-          ]),
-          HallySectionHeader(title: l10n.elderMedsToday, color: HallyModule.medications, count: meds.isEmpty ? null : meds.length),
-          Card(
-            child: Column(children: [
-              if (meds.isEmpty) ListTile(title: Text(l10n.elderNoMeds), onTap: () => open('/medications')),
-              for (final m in meds)
-                ListTile(
-                  leading: const HallyIconBadge(icon: HallyIcons.pill, color: HallyModule.medications, size: 36),
-                  title: Text([m.name, if (m.dose != null) m.dose!].join(' · ')),
-                  subtitle: _medLine(context, m),
-                  onTap: () => open('/medications'),
-                ),
-            ]),
-          ),
+          Builder(builder: (_) {
+            final actions = IntrinsicHeight(
+              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                if (seesMeds) ...[
+                  action('meds', HallyIcons.pill, l10n.shortcutMedications, '/medications'),
+                  const SizedBox(width: HallySpace.sm),
+                ],
+                action('measure', HallyIcons.heartbeat, l10n.shortcutMeasurements, '/measurements?person=${elder.id}'),
+                const SizedBox(width: HallySpace.sm),
+                if (ref.watch(canSeeHealthProvider)) ...[
+                  action('health', HallyIcons.firstAidKit, l10n.shortcutHealthCard, '/health'),
+                  const SizedBox(width: HallySpace.sm),
+                ],
+                action('map', HallyIcons.mapPin, l10n.shortcutMap, '/map'),
+                if (!caregiver) ...[
+                  const SizedBox(width: HallySpace.sm),
+                  action('vault', HallyIcons.folder, l10n.elderDocuments, '/vault'),
+                ],
+              ]),
+            );
+            return wide ? SingleChildScrollView(scrollDirection: Axis.horizontal, child: actions) : actions;
+          }),
+          if (seesMeds) ...[
+            HallySectionHeader(title: l10n.elderMedsToday, color: HallyModule.medications, count: meds.isEmpty ? null : meds.length),
+            Card(
+              child: Column(children: [
+                if (meds.isEmpty) ListTile(title: Text(l10n.elderNoMeds), onTap: () => open('/medications')),
+                for (final m in meds)
+                  ListTile(
+                    leading: const HallyIconBadge(icon: HallyIcons.pill, color: HallyModule.medications, size: 36),
+                    title: Text([m.name, if (m.dose != null) m.dose!].join(' · ')),
+                    subtitle: _medLine(context, m),
+                    onTap: () => open('/medications'),
+                  ),
+              ]),
+            ),
+          ],
           HallySectionHeader(title: l10n.easyModeSection, color: HallyColors.sage),
           EasyModeSettingsCard(familyId: familyId, personId: elder.id, caregiver: caregiver),
           HallySectionHeader(title: l10n.elderMore, color: HallyColors.mist),

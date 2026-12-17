@@ -206,8 +206,13 @@ class _ChildDayState extends ConsumerState<_ChildDay> {
     final data = ref.watch(childInsightsProvider((widget.familyId, c.id, day, day))).value;
     final today = data?.days.lastOrNull;
     final age = childAge(c, widget.now);
-    // A caregiver without health permission doesn't get the health card at all.
-    final fits = trackersForAge(age).where((t) => t != Tracker.health || ref.watch(canSeeHealthProvider)).toSet();
+    // A caregiver without health permission doesn't get the health card at all; a relative needs it for medicines too.
+    bool allowed(Tracker t) => switch (t) {
+          Tracker.health => ref.watch(canSeeHealthProvider),
+          Tracker.medications => ref.watch(canSeeMedicinesProvider),
+          _ => true,
+        };
+    final fits = trackersForAge(age).where(allowed).toSet();
 
     final nextExam = (ref.watch(examsProvider(widget.familyId)).value ?? const <Exam>[]).where((e) => e.childId == c.id && e.upcoming).firstOrNull;
 
@@ -275,7 +280,7 @@ class _ChildDayState extends ConsumerState<_ChildDay> {
     final ordered = careFirst ? groups.reversed.toList() : groups;
     final more = [
       for (final t in Tracker.values)
-        if (!fits.contains(t) && (t != Tracker.health || ref.watch(canSeeHealthProvider))) tile(t),
+        if (!fits.contains(t) && allowed(t)) tile(t),
     ];
 
     return Column(

@@ -4,7 +4,7 @@ using FluentAssertions;
 
 namespace Hally.Api.Tests;
 
-public record BalanceMemberBody(Guid UserId, string Name, string Role, int Tasks, int SchoolRuns, int Feedings, int Shopping, int Medications, int Total);
+public record BalanceMemberBody(Guid UserId, string Name, string Role, int Tasks, int SchoolRuns, int Feedings, int Shopping, int Medications, int Total, bool IsRelative);
 public record BalanceSuggestionBody(Guid HeavyUserId, string HeavyName, int SharePercent, Guid ToUserId, string ToName, DateOnly? Date, string? Kind);
 public record BalanceBody(DateOnly From, DateOnly To, DateOnly Today, int Total, List<BalanceMemberBody> Members, BalanceSuggestionBody? Suggestion);
 

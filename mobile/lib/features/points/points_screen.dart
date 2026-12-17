@@ -107,6 +107,7 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
                             ChoiceChip(
                               key: Key('points.child.${c.id}'),
                               avatar: ChildBadge(child: c, size: 22),
+                              showCheckmark: false,
                               label: Text(c.firstName),
                               selected: c.id == child.id,
                               onSelected: (_) => setState(() => _childId = c.id),

@@ -201,10 +201,14 @@ class _Face extends StatelessWidget {
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               ExcludeSemantics(child: HallyMoodFace(kind: HallyMoodFace.of(mood), size: 58)),
               const SizedBox(height: HallySpace.sm),
-              Text(easyMoodLabel(l10n, mood),
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  style: _easyText.copyWith(fontSize: 20, height: 1.1, color: theme.colorScheme.onSurface)),
+              // Three in a row: beyond this size the longest word ("değilim") would lose its last letter.
+              MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.2,
+                child: Text(easyMoodLabel(l10n, mood),
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    style: _easyText.copyWith(fontSize: 20, height: 1.1, color: theme.colorScheme.onSurface)),
+              ),
             ]),
           ),
         ),

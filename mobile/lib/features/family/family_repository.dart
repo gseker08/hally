@@ -528,6 +528,10 @@ final canSeeHealthProvider = Provider<bool>((ref) {
   return details?.members.where((m) => m.userId == me!.id).firstOrNull?.canSeeHealth ?? false;
 });
 
+/// Whether the signed-in person gets the medicines from the server: a caregiver gives them, a relative ("Aile üyesi")
+/// needs the health permission.
+final canSeeMedicinesProvider = Provider<bool>((ref) => !ref.watch(isRelativeProvider) || ref.watch(canSeeHealthProvider));
+
 /// The signed-in person's own member row in their family (null while loading).
 final myMemberProvider = Provider<FamilyMember?>((ref) {
   final me = ref.watch(meProvider).value;

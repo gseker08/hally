@@ -28,6 +28,8 @@ public class ShoppingTests(HallyApiFactory api)
     {
         ShoppingController.SplitLines("süt, ekmek\n- 1,5 kg domates\n\n• yumurta ,")
             .Should().Equal("süt", "ekmek", "1,5 kg domates", "yumurta");
+        ShoppingController.SplitLines("bez (4 numara, 90'lı), süt, peynir :)")
+            .Should().Equal("bez (4 numara, 90'lı)", "süt", "peynir :)");
     }
 
     [Fact]
