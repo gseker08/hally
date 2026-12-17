@@ -3371,5 +3371,17 @@
   "namesOriginIdea": "Hally का सुझाव",
   "paywallNameIdeas": "नाम के सुझाव Hally Plus के साथ",
   "planRowNameIdeasTitle": "नाम के सुझाव",
-  "planRowNameIdeasHint": "नाम खोजें"
+  "planRowNameIdeasHint": "नाम खोजें",
+  "namesHarmonyTitle": "मेल खाते जोड़े",
+  "namesHarmonyEmpty": "{sibling} के लिए भी नाम पसंद करने पर साथ में अच्छे लगने वाले जोड़े यहाँ दिखेंगे।",
+  "namesHarmonyWith": "{sibling} के {name} के साथ",
+  "namesHarmonyInitial": "एक ही पहला अक्षर",
+  "namesHarmonySyllables": "एक जितने अक्षर",
+  "namesHarmonyRhyme": "अंत मिलते-जुलते",
+  "namesHarmonyTooAlike": "{sibling} के लिए चुने {name} से बहुत मिलता है, उलझन हो सकती है।",
+  "namesHarmonyPair": "{baby}: {a} · {sibling}: {b}",
+  "namesHarmonyKidsTitle": "भाई-बहनों के साथ",
+  "namesHarmonyKidPair": "{a} और {b}",
+  "namesHarmonyWithKid": "{name} के साथ",
+  "namesHarmonyTooAlikeKid": "{name} से बहुत मिलता है, उलझन हो सकती है।"
 }

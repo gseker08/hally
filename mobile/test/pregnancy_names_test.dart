@@ -84,19 +84,36 @@ class _Names implements PregnancyNamesRepository {
     return ideaNames;
   }
 
-  PregnancyNames _now(int baby) => PregnancyNames(
-        baby: baby,
-        mine: List.of(mine),
-        added: List.of(added),
-        voters: voters,
-        matches: voters < 2
-            ? const []
-            : [
-                for (final (n, l) in mine)
-                  if (l && partner.contains(n)) n
-              ],
-        chosen: chosen,
-      );
+  /// Twins: the second baby's own swipes and decision (baby 0 uses [mine] and [chosen]).
+  List<(String, bool)> sibling = [];
+  String? siblingChosen;
+
+  PregnancyNames _now(int baby) => baby > 0
+      ? PregnancyNames(
+          baby: baby,
+          mine: List.of(sibling),
+          added: List.of(added),
+          voters: voters,
+          chosen: siblingChosen,
+          matches: voters < 2
+              ? const []
+              : [
+                  for (final (n, l) in sibling)
+                    if (l && partner.contains(n)) n
+                ])
+      : PregnancyNames(
+          baby: baby,
+          mine: List.of(mine),
+          added: List.of(added),
+          voters: voters,
+          matches: voters < 2
+              ? const []
+              : [
+                  for (final (n, l) in mine)
+                    if (l && partner.contains(n)) n
+                ],
+          chosen: chosen,
+        );
 
   @override
   Future<PregnancyNames> get(String f, String p, int baby) async => _now(baby);
@@ -173,6 +190,8 @@ Widget _app(List<Override> overrides, {Brightness brightness = Brightness.light}
         ),
       ),
     );
+
+final _namesList = find.descendant(of: find.byKey(const Key('names')), matching: find.byType(Scrollable)).first;
 
 String _cardName(WidgetTester tester) => tester.widget<Text>(find.byKey(const Key('names.cardName'))).data!;
 
@@ -394,5 +413,69 @@ void main() {
     await tester.pumpAndSettle();
     expect(names.mine.last, ('Nilsu', true));
     expect(_cardName(tester), 'Derya');
+  });
+
+  test('twin names: what sits well together, and names easy to mix up', () {
+    expect(babyNameHarmony('Defne', 'Deniz'), {NameHarmony.sameInitial, NameHarmony.sameSyllables});
+    expect(babyNameHarmony('Ela', 'Ada'), {NameHarmony.sameSyllables});
+    expect(babyNameHarmony('Elif', 'Elisa'), contains(NameHarmony.tooAlike));
+    expect(babyNameHarmony('Ayşe', 'ayşe'), contains(NameHarmony.tooAlike));
+    expect(babyNameHarmony('Ilgın', 'İpek'), isNot(contains(NameHarmony.sameInitial)), reason: 'I and İ are different letters');
+    expect(babyNameHarmony('Nehir', 'Kemir'), contains(NameHarmony.rhyme));
+    final pairs = babyNamePairs(['Defne', 'Elif', 'Zeynep'], ['Deniz', 'Elisa', 'Toprak']);
+    expect(pairs.first.$1, 'Defne');
+    expect(pairs.first.$2, 'Deniz');
+    expect(pairs.where((p) => p.$1 == 'Elif' && p.$2 == 'Elisa'), isEmpty);
+  });
+
+  testWidgets('twins: the card shows how a name sits with the sibling\'s, and the best pairs', (tester) async {
+    _phone(tester);
+    final names = _Names(voters: 2, partner: {'Defne', 'Ada', 'Deniz', 'Duru', 'Can'}, mine: [('Defne', true), ('Ada', true)])
+      ..sibling = [('Deniz', true), ('Duru', true), ('Can', true)]
+      ..siblingChosen = null;
+    await tester.pumpWidget(_app(_overrides(names, babies: 2)));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('names.harmony.Badem')), findsNothing, reason: 'Badem has no decided name yet');
+    await tester.scrollUntilVisible(find.byKey(const Key('names.pairs.Badem')), 200, scrollable: _namesList);
+    await tester.scrollUntilVisible(find.byKey(const Key('names.pair.Defne.Deniz')), 100, scrollable: _namesList);
+    expect(find.text('Fıstık: Defne · Badem: Deniz'), findsOneWidget);
+    await tester.drag(_namesList, const Offset(0, -400));
+    await tester.pumpAndSettle();
+    await _shot(tester, '13-ikiz-uyum-acik');
+
+    names.siblingChosen = 'Deniz';
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(_app(_overrides(names, babies: 2)));
+    await tester.pumpAndSettle();
+    final harmony = find.byKey(const Key('names.harmony.Badem'));
+    if (harmony.evaluate().isNotEmpty) {
+      expect(find.descendant(of: harmony, matching: find.textContaining('Deniz')), findsOneWidget);
+    }
+    await _shot(tester, '14-ikiz-kart-acik');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(_app(_overrides(names, babies: 2), brightness: Brightness.dark));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('names.pairs.Badem')), 200, scrollable: _namesList);
+    await tester.drag(_namesList, const Offset(0, -400));
+    await tester.pumpAndSettle();
+    await _shot(tester, '15-ikiz-uyum-koyu');
+  });
+
+  testWidgets('brothers and sisters already in the family: notes and pairs with their names', (tester) async {
+    _phone(tester);
+    final names = _Names(mine: [('Ada', true), ('Defne', true), ('Elanur', true)]);
+    names.added.add(('Elanaz', false));
+    await tester.pumpWidget(_app(_overrides(names)));
+    await tester.pumpAndSettle();
+    expect(_cardName(tester), 'Elanaz');
+    expect(find.text('Ela ismine çok benziyor, karışabilir.'), findsOneWidget);
+    await _shot(tester, '17-kardes-benzer-acik');
+    await tester.scrollUntilVisible(find.byKey(const Key('names.pairs.kids')), 200, scrollable: _namesList);
+    await tester.drag(_namesList, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(find.text('Kardeşleriyle uyum'), findsOneWidget);
+    expect(find.text('Ada ve Ela'), findsOneWidget);
+    expect(find.text('Elanur ve Ela'), findsNothing, reason: 'too alike to pair');
+    await _shot(tester, '16-kardes-uyum-acik');
   });
 }

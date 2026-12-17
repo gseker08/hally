@@ -3371,5 +3371,17 @@
   "namesOriginIdea": "Sugestão do Hally",
   "paywallNameIdeas": "Sugestões de nomes vêm com o Hally Plus",
   "planRowNameIdeasTitle": "Sugestões de nomes",
-  "planRowNameIdeasHint": "Escolher o nome"
+  "planRowNameIdeasHint": "Escolher o nome",
+  "namesHarmonyTitle": "Pares que combinam",
+  "namesHarmonyEmpty": "Quando curtir nomes para {sibling} também, os pares que soam bem juntos aparecem aqui.",
+  "namesHarmonyWith": "Com {name} ({sibling})",
+  "namesHarmonyInitial": "mesma letra inicial",
+  "namesHarmonySyllables": "mesmo número de sílabas",
+  "namesHarmonyRhyme": "finais parecidos",
+  "namesHarmonyTooAlike": "Muito parecido com {name}, escolhido para {sibling}; pode confundir.",
+  "namesHarmonyPair": "{baby}: {a} · {sibling}: {b}",
+  "namesHarmonyKidsTitle": "Com os irmãos",
+  "namesHarmonyKidPair": "{a} e {b}",
+  "namesHarmonyWithKid": "Com {name}",
+  "namesHarmonyTooAlikeKid": "Muito parecido com {name}; pode confundir."
 }

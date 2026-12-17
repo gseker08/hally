@@ -3435,5 +3435,17 @@
   "namesOriginIdea": "Hally 추천",
   "paywallNameIdeas": "이름 추천은 Hally Plus로",
   "planRowNameIdeasTitle": "이름 추천",
-  "planRowNameIdeasHint": "이름 찾기"
+  "planRowNameIdeasHint": "이름 찾기",
+  "namesHarmonyTitle": "잘 어울리는 짝",
+  "namesHarmonyEmpty": "{sibling} 이름도 좋아요하면 함께 잘 어울리는 짝이 여기 나와요.",
+  "namesHarmonyWith": "{sibling}의 {name}와(과)",
+  "namesHarmonyInitial": "같은 첫 글자",
+  "namesHarmonySyllables": "같은 음절 수",
+  "namesHarmonyRhyme": "끝소리가 비슷함",
+  "namesHarmonyTooAlike": "{sibling}에게 고른 {name}와(과) 아주 비슷해서 헷갈릴 수 있어요.",
+  "namesHarmonyPair": "{baby}: {a} · {sibling}: {b}",
+  "namesHarmonyKidsTitle": "형제자매와의 어울림",
+  "namesHarmonyKidPair": "{a}와(과) {b}",
+  "namesHarmonyWithKid": "{name}와(과)",
+  "namesHarmonyTooAlikeKid": "{name}와(과) 아주 비슷해서 헷갈릴 수 있어요."
 }
