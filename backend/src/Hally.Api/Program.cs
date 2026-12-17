@@ -40,6 +40,11 @@ builder.Services.Configure<StorageOptions>(builder.Configuration.GetSection(Stor
 
 var connectionString = builder.Configuration.GetConnectionString("Hally")
                        ?? throw new InvalidOperationException("ConnectionStrings:Hally is not configured.");
+// PostgreSQL accepts 100 connections and so does Npgsql's pool by default; a burst then failed with "too many clients".
+// With a smaller pool the extra requests wait a moment instead, and backups and psql still get in.
+var connection = new Npgsql.NpgsqlConnectionStringBuilder(connectionString);
+connection.MaxPoolSize = Math.Min(connection.MaxPoolSize, 60);
+connectionString = connection.ConnectionString;
 builder.Services.AddDbContext<HallyDbContext>(o => o.UseNpgsql(connectionString).UseSnakeCaseNamingConvention());
 
 builder.Services.AddSingleton(TimeProvider.System);
