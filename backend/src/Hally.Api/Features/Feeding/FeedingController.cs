@@ -18,7 +18,10 @@ public record FeedingEntryDto(Guid Id, Guid ChildId, string Kind, DateTimeOffset
 
 /// <param name="Last">The latest feed of any kind.</param>
 /// <param name="NextSide">The breast side to offer next (after Left comes Right); null when unknown.</param>
-public record ChildFeedingStatusDto(Guid ChildId, FeedingEntryDto? Last, string? NextSide, int FeedsToday, int BottleMlToday);
+/// <param name="LastBreast">The latest breast feed ("Emzirme · son").</param>
+/// <param name="LastBottle">The latest bottle ("Biberon · son").</param>
+public record ChildFeedingStatusDto(Guid ChildId, FeedingEntryDto? Last, string? NextSide, int FeedsToday, int BottleMlToday,
+    FeedingEntryDto? LastBreast = null, FeedingEntryDto? LastBottle = null);
 
 /// <summary>Family-local calendar day totals.</summary>
 public record FeedingDayDto(DateOnly Date, int Feeds, int BreastFeeds, int BreastMinutes, int Bottles, int BottleMl, int Solids);
@@ -118,11 +121,13 @@ public class FeedingController(HallyDbContext db, IHubContext<ChatHub, IChatClie
         var dayStart = FamilyTimeZone.StartOfDay(FamilyTimeZone.LocalDate(now, tz), tz);
         var last = await db.FeedingEntries.AsNoTracking().Where(e => e.ChildId == childId && e.At <= now).OrderByDescending(e => e.At).FirstOrDefaultAsync(ct);
         var lastBreast = await db.FeedingEntries.AsNoTracking().Where(e => e.ChildId == childId && e.Kind == FeedingKind.Breast && e.At <= now)
-            .OrderByDescending(e => e.At).Select(e => e.Side).FirstOrDefaultAsync(ct);
+            .OrderByDescending(e => e.At).FirstOrDefaultAsync(ct);
+        var lastBottle = await db.FeedingEntries.AsNoTracking().Where(e => e.ChildId == childId && e.Kind == FeedingKind.Bottle && e.At <= now)
+            .OrderByDescending(e => e.At).FirstOrDefaultAsync(ct);
         var today = await db.FeedingEntries.AsNoTracking().Where(e => e.ChildId == childId && e.At >= dayStart && e.At <= now).ToListAsync(ct);
-        var names = await Names(last is null ? [] : [last], ct);
-        return new ChildFeedingStatusDto(childId, last is null ? null : Dto(last, names), FeedingEntry.NextSide(lastBreast)?.ToString(),
-            today.Count, today.Sum(e => e.AmountMl ?? 0));
+        var names = await Names(new[] { last, lastBreast, lastBottle }.OfType<FeedingEntry>(), ct);
+        return new ChildFeedingStatusDto(childId, last is null ? null : Dto(last, names), FeedingEntry.NextSide(lastBreast?.Side)?.ToString(),
+            today.Count, today.Sum(e => e.AmountMl ?? 0), lastBreast is null ? null : Dto(lastBreast, names), lastBottle is null ? null : Dto(lastBottle, names));
     }
 
     private async Task<ChildFeedingStatusDto> Changed(Guid familyId, Guid childId, CancellationToken ct)

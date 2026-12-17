@@ -62,11 +62,11 @@ public record CaregiverAccessRequest(DateTimeOffset? AccessUntil, IReadOnlyList<
 /// <param name="RelationOf">Elders: whose <paramref name="Relation"/> it is (the member who added them). The app shows "Annem"
 /// only to them and the first name to everyone else. Null when unknown (added before it was kept).</param>
 public record ChildDto(Guid Id, string FirstName, int? BirthYear, string Color, string? PhotoUrl = null, string Kind = "Child", string? Relation = null,
-    Guid? RelationOf = null, string HealthConsent = "none", DateTimeOffset? PausedAt = null, string? Look = null)
+    Guid? RelationOf = null, string HealthConsent = "none", DateTimeOffset? PausedAt = null, string? Look = null, DateOnly? BornOn = null)
 {
     public static ChildDto From(Child c) => new(c.Id, c.FirstName, c.BirthYear, c.Color,
         c.PhotoUpdatedAt is { } at ? $"/api/v1/families/{c.FamilyId}/children/{c.Id}/photo?v={at.ToUnixTimeMilliseconds()}" : null,
-        c.Kind.ToString(), c.Relation?.ToString(), c.RelationOf, Consents.MyConsentsController.StateOf(c), c.PausedAt, c.Look);
+        c.Kind.ToString(), c.Relation?.ToString(), c.RelationOf, Consents.MyConsentsController.StateOf(c), c.PausedAt, c.Look, c.BornOn);
 }
 /// <param name="PhotoUrl">Relative URL of the family's profile photo, or null for none.</param>
 /// <param name="CaresForChildren">Setup wizard answer: the family looks after children.</param>

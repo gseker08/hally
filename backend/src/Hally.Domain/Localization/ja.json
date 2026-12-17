@@ -409,6 +409,8 @@
   "tip.weekend.text": "週末は予定がありません。画面なしの遊びを計画しませんか？",
   "unit.hours": "時間",
   "unit.minutes": "分",
+  "vaccine.due.body": "日付は医師のカードから入力したものです。済んだら健康カードでチェックしてください。",
+  "vaccine.due.title": "明日は予防接種：{child}・{vaccine}",
   "vault.expired.body": "{date} に期限が切れました。更新をお忘れなく。",
   "vault.expired.title": "🪪 {title} の期限が切れました",
   "vault.expiring.body.one": "明日期限です（{date}）。",

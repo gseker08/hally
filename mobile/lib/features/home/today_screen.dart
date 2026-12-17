@@ -53,6 +53,7 @@ import '../expecting/pregnancy_screens.dart';
 import '../tips/tips.dart' show TodayTipCard, tipsProvider;
 import '../../core/api/api_error_text.dart';
 import 'package:hally/core/design/icons.dart';
+import '../baby/baby_day.dart' show BabyDayCards;
 import 'day_done.dart';
 
 class TodayScreen extends ConsumerWidget {
@@ -185,6 +186,7 @@ class TodayScreen extends ConsumerWidget {
       ElderAlertsCard(familyId: familyId),
       ElderStatusStrip(familyId: familyId),
       PregnancyStatusStrip(familyId: familyId),
+      BabyDayCards(familyId: familyId),
       LiveNowStrip(familyId: familyId),
       ChildFilterBar(familyId: familyId, padding: EdgeInsets.zero),
       if (!ref.watch(isCaregiverProvider)) ParentAsksCard(familyId: familyId),
@@ -259,6 +261,7 @@ class TodayScreen extends ConsumerWidget {
       ElderAlertsCard(familyId: familyId),
       ElderStatusStrip(familyId: familyId),
       PregnancyStatusStrip(familyId: familyId),
+      BabyDayCards(familyId: familyId),
       LiveNowStrip(familyId: familyId),
       const LaunchCampaignTodayCard(),
       KeyedSubtree(key: const Key('today.nextUp'), child: NextUpCard(familyId: familyId, data: d)),

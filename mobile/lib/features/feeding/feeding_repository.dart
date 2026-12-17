@@ -38,7 +38,8 @@ class FeedingEntry {
 }
 
 class ChildFeedingStatus {
-  const ChildFeedingStatus({required this.childId, this.last, this.nextSide, this.feedsToday = 0, this.bottleMlToday = 0});
+  const ChildFeedingStatus(
+      {required this.childId, this.last, this.nextSide, this.feedsToday = 0, this.bottleMlToday = 0, this.lastBreast, this.lastBottle});
 
   factory ChildFeedingStatus.fromJson(Map<String, dynamic> j) => ChildFeedingStatus(
         childId: j['childId'] as String,
@@ -46,6 +47,8 @@ class ChildFeedingStatus {
         nextSide: j['nextSide'] as String?,
         feedsToday: j['feedsToday'] as int? ?? 0,
         bottleMlToday: j['bottleMlToday'] as int? ?? 0,
+        lastBreast: j['lastBreast'] is Map ? FeedingEntry.fromJson(Map<String, dynamic>.from(j['lastBreast'] as Map)) : null,
+        lastBottle: j['lastBottle'] is Map ? FeedingEntry.fromJson(Map<String, dynamic>.from(j['lastBottle'] as Map)) : null,
       );
 
   final String childId;
@@ -53,6 +56,10 @@ class ChildFeedingStatus {
   final String? nextSide;
   final int feedsToday;
   final int bottleMlToday;
+
+  /// "Emzirme · son" and "Biberon · son" on the baby's day card.
+  final FeedingEntry? lastBreast;
+  final FeedingEntry? lastBottle;
 }
 
 class FeedingDay {

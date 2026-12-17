@@ -174,6 +174,7 @@ abstract final class HallyModule {
   static const rewards = HallyColors.butter;
   static const expenses = HallyColors.sage;
   static const duties = HallyColors.mist;
+  static const diaper = HallyColors.butter;
 
   /// The Hally assistant: sage, so AI never competes with the cherry brand actions.
   static const assistant = HallyColors.sage;

@@ -291,6 +291,9 @@ public enum NotificationKind
     /// <summary>"Güler bugün biraz desteğe ihtiyaç duyuyor" to those she shares everything with (target = the pregnancy).</summary>
     PregnancySupport,
 
+    /// <summary>"Yarın aşı var": a planned vaccine (date from the doctor's card) is due tomorrow.</summary>
+    VaccineDue,
+
     /// <summary>"Hasan bir şey istedi: Bez" with "Ben alırım": a relative added a need on Kolay mod (target = the first item).</summary>
     ElderNeedAdded,
 

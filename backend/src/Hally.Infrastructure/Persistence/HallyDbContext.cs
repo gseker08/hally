@@ -61,6 +61,7 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
     public DbSet<ShoppingItem> ShoppingItems => Set<ShoppingItem>();
     public DbSet<SleepEntry> SleepEntries => Set<SleepEntry>();
     public DbSet<FeedingEntry> FeedingEntries => Set<FeedingEntry>();
+    public DbSet<DiaperEntry> DiaperEntries => Set<DiaperEntry>();
     public DbSet<Hally.Domain.Mood.MoodCheck> MoodChecks => Set<Hally.Domain.Mood.MoodCheck>();
     public DbSet<Hally.Domain.Activities.FamilyActivity> FamilyActivities => Set<Hally.Domain.Activities.FamilyActivity>();
     public DbSet<Hally.Domain.Goals.FamilyGoal> FamilyGoals => Set<Hally.Domain.Goals.FamilyGoal>();
@@ -875,6 +876,16 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(10);
             e.Property(x => x.Side).HasConversion<string>().HasMaxLength(10);
             e.Property(x => x.Food).HasMaxLength(80);
+            e.Property(x => x.Note).HasMaxLength(200);
+            e.HasIndex(x => new { x.ChildId, x.At });
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.ByUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<DiaperEntry>(e =>
+        {
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(10);
             e.Property(x => x.Note).HasMaxLength(200);
             e.HasIndex(x => new { x.ChildId, x.At });
             e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);

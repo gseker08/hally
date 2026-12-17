@@ -409,6 +409,8 @@
   "tip.weekend.text": "Das Wochenende ist frei. Eine Aktivität ohne Bildschirm planen?",
   "unit.hours": "Std.",
   "unit.minutes": "Min.",
+  "vaccine.due.body": "Datum aus dem Impfpass. Nach der Impfung in der Gesundheitskarte abhaken.",
+  "vaccine.due.title": "Morgen Impfung: {child} · {vaccine}",
   "vault.expired.body": "Am {date} abgelaufen. Bitte erneuern.",
   "vault.expired.title": "🪪 {title} ist abgelaufen",
   "vault.expiring.body.one": "Läuft morgen ab ({date}).",

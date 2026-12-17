@@ -409,6 +409,8 @@
   "tip.weekend.text": "वीकेंड खाली है। कोई बिना स्क्रीन वाली गतिविधि तय करें?",
   "unit.hours": "घं",
   "unit.minutes": "मि",
+  "vaccine.due.body": "तारीख डॉक्टर के कार्ड से है। लगने के बाद स्वास्थ्य कार्ड में निशान लगाएँ।",
+  "vaccine.due.title": "कल टीका: {child} · {vaccine}",
   "vault.expired.body": "{date} को समाप्त हो गया। नवीनीकरण करना न भूलें।",
   "vault.expired.title": "🪪 {title} की अवधि खत्म हो गई",
   "vault.expiring.body.one": "कल समाप्त होगा ({date})।",

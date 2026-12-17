@@ -763,6 +763,15 @@ public class Child : Entity
     public string FirstName { get; private set; } = default!;
     public int? BirthYear { get; private set; }
 
+    /// <summary>The day a baby added by "Bebek doğdu" was born; null for everyone else (only the year is asked).</summary>
+    public DateOnly? BornOn { get; private set; }
+
+    public void SetBornOn(DateOnly bornOn)
+    {
+        BornOn = bornOn;
+        BirthYear = bornOn.Year;
+    }
+
     /// <summary>A key from <see cref="ChildColors.All"/>; the app maps it to a colour.</summary>
     public string Color { get; private set; } = ChildColors.All[0];
 
