@@ -3363,5 +3363,12 @@
   "nightMyNights": "Deine Nächte",
   "nightNoneMine": "In der kommenden Woche hast du keine Nacht.",
   "nightWakesTitle": "Nächtliches Aufstehen · letzte 7 Tage",
-  "nightWakesCount": "{n, plural, =1{1-mal} other{{n}-mal}}"
+  "nightWakesCount": "{n, plural, =1{1-mal} other{{n}-mal}}",
+  "reportBabyTitle": "{name} diese Woche",
+  "reportBabyFeeds": "Mahlzeiten / Tag",
+  "reportBabyDiapers": "Windeln / Tag",
+  "reportBabyNight": "nachts auf",
+  "reportBabyNote": "Diese Woche insgesamt {feeds} Mahlzeiten und {diapers} Windeln.",
+  "privacyPointPregnancy": "„Wir erwarten ein Baby\" ist optional und gilt als Gesundheitsdaten. Nur die schwangere Person legt es an, mit eigenem Konto und ihrer Einwilligung; über Personen außerhalb der Familie wird nichts gespeichert. Standardmäßig sieht nur sie es und wählt selbst, wer was sieht. Untersuchungsergebnisse und „Wie geht es dir?\" sehen nur sie und Eltern mit „Alles\"; „Wie geht es dir?\"-Antworten werden nach 90 Tagen gelöscht. Beim Datenexport erhält nur die schwangere Person diese Einträge. Hally gibt keinen medizinischen Rat.",
+  "privacyPointBaby": "Das Babytagebuch (Windeln, Mahlzeiten, Impfungen) sind Gesundheitsdaten und nur in deiner Familie sichtbar. Beim Nachtdienst sehen Betreuungspersonen und Familienmitglieder nur ihre eigenen Nächte; wer nachts wie oft aufstand, sehen nur die Eltern."
 }

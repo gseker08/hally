@@ -20,6 +20,17 @@ A pregnancy is **not** a separate package. In the app it is a profile ("Bebeğim
   the family audit log, and the data export gives the `pregnancies` rows only to the pregnant person.
 - Only the pregnant person can edit, share or delete. "Bebek doğdu" can also be done by a `Full` viewer.
 - Leaving the family deletes the leaver's own pregnancy and removes them from others' sharing lists.
+- "Verilerimi indir": the pregnancy and everything hanging off it (kicks, memories, check-ups and their questions,
+  prep and help items, "Nasılsın?") go only to the pregnant person (`FullExport.PersonalInFamily`), never to the
+  other parent even when shared with them.
+- Privacy texts: site `gizlilik.html` / `kvkk.html` / `privacy.html` and the in-app points `privacyPointPregnancy`,
+  `privacyPointBaby`.
+
+## Plus
+
+Everything built so far is free. Plus: the weekly family report (already Plus) shows each baby under a year
+("{name} bu hafta": feeds and diapers per day, night wakes; `WeeklyReportDto.Babies`). Still to build for Plus:
+reading a vaccine card or test result from a photo, check-ups in calendar sync.
 
 ## "Bebek doğdu"
 

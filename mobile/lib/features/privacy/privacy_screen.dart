@@ -112,6 +112,8 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
       (HallyIcons.lock, HallyColors.mint, l10n.privacyPointPhotos(info?.originalsRetentionDays ?? 30)),
       (HallyIcons.baby, HallyColors.apricot, l10n.privacyPointChildren),
       (HallyIcons.heart, HallyColors.sage, l10n.privacyPointElder),
+      (HallyIcons.heartbeat, HallyModule.health, l10n.privacyPointPregnancy),
+      (HallyIcons.moonStars, HallyColors.lavender, l10n.privacyPointBaby),
       (HallyIcons.chatsCircle, HallyColors.mint, l10n.privacyPointChat),
       (HallyIcons.lock, HallyColors.cherry, l10n.privacyPointVault),
       (HallyIcons.calendarDots, HallyColors.lavender, l10n.privacyPointCalendar),

@@ -180,13 +180,17 @@ public class PregnancyTests(HallyApiFactory api)
     {
         var x = await FamilyAsync();
         var p = await AddAsync(x);
+        // Logged before sharing, so Mert gets no "ilk kıpırtı" notification (his own notifications are his to export).
+        (await x.Guler.PostIdempotentAsync($"{x.Url}/pregnancies/{p.Id}/kicks", new { note = "Kanepede-dışa-aktarım" })).EnsureSuccessStatusCode();
         (await x.Guler.PutAsJsonAsync($"{x.Url}/pregnancies/{p.Id}/sharing", new { viewers = new[] { new { userId = x.MertId, view = "Full" } }, showToChildren = false }))
             .EnsureSuccessStatusCode();
 
         var mertExport = await x.Mert.GetStringAsync("/api/v1/me/export");
         mertExport.Should().NotContain(p.Id.ToString(), "health data stays the pregnant person's own in an export");
+        mertExport.Should().NotContain("Kanepede-dışa-aktarım", "so do the kicks and everything else hanging off the pregnancy");
         var gulerExport = await x.Guler.GetStringAsync("/api/v1/me/export");
         gulerExport.Should().Contain(p.Id.ToString());
+        gulerExport.Should().Contain("Kanepede-dışa-aktarım");
 
         (await x.Guler.PostAsync($"{x.Url}/leave", null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await x.Mert.GetFromJsonAsync<List<PregnancyBody>>($"{x.Url}/pregnancies")).Should().BeEmpty();

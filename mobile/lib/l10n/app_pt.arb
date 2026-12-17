@@ -3299,5 +3299,12 @@
   "nightMyNights": "Suas noites",
   "nightNoneMine": "Você não tem noites na próxima semana.",
   "nightWakesTitle": "Levantadas à noite · últimos 7 dias",
-  "nightWakesCount": "{n, plural, =1{1 vez} other{{n} vezes}}"
+  "nightWakesCount": "{n, plural, =1{1 vez} other{{n} vezes}}",
+  "reportBabyTitle": "{name} nesta semana",
+  "reportBabyFeeds": "mamadas / dia",
+  "reportBabyDiapers": "fraldas / dia",
+  "reportBabyNight": "levantadas",
+  "reportBabyNote": "No total, {feeds} mamadas e {diapers} fraldas nesta semana.",
+  "privacyPointPregnancy": "\"Estamos esperando um bebê\" é opcional e são dados de saúde. Só a pessoa grávida adiciona, na própria conta e com seu consentimento; nada sobre pessoas fora da família é guardado. Por padrão só ela vê e escolhe quem vê o quê. Resultados de consultas e \"Como você está?\" só aparecem para ela e para os pais com \"Tudo\"; as respostas de \"Como você está?\" são apagadas após 90 dias. Em \"Baixar meus dados\" esses registros vão só para a pessoa grávida. A Hally não dá conselho médico.",
+  "privacyPointBaby": "O diário do bebê (fraldas, mamadas, vacinas) são dados de saúde e aparecem só na sua família. No revezamento noturno, cuidadores e membros da família veem só as próprias noites; só os pais veem quem levantou quantas vezes à noite."
 }

@@ -3299,5 +3299,12 @@
   "nightMyNights": "Malam-malammu",
   "nightNoneMine": "Minggu depan kamu tidak berjaga malam.",
   "nightWakesTitle": "Bangun malam · 7 hari terakhir",
-  "nightWakesCount": "{n} kali"
+  "nightWakesCount": "{n} kali",
+  "reportBabyTitle": "{name} minggu ini",
+  "reportBabyFeeds": "menyusu / hari",
+  "reportBabyDiapers": "popok / hari",
+  "reportBabyNight": "bangun malam",
+  "reportBabyNote": "Total minggu ini {feeds} kali menyusu, {diapers} popok.",
+  "privacyPointPregnancy": "\"Kami menantikan bayi\" bersifat opsional dan termasuk data kesehatan. Hanya orang yang hamil yang menambahkannya, dari akunnya sendiri dan dengan persetujuannya; tidak ada data orang di luar keluarga yang disimpan. Secara bawaan hanya dia yang melihat dan dia sendiri memilih siapa melihat apa. Hasil pemeriksaan dan \"Apa kabar?\" hanya terlihat olehnya dan orang tua yang diberi izin \"Semua\"; jawaban \"Apa kabar?\" dihapus setelah 90 hari. Di \"Unduh data saya\" catatan ini hanya diberikan kepada orang yang hamil. Hally tidak memberi saran medis.",
+  "privacyPointBaby": "Buku harian bayi (popok, menyusu, vaksin) adalah data kesehatan dan hanya terlihat di keluargamu. Di jadwal jaga malam, pengasuh dan anggota keluarga hanya melihat malam mereka sendiri; hanya orang tua yang melihat siapa bangun berapa kali di malam hari."
 }

@@ -3435,5 +3435,12 @@
   "nightMyNights": "Your nights",
   "nightNoneMine": "You have no nights in the coming week.",
   "nightWakesTitle": "Night wakes · last 7 days",
-  "nightWakesCount": "{n, plural, =1{once} other{{n} times}}"
+  "nightWakesCount": "{n, plural, =1{once} other{{n} times}}",
+  "reportBabyTitle": "{name} this week",
+  "reportBabyFeeds": "feeds / day",
+  "reportBabyDiapers": "diapers / day",
+  "reportBabyNight": "night wakes",
+  "reportBabyNote": "{feeds} feeds and {diapers} diapers in total this week.",
+  "privacyPointPregnancy": "\"We are expecting\" is optional and is health data. Only the pregnant person adds it, on their own account and with their consent; nothing about anyone outside the family is kept. By default only they see it and they choose who sees what. Check-up results and \"How are you?\" are shown only to them and parents they gave \"Everything\"; \"How are you?\" answers are deleted after 90 days. In \"Download my data\" these records go only to the pregnant person. Hally gives no medical advice.",
+  "privacyPointBaby": "The baby diary (diapers, feeds, vaccines) is health data and is shown only in your family. On the night rota, caregivers and family members see only their own nights; only parents see who got up how often at night."
 }

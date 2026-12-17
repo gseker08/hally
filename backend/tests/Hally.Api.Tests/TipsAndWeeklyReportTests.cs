@@ -22,6 +22,9 @@ public record ReportNextWeekBody(DateOnly WeekStart, List<ReportUpcomingExamDto>
 public record WeeklyReportBody(int Offset, DateOnly WeekStart, DateOnly WeekEnd, int TasksDone, int TasksDonePrevious, int Events, int Exams,
     List<ReportAdultBody> Adults, int HelperCompleted, List<ReportChildBody> Children, ReportNextWeekBody NextWeek, string? Tip, bool Quiet);
 
+public record ReportBabyBody(Guid ChildId, string FirstName, string Color, int Feeds, int Diapers, int NightWakes, int Days);
+public record WeeklyBabiesBody(bool Quiet, List<ReportBabyBody>? Babies);
+
 [Collection(ApiCollection.Name)]
 public class TipsAndWeeklyReportTests(HallyApiFactory api)
 {
@@ -175,5 +178,35 @@ public class TipsAndWeeklyReportTests(HallyApiFactory api)
 
         (await (await ayse.PutAsJsonAsync($"{f}/tips/settings", new { enabled = true, reportDay = "Monday", reportTime = (string?)null }))
             .Content.ReadFromJsonAsync<TipSettingsBody>())!.Should().Be(new TipSettingsBody(true, 0, "Monday", null, true));
+    }
+
+    [Fact]
+    public async Task The_weekly_report_sums_up_a_new_babys_feeds_diapers_and_night_wakes()
+    {
+        var parent = await api.SignInAsync($"{Guid.NewGuid():N}@example.com", "Güler");
+        var family = (await (await parent.PostIdempotentAsync("/api/v1/families", new { name = "Şeker", timeZoneId = TestZones.Daytime(api.Clock) }))
+            .Content.ReadFromJsonAsync<FamilyBody>())!;
+        var f = $"/api/v1/families/{family.Id}";
+        await parent.MakePlusAsync(family.Id);
+        var today = FamilyTimeZone.LocalDate(api.Clock.GetUtcNow(), family.TimeZoneId);
+        // An older child is in the report as before, but not as a baby.
+        (await parent.PostIdempotentAsync($"{f}/children", new { firstName = "Ela" })).EnsureSuccessStatusCode();
+        var pregnancy = (await (await parent.PostIdempotentAsync($"{f}/pregnancies", new { dueDate = today.AddDays(5), consent = true }))
+            .Content.ReadFromJsonAsync<PregnancyBody>())!;
+        var can = (await (await parent.PostIdempotentAsync($"{f}/pregnancies/{pregnancy.Id}/born", new { firstName = "Can", bornOn = today, healthConsent = true }))
+            .Content.ReadFromJsonAsync<ChildBody>())!;
+
+        var night = FamilyTimeZone.StartOfDay(today, family.TimeZoneId).AddHours(2);
+        var now = api.Clock.GetUtcNow();
+        (await parent.PostAsJsonAsync($"{f}/children/{can.Id}/feeding", new { kind = "Bottle", amountMl = 60, at = night })).EnsureSuccessStatusCode();
+        (await parent.PostAsJsonAsync($"{f}/children/{can.Id}/feeding", new { kind = "Breast", side = "Left", minutes = 10, at = now.AddMinutes(-30) }))
+            .EnsureSuccessStatusCode();
+        (await parent.PostAsJsonAsync($"{f}/children/{can.Id}/diapers", new { kind = "Wet", at = night.AddMinutes(10) })).EnsureSuccessStatusCode();
+
+        var report = (await parent.GetFromJsonAsync<WeeklyBabiesBody>($"{f}/weekly-report?offset=0"))!;
+        report.Quiet.Should().BeFalse("a baby's week is not a quiet one");
+        report.Babies.Should().ContainSingle().Which.Should().Match<ReportBabyBody>(b =>
+            b.FirstName == "Can" && b.Feeds == 2 && b.Diapers == 1 && b.NightWakes == 2 && b.Days == 1);
+        (await parent.GetFromJsonAsync<WeeklyBabiesBody>($"{f}/weekly-report?offset=-1"))!.Babies.Should().BeEmpty("he was not born yet");
     }
 }

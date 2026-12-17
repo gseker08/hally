@@ -7517,5 +7517,14 @@
   "nightNoneMine": "Önümüzdeki hafta sana gece verilmedi.",
   "nightWakesTitle": "Gece kalkmaları · son 7 gün",
   "nightWakesCount": "{n} kez",
-  "@nightWakesCount": {"placeholders": {"n": {"type": "int"}}}
+  "@nightWakesCount": {"placeholders": {"n": {"type": "int"}}},
+  "reportBabyTitle": "{name} bu hafta",
+  "@reportBabyTitle": {"placeholders": {"name": {"type": "String"}}},
+  "reportBabyFeeds": "beslenme / gün",
+  "reportBabyDiapers": "bez / gün",
+  "reportBabyNight": "gece kalkma",
+  "reportBabyNote": "Haftada toplam {feeds} beslenme, {diapers} bez.",
+  "@reportBabyNote": {"placeholders": {"feeds": {"type": "int"}, "diapers": {"type": "int"}}},
+  "privacyPointPregnancy": "\"Bebek bekliyoruz\" isteğe bağlıdır ve sağlık verisidir. Hamileliği yalnızca hamile olan kişi kendi hesabıyla, açık rızasıyla ekler; aile dışından birinin bilgisi tutulmaz. Varsayılan olarak yalnızca o görür, kimin neyi göreceğini kendisi seçer. Kontrol sonuçları ve \"Nasılsın?\" yalnızca kendisine ve \"Her şey\" izni verdiği ebeveynlere görünür; \"Nasılsın?\" cevapları 90 gün sonra silinir. \"Verilerimi indir\" dosyasında bu kayıtlar yalnızca hamile olan kişiye verilir. Hally tıbbi tavsiye vermez.",
+  "privacyPointBaby": "Bebek günlüğü (bez, beslenme, aşı) sağlık verisidir ve yalnızca ailende görünür. Gece sırasında bakıcı ve aile üyesi yalnızca kendi gecelerini görür; geceleri kimin kaç kez kalktığını yalnızca ebeveynler görür."
 }
