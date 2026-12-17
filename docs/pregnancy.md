@@ -84,4 +84,7 @@ Week = completed weeks from `280 − daysLeft` (so 112 days left = 24+0). Hally 
   on that phone (device storage, off by default). Calendar sync then writes the check-ups into the phone's "Hally"
   calendar (title, one hour, place); family events are not switched on with it. Countdown viewers never get them.
 - Check-ups never go into the family ICS link or the server's family calendar. Gated by `calendarSync` (Plus).
+- Hally's own Takvim also lists the check-ups (`calendarCheckupsProvider`, `CalendarCheckupCard`): only for the carrier
+  and Full viewers, never caregivers or countdown viewers; on the "Bebeğimiz" profile only that pregnancy's, hidden on a
+  child's or relative's view. Tapping opens the check-up sheet. App-side only; family events are unchanged.
 

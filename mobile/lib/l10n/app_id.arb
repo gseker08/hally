@@ -3406,5 +3406,6 @@
   "checkupsCalendarBody": "Kontrol hanya muncul di kalender \"Hally\" ponsel ini, dengan judul dan jam. Jika kalendermu dibagikan lewat Google atau iCloud, orang di sana juga bisa melihatnya.",
   "checkupsCalendarOn": "Kontrol ditambahkan ke kalender ponsel",
   "checkupsCalendarOff": "Kontrol dihapus dari kalender ponsel",
-  "checkupsCalendarNoAccess": "Tanpa izin kalender tidak bisa ditambahkan. Kamu bisa mengizinkan Hally di pengaturan ponsel."
+  "checkupsCalendarNoAccess": "Tanpa izin kalender tidak bisa ditambahkan. Kamu bisa mengizinkan Hally di pengaturan ponsel.",
+  "calendarCheckupOf": "Kontrol kehamilan · {name}"
 }

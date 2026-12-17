@@ -7640,5 +7640,7 @@
   "checkupsCalendarBody": "Kontroller yalnızca bu telefondaki \"Hally\" takviminde, başlık ve saatiyle görünür. Telefon takvimin Google ya da iCloud ile paylaşılıyorsa oradakiler de görebilir.",
   "checkupsCalendarOn": "Kontroller telefon takvimine eklendi",
   "checkupsCalendarOff": "Kontroller telefon takviminden kaldırıldı",
-  "checkupsCalendarNoAccess": "Takvim izni olmadan ekleyemem. Telefonun ayarlarından Hally'ye takvim izni verebilirsin."
+  "checkupsCalendarNoAccess": "Takvim izni olmadan ekleyemem. Telefonun ayarlarından Hally'ye takvim izni verebilirsin.",
+  "calendarCheckupOf": "Gebelik kontrolü · {name}",
+  "@calendarCheckupOf": {"placeholders": {"name": {"type": "String"}}}
 }

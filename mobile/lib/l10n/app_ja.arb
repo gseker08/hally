@@ -3470,5 +3470,6 @@
   "checkupsCalendarBody": "健診はこの電話の「Hally」カレンダーにだけ、タイトルと時刻つきで表示されます。カレンダーをGoogleやiCloudで共有していると、共有相手にも見える場合があります。",
   "checkupsCalendarOn": "健診を電話のカレンダーに追加しました",
   "checkupsCalendarOff": "健診を電話のカレンダーから削除しました",
-  "checkupsCalendarNoAccess": "カレンダーへのアクセスがないと追加できません。電話の設定でHallyに許可できます。"
+  "checkupsCalendarNoAccess": "カレンダーへのアクセスがないと追加できません。電話の設定でHallyに許可できます。",
+  "calendarCheckupOf": "妊婦健診 · {name}"
 }

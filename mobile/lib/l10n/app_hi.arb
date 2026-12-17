@@ -3406,5 +3406,6 @@
   "checkupsCalendarBody": "जाँचें सिर्फ़ इस फ़ोन के \"Hally\" कैलेंडर में शीर्षक और समय के साथ दिखेंगी। अगर आपका कैलेंडर Google या iCloud से साझा है, तो वहाँ के लोग भी देख सकते हैं।",
   "checkupsCalendarOn": "जाँचें फ़ोन कैलेंडर में जुड़ गईं",
   "checkupsCalendarOff": "जाँचें फ़ोन कैलेंडर से हटा दी गईं",
-  "checkupsCalendarNoAccess": "कैलेंडर अनुमति के बिना नहीं जोड़ सकते। फ़ोन की सेटिंग में Hally को अनुमति दें।"
+  "checkupsCalendarNoAccess": "कैलेंडर अनुमति के बिना नहीं जोड़ सकते। फ़ोन की सेटिंग में Hally को अनुमति दें।",
+  "calendarCheckupOf": "गर्भावस्था जाँच · {name}"
 }

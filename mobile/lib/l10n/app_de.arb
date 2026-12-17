@@ -3470,5 +3470,6 @@
   "checkupsCalendarBody": "Termine erscheinen nur im Kalender „Hally“ auf diesem Handy, mit Titel und Uhrzeit. Wird dein Handykalender über Google oder iCloud geteilt, sehen andere sie dort vielleicht auch.",
   "checkupsCalendarOn": "Termine zum Handykalender hinzugefügt",
   "checkupsCalendarOff": "Termine aus dem Handykalender entfernt",
-  "checkupsCalendarNoAccess": "Ohne Kalenderzugriff geht das nicht. Du kannst ihn Hally in den Handy-Einstellungen erlauben."
+  "checkupsCalendarNoAccess": "Ohne Kalenderzugriff geht das nicht. Du kannst ihn Hally in den Handy-Einstellungen erlauben.",
+  "calendarCheckupOf": "Schwangerschaftstermin · {name}"
 }

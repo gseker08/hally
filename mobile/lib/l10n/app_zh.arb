@@ -3470,5 +3470,6 @@
   "checkupsCalendarBody": "产检只出现在这部手机的\"Hally\"日历中，显示标题和时间。如果你的日历通过 Google 或 iCloud 共享，共享的人也可能看到。",
   "checkupsCalendarOn": "产检已添加到手机日历",
   "checkupsCalendarOff": "产检已从手机日历移除",
-  "checkupsCalendarNoAccess": "没有日历权限无法添加。可在手机设置中允许 Hally 访问日历。"
+  "checkupsCalendarNoAccess": "没有日历权限无法添加。可在手机设置中允许 Hally 访问日历。",
+  "calendarCheckupOf": "产检 · {name}"
 }
