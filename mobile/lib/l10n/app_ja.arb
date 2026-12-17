@@ -3427,5 +3427,13 @@
   "namesFilterClear": "クリア",
   "namesFilterApply": "適用",
   "pregnancyNameInvalid": "名前を確認してください：文字・スペース・アポストロフィのみ使えます。",
-  "pregnancyNamesFull": "名前が多すぎます。いくつか戻してください。"
+  "pregnancyNamesFull": "名前が多すぎます。いくつか戻してください。",
+  "namesIdeas": "好きな名前に似た名前",
+  "namesIdeasNone": "今は新しい候補がありません。もう少し好きな名前を選んでからお試しください。",
+  "namesIdeasNeedLikes": "まず好きな名前をいくつか選んでください。",
+  "namesIdeasLimit": "今日の候補はここまでです。明日また見られます。",
+  "namesOriginIdea": "Hallyのおすすめ",
+  "paywallNameIdeas": "名前のおすすめはHally Plusで",
+  "planRowNameIdeasTitle": "名前のおすすめ",
+  "planRowNameIdeasHint": "名前さがし"
 }

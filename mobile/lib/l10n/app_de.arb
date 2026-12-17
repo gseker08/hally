@@ -3427,5 +3427,13 @@
   "namesFilterClear": "Zurücksetzen",
   "namesFilterApply": "Anwenden",
   "pregnancyNameInvalid": "Prüfe den Namen: nur Buchstaben, Leerzeichen und Apostrophe.",
-  "pregnancyNamesFull": "Das sind viele Namen. Nimm erst ein paar zurück."
+  "pregnancyNamesFull": "Das sind viele Namen. Nimm erst ein paar zurück.",
+  "namesIdeas": "Ähnliche Namen wie meine Favoriten",
+  "namesIdeasNone": "Gerade keine neuen Ideen. Markiere noch ein paar Namen und versuch es erneut.",
+  "namesIdeasNeedLikes": "Markiere erst ein paar Namen, dann finden wir ähnliche.",
+  "namesIdeasLimit": "Genug Ideen für heute. Morgen kannst du wieder schauen.",
+  "namesOriginIdea": "Vorschlag von Hally",
+  "paywallNameIdeas": "Namensideen gibt es mit Hally Plus",
+  "planRowNameIdeasTitle": "Namensideen",
+  "planRowNameIdeasHint": "Namenssuche"
 }

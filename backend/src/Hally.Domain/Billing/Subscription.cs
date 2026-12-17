@@ -311,5 +311,8 @@ public record PlanLimits(int MaxAdults, int ScansPerWeek, int ScansPerMonth, int
     /// <summary>New apps stay closed until a parent decides, and "allow-only" site mode.</summary>
     public bool StrictDeviceControl { get; init; } = true;
 
+    /// <summary>"Benzer isimler": names like the ones you liked, from the AI service (İsim bulalım).</summary>
+    public bool NameIdeas { get; init; } = true;
+
     public static bool Allows(int limit, int used) => limit <= 0 || used < limit;
 }

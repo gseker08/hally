@@ -24,6 +24,7 @@ class PlanLimits {
     this.weeklyReport = true,
     this.calendarSync = true,
     this.strictDeviceControl = true,
+    this.nameIdeas = true,
   });
 
   factory PlanLimits.fromJson(Map<String, dynamic> j) => PlanLimits(
@@ -41,6 +42,7 @@ class PlanLimits {
         weeklyReport: j['weeklyReport'] as bool? ?? true,
         calendarSync: j['calendarSync'] as bool? ?? true,
         strictDeviceControl: j['strictDeviceControl'] as bool? ?? true,
+        nameIdeas: j['nameIdeas'] as bool? ?? true,
       );
 
   /// A limit of 0 or less means unlimited.
@@ -66,6 +68,9 @@ class PlanLimits {
 
   /// New apps stay closed until a parent decides; "only allowed sites" mode.
   final bool strictDeviceControl;
+
+  /// "Benzer isimler" in İsim bulalım.
+  final bool nameIdeas;
 }
 
 class Usage {

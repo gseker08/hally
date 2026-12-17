@@ -3427,5 +3427,13 @@
   "namesFilterClear": "지우기",
   "namesFilterApply": "적용",
   "pregnancyNameInvalid": "이름을 확인하세요: 글자, 공백, 아포스트로피만 쓸 수 있어요.",
-  "pregnancyNamesFull": "이름이 너무 많아요. 먼저 몇 개를 되돌리세요."
+  "pregnancyNamesFull": "이름이 너무 많아요. 먼저 몇 개를 되돌리세요.",
+  "namesIdeas": "좋아한 이름과 비슷한 이름",
+  "namesIdeasNone": "지금은 새 제안이 없어요. 이름을 몇 개 더 좋아요하고 다시 해 보세요.",
+  "namesIdeasNeedLikes": "먼저 이름 몇 개를 좋아요해 주세요.",
+  "namesIdeasLimit": "오늘 제안은 여기까지예요. 내일 다시 볼 수 있어요.",
+  "namesOriginIdea": "Hally 추천",
+  "paywallNameIdeas": "이름 추천은 Hally Plus로",
+  "planRowNameIdeasTitle": "이름 추천",
+  "planRowNameIdeasHint": "이름 찾기"
 }

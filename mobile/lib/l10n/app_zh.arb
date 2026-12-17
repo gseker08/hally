@@ -3427,5 +3427,13 @@
   "namesFilterClear": "清除",
   "namesFilterApply": "应用",
   "pregnancyNameInvalid": "请检查名字：只能包含字母、空格和撇号。",
-  "pregnancyNamesFull": "名字太多了，先撤销几个吧。"
+  "pregnancyNamesFull": "名字太多了，先撤销几个吧。",
+  "namesIdeas": "和我喜欢的相似的名字",
+  "namesIdeasNone": "暂时没有新的建议。再多喜欢几个名字后重试。",
+  "namesIdeasNeedLikes": "先喜欢几个名字，我们再找相似的。",
+  "namesIdeasLimit": "今天的建议就到这里，明天可以再看。",
+  "namesOriginIdea": "Hally 推荐",
+  "paywallNameIdeas": "名字推荐需要 Hally Plus",
+  "planRowNameIdeasTitle": "名字推荐",
+  "planRowNameIdeasHint": "找名字"
 }

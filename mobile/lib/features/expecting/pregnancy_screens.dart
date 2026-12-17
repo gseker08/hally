@@ -35,6 +35,8 @@ String pregnancyErrorText(AppLocalizations l10n, Object error) => switch (error 
       'pregnancy.exists' => l10n.pregnancyExists,
       'pregnancy.name_invalid' => l10n.pregnancyNameInvalid,
       'pregnancy.names_full' => l10n.pregnancyNamesFull,
+      'pregnancy.ideas_need_likes' => l10n.namesIdeasNeedLikes,
+      'pregnancy.ideas_limit' => l10n.namesIdeasLimit,
       _ => apiErrorText(l10n, error),
     };
 

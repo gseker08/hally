@@ -3363,5 +3363,13 @@
   "namesFilterClear": "Hapus",
   "namesFilterApply": "Terapkan",
   "pregnancyNameInvalid": "Periksa nama: hanya huruf, spasi, dan apostrof.",
-  "pregnancyNamesFull": "Terlalu banyak nama. Urungkan beberapa dulu."
+  "pregnancyNamesFull": "Terlalu banyak nama. Urungkan beberapa dulu.",
+  "namesIdeas": "Nama mirip yang kusuka",
+  "namesIdeasNone": "Belum ada ide baru. Sukai beberapa nama lagi lalu coba lagi.",
+  "namesIdeasNeedLikes": "Sukai beberapa nama dulu agar kami bisa mencari yang mirip.",
+  "namesIdeasLimit": "Cukup ide untuk hari ini. Coba lagi besok.",
+  "namesOriginIdea": "Saran Hally",
+  "paywallNameIdeas": "Saran nama ada di Hally Plus",
+  "planRowNameIdeasTitle": "Saran nama",
+  "planRowNameIdeasHint": "Cari nama"
 }
