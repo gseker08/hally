@@ -165,6 +165,7 @@ public class PregnancyTests(HallyApiFactory api)
         {
             var db = scope.ServiceProvider.GetRequiredService<HallyDbContext>();
             (await db.GrowthMeasurements.SingleAsync(g => g.ChildId == can.Id)).WeightKg.Should().Be(3.2m);
+            (await db.Children.SingleAsync(c => c.Id == can.Id)).BornOn.Should().Be(x.Today, "the baby diary counts weeks from it");
         }
 
         // A second pregnancy, born without keeping the record: it is deleted.

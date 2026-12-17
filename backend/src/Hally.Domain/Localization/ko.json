@@ -409,6 +409,8 @@
   "tip.weekend.text": "주말 일정이 비어 있어요. 화면 없는 활동을 계획해 볼까요?",
   "unit.hours": "시간",
   "unit.minutes": "분",
+  "vaccine.due.body": "날짜는 의사 카드에서 입력한 것입니다. 접종 후 건강 카드에 표시해 주세요.",
+  "vaccine.due.title": "내일 예방접종: {child} · {vaccine}",
   "vault.expired.body": "{date}에 만료됐어요. 갱신을 잊지 마세요.",
   "vault.expired.title": "🪪 {title} 기간이 만료됐어요",
   "vault.expiring.body.one": "내일 만료돼요 ({date}).",

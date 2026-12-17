@@ -31,6 +31,7 @@ String? notificationRoute(String? kind, {String? targetKind, String? targetId, S
     'EveningPrep' => '/calendar?date=tomorrow',
     'ScreenTimeGoal' || 'ChildTimeRequest' => withChild('/screen-time'),
     'MedicationDue' || 'MedicationMissed' || 'MedicationRefill' || 'MedicationGiven' => '/medications',
+    'VaccineDue' => '/health',
     'StudyGoal' || 'StudyCheckIn' || 'StudyAutoStopped' => withChild('/study'),
     // Approved or rejected on Today ("Onay bekleyenler").
     'ChildClaim' || 'ChangeProposed' || 'ChangeDecided' => '/today',

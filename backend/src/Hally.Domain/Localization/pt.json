@@ -409,6 +409,8 @@
   "tip.weekend.text": "O fim de semana está livre. Planejar uma atividade sem tela?",
   "unit.hours": "h",
   "unit.minutes": "min",
+  "vaccine.due.body": "Data da carteira do médico. Marque no cartão de saúde quando for feita.",
+  "vaccine.due.title": "Vacina amanhã: {child} · {vaccine}",
   "vault.expired.body": "Venceu em {date}. Não esqueça de renovar.",
   "vault.expired.title": "🪪 {title} venceu",
   "vault.expiring.body.one": "Vence amanhã ({date}).",

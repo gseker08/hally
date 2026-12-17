@@ -409,6 +409,8 @@
   "tip.weekend.text": "Akhir pekan masih kosong. Rencanakan kegiatan tanpa layar?",
   "unit.hours": "j",
   "unit.minutes": "mnt",
+  "vaccine.due.body": "Tanggal dari kartu dokter. Tandai di kartu kesehatan setelah selesai.",
+  "vaccine.due.title": "Vaksin besok: {child} · {vaccine}",
   "vault.expired.body": "Habis pada {date}. Jangan lupa diperpanjang.",
   "vault.expired.title": "🪪 Masa berlaku {title} sudah habis",
   "vault.expiring.body.one": "Habis besok ({date}).",

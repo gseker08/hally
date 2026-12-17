@@ -1,3 +1,5 @@
+import '../baby/baby_day.dart' show BabyDayCard;
+import '../baby/diaper.dart' show diaperStatusProvider;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -30,7 +32,7 @@ import 'package:hally/core/design/icons.dart';
 final kidsSelectedProvider = StateProvider<String?>((ref) => null);
 
 /// The trackers a child can have, grouped on the Kids tab.
-enum Tracker { study, exams, timetable, habits, stars, screenTime, sleep, feeding, medications, health }
+enum Tracker { study, exams, timetable, habits, stars, screenTime, sleep, feeding, diaper, medications, health }
 
 /// Which trackers fit a child's age. Unknown age shows everything; hidden ones stay one tap away under "More".
 /// Ages come from the birth year only, so they are approximate on purpose.
@@ -42,6 +44,7 @@ Set<Tracker> trackersForAge(int? age) {
     Tracker.health,
     Tracker.habits,
     if (age <= 3) Tracker.feeding,
+    if (age <= 3) Tracker.diaper,
     if (age >= 2) Tracker.screenTime,
     if (age >= 3) Tracker.stars,
     if (age >= 5) Tracker.study,
@@ -231,6 +234,11 @@ class _ChildDayState extends ConsumerState<_ChildDay> {
               value: today == null || today.sleepMinutes == 0 ? null : dur(today.sleepMinutes)),
           Tracker.feeding => _TileData(t, HallyIcons.baby, HallyModule.feeding, l10n.feedingTitle, '/feeding',
               value: today == null || today.feeds == 0 ? null : l10n.kidsFeeds(today.feeds)),
+          Tracker.diaper => _TileData(t, HallyIcons.baby, HallyModule.diaper, l10n.diaperTitle, '/diaper?child=${c.id}',
+              value: switch (ref.watch(diaperStatusProvider(widget.familyId)).value?[c.id]?.today) {
+                final n? when n > 0 => l10n.diaperToday(n),
+                _ => null,
+              }),
           Tracker.medications => _TileData(t, HallyIcons.pill, HallyModule.medications, l10n.medicationsTitle, '/medications',
               value: today == null || today.doses == 0 ? null : l10n.kidsDoses(today.doses)),
           Tracker.health => _TileData(t, HallyIcons.firstAidKit, HallyModule.health, l10n.healthTitle, '/health',
@@ -245,7 +253,7 @@ class _ChildDayState extends ConsumerState<_ChildDay> {
         };
 
     const growth = [Tracker.study, Tracker.exams, Tracker.timetable, Tracker.habits, Tracker.stars, Tracker.screenTime];
-    const care = [Tracker.sleep, Tracker.feeding, Tracker.medications, Tracker.health];
+    const care = [Tracker.sleep, Tracker.feeding, Tracker.diaper, Tracker.medications, Tracker.health];
     // Babies and toddlers: care first.
     final careFirst = age != null && age <= 3;
     final groups = [
@@ -282,6 +290,7 @@ class _ChildDayState extends ConsumerState<_ChildDay> {
               : () => context.push('/allowance/${c.id}?familyId=${widget.familyId}&name=${Uri.encodeQueryComponent(c.firstName)}'),
           onEdit: ref.watch(isCaregiverProvider) ? null : () => showChildSheet(context, ref, familyId: widget.familyId, child: c, siblings: widget.siblings),
         ),
+        if (c.isBaby(widget.now)) BabyDayCard(familyId: widget.familyId, child: c, now: widget.now),
         ChildNotesTile(familyId: widget.familyId, childId: c.id),
         for (final (title, tiles) in ordered)
           if (tiles.isNotEmpty) ...[

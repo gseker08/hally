@@ -409,6 +409,8 @@
   "tip.weekend.text": "The weekend is free. Plan a screen-free activity?",
   "unit.hours": "h",
   "unit.minutes": "min",
+  "vaccine.due.body": "Date from the doctor's card. Mark it on the health card once it's done.",
+  "vaccine.due.title": "Vaccine tomorrow: {child} · {vaccine}",
   "vault.expired.body": "Expired on {date}. Don't forget to renew it.",
   "vault.expired.title": "🪪 {title} has expired",
   "vault.expiring.body.one": "Expires tomorrow ({date}).",

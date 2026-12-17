@@ -73,7 +73,7 @@ void _phone(WidgetTester tester) {
 void main() {
   test('trackers follow the child age', () {
     expect(trackersForAge(null), Tracker.values.toSet());
-    expect(trackersForAge(1), {Tracker.sleep, Tracker.medications, Tracker.health, Tracker.habits, Tracker.feeding});
+    expect(trackersForAge(1), {Tracker.sleep, Tracker.medications, Tracker.health, Tracker.habits, Tracker.feeding, Tracker.diaper});
     expect(trackersForAge(8).containsAll([Tracker.study, Tracker.stars, Tracker.screenTime]), isTrue);
     expect(trackersForAge(8).contains(Tracker.feeding), isFalse);
   });

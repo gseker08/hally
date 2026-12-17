@@ -409,6 +409,8 @@
   "tip.weekend.text": "Hafta sonu takvim boş. Ekransız bir aktivite planlayalım mı?",
   "unit.hours": "sa",
   "unit.minutes": "dk",
+  "vaccine.due.body": "Tarih aile hekiminin kartından. Yapılınca Sağlık kartında işaretleyin.",
+  "vaccine.due.title": "Yarın aşı var: {child} · {vaccine}",
   "vault.expired.body": "{date} tarihinde doldu. Yenilemeyi unutmayın.",
   "vault.expired.title": "🪪 {title} süresi doldu",
   "vault.expiring.body.one": "Yarın doluyor ({date}).",

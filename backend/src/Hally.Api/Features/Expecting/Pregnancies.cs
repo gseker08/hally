@@ -245,6 +245,7 @@ public class PregnancyService(HallyDbContext db, TimeProvider clock)
         foreach (var baby in babies)
         {
             var child = family.AddChild(baby.FirstName, request.BornOn.Year, baby.Color);
+            child.SetBornOn(request.BornOn);
             children.Add(child);
             if (request.HealthConsent)
             {

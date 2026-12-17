@@ -50,6 +50,7 @@ import 'features/handoff/handoff_screen.dart';
 import 'features/insights/insights_screen.dart';
 import 'features/child_mode/child_apps.dart' show ChildAppsScreen;
 import 'features/mood/mood_widgets.dart';
+import 'features/baby/diaper.dart' show DiaperScreen;
 import 'features/feeding/feeding_screen.dart';
 import 'features/family/family_setup_screen.dart';
 import 'features/family/invite_partner_screen.dart';
@@ -211,6 +212,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           builder: (_, s) => ChatScreen(chatKey: s.pathParameters['key']!, title: s.extra as String?, draft: s.uri.queryParameters['draft'])),
       GoRoute(path: '/sleep', builder: (_, s) => SleepScreen(focusChildId: s.uri.queryParameters['child'])),
       GoRoute(path: '/feeding', builder: (_, __) => const FeedingScreen()),
+      GoRoute(path: '/diaper', builder: (_, s) => DiaperScreen(childId: s.uri.queryParameters['child'])),
       GoRoute(path: '/study', builder: (_, s) => StudyScreen(focusChildId: s.uri.queryParameters['child'])),
       GoRoute(path: '/special-days', builder: (_, __) => const SpecialDaysScreen()),
       GoRoute(path: '/care-people', builder: (_, __) => const CarePeopleRoute()),

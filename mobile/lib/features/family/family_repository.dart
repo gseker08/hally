@@ -135,7 +135,8 @@ class ChildProfile {
       this.relationMine = true,
       this.healthConsent = 'none',
       this.pausedAt,
-      this.look});
+      this.look,
+      this.bornOn});
 
   factory ChildProfile.fromJson(Map<String, dynamic> j) => ChildProfile(
         id: j['id'] as String,
@@ -149,6 +150,7 @@ class ChildProfile {
         healthConsent: j['healthConsent'] as String? ?? 'none',
         pausedAt: j['pausedAt'] == null ? null : DateTime.parse(j['pausedAt'] as String).toLocal(),
         look: j['look'] as String?,
+        bornOn: j['bornOn'] == null ? null : DateTime.parse(j['bornOn'] as String),
       );
 
   /// The same profile as [viewerId] sees it: "Annem" is only that member's mother (see [relationMine]).
@@ -166,12 +168,19 @@ class ChildProfile {
         healthConsent: healthConsent,
         pausedAt: pausedAt,
         look: look,
+        bornOn: bornOn,
       );
 
   final String id;
   final String firstName;
   final int? birthYear;
   final String color;
+
+  /// The day a baby added with "Bebek doğdu" was born (local date); null for everyone else.
+  final DateTime? bornOn;
+
+  /// A baby in its first year (only known for babies added with "Bebek doğdu"): gets the "Bebeğin günü" card.
+  bool isBaby(DateTime now) => bornOn != null && !isElder && now.difference(bornOn!).inDays < 365;
 
   /// "Profil görünümü": the drawn avatar ("drawing:background", see HallyLooks), or null for the initial.
   final String? look;
