@@ -116,6 +116,11 @@ void main() {
       expect(mapShared('text', 'Yarın 10:00 gezi', null), isA<SharedText>());
       expect(mapShared('image', '/tmp/a.png', null), isA<SharedImage>());
     });
+
+    test("leaves the app's own links to the router", () {
+      expect(mapShared('url', 'hally://open/i/abc123', null), isNull);
+      expect(mapShared('url', 'https://okul.example/duyuru', null), isA<SharedText>());
+    });
   });
 
   testWidgets('intake sends shared text with the chosen child and remembers it', (tester) async {
