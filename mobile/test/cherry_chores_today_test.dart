@@ -177,6 +177,7 @@ Future<void> _loadFonts() async {
   }
 
   await family('Figtree', [for (final w in [400, 500, 600, 700]) 'assets/fonts/Figtree-$w.ttf']);
+  await family('Hally Lira', [for (final w in [400, 500, 600, 700, 800]) 'assets/fonts/HallyLira-$w.ttf']);
   await family('Bricolage Grotesque', [for (final w in [600, 700, 800]) 'assets/fonts/BricolageGrotesque-$w.ttf']);
   final flutterRoot = Platform.environment['FLUTTER_ROOT'];
   if (flutterRoot != null) {

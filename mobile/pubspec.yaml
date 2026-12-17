@@ -81,16 +81,29 @@ flutter:
       fonts:
         - asset: assets/fonts/BricolageGrotesque-800.ttf
           weight: 800
-    # Everything else: one family, hierarchy by weight and size (SIL OFL).
-    - family: Plus Jakarta Sans
+    # Everything else: one family, hierarchy by weight and size (Figtree, SIL OFL).
+    - family: Figtree
       fonts:
-        - asset: assets/fonts/PlusJakartaSans-400.ttf
+        - asset: assets/fonts/Figtree-400.ttf
           weight: 400
-        - asset: assets/fonts/PlusJakartaSans-500.ttf
+        - asset: assets/fonts/Figtree-500.ttf
           weight: 500
-        - asset: assets/fonts/PlusJakartaSans-600.ttf
+        - asset: assets/fonts/Figtree-600.ttf
           weight: 600
-        - asset: assets/fonts/PlusJakartaSans-700.ttf
+        - asset: assets/fonts/Figtree-700.ttf
           weight: 700
-        - asset: assets/fonts/PlusJakartaSans-800.ttf
+        - asset: assets/fonts/Figtree-800.ttf
+          weight: 800
+    # Figtree has no Turkish lira sign; this holds only ₺ (cut from Plus Jakarta Sans, SIL OFL) and is the theme's fallback.
+    - family: Hally Lira
+      fonts:
+        - asset: assets/fonts/HallyLira-400.ttf
+          weight: 400
+        - asset: assets/fonts/HallyLira-500.ttf
+          weight: 500
+        - asset: assets/fonts/HallyLira-600.ttf
+          weight: 600
+        - asset: assets/fonts/HallyLira-700.ttf
+          weight: 700
+        - asset: assets/fonts/HallyLira-800.ttf
           weight: 800

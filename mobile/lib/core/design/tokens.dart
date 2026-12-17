@@ -295,11 +295,15 @@ abstract final class HallyMotion {
 }
 
 abstract final class HallyFonts {
-  /// Screen and section headings (v4): Bricolage Grotesque, only the 800 cut is bundled (SIL OFL).
-  static const display = 'Bricolage Grotesque';
+  /// Screen and section headings: Figtree, same family as the body, set heavier (SIL OFL).
+  static const display = 'Figtree';
 
-  /// Body, labels, buttons and chips (SIL OFL). Kolay mod also stays on this face for legibility.
-  static const body = 'Plus Jakarta Sans';
+  /// Body, labels, buttons and chips: Figtree 400–800 (SIL OFL). Kolay mod also stays on this face for legibility.
+  static const body = 'Figtree';
+
+  /// Figtree has no ₺; this tiny face holds only that sign and is the theme-wide fallback.
+  static const lira = 'Hally Lira';
+  static const fallback = [lira];
 
   /// The "hally" wordmark in the logo.
   static const wordmark = 'Bricolage Grotesque';

@@ -649,9 +649,14 @@ class _RangeSheetState extends ConsumerState<_RangeSheet> {
 /// "Doktor için PDF": every reading of the last 30 days, grouped by kind, with the family's ranges. Fonts come from
 /// the app so Turkish letters print.
 Future<Uint8List> buildMeasurementsPdf(AppLocalizations l10n, String locale, String name, Measurements data) async {
-  final regular = pw.Font.ttf(await rootBundle.load('assets/fonts/PlusJakartaSans-400.ttf'));
-  final bold = pw.Font.ttf(await rootBundle.load('assets/fonts/PlusJakartaSans-700.ttf'));
-  final doc = pw.Document(theme: pw.ThemeData.withFont(base: regular, bold: bold));
+  final regular = pw.Font.ttf(await rootBundle.load('assets/fonts/Figtree-400.ttf'));
+  final bold = pw.Font.ttf(await rootBundle.load('assets/fonts/Figtree-700.ttf'));
+  // Figtree has no ₺: the lira-only faces fill it in.
+  final lira = [
+    pw.Font.ttf(await rootBundle.load('assets/fonts/HallyLira-400.ttf')),
+    pw.Font.ttf(await rootBundle.load('assets/fonts/HallyLira-700.ttf')),
+  ];
+  final doc = pw.Document(theme: pw.ThemeData.withFont(base: regular, bold: bold, fontFallback: lira));
   final dates = data.items.map((i) => i.measuredAt).toList()..sort();
   final fmt = DateFormat.yMMMd(locale);
   final period = dates.isEmpty ? '' : l10n.measurePdfPeriod(fmt.format(dates.first), fmt.format(dates.last));
