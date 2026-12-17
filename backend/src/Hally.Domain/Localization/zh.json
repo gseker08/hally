@@ -310,6 +310,8 @@
   "pregnancy.firstKick.title": "{baby}第一次动了！",
   "pregnancy.help.added.title": "{by}在帮忙清单里添加了一项",
   "pregnancy.help.taken.title": "{by}接下了这件事",
+  "pregnancy.nameMatch.body": "你们都为{baby}选了这个名字。打开\"找名字\"来决定吧。",
+  "pregnancy.nameMatch.title": "你们都喜欢「{name}」",
   "pregnancy.ourBaby": "我们的宝宝",
   "pregnancy.prep.assigned.title": "{by}交给你一项准备工作",
   "pregnancy.prep.bag.baby": "*和尚服和连体衣（3-4套）|*连身衣和帽子|*包被|*袜子和手套|新生儿纸尿裤和湿巾|*安全座椅",

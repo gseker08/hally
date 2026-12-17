@@ -59,6 +59,9 @@ public static class FullExport
         ["pregnancy_prep_items"] = MyPregnancy,
         ["pregnancy_helps"] = MyPregnancy,
         ["pregnancy_feelings"] = MyPregnancy,
+        // "İsim bulalım" swipes are private to each person, even from the pregnant person.
+        ["pregnancy_name_votes"] = "t.user_id = @u",
+        ["pregnancy_names_added"] = "t.added_by_user_id = @u",
     };
 
     /// <summary>Family tables that reach the family only through a parent row.</summary>

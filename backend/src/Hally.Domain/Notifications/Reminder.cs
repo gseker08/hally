@@ -300,6 +300,9 @@ public enum NotificationKind
     /// <summary>"Mert bu geceyi sana devretti" after "Değiş".</summary>
     NightSwap,
 
+    /// <summary>"İsim bulalım": a name everyone who votes liked ("Eşleşme: Defne"); target = the pregnancy.</summary>
+    PregnancyNameMatch,
+
     /// <summary>"Hasan bir şey istedi: Bez" with "Ben alırım": a relative added a need on Kolay mod (target = the first item).</summary>
     ElderNeedAdded,
 

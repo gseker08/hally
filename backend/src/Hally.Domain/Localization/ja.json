@@ -310,6 +310,8 @@
   "pregnancy.firstKick.title": "{baby}が初めて動きました！",
   "pregnancy.help.added.title": "{by}さんがお手伝いリストに追加しました",
   "pregnancy.help.taken.title": "{by}さんが引き受けました",
+  "pregnancy.nameMatch.body": "{baby}の名前に二人とも選びました。「名前さがし」で決めましょう。",
+  "pregnancy.nameMatch.title": "二人とも「{name}」が好き",
   "pregnancy.ourBaby": "赤ちゃん",
   "pregnancy.prep.assigned.title": "{by}さんから準備のお願いがあります",
   "pregnancy.prep.bag.baby": "*肌着とボディ（3〜4組）|*ベビー服と帽子|*おくるみ|*靴下とミトン|新生児用おむつとおしりふき|*チャイルドシート",
