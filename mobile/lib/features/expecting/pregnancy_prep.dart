@@ -283,12 +283,16 @@ class PregnancyPrepScreen extends ConsumerWidget {
 
 /// "Senin hazırlık işlerin": what is given to me and still open (for a countdown viewer, everything they see).
 class _MineSection extends ConsumerWidget {
-  const _MineSection({required this.familyId, required this.pregnancyId, required this.prep, required this.me});
+  const _MineSection({required this.familyId, required this.pregnancyId, required this.prep, required this.me, this.max, this.onAll});
 
   final String familyId;
   final String pregnancyId;
   final PregnancyPrep prep;
   final String? me;
+
+  /// On Today: at most this many, with "Tümünü gör" ([onAll]).
+  final int? max;
+  final VoidCallback? onAll;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -299,7 +303,19 @@ class _MineSection extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: HallySpace.md),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        HallySectionHeader(title: l10n.prepPregMine, color: HallyModule.tasks, count: mine.where((i) => !i.done).length),
+        HallySectionHeader(
+          title: l10n.prepPregMine,
+          color: HallyModule.tasks,
+          count: mine.where((i) => !i.done).length,
+          action: onAll == null
+              ? null
+              : TextButton(
+                  key: Key('pregnancyToday.prepAll.$pregnancyId'),
+                  style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
+                  onPressed: onAll,
+                  child: Text(l10n.helpPregSeeAll),
+                ),
+        ),
         if (mine.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: HallySpace.sm),
@@ -310,7 +326,7 @@ class _MineSection extends ConsumerWidget {
           Card(
             margin: EdgeInsets.zero,
             child: Column(children: [
-              for (final (n, i) in mine.indexed) ...[
+              for (final (n, i) in mine.take(max ?? mine.length).indexed) ...[
                 if (n > 0) const Divider(height: 1, indent: HallySpace.md, endIndent: HallySpace.md),
                 _ItemTile(
                   key: Key('prepPreg.mine.${i.id}'),
@@ -325,6 +341,33 @@ class _MineSection extends ConsumerWidget {
             ]),
           ),
       ]),
+    );
+  }
+}
+
+/// On "Bebeğimiz" Today for someone who sees everything (the partner): the open prep items given to me, if any.
+class PregnancyPrepMineSection extends ConsumerWidget {
+  const PregnancyPrepMineSection({super.key, required this.familyId, required this.pregnancyId});
+
+  final String familyId;
+  final String pregnancyId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final prep = ref.watch(pregnancyPrepProvider((familyId: familyId, pregnancyId: pregnancyId))).value;
+    final me = ref.watch(meProvider).value?.id;
+    if (prep == null || me == null || !prep.items.any((i) => i.assigneeUserId == me && !i.done)) return const SizedBox.shrink();
+    return Padding(
+      key: Key('pregnancyToday.prepMine.$pregnancyId'),
+      padding: const EdgeInsets.only(top: HallySpace.md),
+      child: _MineSection(
+        familyId: familyId,
+        pregnancyId: pregnancyId,
+        prep: prep,
+        me: me,
+        max: 4,
+        onAll: () => context.push('/pregnancy/$pregnancyId/prep'),
+      ),
     );
   }
 }

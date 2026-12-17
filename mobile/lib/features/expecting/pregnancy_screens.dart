@@ -21,8 +21,8 @@ import '../planning/planning_repository.dart';
 import '../profile/profile_screen.dart' show ProfileButton;
 import 'pregnancy.dart';
 import 'pregnancy_checkups.dart' show NextCheckupCard;
-import 'pregnancy_help.dart' show PregnancyFeelingCard, PregnancyHelpOpenLine;
-import 'pregnancy_prep.dart' show PregnancyPrepMineLine;
+import 'pregnancy_help.dart' show PregnancyFeelingCard, PregnancyHelpPreview;
+import 'pregnancy_prep.dart' show PregnancyPrepMineLine, PregnancyPrepMineSection;
 import 'pregnancy_week_content.dart';
 
 /// The snackbar text for a failed pregnancy call.
@@ -570,6 +570,7 @@ class PregnancyTodayScreen extends ConsumerWidget {
               ),
               PregnancyFeelingCard(familyId: familyId, pregnancy: p),
               NextCheckupCard(familyId: familyId, pregnancy: p),
+              PregnancyPrepMineSection(familyId: familyId, pregnancyId: p.id),
               const SizedBox(height: HallySpace.md),
               _Shortcuts(items: [
                 _Shortcut('weeks', HallyIcons.babyCarriage, HallyModule.health, l10n.pregnancyShortcutWeeks, '/pregnancy/${p.id}/weeks'),
@@ -789,28 +790,78 @@ class PregnancyStatusStrip extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final p in list)
-          Card(
-            key: Key('pregnancyStrip.${p.id}'),
-            margin: const EdgeInsets.only(top: HallySpace.sm),
-            child: ListTile(
-              dense: true,
-              leading: const HallyIconBadge(icon: HallyIcons.babyCarriage, color: HallyModule.health, size: 30),
-              title: Text(pregnancyName(l10n, p), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-              subtitle: Text(p.full
-                  ? l10n.pregnancyProfileLine(p.week ?? 0, p.daysLeft < 0 ? 0 : p.daysLeft)
-                  : l10n.pregnancyCountdownLine(p.carrierName ?? '', p.daysLeft < 0 ? 0 : p.daysLeft)),
-              trailing: p.full ? Text(l10n.careProfileSwitch, style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary)) : null,
-              onTap: p.full ? () => ref.read(careProfileProvider.notifier).select(p.id) : null,
-            ),
-          ),
-        // Someone who sees only the countdown still sees the prep items given to them.
-        for (final p in list.where((p) => !p.full)) ...[
-          PregnancyHelpOpenLine(familyId: familyId, pregnancyId: p.id),
-          PregnancyPrepMineLine(familyId: familyId, pregnancyId: p.id),
-        ],
+          if (p.full)
+            Card(
+              key: Key('pregnancyStrip.${p.id}'),
+              margin: const EdgeInsets.only(top: HallySpace.sm),
+              child: ListTile(
+                dense: true,
+                leading: const HallyIconBadge(icon: HallyIcons.babyCarriage, color: HallyModule.health, size: 30),
+                title: Text(pregnancyName(l10n, p), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                subtitle: Text(l10n.pregnancyProfileLine(p.week ?? 0, p.daysLeft < 0 ? 0 : p.daysLeft)),
+                trailing: Text(l10n.careProfileSwitch, style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary)),
+                onTap: () => ref.read(careProfileProvider.notifier).select(p.id),
+              ),
+            )
+          else ...[
+            // Someone who sees only the countdown: the countdown, the open help and the prep items given to them.
+            PregnancyCountdownCard(key: Key('pregnancyStrip.${p.id}'), pregnancy: p),
+            const SizedBox(height: HallySpace.sm),
+            PregnancyHelpPreview(familyId: familyId, pregnancyId: p.id),
+            PregnancyPrepMineLine(familyId: familyId, pregnancyId: p.id),
+          ],
       ],
+    );
+  }
+}
+
+/// "Ayşe bebek bekliyor · 112 gün kaldı · Tahmini: Nisan 2027". All someone who sees only the countdown is told.
+class PregnancyCountdownCard extends StatelessWidget {
+  const PregnancyCountdownCard({super.key, required this.pregnancy});
+
+  final Pregnancy pregnancy;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final p = pregnancy;
+    final name = p.carrierName ?? '';
+    final days = p.daysLeft < 0 ? 0 : p.daysLeft;
+    String? due;
+    final parts = p.dueMonth.split('-');
+    if (parts.length == 2) {
+      final y = int.tryParse(parts[0]);
+      final m = int.tryParse(parts[1]);
+      if (y != null && m != null) {
+        due = l10n.pregnancyCountdownDue(DateFormat('MMMM y', Localizations.localeOf(context).toString()).format(DateTime(y, m)));
+      }
+    }
+    return Container(
+      margin: const EdgeInsets.only(top: HallySpace.sm),
+      padding: const EdgeInsets.all(HallySpace.md),
+      decoration: BoxDecoration(
+        color: HallyColors.softOf(HallyModule.health, theme.brightness),
+        borderRadius: BorderRadius.circular(HallyRadius.lg),
+      ),
+      child: Row(children: [
+        const HallyIconBadge(icon: HallyIcons.babyCarriage, color: HallyModule.health, size: 44),
+        const SizedBox(width: HallySpace.md),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(p.multiple ? l10n.pregnancyCountdownWhoMany(name, p.babyCount) : l10n.pregnancyCountdownWho(name),
+                key: const Key('pregnancyCountdown.who'), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+            if (due != null) Text(due, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          ]),
+        ),
+        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text('$days', key: const Key('pregnancyCountdown.days'), style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
+          Text(l10n.pregnancyDaysLeftUnit, style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        ]),
+      ]),
     );
   }
 }

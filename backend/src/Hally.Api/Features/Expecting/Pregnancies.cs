@@ -80,7 +80,8 @@ public record PregnancyBornRequest(string? FirstName, DateOnly BornOn, decimal? 
 public record PregnancyBornDto(IReadOnlyList<ChildDto> Children);
 
 /// <summary>What a child's phone shows: "Kardeşin geliyor" and the days left (nothing else).</summary>
-public record SiblingCountdownDto(int DaysLeft);
+/// <param name="BabyCount">More than one: "Kardeşlerin geliyor".</param>
+public record SiblingCountdownDto(int DaysLeft, int BabyCount = 1);
 
 public class CreatePregnancyRequestValidator : AbstractValidator<CreatePregnancyRequest>
 {
@@ -301,7 +302,7 @@ public class PregnancyService(HallyDbContext db, TimeProvider clock)
     {
         var p = await db.Pregnancies.AsNoTracking().Where(x => x.FamilyId == familyId && x.BornAt == null && x.ClosedAt == null && x.ShowToChildren)
             .OrderBy(x => x.DueDate).FirstOrDefaultAsync(ct);
-        return p is null ? null : new SiblingCountdownDto(Math.Max(0, p.DaysLeft(FamilyTimeZone.LocalDate(clock.GetUtcNow(), timeZoneId))));
+        return p is null ? null : new SiblingCountdownDto(Math.Max(0, p.DaysLeft(FamilyTimeZone.LocalDate(clock.GetUtcNow(), timeZoneId))), p.BabyCount);
     }
 
     /// <summary>Someone leaves the family: their own pregnancies go (with everything kept for them), and they no longer

@@ -3310,5 +3310,12 @@
   "feelTellTitle": "Sollen wir Bescheid geben?",
   "feelTellBody": "Die Menschen, denen du alles zeigst, bekommen ohne Details den Hinweis, dass du heute etwas Unterstützung brauchst.",
   "feelTellYes": "Ja, Bescheid geben",
-  "feelTellNo": "Nein, nur speichern"
+  "feelTellNo": "Nein, nur speichern",
+  "kidSiblingComing": "Dein Geschwisterchen kommt!",
+  "kidSiblingsComing": "Deine Geschwisterchen kommen!",
+  "pregnancyCountdownWho": "{name} erwartet ein Baby",
+  "pregnancyCountdownWhoMany": "{name} erwartet {n} Babys",
+  "pregnancyCountdownDue": "Voraussichtlich: {month}",
+  "helpPregSeeAll": "Alle ansehen",
+  "checkupsYouDrive": "Du bringst sie hin: {title}"
 }

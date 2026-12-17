@@ -899,6 +899,8 @@ class NextCheckupCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final c = ref.watch(nextCheckupProvider((familyId: familyId, pregnancyId: pregnancy.id)));
     if (c == null) return const SizedBox.shrink();
+    final me = ref.watch(meProvider).value?.id;
+    final iDrive = me != null && c.driverUserId == me;
     return Padding(
       padding: const EdgeInsets.only(top: HallySpace.md),
       child: Card(
@@ -907,7 +909,8 @@ class NextCheckupCard extends ConsumerWidget {
         child: ListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: HallySpace.md, vertical: 4),
           leading: HallyIconBadge(icon: c.kind.icon, color: c.kind.color),
-          title: Text(l10n.checkupsNext(c.title), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+          title: Text(iDrive ? l10n.checkupsYouDrive(c.title) : l10n.checkupsNext(c.title),
+              style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
           subtitle: Text(checkupLine(context, c)),
           trailing: const Icon(HallyIcons.caretRight),
           onTap: () => context.push('/pregnancy/${pregnancy.id}/checkups'),

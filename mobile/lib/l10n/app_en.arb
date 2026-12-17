@@ -3382,5 +3382,12 @@
   "feelTellTitle": "Shall we let them know?",
   "feelTellBody": "The people you show everything get a short note, without details, that you could use some support today.",
   "feelTellYes": "Yes, let them know",
-  "feelTellNo": "No, just save it"
+  "feelTellNo": "No, just save it",
+  "kidSiblingComing": "Your little sibling is coming!",
+  "kidSiblingsComing": "Your little siblings are coming!",
+  "pregnancyCountdownWho": "{name} is expecting a baby",
+  "pregnancyCountdownWhoMany": "{name} is expecting {n} babies",
+  "pregnancyCountdownDue": "Expected: {month}",
+  "helpPregSeeAll": "See all",
+  "checkupsYouDrive": "You're taking her: {title}"
 }

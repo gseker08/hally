@@ -3246,5 +3246,12 @@
   "feelTellTitle": "Vamos avisar?",
   "feelTellBody": "As pessoas com quem você compartilha tudo recebem, sem detalhes, um aviso de que você precisa de apoio hoje.",
   "feelTellYes": "Sim, avisar",
-  "feelTellNo": "Não, só salvar"
+  "feelTellNo": "Não, só salvar",
+  "kidSiblingComing": "Seu irmãozinho está chegando!",
+  "kidSiblingsComing": "Seus irmãozinhos estão chegando!",
+  "pregnancyCountdownWho": "{name} está esperando um bebê",
+  "pregnancyCountdownWhoMany": "{name} está esperando {n} bebês",
+  "pregnancyCountdownDue": "Previsão: {month}",
+  "helpPregSeeAll": "Ver tudo",
+  "checkupsYouDrive": "Você vai levar: {title}"
 }

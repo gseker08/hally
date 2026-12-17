@@ -7442,5 +7442,16 @@
   "feelTellTitle": "Haber verelim mi?",
   "feelTellBody": "Her şeyi gösterdiğin kişilere ayrıntı olmadan \"bugün biraz desteğe ihtiyacı var\" diye bir haber gider.",
   "feelTellYes": "Evet, haber ver",
-  "feelTellNo": "Hayır, sadece kaydet"
+  "feelTellNo": "Hayır, sadece kaydet",
+  "kidSiblingComing": "Kardeşin geliyor!",
+  "kidSiblingsComing": "Kardeşlerin geliyor!",
+  "pregnancyCountdownWho": "{name} bebek bekliyor",
+  "@pregnancyCountdownWho": {"placeholders": {"name": {"type": "String"}}},
+  "pregnancyCountdownWhoMany": "{name} {n} bebek bekliyor",
+  "@pregnancyCountdownWhoMany": {"placeholders": {"name": {"type": "String"}, "n": {"type": "int"}}},
+  "pregnancyCountdownDue": "Tahmini: {month}",
+  "@pregnancyCountdownDue": {"placeholders": {"month": {"type": "String"}}},
+  "helpPregSeeAll": "Tümünü gör",
+  "checkupsYouDrive": "Sen götürüyorsun: {title}",
+  "@checkupsYouDrive": {"placeholders": {"title": {"type": "String"}}}
 }
