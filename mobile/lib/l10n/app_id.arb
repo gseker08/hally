@@ -3371,5 +3371,13 @@
   "namesOriginIdea": "Saran Hally",
   "paywallNameIdeas": "Saran nama ada di Hally Plus",
   "planRowNameIdeasTitle": "Saran nama",
-  "planRowNameIdeasHint": "Cari nama"
+  "planRowNameIdeasHint": "Cari nama",
+  "namesHarmonyTitle": "Pasangan yang serasi",
+  "namesHarmonyEmpty": "Setelah menyukai nama untuk {sibling} juga, pasangan yang serasi muncul di sini.",
+  "namesHarmonyWith": "Dengan {name} ({sibling})",
+  "namesHarmonyInitial": "huruf awal sama",
+  "namesHarmonySyllables": "jumlah suku kata sama",
+  "namesHarmonyRhyme": "akhiran mirip",
+  "namesHarmonyTooAlike": "Sangat mirip {name} untuk {sibling}; bisa tertukar.",
+  "namesHarmonyPair": "{baby}: {a} · {sibling}: {b}"
 }

@@ -3435,5 +3435,13 @@
   "namesOriginIdea": "Hallyのおすすめ",
   "paywallNameIdeas": "名前のおすすめはHally Plusで",
   "planRowNameIdeasTitle": "名前のおすすめ",
-  "planRowNameIdeasHint": "名前さがし"
+  "planRowNameIdeasHint": "名前さがし",
+  "namesHarmonyTitle": "相性のいい組み合わせ",
+  "namesHarmonyEmpty": "{sibling}の名前も選ぶと、一緒に響きのいい組み合わせがここに出ます。",
+  "namesHarmonyWith": "{sibling}の{name}と",
+  "namesHarmonyInitial": "同じ頭文字",
+  "namesHarmonySyllables": "同じ音節数",
+  "namesHarmonyRhyme": "語尾が似ている",
+  "namesHarmonyTooAlike": "{sibling}の{name}ととても似ていて、間違えやすいかもしれません。",
+  "namesHarmonyPair": "{baby}：{a} · {sibling}：{b}"
 }

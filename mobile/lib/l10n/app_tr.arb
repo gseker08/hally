@@ -7596,5 +7596,17 @@
   "namesOriginIdea": "Hally önerisi",
   "paywallNameIdeas": "Benzer isim önerileri Hally Plus ile",
   "planRowNameIdeasTitle": "Benzer isim önerileri",
-  "planRowNameIdeasHint": "İsim bulalım"
+  "planRowNameIdeasHint": "İsim bulalım",
+  "namesHarmonyTitle": "Uyumlu çiftler",
+  "namesHarmonyEmpty": "{sibling} için de isim beğenince, ikisinin birlikte iyi duran çiftleri burada çıkar.",
+  "@namesHarmonyEmpty": {"placeholders": {"sibling": {"type": "String"}}},
+  "namesHarmonyWith": "{sibling}: {name} ile",
+  "@namesHarmonyWith": {"placeholders": {"sibling": {"type": "String"}, "name": {"type": "String"}}},
+  "namesHarmonyInitial": "aynı harfle başlıyor",
+  "namesHarmonySyllables": "aynı hece sayısı",
+  "namesHarmonyRhyme": "sonları benziyor",
+  "namesHarmonyTooAlike": "{sibling} için seçilen {name} ismine çok benziyor, karışabilir.",
+  "@namesHarmonyTooAlike": {"placeholders": {"sibling": {"type": "String"}, "name": {"type": "String"}}},
+  "namesHarmonyPair": "{baby}: {a} · {sibling}: {b}",
+  "@namesHarmonyPair": {"placeholders": {"baby": {"type": "String"}, "a": {"type": "String"}, "sibling": {"type": "String"}, "b": {"type": "String"}}}
 }

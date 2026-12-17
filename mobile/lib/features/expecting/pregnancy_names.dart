@@ -49,8 +49,35 @@ class BabyNameEntry {
 
   String? meaning(String lang) => meanings[lang] ?? meanings['en'];
 
-  /// Vowels count syllables well enough for Turkish names.
-  int get syllables => max(1, RegExp('[aeıioöuüâîûAEIİOÖUÜ]').allMatches(name.replaceAll(' ', '')).length);
+  int get syllables => babyNameSyllables(name);
+}
+
+/// Vowels count syllables well enough for Turkish names.
+int babyNameSyllables(String name) => max(1, RegExp('[aeıioöuüâîûAEIİOÖUÜ]').allMatches(name.replaceAll(' ', '')).length);
+
+/// How two siblings' names sit together (twins, triplets). [tooAlike] is easy to mix up: a gentle note, never a block.
+enum NameHarmony { sameInitial, sameSyllables, rhyme, tooAlike }
+
+Set<NameHarmony> babyNameHarmony(String a, String b) {
+  final fa = babyNameKey(a).split(' ').first;
+  final fb = babyNameKey(b).split(' ').first;
+  if (fa.isEmpty || fb.isEmpty) return const {};
+  final h = <NameHarmony>{};
+  if (fa == fb || (fa.length >= 3 && fb.length >= 3 && fa.substring(0, 3) == fb.substring(0, 3))) h.add(NameHarmony.tooAlike);
+  if (fa[0] == fb[0]) h.add(NameHarmony.sameInitial);
+  if (babyNameSyllables(fa) == babyNameSyllables(fb)) h.add(NameHarmony.sameSyllables);
+  if (fa != fb && fa.length >= 2 && fb.length >= 2 && fa.substring(fa.length - 2) == fb.substring(fb.length - 2)) h.add(NameHarmony.rhyme);
+  return h;
+}
+
+/// The best-sounding pairs from two shortlists: more in common first, names easy to mix up left out.
+List<(String, String, Set<NameHarmony>)> babyNamePairs(List<String> mine, List<String> other, {int max = 5}) {
+  final pairs = [
+    for (final a in mine)
+      for (final b in other)
+        if (babyNameHarmony(a, b) case final h when h.isNotEmpty && !h.contains(NameHarmony.tooAlike)) (a, b, h),
+  ]..sort((x, y) => y.$3.length.compareTo(x.$3.length));
+  return pairs.take(max).toList();
 }
 
 /// The same key the server uses: "defne" and "Defne" are one name.
@@ -440,6 +467,14 @@ class _PregnancyNamesScreenState extends ConsumerState<PregnancyNamesScreen> {
                 .where((e) => !_ideas.any((i) => babyNameKey(i.name) == babyNameKey(e.name))),
           ].where((e) => !_swiped.contains(babyNameKey(e.name)) && !names.mine.any((v) => babyNameKey(v.$1) == babyNameKey(e.name))).toList();
     final plus = ref.watch(planLimitsProvider)?.nameIdeas ?? true;
+    // Twins and more: the other babies' decided name (for the card) and shortlist (for the pairs).
+    final others = <(String, PregnancyNames)>[
+      if (p != null && p.multiple)
+        for (var j = 0; j < p.babyCount; j++)
+          if (j != _baby)
+            if (ref.watch(pregnancyNamesProvider((familyId: widget.familyId, pregnancyId: widget.pregnancyId, baby: j))).value case final o?)
+              (p.nicknameOf(j) ?? l10n.namesBabyN(j + 1), o),
+    ];
     final together = (names?.voters ?? 1) > 1;
     final shortlist = together ? names?.matches ?? const <String>[] : names?.liked ?? const <String>[];
 
@@ -505,6 +540,8 @@ class _PregnancyNamesScreenState extends ConsumerState<PregnancyNamesScreen> {
                     lang: lang,
                     onVote: (liked) => _vote(deck.first.name, liked),
                   ),
+                for (final (who, o) in others)
+                  if (deck.isNotEmpty && o.chosen != null) _HarmonyLine(name: deck.first.name, sibling: who, siblingName: o.chosen!),
                 const SizedBox(height: HallySpace.md),
                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   _RoundButton(
@@ -611,6 +648,14 @@ class _PregnancyNamesScreenState extends ConsumerState<PregnancyNamesScreen> {
                     ),
                   ],
                 ],
+                for (final (who, o) in others) ...[
+                  const SizedBox(height: HallySpace.lg),
+                  _PairsSection(
+                    baby: p?.nicknameOf(_baby) ?? l10n.namesBabyN(_baby + 1),
+                    sibling: who,
+                    pairs: babyNamePairs(shortlist, _siblingShortlist(o)),
+                  ),
+                ],
                 const SizedBox(height: HallySpace.md),
                 Text(l10n.namesMeaningNote, style: mute),
               ],
@@ -618,8 +663,91 @@ class _PregnancyNamesScreenState extends ConsumerState<PregnancyNamesScreen> {
     );
   }
 
+  /// The sibling's names to pair with: the decision if there is one, else their matches (or my own likes when alone).
+  static List<String> _siblingShortlist(PregnancyNames o) {
+    if (o.chosen case final c?) return [c];
+    return o.voters > 1 ? o.matches : o.liked;
+  }
+
   static String? _meaningOf(List<BabyNameEntry> all, String name, String lang) =>
       all.where((e) => babyNameKey(e.name) == babyNameKey(name)).firstOrNull?.meaning(lang);
+}
+
+List<String> _harmonyWords(AppLocalizations l10n, Set<NameHarmony> h) => [
+      if (h.contains(NameHarmony.sameInitial)) l10n.namesHarmonyInitial,
+      if (h.contains(NameHarmony.sameSyllables)) l10n.namesHarmonySyllables,
+      if (h.contains(NameHarmony.rhyme)) l10n.namesHarmonyRhyme,
+    ];
+
+/// Under the card for twins: how this name sits next to the sibling's decided name.
+class _HarmonyLine extends StatelessWidget {
+  const _HarmonyLine({required this.name, required this.sibling, required this.siblingName});
+
+  final String name;
+  final String sibling;
+  final String siblingName;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final h = babyNameHarmony(name, siblingName);
+    final alike = h.contains(NameHarmony.tooAlike);
+    final words = _harmonyWords(l10n, h);
+    if (!alike && words.isEmpty) return const SizedBox.shrink();
+    final color = alike ? HallyColors.error : HallyModule.kids;
+    return Padding(
+      key: Key('names.harmony.$sibling'),
+      padding: const EdgeInsets.only(top: HallySpace.sm),
+      child: Row(children: [
+        Icon(alike ? HallyIcons.info : HallyIcons.sparkle, size: 18, color: HallyColors.readableOn(color, theme.brightness)),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            alike ? l10n.namesHarmonyTooAlike(sibling, siblingName) : '${l10n.namesHarmonyWith(sibling, siblingName)} · ${words.join(' · ')}',
+            style: theme.textTheme.bodySmall?.copyWith(color: alike ? HallyColors.readableOn(HallyColors.error, theme.brightness) : null),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Twins: the pairs from both shortlists that sound best together.
+class _PairsSection extends StatelessWidget {
+  const _PairsSection({required this.baby, required this.sibling, required this.pairs});
+
+  final String baby;
+  final String sibling;
+  final List<(String, String, Set<NameHarmony>)> pairs;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Column(key: Key('names.pairs.$sibling'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      HallySectionHeader(title: l10n.namesHarmonyTitle, color: HallyModule.kids, count: pairs.length),
+      if (pairs.isEmpty)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: HallySpace.sm),
+          child: Text(l10n.namesHarmonyEmpty(sibling), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        )
+      else
+        Card(
+          margin: EdgeInsets.zero,
+          child: Column(children: [
+            for (final (i, (a, b, h)) in pairs.indexed) ...[
+              if (i > 0) const Divider(height: 1, indent: HallySpace.md, endIndent: HallySpace.md),
+              ListTile(
+                key: Key('names.pair.$a.$b'),
+                title: Text(l10n.namesHarmonyPair(baby, a, sibling, b), style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text(_harmonyWords(l10n, h).join(' · ')),
+              ),
+            ],
+          ]),
+        ),
+    ]);
+  }
 }
 
 class _ChosenBanner extends StatelessWidget {

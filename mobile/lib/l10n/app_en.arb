@@ -3507,5 +3507,13 @@
   "namesOriginIdea": "Suggested by Hally",
   "paywallNameIdeas": "Name ideas come with Hally Plus",
   "planRowNameIdeasTitle": "Name ideas",
-  "planRowNameIdeasHint": "Find a name"
+  "planRowNameIdeasHint": "Find a name",
+  "namesHarmonyTitle": "Pairs that go together",
+  "namesHarmonyEmpty": "Once you like names for {sibling} too, the pairs that sound good together show up here.",
+  "namesHarmonyWith": "With {name} ({sibling})",
+  "namesHarmonyInitial": "same first letter",
+  "namesHarmonySyllables": "same number of syllables",
+  "namesHarmonyRhyme": "similar endings",
+  "namesHarmonyTooAlike": "Very close to {name}, chosen for {sibling}; they may get mixed up.",
+  "namesHarmonyPair": "{baby}: {a} · {sibling}: {b}"
 }
