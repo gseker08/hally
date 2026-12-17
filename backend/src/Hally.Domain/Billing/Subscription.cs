@@ -314,5 +314,8 @@ public record PlanLimits(int MaxAdults, int ScansPerWeek, int ScansPerMonth, int
     /// <summary>"Benzer isimler": names like the ones you liked, from the AI service (İsim bulalım).</summary>
     public bool NameIdeas { get; init; } = true;
 
+    /// <summary>Reading a vaccine card or test results from a photo (AI service).</summary>
+    public bool HealthPhotos { get; init; } = true;
+
     public static bool Allows(int limit, int used) => limit <= 0 || used < limit;
 }

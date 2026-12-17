@@ -10,6 +10,7 @@ import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../family/family_repository.dart';
+import '../health/photo_reading.dart' show PhotoReadButton, readHealthPhoto, resultTextFromRows;
 import 'pregnancy.dart';
 import 'pregnancy_kicks.dart' show PregnancyKey;
 import 'pregnancy_screens.dart' show pregnancyErrorText;
@@ -718,6 +719,17 @@ class _CheckupSheetState extends ConsumerState<_CheckupSheet> {
     }
   }
 
+  /// Puts the text read on the phone into the result field; the carrier checks it and saves as usual.
+  Future<void> _readResult(TextEditingController result) async {
+    final l10n = AppLocalizations.of(context);
+    final rows = await readHealthPhoto(context, ref);
+    if (rows == null || !mounted) return;
+    final before = result.text.trim();
+    result.text = resultTextFromRows([if (before.isNotEmpty) before, ...rows]);
+    setState(() {});
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.checkupReadDone)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -832,6 +844,14 @@ class _CheckupSheetState extends ConsumerState<_CheckupSheet> {
                 maxLines: 5,
                 decoration: InputDecoration(hintText: l10n.checkupResultHint),
               ),
+              if (p.mine)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: PhotoReadButton(
+                    key: const Key('checkupSheet.readPhoto'),
+                    onPressed: _busy ? null : () => _readResult(result),
+                  ),
+                ),
               Row(children: [
                 Expanded(
                   child: TextButton.icon(
@@ -847,6 +867,8 @@ class _CheckupSheetState extends ConsumerState<_CheckupSheet> {
                 ),
                 FilledButton(
                   key: const Key('checkupSheet.saveResult'),
+                  // The theme's buttons are full width; inside this row it needs its own width.
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
                   onPressed: _busy
                       ? null
                       : () => _run((r) => r.setResult(widget.familyId, p.id, c.id, result.text.trim().isEmpty ? null : result.text.trim())),

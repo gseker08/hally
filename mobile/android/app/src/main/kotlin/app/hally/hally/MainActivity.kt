@@ -36,6 +36,10 @@ class MainActivity : FlutterFragmentActivity() {
             }
             result.success(null)
         }
+        // Vaccine card and test results: text read on the phone (TextReader.kt), the photo stays here.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hally/text_reader").setMethodCallHandler { call, result ->
+            if (call.method == "read") TextReader.read(this, call.argument<String>("path") ?: "", result) else result.notImplemented()
+        }
         // The family map needs a Google Maps key; without one the native map crashes the app, so Flutter asks first.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hally/maps").setMethodCallHandler { call, result ->
             if (call.method == "hasKey") result.success(hasMapsKey()) else result.notImplemented()

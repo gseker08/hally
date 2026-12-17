@@ -14,6 +14,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../family/family_repository.dart';
 import '../family/children.dart';
 import 'health_repository.dart';
+import 'photo_reading.dart';
 import '../../core/api/api_error_text.dart';
 import '../../core/design/time_picker.dart';
 import 'package:hally/core/design/icons.dart';
@@ -159,6 +160,14 @@ class _HealthScreenState extends ConsumerState<HealthScreen> {
                         addKey: const Key('health.addVaccine'),
                         onAdd: ref.watch(isCaregiverProvider) ? null : () => _sheet(_VaccineSheet(familyId: familyId, childId: child.id)),
                       ),
+                      if (!ref.watch(isCaregiverProvider))
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: PhotoReadButton(
+                            key: const Key('health.readVaccines'),
+                            onPressed: () => readVaccineCard(context, ref, familyId: familyId, childId: child.id),
+                          ),
+                        ),
                       if (card.vaccines.isEmpty) Text(l10n.healthNoVaccines),
                       for (final v in card.vaccines)
                         Dismissible(

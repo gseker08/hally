@@ -36,6 +36,8 @@
         android:label="Hally"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <!-- Text reading on the phone (vaccine card, test results): Play services fetches the model at install. -->
+        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="ocr" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

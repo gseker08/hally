@@ -66,3 +66,14 @@ Week = completed weeks from `280 − daysLeft` (so 112 days left = 24+0). Hally 
   the decision (`Pregnancy.ChosenNames`). Matches need two of the voters (the pregnant person and Full viewers).
 - "Benzer isimler" (Plus, `PaywallTriggers.NameIdeas`, AI consent): `POST .../names/ideas` sends only the caller's liked and
   seen names, the sex filter and the language to the chat model; 10 requests per person per day; ideas are not stored.
+
+## Fotoğraftan oku (Plus)
+
+- Vaccine cards (health card → Aşılar) and check-up results (carrier only) are read **on the device**: Android uses
+  ML Kit text recognition through Play services (`TextReader.kt`), iPhone uses Apple Vision (`TextReader` in
+  `AppDelegate.swift`), both behind the `hally/text_reader` method channel. The user chose this on 2026-12-17: the photo
+  never leaves the phone, no AI service, no upload, not kept.
+- `lib/features/health/photo_reading.dart`: rows from text boxes, `parseVaccineRows` (known Turkish vaccine names,
+  dd.mm.yyyy / d/m/yy, one entry per dose column, birth date and signature lines skipped), review sheet with ticks;
+  future dates are added as upcoming. Results are copied as read into the result field, never interpreted.
+- Plus flag `PlanLimits.HealthPhotos`, trigger `health_photos` (checked in the app; nothing reaches the server).

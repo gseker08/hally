@@ -1,6 +1,7 @@
 import Flutter
 import GoogleMaps
 import UIKit
+import Vision
 import UserNotifications
 import flutter_local_notifications
 
@@ -36,6 +37,9 @@ import flutter_local_notifications
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "HallyLiveActivities") {
       LiveActivities.register(with: registrar.messenger())
+    }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "HallyTextReader") {
+      TextReader.register(with: registrar.messenger())
     }
   }
 
@@ -144,6 +148,67 @@ import flutter_local_notifications
         try? await center.add(UNNotificationRequest(identifier: "study-notice-\(child)", content: content, trigger: nil))
       }
       completionHandler()
+    }
+  }
+}
+
+
+/// `hally/text_reader`: reads the text of a photo on the iPhone (Vision), for the vaccine card and test results. The
+/// photo never leaves the phone; Dart gets the lines with their boxes (pixels, top-left origin) and parses them.
+enum TextReader {
+  static func register(with messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(name: "hally/text_reader", binaryMessenger: messenger)
+    channel.setMethodCallHandler { call, result in
+      guard call.method == "read", let args = call.arguments as? [String: Any], let path = args["path"] as? String else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      DispatchQueue.global(qos: .userInitiated).async {
+        let lines = read(path)
+        DispatchQueue.main.async {
+          if let lines { result(lines) } else { result(FlutterError(code: "unreadable", message: nil, details: nil)) }
+        }
+      }
+    }
+  }
+
+  static func read(_ path: String) -> [[String: Any]]? {
+    guard let image = UIImage(contentsOfFile: path), let cg = image.cgImage else { return nil }
+    let request = VNRecognizeTextRequest()
+    request.recognitionLevel = .accurate
+    request.usesLanguageCorrection = false
+    let wanted = ["tr-TR", "en-US"]
+    if let supported = try? request.supportedRecognitionLanguages() {
+      let langs = wanted.filter { supported.contains($0) }
+      if !langs.isEmpty { request.recognitionLanguages = langs }
+    }
+    let handler = VNImageRequestHandler(cgImage: cg, orientation: orientation(image.imageOrientation), options: [:])
+    do { try handler.perform([request]) } catch { return nil }
+    let upright = [.left, .leftMirrored, .right, .rightMirrored].contains(image.imageOrientation)
+    let w = Double(upright ? cg.height : cg.width)
+    let h = Double(upright ? cg.width : cg.height)
+    return (request.results ?? []).compactMap { o in
+      guard let text = o.topCandidates(1).first?.string else { return nil }
+      let b = o.boundingBox
+      return [
+        "text": text,
+        "left": Int(b.minX * w), "right": Int(b.maxX * w),
+        "top": Int((1 - b.maxY) * h), "bottom": Int((1 - b.minY) * h),
+      ]
+    }
+  }
+
+  private static func orientation(_ o: UIImage.Orientation) -> CGImagePropertyOrientation {
+    switch o {
+    case .up: return .up
+    case .down: return .down
+    case .left: return .left
+    case .right: return .right
+    case .upMirrored: return .upMirrored
+    case .downMirrored: return .downMirrored
+    case .leftMirrored: return .leftMirrored
+    case .rightMirrored: return .rightMirrored
+    @unknown default: return .up
     }
   }
 }
