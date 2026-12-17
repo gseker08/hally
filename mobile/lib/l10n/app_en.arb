@@ -3537,5 +3537,10 @@
   "checkupReadDone": "The text was added to the result. Check it and save; Hally does not interpret it.",
   "paywallHealthPhotos": "Reading vaccine cards and test results from a photo comes with Hally Plus. Reading happens on your phone.",
   "planRowHealthPhotosTitle": "Read from photos",
-  "planRowHealthPhotosHint": "Vaccine cards and test results, read on the phone"
+  "planRowHealthPhotosHint": "Vaccine cards and test results, read on the phone",
+  "checkupsCalendarTitle": "Add to my phone calendar",
+  "checkupsCalendarBody": "Check-ups appear only in this phone's \"Hally\" calendar, with title and time. If your phone calendar is shared through Google or iCloud, people there may see them too.",
+  "checkupsCalendarOn": "Check-ups added to your phone calendar",
+  "checkupsCalendarOff": "Check-ups removed from your phone calendar",
+  "checkupsCalendarNoAccess": "I can't add them without calendar access. You can allow it for Hally in your phone settings."
 }

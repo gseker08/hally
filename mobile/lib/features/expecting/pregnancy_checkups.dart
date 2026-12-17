@@ -9,6 +9,8 @@ import '../../core/design/icons.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../billing/billing_repository.dart';
+import '../calendar_sync/calendar_sync.dart';
 import '../family/family_repository.dart';
 import '../health/photo_reading.dart' show PhotoReadButton, readHealthPhoto, resultTextFromRows;
 import 'pregnancy.dart';
@@ -298,6 +300,11 @@ class _PregnancyCheckupsScreenState extends ConsumerState<PregnancyCheckupsScree
     final upcoming = all.where((c) => c.upcomingAt(now)).toList();
     final past = all.where((c) => !c.upcomingAt(now)).toList().reversed.toList();
     final results = past.where((c) => c.result != null).toList();
+    // With "Telefon takvimime ekle" on, a new, moved or deleted check-up reaches the phone's calendar right away.
+    ref.listen(pregnancyCheckupsProvider(_key), (prev, next) {
+      if (prev?.value == null || !next.hasValue || identical(prev!.value, next.value)) return;
+      if (ref.read(calendarSyncSettingsProvider).value?.exportCheckups ?? false) ref.read(calendarSyncServiceProvider).run(force: true);
+    });
     final shown = switch (_tab) { _Tab.upcoming => upcoming, _Tab.past => past, _Tab.results => results };
     final mute = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
 
@@ -355,6 +362,10 @@ class _PregnancyCheckupsScreenState extends ConsumerState<PregnancyCheckupsScree
                 ),
                 const SizedBox(height: HallySpace.sm + 2),
               ],
+            if (p.mine || p.full) ...[
+              const SizedBox(height: HallySpace.sm),
+              const CheckupCalendarRow(),
+            ],
             const SizedBox(height: HallySpace.sm),
             Text(l10n.checkupsNoAdvice, key: const Key('checkups.noAdvice'), textAlign: TextAlign.center, style: mute),
           ],
@@ -938,6 +949,94 @@ class NextCheckupCard extends ConsumerWidget {
           onTap: () => context.push('/pregnancy/${pregnancy.id}/checkups'),
         ),
       ),
+    );
+  }
+}
+
+/// "Telefon takvimime ekle" (Plus, with calendar sync): this person's phone gets the check-ups in its "Hally" calendar.
+/// Set per phone and kept on the device; off by default because phone calendars are often shared through Google or iCloud.
+class CheckupCalendarRow extends ConsumerStatefulWidget {
+  const CheckupCalendarRow({super.key});
+
+  @override
+  ConsumerState<CheckupCalendarRow> createState() => _CheckupCalendarRowState();
+}
+
+class _CheckupCalendarRowState extends ConsumerState<CheckupCalendarRow> {
+  bool _busy = false;
+
+  Future<void> _toggle(bool on) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    if (on && ref.read(planLimitsProvider)?.calendarSync == false) {
+      context.push('/paywall?trigger=calendar_sync');
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      if (on) {
+        final phone = ref.read(phoneCalendarGatewayProvider);
+        var access = await phone.access();
+        if (access == CalendarAccess.notDetermined) access = await phone.requestAccess() ? CalendarAccess.granted : await phone.access();
+        if (access != CalendarAccess.granted) {
+          messenger.showSnackBar(SnackBar(content: Text(l10n.checkupsCalendarNoAccess)));
+          return;
+        }
+      }
+      final settings = await ref.read(calendarSyncSettingsProvider.future);
+      if (settings == null) {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.checkupsCalendarNoAccess)));
+        return;
+      }
+      await ref.read(calendarSyncSettingsProvider.notifier).save(settings.copyWith(exportCheckups: on));
+      await ref.read(calendarSyncServiceProvider).run(force: true);
+      messenger.showSnackBar(SnackBar(content: Text(on ? l10n.checkupsCalendarOn : l10n.checkupsCalendarOff)));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final on = ref.watch(calendarSyncSettingsProvider).value?.exportCheckups ?? false;
+    final plus = ref.watch(planLimitsProvider)?.calendarSync ?? true;
+    return Container(
+      key: const Key('checkups.calendar'),
+      padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.sm, HallySpace.sm),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(HallyRadius.lg),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Row(children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(color: HallyColors.softOf(HallyColors.lavender, theme.brightness), borderRadius: BorderRadius.circular(HallyRadius.sm)),
+          child: Icon(HallyIcons.calendarDots, size: 20, color: HallyColors.accent(HallyColors.lavender, theme.brightness)),
+        ),
+        const SizedBox(width: HallySpace.md),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Flexible(child: Text(l10n.checkupsCalendarTitle, style: theme.textTheme.titleSmall)),
+              if (!plus) ...[
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(color: HallyColors.softOf(HallyColors.cherry, theme.brightness), borderRadius: BorderRadius.circular(99)),
+                  child: Text(l10n.planColPlus, style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w800)),
+                ),
+              ],
+            ]),
+            const SizedBox(height: 2),
+            Text(l10n.checkupsCalendarBody, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          ]),
+        ),
+        Switch(key: const Key('checkups.calendarSwitch'), value: on, onChanged: _busy ? null : _toggle),
+      ]),
     );
   }
 }

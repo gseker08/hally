@@ -3401,5 +3401,10 @@
   "checkupReadDone": "O texto lido foi adicionado ao resultado. Confira e salve; o Hally não interpreta.",
   "paywallHealthPhotos": "Ler cartão de vacinas e resultados de exames por foto vem com o Hally Plus. A leitura é feita no seu celular.",
   "planRowHealthPhotosTitle": "Leitura por foto",
-  "planRowHealthPhotosHint": "Cartão de vacinas e exames, lidos no celular"
+  "planRowHealthPhotosHint": "Cartão de vacinas e exames, lidos no celular",
+  "checkupsCalendarTitle": "Adicionar ao calendário do celular",
+  "checkupsCalendarBody": "As consultas aparecem só no calendário \"Hally\" deste celular, com título e horário. Se o seu calendário é compartilhado pelo Google ou iCloud, quem está lá também pode ver.",
+  "checkupsCalendarOn": "Consultas adicionadas ao calendário do celular",
+  "checkupsCalendarOff": "Consultas removidas do calendário do celular",
+  "checkupsCalendarNoAccess": "Sem acesso ao calendário não dá para adicionar. Você pode permitir para o Hally nos ajustes do celular."
 }

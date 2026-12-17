@@ -7635,5 +7635,10 @@
   "checkupReadDone": "Okunan yazı sonuca eklendi. Kontrol edip kaydet; Hally yorum yapmaz.",
   "paywallHealthPhotos": "Aşı kartını ve tahlil sonuçlarını fotoğraftan okumak Hally Plus ile gelir. Okuma telefonunda yapılır.",
   "planRowHealthPhotosTitle": "Fotoğraftan okuma",
-  "planRowHealthPhotosHint": "Aşı kartı ve tahlil sonuçları, telefonda okunur"
+  "planRowHealthPhotosHint": "Aşı kartı ve tahlil sonuçları, telefonda okunur",
+  "checkupsCalendarTitle": "Telefon takvimime ekle",
+  "checkupsCalendarBody": "Kontroller yalnızca bu telefondaki \"Hally\" takviminde, başlık ve saatiyle görünür. Telefon takvimin Google ya da iCloud ile paylaşılıyorsa oradakiler de görebilir.",
+  "checkupsCalendarOn": "Kontroller telefon takvimine eklendi",
+  "checkupsCalendarOff": "Kontroller telefon takviminden kaldırıldı",
+  "checkupsCalendarNoAccess": "Takvim izni olmadan ekleyemem. Telefonun ayarlarından Hally'ye takvim izni verebilirsin."
 }

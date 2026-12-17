@@ -10,6 +10,8 @@ import 'package:hally/core/auth/auth_repository.dart';
 import 'package:hally/core/design/theme.dart';
 import 'package:hally/features/calendar_sync/calendar_sync.dart';
 import 'package:hally/features/calendar_sync/calendar_sync_screens.dart';
+import 'package:hally/features/expecting/pregnancy.dart';
+import 'package:hally/features/expecting/pregnancy_checkups.dart';
 import 'package:hally/features/family/family_repository.dart';
 import 'package:hally/features/planning/calendar_screen.dart';
 import 'package:hally/features/planning/planning_repository.dart';
@@ -133,6 +135,34 @@ class _Planning implements PlanningRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _Pregnancies implements PregnancyRepository {
+  _Pregnancies(this.items);
+
+  final List<Pregnancy> items;
+
+  @override
+  Future<List<Pregnancy>> list(String familyId, {bool archived = false}) async => items;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Checkups implements PregnancyCheckupRepository {
+  _Checkups(this.byPregnancy);
+
+  final Map<String, List<PregnancyCheckup>> byPregnancy;
+  final asked = <String>[];
+
+  @override
+  Future<List<PregnancyCheckup>> list(String familyId, String pregnancyId) async {
+    asked.add(pregnancyId);
+    return byPregnancy[pregnancyId] ?? const [];
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 List<Override> _overrides(_Phone phone, _Storage storage, _Api api, _Planning planning) => [
       meProvider.overrideWith((ref) async => _me),
       familyProvider.overrideWith((ref, id) async => _family),
@@ -234,6 +264,44 @@ void main() {
     expect(phone.deletedCalendars, [hally]);
     expect(storage.value!.calendars, isEmpty);
     expect(storage.value!.exportEnabled, isFalse);
+  });
+
+  test('check-ups go to the Hally calendar only when asked, and only from pregnancies seen in full', () async {
+    final now = DateTime.now();
+    final day = DateTime(now.year, now.month, now.day + 3, 10);
+    final phone = _Phone();
+    final storage = _Storage(const CalendarSyncSettings(familyId: 'f1'));
+    final planning = _Planning()..saved.add(EventItem(id: 'e1', title: 'Piyano dersi', startsAt: day, allDay: false));
+    Pregnancy preg(String id, PregnancyView view, {bool mine = false}) => Pregnancy(
+        id: id, view: view, mine: mine, carrierUserId: 'u9', carrierName: 'Güler', nickname: 'Fıstık',
+        dueDate: day.add(const Duration(days: 90)), dueMonth: '2027-04', daysLeft: 90, week: 27, dayOfWeek: 0, trimester: 3);
+    final checkups = _Checkups({
+      'p1': [
+        PregnancyCheckup(id: 'k1', kind: CheckupKind.ultrasound, title: 'Ultrason', at: day, place: 'Merkez Hastanesi'),
+        PregnancyCheckup(id: 'k0', kind: CheckupKind.routine, title: 'Eski kontrol', at: day.subtract(const Duration(days: 400))),
+      ],
+      'p2': [PregnancyCheckup(id: 'k2', kind: CheckupKind.routine, title: 'Gizli kontrol', at: day)],
+    });
+    final container = ProviderContainer(overrides: [
+      ..._overrides(phone, storage, _Api(), planning),
+      pregnancyRepositoryProvider.overrideWithValue(_Pregnancies([preg('p1', PregnancyView.full), preg('p2', PregnancyView.countdown)])),
+      pregnancyCheckupRepositoryProvider.overrideWithValue(checkups),
+    ]);
+    addTearDown(container.dispose);
+    await container.read(meProvider.future);
+
+    // Only check-ups: the Hally calendar opens for them, family events stay off.
+    await container.read(calendarSyncSettingsProvider.notifier).save(storage.value!.copyWith(exportCheckups: true));
+    await container.read(calendarSyncServiceProvider).run(force: true);
+    final hally = storage.value!.hallyCalendarId!;
+    expect(phone.created.values.map((e) => (e.calendarId, e.title)), [(hally, 'Ultrason')]);
+    expect(checkups.asked, ['p1'], reason: 'a countdown viewer never gets check-ups');
+
+    // Turned off again: nothing else goes to the phone, so the Hally calendar (with the entries) is removed.
+    await container.read(calendarSyncSettingsProvider.notifier).save(storage.value!.copyWith(exportCheckups: false));
+    await container.read(calendarSyncServiceProvider).run(force: true);
+    expect(phone.deletedCalendars, [hally]);
+    expect(storage.value!.exported, isEmpty);
   });
 
   test('sync does nothing without calendar access', () async {

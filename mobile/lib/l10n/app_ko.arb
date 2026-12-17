@@ -3465,5 +3465,10 @@
   "checkupReadDone": "읽은 글자를 결과에 넣었어요. 확인하고 저장하세요. Hally는 내용을 해석하지 않아요.",
   "paywallHealthPhotos": "접종 카드와 검사 결과를 사진에서 읽는 기능은 Hally Plus에 있어요. 읽기는 휴대폰 안에서 해요.",
   "planRowHealthPhotosTitle": "사진에서 읽기",
-  "planRowHealthPhotosHint": "접종 카드와 검사 결과를 휴대폰에서 읽기"
+  "planRowHealthPhotosHint": "접종 카드와 검사 결과를 휴대폰에서 읽기",
+  "checkupsCalendarTitle": "휴대폰 캘린더에 추가",
+  "checkupsCalendarBody": "검진은 이 휴대폰의 \"Hally\" 캘린더에만 제목과 시간으로 표시돼요. 캘린더를 Google이나 iCloud로 공유 중이면 공유한 사람도 볼 수 있어요.",
+  "checkupsCalendarOn": "검진을 휴대폰 캘린더에 추가했어요",
+  "checkupsCalendarOff": "검진을 휴대폰 캘린더에서 뺐어요",
+  "checkupsCalendarNoAccess": "캘린더 권한이 없으면 추가할 수 없어요. 휴대폰 설정에서 Hally에 권한을 줄 수 있어요."
 }

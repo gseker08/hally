@@ -3465,5 +3465,10 @@
   "checkupReadDone": "Der gelesene Text steht jetzt im Ergebnis. Prüfe ihn und speichere; Hally deutet nichts.",
   "paywallHealthPhotos": "Impfpass und Befunde aus einem Foto lesen gibt es mit Hally Plus. Gelesen wird auf deinem Handy.",
   "planRowHealthPhotosTitle": "Aus Fotos lesen",
-  "planRowHealthPhotosHint": "Impfpass und Befunde, auf dem Handy gelesen"
+  "planRowHealthPhotosHint": "Impfpass und Befunde, auf dem Handy gelesen",
+  "checkupsCalendarTitle": "Zu meinem Handykalender",
+  "checkupsCalendarBody": "Termine erscheinen nur im Kalender „Hally“ auf diesem Handy, mit Titel und Uhrzeit. Wird dein Handykalender über Google oder iCloud geteilt, sehen andere sie dort vielleicht auch.",
+  "checkupsCalendarOn": "Termine zum Handykalender hinzugefügt",
+  "checkupsCalendarOff": "Termine aus dem Handykalender entfernt",
+  "checkupsCalendarNoAccess": "Ohne Kalenderzugriff geht das nicht. Du kannst ihn Hally in den Handy-Einstellungen erlauben."
 }
