@@ -3363,5 +3363,13 @@
   "namesFilterClear": "साफ़ करें",
   "namesFilterApply": "लागू करें",
   "pregnancyNameInvalid": "नाम जाँचें: सिर्फ़ अक्षर, स्पेस और एपॉस्ट्रॉफ़ी।",
-  "pregnancyNamesFull": "बहुत नाम हो गए। पहले कुछ वापस लें।"
+  "pregnancyNamesFull": "बहुत नाम हो गए। पहले कुछ वापस लें।",
+  "namesIdeas": "मेरी पसंद जैसे नाम",
+  "namesIdeasNone": "अभी कोई नया सुझाव नहीं। कुछ और नाम पसंद करके फिर आज़माएँ।",
+  "namesIdeasNeedLikes": "पहले कुछ नाम पसंद करें, फिर मिलते-जुलते खोजेंगे।",
+  "namesIdeasLimit": "आज के लिए इतने सुझाव। कल फिर देखें।",
+  "namesOriginIdea": "Hally का सुझाव",
+  "paywallNameIdeas": "नाम के सुझाव Hally Plus के साथ",
+  "planRowNameIdeasTitle": "नाम के सुझाव",
+  "planRowNameIdeasHint": "नाम खोजें"
 }

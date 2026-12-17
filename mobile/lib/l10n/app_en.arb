@@ -3499,5 +3499,13 @@
   "namesFilterClear": "Clear",
   "namesFilterApply": "Apply",
   "pregnancyNameInvalid": "Check the name: only letters, spaces and apostrophes.",
-  "pregnancyNamesFull": "That is a lot of names. Undo a few first."
+  "pregnancyNamesFull": "That is a lot of names. Undo a few first.",
+  "namesIdeas": "Names like the ones I liked",
+  "namesIdeasNone": "No new ideas right now. Like a few more names and try again.",
+  "namesIdeasNeedLikes": "Like a few names first so we can find similar ones.",
+  "namesIdeasLimit": "That is enough ideas for today. You can look again tomorrow.",
+  "namesOriginIdea": "Suggested by Hally",
+  "paywallNameIdeas": "Name ideas come with Hally Plus",
+  "planRowNameIdeasTitle": "Name ideas",
+  "planRowNameIdeasHint": "Find a name"
 }

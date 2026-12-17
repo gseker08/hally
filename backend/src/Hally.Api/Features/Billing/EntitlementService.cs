@@ -25,6 +25,7 @@ public static class PaywallTriggers
     public const string VaultLimit = "vault_limit";
     public const string WeeklyReport = "weekly_report";
     public const string CalendarSync = "calendar_sync";
+    public const string NameIdeas = "name_ideas";
 }
 
 /// <summary>Thrown when an action needs Family Plus. Mapped to 402 with <c>code</c>, <c>trigger</c> and <c>limit</c>.
@@ -168,7 +169,7 @@ public class EntitlementService(HallyDbContext db, IOptions<BillingOptions> opti
         }
     }
 
-    /// <summary>Features that are on or off per plan: weekly report, calendar sync, strict device control.</summary>
+    /// <summary>Features that are on or off per plan: weekly report, calendar sync, strict device control, name ideas.</summary>
     public async Task EnsureFeatureAsync(Guid familyId, string trigger, CancellationToken ct)
     {
         var (plan, limits) = await LimitsAsync(familyId, ct);
@@ -177,6 +178,7 @@ public class EntitlementService(HallyDbContext db, IOptions<BillingOptions> opti
             PaywallTriggers.WeeklyReport => limits.WeeklyReport,
             PaywallTriggers.CalendarSync => limits.CalendarSync,
             PaywallTriggers.AllowListOnly => limits.StrictDeviceControl,
+            PaywallTriggers.NameIdeas => limits.NameIdeas,
             _ => throw new ArgumentOutOfRangeException(nameof(trigger)),
         };
         if (!on)

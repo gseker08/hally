@@ -12,7 +12,10 @@ import '../../core/design/icons.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../billing/billing_repository.dart';
+import '../billing/paywall_screen.dart' show openPaywallIfLimited;
 import '../family/family_repository.dart';
+import '../privacy/ai_consent.dart';
 import 'pregnancy.dart';
 import 'pregnancy_screens.dart' show pregnancyErrorText;
 
@@ -107,6 +110,9 @@ abstract class PregnancyNamesRepository {
   Future<PregnancyNames> add(String familyId, String pregnancyId, int baby, String name);
   Future<PregnancyNames> removeAdded(String familyId, String pregnancyId, int baby, String name);
   Future<PregnancyNames> choose(String familyId, String pregnancyId, int baby, String? name, {bool showAsNickname = false});
+
+  /// "Benzer isimler" (Plus): a few names like the ones the caller liked, meanings in [lang].
+  Future<List<BabyNameEntry>> ideas(String familyId, String pregnancyId, int baby, {BabyNameSex? sex, required String lang});
 }
 
 class ApiPregnancyNamesRepository implements PregnancyNamesRepository {
@@ -146,6 +152,27 @@ class ApiPregnancyNamesRepository implements PregnancyNamesRepository {
   @override
   Future<PregnancyNames> choose(String f, String p, int baby, String? name, {bool showAsNickname = false}) =>
       _call(() => _api.dio.put('${_base(f, p)}/chosen', data: {'baby': baby, 'name': name, 'showAsNickname': showAsNickname}));
+
+  @override
+  Future<List<BabyNameEntry>> ideas(String f, String p, int baby, {BabyNameSex? sex, required String lang}) async {
+    try {
+      final res = await _api.dio.post<Map<String, dynamic>>('${_base(f, p)}/ideas', data: {
+        'baby': baby,
+        'sex': switch (sex) { BabyNameSex.girl => 'girl', BabyNameSex.boy => 'boy', _ => null },
+      });
+      return [
+        for (final n in res.data!['names'] as List)
+          BabyNameEntry(
+            name: (n as Map)['name'] as String,
+            sex: sex ?? BabyNameSex.both,
+            origin: 'ai',
+            meanings: {if (n['meaning'] case final String m) lang: m},
+          ),
+      ];
+    } catch (e) {
+      throw ApiClient.toApiException(e);
+    }
+  }
 }
 
 final pregnancyNamesRepositoryProvider = Provider<PregnancyNamesRepository>((ref) => ApiPregnancyNamesRepository(ref.watch(apiClientProvider)));
@@ -269,6 +296,10 @@ class _PregnancyNamesScreenState extends ConsumerState<PregnancyNamesScreen> {
 
   /// Swiped here but maybe not reloaded yet: off the deck at once, so a dismissed card never shows again.
   final _swiped = <String>{};
+
+  /// "Benzer isimler" for this visit (not stored): shown on top of the cards until swiped.
+  var _ideas = <BabyNameEntry>[];
+  var _thinking = false;
   var _busy = false;
 
   PregnancyNamesKey get _key => (familyId: widget.familyId, pregnancyId: widget.pregnancyId, baby: _baby);
@@ -299,6 +330,24 @@ class _PregnancyNamesScreenState extends ConsumerState<PregnancyNamesScreen> {
     if (!ok && mounted) {
       _undo.remove(name);
       setState(() => _swiped.remove(babyNameKey(name)));
+    }
+  }
+
+  Future<void> _findIdeas() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final lang = Localizations.localeOf(context).languageCode;
+    if (!await ensureAiConsent(context, ref) || !mounted) return;
+    setState(() => _thinking = true);
+    try {
+      final ideas = await ref.read(pregnancyNamesRepositoryProvider).ideas(widget.familyId, widget.pregnancyId, _baby, sex: _filter.sex, lang: lang);
+      if (!mounted) return;
+      setState(() => _ideas = ideas);
+      if (ideas.isEmpty) messenger.showSnackBar(SnackBar(content: Text(l10n.namesIdeasNone)));
+    } catch (e) {
+      if (mounted && !openPaywallIfLimited(context, e)) messenger.showSnackBar(SnackBar(content: Text(pregnancyErrorText(l10n, e))));
+    } finally {
+      if (mounted) setState(() => _thinking = false);
     }
   }
 
@@ -385,9 +434,12 @@ class _PregnancyNamesScreenState extends ConsumerState<PregnancyNamesScreen> {
     final mute = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     final deck = all == null || names == null
         ? const <BabyNameEntry>[]
-        : babyNameDeck(all: all, names: names, filter: _filter, familyKeys: familyKeys, seed: '${widget.pregnancyId}:$_baby')
-            .where((e) => !_swiped.contains(babyNameKey(e.name)))
-            .toList();
+        : [
+            ..._ideas,
+            ...babyNameDeck(all: all, names: names, filter: _filter, familyKeys: familyKeys, seed: '${widget.pregnancyId}:$_baby')
+                .where((e) => !_ideas.any((i) => babyNameKey(i.name) == babyNameKey(e.name))),
+          ].where((e) => !_swiped.contains(babyNameKey(e.name)) && !names.mine.any((v) => babyNameKey(v.$1) == babyNameKey(e.name))).toList();
+    final plus = ref.watch(planLimitsProvider)?.nameIdeas ?? true;
     final together = (names?.voters ?? 1) > 1;
     final shortlist = together ? names?.matches ?? const <String>[] : names?.liked ?? const <String>[];
 
@@ -426,6 +478,7 @@ class _PregnancyNamesScreenState extends ConsumerState<PregnancyNamesScreen> {
                               _baby = i;
                               _undo.clear();
                               _swiped.clear();
+                              _ideas = [];
                             }),
                           ),
                         ),
@@ -487,6 +540,30 @@ class _PregnancyNamesScreenState extends ConsumerState<PregnancyNamesScreen> {
                   ),
                 ]),
                 const SizedBox(height: HallySpace.sm),
+                if (names.liked.isNotEmpty)
+                  Center(
+                    child: TextButton.icon(
+                      key: const Key('names.ideas'),
+                      onPressed: _busy || _thinking ? null : _findIdeas,
+                      icon: _thinking
+                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(HallyIcons.sparkle, size: 18),
+                      label: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Flexible(child: Text(l10n.namesIdeas)),
+                        if (!plus) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: HallyColors.softOf(HallyColors.cherry, theme.brightness),
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                            child: Text(l10n.planColPlus, style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w800)),
+                          ),
+                        ],
+                      ]),
+                    ),
+                  ),
                 Center(
                   child: TextButton.icon(
                     key: const Key('names.add'),
@@ -659,6 +736,7 @@ String? _originLabel(AppLocalizations l10n, String origin) => switch (origin) {
       'el' => l10n.namesOriginEl,
       'la' => l10n.namesOriginLa,
       'family' => l10n.namesOriginFamily,
+      'ai' => l10n.namesOriginIdea,
       _ => null,
     };
 

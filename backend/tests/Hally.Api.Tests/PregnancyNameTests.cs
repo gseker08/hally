@@ -115,4 +115,46 @@ public class PregnancyNameTests(HallyApiFactory api)
         (await mert.DeleteAsync($"{n}/names/added?baby=0&name=ADA")).StatusCode.Should().Be(HttpStatusCode.OK);
         (await guler.GetFromJsonAsync<NamesBody>($"{n}/names"))!.Added.Should().BeEmpty();
     }
+
+    [Fact]
+    public async Task Name_ideas_are_plus_send_only_names_and_drop_what_the_model_got_wrong()
+    {
+        var (guler, _, _, ayse, _, f, n) = await FamilyAsync();
+        var familyId = Guid.Parse(f.Split('/').Last());
+        (await ayse.PostAsJsonAsync($"{n}/names/ideas", new { baby = 0 })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        var none = await guler.PostAsJsonAsync($"{n}/names/ideas", new { baby = 0 });
+        none.StatusCode.Should().Be(HttpStatusCode.PaymentRequired);
+        (await none.Content.ReadFromJsonAsync<PlanLimitBody>())!.Trigger.Should().Be("name_ideas");
+
+        await guler.MakePlusAsync(familyId);
+        (await guler.PostAsJsonAsync($"{n}/names/ideas", new { baby = 0 })).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, "like a few first");
+
+        await VoteAsync(guler, n, "Defne", true);
+        await VoteAsync(guler, n, "Ela", false);
+        try
+        {
+            api.Chat.Respond = _ => new Hally.Infrastructure.Ai.ChatCompletion(
+                "Here you go: {\"names\":[{\"name\":\"nehir\",\"meaning\":\"Akarsu\"},{\"name\":\"Ela\",\"meaning\":\"x\"},"
+                + "{\"name\":\"Defne\"},{\"name\":\"R2D2\"},{\"name\":\"Nehir\"},{\"name\":\"İpek\",\"meaning\":\"İpek\"}]}", [], 10, 5);
+            var res = await guler.PostAsJsonAsync($"{n}/names/ideas", new { baby = 0, sex = "girl" });
+            res.EnsureSuccessStatusCode();
+            var ideas = (await res.Content.ReadFromJsonAsync<NameIdeasBody>())!;
+            ideas.Names.Should().Equal(new NameIdeaBody("Nehir", "Akarsu"), new NameIdeaBody("İpek", "İpek"));
+
+            var sent = string.Join("\n", api.Chat.Calls.Last().Select(t => t.Content));
+            sent.Should().Contain("Defne").And.Contain("Ela").And.Contain("girl");
+            sent.Should().NotContain("Fıstık", "nothing about the pregnancy goes to the AI service").And.NotContain("Güler");
+        }
+        finally
+        {
+            api.Chat.Respond = _ => throw new Hally.Infrastructure.Ai.AiUnavailableException("not configured in this test");
+        }
+
+        var noConsent = await api.SignInAsync(Email(), "Can", aiConsent: false);
+        (await noConsent.PostAsJsonAsync($"{n}/names/ideas", new { baby = 0 })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
 }
+
+public record NameIdeaBody(string Name, string? Meaning);
+public record NameIdeasBody(List<NameIdeaBody> Names);

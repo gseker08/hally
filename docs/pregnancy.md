@@ -58,3 +58,11 @@ Week = completed weeks from `280 − daysLeft` (so 112 days left = 24+0). Hally 
 1. Server (this) · 2. App: wizard, add, sharing, profile switcher, Bebeğimiz Today, week by week ·
 3. Check-ups, prep templates, help list, "Nasılsın?" · 4. Role views, load balance ·
 5. Birth: baby log (diaper), night rota, vaccine reminders · 6. Privacy/KVKK texts, all languages, Plus limits.
+
+## İsim bulalım
+
+- The name list ships with the app (`mobile/assets/pregnancy/names.json`, `reviewed: false` until a name expert reads it).
+- The server keeps each person's likes/passes (`pregnancy_name_votes`, private to that person), the family's own additions and
+  the decision (`Pregnancy.ChosenNames`). Matches need two of the voters (the pregnant person and Full viewers).
+- "Benzer isimler" (Plus, `PaywallTriggers.NameIdeas`, AI consent): `POST .../names/ideas` sends only the caller's liked and
+  seen names, the sex filter and the language to the chat model; 10 requests per person per day; ideas are not stored.

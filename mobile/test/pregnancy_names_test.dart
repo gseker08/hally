@@ -13,7 +13,9 @@ import 'package:hally/core/auth/auth_repository.dart';
 import 'package:hally/core/design/theme.dart';
 import 'package:hally/features/expecting/pregnancy.dart';
 import 'package:hally/features/expecting/pregnancy_names.dart';
+import 'package:hally/features/billing/billing_repository.dart';
 import 'package:hally/features/family/family_repository.dart';
+import 'package:hally/features/privacy/ai_consent.dart';
 import 'package:hally/l10n/gen/app_localizations.dart';
 
 const _me = Me(id: 'u1', displayName: 'Güler', locale: 'tr', families: [FamilyRef(id: 'f1', name: 'Yılmaz')]);
@@ -70,6 +72,17 @@ class _Names implements PregnancyNamesRepository {
   final added = <(String, bool)>[];
   String? chosen;
   final chooses = <(int, String?, bool)>[];
+  final ideaCalls = <(int, BabyNameSex?)>[];
+  List<BabyNameEntry> ideaNames = const [
+    BabyNameEntry(name: 'Nilsu', sex: BabyNameSex.girl, origin: 'ai', meanings: {'tr': 'Nil nehrinin suyu'}),
+    BabyNameEntry(name: 'Derya', sex: BabyNameSex.girl, origin: 'ai', meanings: {'tr': 'Deniz, okyanus'}),
+  ];
+
+  @override
+  Future<List<BabyNameEntry>> ideas(String f, String p, int baby, {BabyNameSex? sex, required String lang}) async {
+    ideaCalls.add((baby, sex));
+    return ideaNames;
+  }
 
   PregnancyNames _now(int baby) => PregnancyNames(
         baby: baby,
@@ -125,7 +138,15 @@ List<BabyNameEntry> _list() {
   return [for (final n in raw['names'] as List) BabyNameEntry.fromJson(n as Map<String, dynamic>)];
 }
 
-List<Override> _overrides(_Names names, {int babies = 1}) => [
+class _Consented extends AiConsentController {
+  @override
+  Future<bool> build() async => true;
+}
+
+List<Override> _overrides(_Names names, {int babies = 1, bool plus = true}) => [
+      aiConsentProvider.overrideWith(_Consented.new),
+      planLimitsProvider
+          .overrideWithValue(PlanLimits(maxAdults: 6, scansPerWeek: 0, scansPerMonth: 0, activeShareLinks: 0, remindersPerItem: 5, nameIdeas: plus)),
       meProvider.overrideWith((ref) async => _me),
       familyProvider.overrideWith((ref, id) async => _family),
       pregnancyRepositoryProvider.overrideWithValue(_Pregnancies([_pregnancy(babies: babies)])),
@@ -350,5 +371,28 @@ void main() {
     await tester.tap(find.byKey(const Key('names.decide.Defne')));
     await tester.pumpAndSettle();
     await _shot(tester, '10-karar-koyu');
+  });
+
+  testWidgets('Benzer isimler: ideas come on top of the cards and a swipe is an ordinary vote', (tester) async {
+    _phone(tester);
+    final names = _Names(mine: [('Defne', true)]);
+    await tester.pumpWidget(_app(_overrides(names, plus: false)));
+    await tester.pumpAndSettle();
+    expect(find.text('Plus'), findsOneWidget, reason: 'free families see it is a Plus feature');
+    await _shot(tester, '12-benzer-isimler-plus-acik');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(_app(_overrides(names)));
+    await tester.pumpAndSettle();
+    expect(find.text('Plus'), findsNothing);
+    await tester.tap(find.byKey(const Key('names.ideas')));
+    await tester.pumpAndSettle();
+    expect(names.ideaCalls.single, (0, null));
+    expect(_cardName(tester), 'Nilsu');
+    expect(find.textContaining('Hally önerisi'), findsOneWidget);
+    await _shot(tester, '11-benzer-isimler-acik');
+    await tester.tap(find.byKey(const Key('names.like')));
+    await tester.pumpAndSettle();
+    expect(names.mine.last, ('Nilsu', true));
+    expect(_cardName(tester), 'Derya');
   });
 }

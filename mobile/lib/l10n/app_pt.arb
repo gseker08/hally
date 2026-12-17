@@ -3363,5 +3363,13 @@
   "namesFilterClear": "Limpar",
   "namesFilterApply": "Aplicar",
   "pregnancyNameInvalid": "Confira o nome: só letras, espaços e apóstrofos.",
-  "pregnancyNamesFull": "São muitos nomes. Desfaça alguns primeiro."
+  "pregnancyNamesFull": "São muitos nomes. Desfaça alguns primeiro.",
+  "namesIdeas": "Nomes parecidos com os que curti",
+  "namesIdeasNone": "Nenhuma ideia nova agora. Curta mais alguns nomes e tente de novo.",
+  "namesIdeasNeedLikes": "Curta alguns nomes primeiro para acharmos parecidos.",
+  "namesIdeasLimit": "Chega de ideias por hoje. Volte amanhã.",
+  "namesOriginIdea": "Sugestão do Hally",
+  "paywallNameIdeas": "Sugestões de nomes vêm com o Hally Plus",
+  "planRowNameIdeasTitle": "Sugestões de nomes",
+  "planRowNameIdeasHint": "Escolher o nome"
 }

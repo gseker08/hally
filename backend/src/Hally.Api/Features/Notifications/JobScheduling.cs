@@ -28,6 +28,7 @@ public static class JobScheduling
         services.AddScoped<Expecting.PregnancyService>();
         services.AddScoped<Expecting.PregnancyKickService>();
         services.AddScoped<Expecting.PregnancyNameService>();
+        services.AddScoped<Expecting.PregnancyNameIdeaService>();
         services.AddScoped<Expecting.PregnancyCheckupService>();
         services.AddScoped<Expecting.PregnancyPrepService>();
         services.AddScoped<Expecting.PregnancyHelpService>();

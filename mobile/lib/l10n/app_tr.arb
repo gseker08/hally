@@ -7588,5 +7588,13 @@
   "namesFilterClear": "Temizle",
   "namesFilterApply": "Uygula",
   "pregnancyNameInvalid": "Bu ismi kontrol et: yalnızca harf, boşluk ve kesme işareti olabilir.",
-  "pregnancyNamesFull": "Çok fazla isim oldu. Önce birkaçını geri al."
+  "pregnancyNamesFull": "Çok fazla isim oldu. Önce birkaçını geri al.",
+  "namesIdeas": "Beğendiklerime benzer isimler",
+  "namesIdeasNone": "Şu an yeni bir öneri çıkmadı. Biraz daha isim beğenip tekrar dene.",
+  "namesIdeasNeedLikes": "Önce birkaç isim beğen, ona göre benzerlerini bulalım.",
+  "namesIdeasLimit": "Bugünlük bu kadar öneri. Yarın yeniden bakabilirsin.",
+  "namesOriginIdea": "Hally önerisi",
+  "paywallNameIdeas": "Benzer isim önerileri Hally Plus ile",
+  "planRowNameIdeasTitle": "Benzer isim önerileri",
+  "planRowNameIdeasHint": "İsim bulalım"
 }
