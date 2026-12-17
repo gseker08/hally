@@ -60,7 +60,7 @@ class _Pregnancies implements PregnancyRepository {
 
 /// Keeps one person's swipes; [partner] is what the other parent liked (never shown, only matched).
 class _Names implements PregnancyNamesRepository {
-  _Names({this.voters = 1, Set<String>? partner, List<(String, bool)>? mine, this.chosen})
+  _Names({this.voters = 1, Set<String>? partner, List<(String, bool)>? mine})
       : partner = partner ?? {},
         mine = mine ?? [];
 
@@ -219,7 +219,7 @@ void main() {
 
   test('the deck: added names first, swiped names never again, filters and family names', () {
     final all = _list();
-    final names = PregnancyNames(baby: 0, mine: const [('Defne', false), ('Ada', true)], added: const [('Nehir Su', false)]);
+    const names = PregnancyNames(baby: 0, mine: [('Defne', false), ('Ada', true)], added: [('Nehir Su', false)]);
     final deck = babyNameDeck(all: all, names: names, filter: const BabyNameFilter(), familyKeys: {'ela'}, seed: 'p1:0');
     expect(deck.first.name, 'Nehir Su');
     expect(deck.first.origin, 'family');
