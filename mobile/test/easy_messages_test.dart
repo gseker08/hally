@@ -302,7 +302,8 @@ Future<void> _loadFonts() async {
     await loader.load();
   }
 
-  await family('Plus Jakarta Sans', [for (final w in [400, 500, 600, 700, 800]) 'assets/fonts/PlusJakartaSans-$w.ttf']);
+  await family('Figtree', [for (final w in [400, 500, 600, 700, 800]) 'assets/fonts/Figtree-$w.ttf']);
+  await family('Hally Lira', [for (final w in [400, 500, 600, 700, 800]) 'assets/fonts/HallyLira-$w.ttf']);
   await family('PhosphorLight', ['assets/fonts/PhosphorLight.ttf']);
   final flutterRoot = Platform.environment['FLUTTER_ROOT'];
   if (flutterRoot != null) await family('MaterialIcons', ['$flutterRoot/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);

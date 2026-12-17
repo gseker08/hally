@@ -41,18 +41,23 @@ ThemeData buildHallyTheme(Brightness brightness) {
     outlineVariant: line,
   );
 
-  final base = ThemeData(useMaterial3: true, colorScheme: scheme, fontFamily: HallyFonts.body);
+  final base = ThemeData(
+    useMaterial3: true,
+    colorScheme: scheme,
+    fontFamily: HallyFonts.body,
+    fontFamilyFallback: HallyFonts.fallback,
+  );
   TextStyle? display(TextStyle? s, FontWeight w, {double? spacing}) =>
       s?.copyWith(fontFamily: HallyFonts.display, fontWeight: w, color: ink, letterSpacing: spacing);
   final text = base.textTheme
       .apply(bodyColor: ink, displayColor: ink)
       .copyWith(
-        displayMedium: display(base.textTheme.displayMedium, FontWeight.w800, spacing: -1.2),
-        displaySmall: display(base.textTheme.displaySmall, FontWeight.w800, spacing: -0.8),
-        headlineLarge: display(base.textTheme.headlineLarge, FontWeight.w800, spacing: -0.6),
-        headlineMedium: display(base.textTheme.headlineMedium, FontWeight.w800, spacing: -0.5),
-        headlineSmall: display(base.textTheme.headlineSmall, FontWeight.w800, spacing: -0.3),
-        titleLarge: display(base.textTheme.titleLarge, FontWeight.w800, spacing: -0.2),
+        displayMedium: display(base.textTheme.displayMedium, FontWeight.w700, spacing: -1.2),
+        displaySmall: display(base.textTheme.displaySmall, FontWeight.w700, spacing: -0.8),
+        headlineLarge: display(base.textTheme.headlineLarge, FontWeight.w700, spacing: -0.6),
+        headlineMedium: display(base.textTheme.headlineMedium, FontWeight.w700, spacing: -0.5),
+        headlineSmall: display(base.textTheme.headlineSmall, FontWeight.w700, spacing: -0.3),
+        titleLarge: display(base.textTheme.titleLarge, FontWeight.w700, spacing: -0.2),
         titleMedium: base.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600, color: ink),
         titleSmall: base.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600, color: ink),
         bodyLarge: base.textTheme.bodyLarge?.copyWith(height: 1.45, color: ink),
@@ -68,7 +73,7 @@ ThemeData buildHallyTheme(Brightness brightness) {
   // "Sıcak ışık": main actions are pills with a soft cherry glow underneath.
   const pillShape = StadiumBorder();
   final buttonGlow = (dark ? HallyColors.cherryStrongDark : HallyColors.cherryStrong).withValues(alpha: dark ? 0.35 : 0.5);
-  const buttonText = TextStyle(fontFamily: HallyFonts.body, fontWeight: FontWeight.w600, fontSize: 16);
+  const buttonText = TextStyle(fontFamily: HallyFonts.body, fontFamilyFallback: HallyFonts.fallback, fontWeight: FontWeight.w600, fontSize: 16);
 
   return base.copyWith(
     scaffoldBackgroundColor: dark ? HallyColors.canvasDark : HallyColors.canvas,

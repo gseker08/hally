@@ -184,7 +184,8 @@ Future<void> _loadFonts() async {
     await loader.load();
   }
 
-  await family('Plus Jakarta Sans', [for (final w in [400, 500, 600, 700, 800]) 'assets/fonts/PlusJakartaSans-$w.ttf']);
+  await family('Figtree', [for (final w in [400, 500, 600, 700, 800]) 'assets/fonts/Figtree-$w.ttf']);
+  await family('Hally Lira', [for (final w in [400, 500, 600, 700, 800]) 'assets/fonts/HallyLira-$w.ttf']);
   await family('Bricolage Grotesque', ['assets/fonts/BricolageGrotesque-800.ttf']);
   await family('PhosphorLight', ['assets/fonts/PhosphorLight.ttf']);
   final flutterRoot = Platform.environment['FLUTTER_ROOT'];

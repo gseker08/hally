@@ -221,9 +221,14 @@ class _CareCostSummaryScreenState extends ConsumerState<CareCostSummaryScreen> {
 
 /// The month's summary as a one-page PDF (fonts from the app so Turkish letters print).
 Future<Uint8List> buildCareCostPdf(AppLocalizations l10n, String locale, String name, CostSummary s) async {
-  final regular = pw.Font.ttf(await rootBundle.load('assets/fonts/PlusJakartaSans-400.ttf'));
-  final bold = pw.Font.ttf(await rootBundle.load('assets/fonts/PlusJakartaSans-700.ttf'));
-  final doc = pw.Document(theme: pw.ThemeData.withFont(base: regular, bold: bold));
+  final regular = pw.Font.ttf(await rootBundle.load('assets/fonts/Figtree-400.ttf'));
+  final bold = pw.Font.ttf(await rootBundle.load('assets/fonts/Figtree-700.ttf'));
+  // Figtree has no ₺: the lira-only faces fill it in.
+  final lira = [
+    pw.Font.ttf(await rootBundle.load('assets/fonts/HallyLira-400.ttf')),
+    pw.Font.ttf(await rootBundle.load('assets/fonts/HallyLira-700.ttf')),
+  ];
+  final doc = pw.Document(theme: pw.ThemeData.withFont(base: regular, bold: bold, fontFallback: lira));
   final money = NumberFormat.currency(locale: locale, symbol: '₺', decimalDigits: 2);
   final month = DateFormat.yMMMM(locale).format(DateTime.parse('${s.month}-01'));
   doc.addPage(pw.Page(
