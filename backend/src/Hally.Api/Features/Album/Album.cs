@@ -128,7 +128,13 @@ public class AlbumService(HallyDbContext db, IDocumentStore store, Billing.Entit
                 throw new NotFoundException("child.not_found", "Child not found.");
             }
 
-            row.Photo.Tag(childIds, now);
+            // A caregiver tags only the children they look after, and leaves the tags of the others as they are.
+            if (!childIds.All(c => access.SeesChild(c) || row.Photo.ChildIds.Contains(c)))
+            {
+                throw new NotFoundException("child.not_found", "Child not found.");
+            }
+
+            row.Photo.Tag(childIds.Union(row.Photo.ChildIds.Where(c => !access.SeesChild(c))).ToList(), now);
         }
 
         await db.SaveChangesAsync(ct);

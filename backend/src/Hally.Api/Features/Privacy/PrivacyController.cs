@@ -86,6 +86,17 @@ public class PrivacyController(
             var family = await db.Families.AsNoTracking().Include(f => f.Members).Include(f => f.Children).FirstAsync(f => f.Id == familyId, ct);
             var memberIds = family.Members.Select(m => m.UserId).ToList();
             var names = await db.Users.AsNoTracking().Where(u => memberIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.DisplayName, ct);
+
+            // The file holds what this person can see in the app, not more: a caregiver or relative gets their children,
+            // their tasks and those children's events, and nothing of the family once their access has ended.
+            var member = family.Members.First(m => m.UserId == userId);
+            var access = FamilyAccessInfo.For(member);
+            var open = member.HasAccess(clock.GetUtcNow());
+            var parent = access.IsParent;
+            var tasks = !open ? [] : (await db.Tasks.AsNoTracking().Where(t => t.FamilyId == familyId).OrderBy(t => t.CreatedAt).ToListAsync(ct))
+                .Where(t => access.SeesTask(t.ChildIds, t.AssigneeUserId, userId, t.CreatedByUserId)).ToList();
+            var events = !open ? [] : (await db.Events.AsNoTracking().Where(e => e.FamilyId == familyId).OrderBy(e => e.StartsAt).ToListAsync(ct))
+                .Where(e => access.SeesTagged(e.ChildIds)).ToList();
             families.Add(new
             {
                 family.Id,
@@ -93,20 +104,18 @@ public class PrivacyController(
                 family.TimeZoneId,
                 family.CreatedAt,
                 Members = family.Members.Select(m => new { Name = names.GetValueOrDefault(m.UserId), m.Role, Me = m.UserId == userId }),
-                Children = family.Children.Select(c => new { c.FirstName, c.BirthYear }),
-                Tasks = await db.Tasks.AsNoTracking().Where(t => t.FamilyId == familyId).OrderBy(t => t.CreatedAt)
-                    .Select(t => new { t.Title, t.Notes, t.DueAt, t.AllDay, t.State, t.CreatedAt, t.CompletedAt, AssignedToMe = t.AssigneeUserId == userId })
-                    .ToListAsync(ct),
-                Events = await db.Events.AsNoTracking().Where(e => e.FamilyId == familyId).OrderBy(e => e.StartsAt)
-                    .Select(e => new { e.Title, e.StartsAt, e.EndsAt, e.AllDay, e.Location, e.CreatedAt })
-                    .ToListAsync(ct),
-                Reminders = await db.Reminders.AsNoTracking().Where(r => r.FamilyId == familyId).OrderBy(r => r.FireAt)
+                Children = family.Children.Where(c => open && access.SeesChild(c.Id)).Select(c => new { c.FirstName, c.BirthYear }),
+                Tasks = tasks.Select(t => new { t.Title, t.Notes, t.DueAt, t.AllDay, t.State, t.CreatedAt, t.CompletedAt, AssignedToMe = t.AssigneeUserId == userId }),
+                Events = events.Select(e => new { e.Title, e.StartsAt, e.EndsAt, e.AllDay, e.Location, e.CreatedAt }),
+                Reminders = await db.Reminders.AsNoTracking()
+                    .Where(r => r.FamilyId == familyId && (r.RecipientUserId == userId || r.CreatedByUserId == userId || (parent && r.RecipientUserId == null)))
+                    .OrderBy(r => r.FireAt)
                     .Select(r => new { r.Target, r.FireAt, r.Status, ForEveryone = r.RecipientUserId == null })
                     .ToListAsync(ct),
-                Captures = await db.Captures.AsNoTracking().Where(c => c.FamilyId == familyId).OrderBy(c => c.CreatedAt)
+                Captures = await db.Captures.AsNoTracking().Where(c => c.FamilyId == familyId && (parent || c.CreatedByUserId == userId)).OrderBy(c => c.CreatedAt)
                     .Select(c => new { c.Source, c.Text, c.Summary, c.Status, c.CreatedAt, ByMe = c.CreatedByUserId == userId, OriginalStored = c.StorageKey != null })
                     .ToListAsync(ct),
-                HelperLinks = await db.ShareLinks.AsNoTracking().Where(l => l.FamilyId == familyId).OrderBy(l => l.CreatedAt)
+                HelperLinks = await db.ShareLinks.AsNoTracking().Where(l => l.FamilyId == familyId && (parent || l.CreatedByUserId == userId)).OrderBy(l => l.CreatedAt)
                     .Select(l => new { l.Kind, l.Day, l.CreatedAt, l.ExpiresAt, l.RevokedAt, l.OpenCount })
                     .ToListAsync(ct),
                 MySharedCalendarEvents = await db.ExternalEvents.AsNoTracking().Where(x => x.FamilyId == familyId && x.OwnerUserId == userId).OrderBy(x => x.StartsAt)
@@ -117,12 +126,12 @@ public class PrivacyController(
                 MyLocationSharing = await db.LocationShares.AsNoTracking()
                     .Where(s => s.FamilyId == familyId && s.Kind == Hally.Domain.Location.LocationSubject.Member && s.SubjectId == userId)
                     .Select(s => new { s.Enabled, s.Until, s.Latitude, s.Longitude, s.AccuracyMeters, s.BatteryPercent, s.PositionAt }).FirstOrDefaultAsync(ct),
-                Places = await db.Places.AsNoTracking().Where(p => p.FamilyId == familyId).OrderBy(p => p.CreatedAt)
+                Places = await db.Places.AsNoTracking().Where(p => p.FamilyId == familyId && open).OrderBy(p => p.CreatedAt)
                     .Select(p => new { p.Name, p.Emoji, p.Latitude, p.Longitude, p.RadiusMeters }).ToListAsync(ct),
                 MyPlaceVisits = await db.PlaceVisits.AsNoTracking()
                     .Where(v => v.FamilyId == familyId && v.Kind == Hally.Domain.Location.LocationSubject.Member && v.SubjectId == userId).OrderBy(v => v.At)
                     .Join(db.Places, v => v.PlaceId, p => p.Id, (v, p) => new { Place = p.Name, v.Transition, v.At }).ToListAsync(ct),
-                Subscription = await db.Subscriptions.AsNoTracking().Where(s => s.FamilyId == familyId)
+                Subscription = await db.Subscriptions.AsNoTracking().Where(s => s.FamilyId == familyId && parent)
                     .Select(s => new { s.Source, s.ProductId, s.StartedAt, s.ExpiresAt, s.WillRenew })
                     .FirstOrDefaultAsync(ct),
             });

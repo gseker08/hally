@@ -75,6 +75,15 @@ public class AlbumTests(HallyApiFactory api)
         (await parent.GetFromJsonAsync<List<AlbumPhotoBody>>($"{f}/album?childId={ela.Id}"))!.Select(p => p.Id).Should().Equal(cakeId);
         (await parent.GetFromJsonAsync<List<AlbumPhotoBody>>($"{f}/album?favorites=true"))!.Select(p => p.Id).Should().Equal(cakeId);
 
+        // A caregiver for Can only: they can't tag Ela, and tagging Can keeps Ela's tag.
+        var can = (await (await parent.PostIdempotentAsync($"{f}/children", new { firstName = "Can" })).Content.ReadFromJsonAsync<ChildBody>())!;
+        var (sitter, _) = await JoinAsync(parent, f, "Zeynep", new { role = "caregiver", childIds = new[] { can.Id } });
+        var parkId = album[0].Id;
+        (await sitter.PutAsJsonAsync($"{f}/album/{parkId}", new { childIds = new[] { ela.Id } })).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await sitter.PutAsJsonAsync($"{f}/album/{cakeId}", new { childIds = new[] { can.Id } })).EnsureSuccessStatusCode();
+        (await parent.GetFromJsonAsync<List<AlbumPhotoBody>>($"{f}/album?childId={ela.Id}"))!.Select(p => p.Id).Should().Equal(cakeId);
+        (await parent.GetFromJsonAsync<List<AlbumPhotoBody>>($"{f}/album?childId={can.Id}"))!.Select(p => p.Id).Should().Equal(cakeId);
+
         // "Albümden çıkar": a relative who did not send it cannot; a parent can, the message stays and the photo does not come back.
         (await grandma.DeleteAsync($"{f}/album/{cakeId}")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await parent.DeleteAsync($"{f}/album/{cakeId}")).StatusCode.Should().Be(HttpStatusCode.NoContent);

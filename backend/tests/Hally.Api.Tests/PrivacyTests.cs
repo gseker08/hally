@@ -149,6 +149,32 @@ public class PrivacyTests(HallyApiFactory api)
     }
 
     [Fact]
+    public async Task A_caregivers_export_has_only_their_children_and_tasks()
+    {
+        var (owner, _, familyId, _) = await Couple();
+        var f = $"/api/v1/families/{familyId}";
+        var ela = (await (await owner.PostIdempotentAsync($"{f}/children", new { firstName = "Ela" })).Content.ReadFromJsonAsync<ChildBody>())!;
+        var can = (await (await owner.PostIdempotentAsync($"{f}/children", new { firstName = "Cankat" })).Content.ReadFromJsonAsync<ChildBody>())!;
+        var invite = (await (await owner.PostIdempotentAsync($"{f}/invitations", new { role = "caregiver", childIds = new[] { can.Id } }))
+            .Content.ReadFromJsonAsync<InvitationBody>())!;
+        var nanny = await api.SignInAsync(Email(), "Zeynep");
+        (await nanny.PostIdempotentAsync($"/api/v1/invitations/{invite.Token}/accept", null)).EnsureSuccessStatusCode();
+        await owner.PostIdempotentAsync($"{f}/tasks", new { title = "Aile bütçesi", notes = "Maaş notu", allDay = false });
+        await owner.PostIdempotentAsync($"{f}/tasks", new { title = "Ela'nın ödevi", allDay = false, childIds = new[] { ela.Id } });
+        await owner.PostIdempotentAsync($"{f}/tasks", new { title = "Mama hazırla", allDay = false, childIds = new[] { can.Id } });
+        var start = api.Clock.GetUtcNow().AddDays(1);
+        await owner.PostIdempotentAsync($"{f}/events", new { title = "Ela'nın psikoloğu", startsAt = start, endsAt = start.AddHours(1), allDay = false, childIds = new[] { ela.Id } });
+        await owner.PostIdempotentAsync($"{f}/events", new { title = "Yüzme kursu", startsAt = start, endsAt = start.AddHours(1), allDay = false, childIds = new[] { can.Id } });
+
+        using var doc = JsonDocument.Parse(await nanny.GetStringAsync("/api/v1/me/export"));
+        var family = doc.RootElement.GetProperty("families")[0];
+        family.GetProperty("children").EnumerateArray().Select(c => c.GetProperty("firstName").GetString()).Should().Equal("Cankat");
+        family.GetProperty("tasks").EnumerateArray().Select(t => t.GetProperty("title").GetString()).Should().Equal("Mama hazırla");
+        family.GetProperty("events").EnumerateArray().Select(e => e.GetProperty("title").GetString()).Should().Equal("Yüzme kursu");
+        doc.RootElement.GetRawText().Should().NotContain("Maaş notu");
+    }
+
+    [Fact]
     public async Task Privacy_info_does_not_claim_no_training_unless_configured()
     {
         var info = await api.CreateClient().GetFromJsonAsync<JsonElement>("/api/v1/privacy");
