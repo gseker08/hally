@@ -310,6 +310,8 @@
   "pregnancy.firstKick.title": "{baby}가 처음으로 움직였어요!",
   "pregnancy.help.added.title": "{by} 님이 도움 목록에 추가했어요",
   "pregnancy.help.taken.title": "{by} 님이 맡았어요",
+  "pregnancy.nameMatch.body": "{baby} 이름으로 둘 다 골랐어요. 이름 찾기에서 정해 보세요.",
+  "pregnancy.nameMatch.title": "둘 다 {name}을(를) 좋아해요",
   "pregnancy.ourBaby": "우리 아기",
   "pregnancy.prep.assigned.title": "{by} 님이 준비할 일을 맡겼어요",
   "pregnancy.prep.bag.baby": "*배냇저고리와 바디슈트(3-4벌)|*우주복과 모자|*속싸개|*양말과 손싸개|신생아 기저귀와 물티슈|*카시트",

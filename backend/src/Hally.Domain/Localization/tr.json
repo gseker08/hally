@@ -310,6 +310,8 @@
   "pregnancy.firstKick.title": "{baby} ilk kez kıpırdadı!",
   "pregnancy.help.added.title": "{by} yardım listesine ekledi",
   "pregnancy.help.taken.title": "{by} üstlendi",
+  "pregnancy.nameMatch.body": "{baby} için ikiniz de beğendiniz. Karar vermek için İsim bulalım'a bak.",
+  "pregnancy.nameMatch.title": "Bir isimde buluştunuz: {name}",
   "pregnancy.ourBaby": "Bebeğimiz",
   "pregnancy.prep.assigned.title": "{by} sana bir hazırlık işi verdi",
   "pregnancy.prep.bag.baby": "*Zıbın ve body (3-4 takım)|*Tulum ve şapka|*Battaniye|*Çorap ve eldiven|Yenidoğan bezi ve ıslak mendil|*Ana kucağı / oto koltuğu",

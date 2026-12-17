@@ -43,6 +43,7 @@ class Pregnancy {
     this.babyCount = 1,
     this.nicknames = const [],
     this.bornChildIds = const [],
+    this.chosenNames = const [],
   });
 
   factory Pregnancy.fromJson(Map<String, dynamic> j) => Pregnancy(
@@ -66,6 +67,7 @@ class Pregnancy {
           for (final n in (j['nicknames'] as List?) ?? [j['nickname']]) n as String?
         ],
         bornChildIds: [for (final c in (j['bornChildIds'] as List?) ?? const []) c as String],
+        chosenNames: [for (final c in (j['chosenNames'] as List?) ?? const []) c as String?],
         sharing: j['sharing'] == null
             ? null
             : {
@@ -116,7 +118,16 @@ class Pregnancy {
   /// Every child profile made at the birth (twins: two).
   final List<String> bornChildIds;
 
+  /// The name decided in "İsim bulalım", one per baby (full view only; null or empty = not yet).
+  final List<String?> chosenNames;
+
   bool get full => view == PregnancyView.full;
+
+  /// The decided name of baby [index] (0-based), or null.
+  String? chosenNameOf(int index) {
+    final n = index < chosenNames.length ? chosenNames[index]?.trim() : null;
+    return (n?.isNotEmpty ?? false) ? n : null;
+  }
 
   bool get multiple => babyCount > 1;
 

@@ -33,6 +33,8 @@ String pregnancyErrorText(AppLocalizations l10n, Object error) => switch (error 
       'pregnancy.consent_required' => l10n.pregnancyConsentRequired,
       'health.consent_required' => l10n.pregnancyBornHealthConsentRequired,
       'pregnancy.exists' => l10n.pregnancyExists,
+      'pregnancy.name_invalid' => l10n.pregnancyNameInvalid,
+      'pregnancy.names_full' => l10n.pregnancyNamesFull,
       _ => apiErrorText(l10n, error),
     };
 
@@ -577,6 +579,7 @@ class PregnancyTodayScreen extends ConsumerWidget {
                 _Shortcut('kicks', HallyIcons.heartbeat, HallyModule.health, l10n.pregnancyKicksTitle, '/pregnancy/${p.id}/kicks'),
                 _Shortcut('memories', HallyIcons.bookOpen, HallyModule.kids, l10n.pregnancyMemoriesTitle, '/pregnancy/${p.id}/memories'),
                 _Shortcut('prep', HallyIcons.listChecks, HallyModule.tasks, l10n.pregnancyShortcutPrep, '/pregnancy/${p.id}/prep'),
+                _Shortcut('names', HallyIcons.sparkle, HallyModule.kids, l10n.namesTitle, '/pregnancy/${p.id}/names'),
                 _Shortcut('help', HallyIcons.handHeart, HallyModule.kids, l10n.helpPregShortcut, '/pregnancy/${p.id}/help'),
                 _Shortcut('calendar', HallyIcons.calendarCheck, HallyModule.calendar, l10n.pregnancyShortcutCalendar, '/pregnancy/${p.id}/checkups'),
                 if (p.mine) _Shortcut('sharing', HallyIcons.eye, HallyModule.messages, l10n.pregnancySharingTitle, '/pregnancy/${p.id}/sharing'),
@@ -1175,7 +1178,7 @@ class _BornSheet extends ConsumerStatefulWidget {
 class _BornSheetState extends ConsumerState<_BornSheet> {
   late final int _count = widget.pregnancy.babyCount;
   late final _names = [
-    for (var i = 0; i < _count; i++) TextEditingController(),
+    for (var i = 0; i < _count; i++) TextEditingController(text: widget.pregnancy.chosenNameOf(i) ?? ''),
   ];
   late final _weights = [
     for (var i = 0; i < _count; i++) TextEditingController(),

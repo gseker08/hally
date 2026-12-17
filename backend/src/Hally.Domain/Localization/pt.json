@@ -310,6 +310,8 @@
   "pregnancy.firstKick.title": "{baby} se mexeu pela primeira vez!",
   "pregnancy.help.added.title": "{by} adicionou à lista de ajuda",
   "pregnancy.help.taken.title": "{by} vai cuidar disso",
+  "pregnancy.nameMatch.body": "Os dois escolheram para {baby}. Abra Escolher o nome para decidir.",
+  "pregnancy.nameMatch.title": "Vocês dois gostaram de {name}",
   "pregnancy.ourBaby": "Nosso bebê",
   "pregnancy.prep.assigned.title": "{by} te passou uma tarefa de preparação",
   "pregnancy.prep.bag.baby": "*Bodies e camisetinhas (3-4 conjuntos)|*Macacão e touca|*Manta|*Meias e luvas|Fraldas de recém-nascido e lenços|*Bebê conforto / cadeirinha",

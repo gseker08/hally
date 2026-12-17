@@ -147,6 +147,41 @@ public class Pregnancy : Entity
     private static string? Clean(string? name) => string.IsNullOrWhiteSpace(name) ? null : name.Trim();
 
     /// <summary>The nickname of baby <paramref name="index"/> (0-based), or null when it has none.</summary>
+    /// <summary>"İsim bulalım": the name decided for each baby ("" = not yet). Kept out of the nickname unless they
+    /// choose to show it, so a name can stay a surprise until the birth (then it fills the "Bebek doğdu" form).</summary>
+    public List<string> ChosenNames { get; private set; } = [];
+
+    public string? ChosenNameOf(int index) => ChosenNames.ElementAtOrDefault(index) is { Length: > 0 } n ? n : null;
+
+    /// <summary>Decide (or undecide, with null) the name of one baby; <paramref name="showAsNickname"/> also puts it in
+    /// place of the nickname everyone who sees the pregnancy sees.</summary>
+    public void ChooseName(int baby, string? name, bool showAsNickname)
+    {
+        if (baby < 0 || baby >= BabyCount)
+        {
+            throw new DomainException("pregnancy.baby_invalid", "Choose which baby.");
+        }
+
+        var clean = name is null ? "" : BabyName.Clean(name);
+        var list = Enumerable.Range(0, BabyCount).Select(i => ChosenNames.ElementAtOrDefault(i) ?? "").ToList();
+        list[baby] = clean;
+        ChosenNames = list;
+        if (showAsNickname && clean.Length > 0)
+        {
+            if (BabyCount == 1)
+            {
+                Nickname = clean.Length > MaxNickname ? clean[..MaxNickname] : clean;
+            }
+            else
+            {
+                var nicks = Enumerable.Range(0, BabyCount).Select(i => Nicknames.ElementAtOrDefault(i) ?? "").ToList();
+                nicks[baby] = clean.Length > MaxNickname ? clean[..MaxNickname] : clean;
+                Nicknames = nicks;
+                Nickname = nicks[0].Length > 0 ? nicks[0] : Nickname;
+            }
+        }
+    }
+
     public string? NicknameOf(int index) => Nicknames.ElementAtOrDefault(index) is { Length: > 0 } n ? n : null;
 
     /// <summary>"Kimler görsün?": replaces who sees what. The caller checks that each id is an adult of this family

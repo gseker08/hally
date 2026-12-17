@@ -310,6 +310,8 @@
   "pregnancy.firstKick.title": "{baby} moved for the first time!",
   "pregnancy.help.added.title": "{by} added to the help list",
   "pregnancy.help.taken.title": "{by} is taking this",
+  "pregnancy.nameMatch.body": "You both picked it for {baby}. Open Find a name to decide.",
+  "pregnancy.nameMatch.title": "You both like {name}",
   "pregnancy.ourBaby": "Our baby",
   "pregnancy.prep.assigned.title": "{by} gave you a prep task",
   "pregnancy.prep.bag.baby": "*Vests and bodysuits (3-4 sets)|*Sleepsuit and hat|*Blanket|*Socks and mittens|Newborn nappies and wipes|*Car seat",

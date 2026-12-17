@@ -310,6 +310,8 @@
   "pregnancy.firstKick.title": "{baby} पहली बार हिला!",
   "pregnancy.help.added.title": "{by} ने मदद की सूची में जोड़ा",
   "pregnancy.help.taken.title": "{by} ने यह ज़िम्मा लिया",
+  "pregnancy.nameMatch.body": "आप दोनों ने इसे {baby} के लिए चुना। तय करने के लिए नाम खोजें खोलें।",
+  "pregnancy.nameMatch.title": "आप दोनों को {name} पसंद है",
   "pregnancy.ourBaby": "हमारा बच्चा",
   "pregnancy.prep.assigned.title": "{by} ने आपको तैयारी का एक काम दिया",
   "pregnancy.prep.bag.baby": "*झबला और बॉडीसूट (3-4 सेट)|*स्लीपसूट और टोपी|*कंबल|*मोज़े और दस्ताने|नवजात डायपर और वाइप्स|*कार सीट",

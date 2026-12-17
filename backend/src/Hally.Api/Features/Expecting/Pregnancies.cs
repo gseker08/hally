@@ -48,7 +48,8 @@ public record PregnancyDto(
     DateTimeOffset? ClosedAt = null,
     int BabyCount = 1,
     IReadOnlyList<string?>? Nicknames = null,
-    IReadOnlyList<Guid>? BornChildIds = null);
+    IReadOnlyList<Guid>? BornChildIds = null,
+    IReadOnlyList<string?>? ChosenNames = null);
 
 /// <param name="Consent">The pregnant person's explicit consent (KVKK) for keeping this health data; required.</param>
 /// <param name="Version">Which version of the consent text was shown.</param>
@@ -316,6 +317,8 @@ public class PregnancyService(HallyDbContext db, TimeProvider clock)
         {
             p.Forget(userId);
         }
+
+        await PregnancyNameService.ForgetAsync(db, familyId, userId, ct);
     }
 
     private async Task<Pregnancy> FindVisibleAsync(Guid familyId, Guid id, Guid userId, CancellationToken ct, bool tracked = false)
@@ -358,7 +361,9 @@ public class PregnancyService(HallyDbContext db, TimeProvider clock)
                 mine
                     ? p.FullViewers.Select(v => new PregnancyViewerDto(v, "Full")).Concat(p.CountdownViewers.Select(v => new PregnancyViewerDto(v, "Countdown"))).ToList()
                     : null, p.ClosedAt, p.BabyCount,
-                Enumerable.Range(0, p.BabyCount).Select(p.NicknameOf).ToList(), full ? p.BornChildIds : null);
+                Enumerable.Range(0, p.BabyCount).Select(p.NicknameOf).ToList(), full ? p.BornChildIds : null,
+                // "İsim bulalım": a decided name can be a surprise, so only those who choose names see it.
+                full ? Enumerable.Range(0, p.BabyCount).Select(p.ChosenNameOf).ToList() : null);
         }).ToList();
     }
 }
