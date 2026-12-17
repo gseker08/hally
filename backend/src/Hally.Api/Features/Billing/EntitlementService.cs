@@ -26,6 +26,7 @@ public static class PaywallTriggers
     public const string WeeklyReport = "weekly_report";
     public const string CalendarSync = "calendar_sync";
     public const string NameIdeas = "name_ideas";
+    public const string HealthPhotos = "health_photos";
 }
 
 /// <summary>Thrown when an action needs Family Plus. Mapped to 402 with <c>code</c>, <c>trigger</c> and <c>limit</c>.
@@ -179,6 +180,7 @@ public class EntitlementService(HallyDbContext db, IOptions<BillingOptions> opti
             PaywallTriggers.CalendarSync => limits.CalendarSync,
             PaywallTriggers.AllowListOnly => limits.StrictDeviceControl,
             PaywallTriggers.NameIdeas => limits.NameIdeas,
+            PaywallTriggers.HealthPhotos => limits.HealthPhotos,
             _ => throw new ArgumentOutOfRangeException(nameof(trigger)),
         };
         if (!on)

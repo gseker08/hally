@@ -167,6 +167,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
         'weekly_report' => l10n.paywallWeeklyReport,
         'calendar_sync' => l10n.paywallCalendarSync,
         'name_ideas' => l10n.paywallNameIdeas,
+        'health_photos' => l10n.paywallHealthPhotos,
         'lock_limit' => l10n.paywallLockLimit(catalog.free.lockDaysPerWeek),
         _ => '',
       };
@@ -757,6 +758,7 @@ class _Comparison extends StatelessWidget {
         (HallyIcons.chartLineUp, HallyColors.lavender, l10n.planRowReportTitle, l10n.planRowReportHint, yes(free.weeklyReport), yes(plus.weeklyReport)),
         (HallyIcons.calendarDots, HallyColors.lavender, l10n.planRowCalendarTitle, l10n.planRowCalendarHint, yes(free.calendarSync), yes(plus.calendarSync)),
         (HallyIcons.sparkle, HallyColors.rose, l10n.planRowNameIdeasTitle, l10n.planRowNameIdeasHint, yes(free.nameIdeas), yes(plus.nameIdeas)),
+        (HallyIcons.scan, HallyColors.rose, l10n.planRowHealthPhotosTitle, l10n.planRowHealthPhotosHint, yes(free.healthPhotos), yes(plus.healthPhotos)),
       ]),
       (l10n.paywallGroupTablet, [
         (HallyIcons.hourglassLow, HallyColors.mist, l10n.planRowLockTitle, l10n.planRowLockHint, lock(free), lock(plus)),

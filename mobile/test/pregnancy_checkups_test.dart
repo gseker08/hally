@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hally/core/auth/auth_repository.dart';
@@ -13,6 +14,7 @@ import 'package:hally/core/design/theme.dart';
 import 'package:hally/features/expecting/pregnancy.dart';
 import 'package:hally/features/expecting/pregnancy_checkups.dart';
 import 'package:hally/features/family/family_repository.dart';
+import 'package:hally/features/health/photo_reading.dart';
 import 'package:hally/l10n/gen/app_localizations.dart';
 
 const _members = [
@@ -134,8 +136,9 @@ class _Pregnancies implements PregnancyRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Future<ProviderContainer> _container(_Repo repo, {bool mine = true, String me = 'u1'}) async {
+Future<ProviderContainer> _container(_Repo repo, {bool mine = true, String me = 'u1', List<Override> extra = const []}) async {
   final c = ProviderContainer(overrides: [
+    ...extra,
     meProvider.overrideWith((ref) async => Me(id: me, displayName: me == 'u1' ? 'Güler' : 'Mert', locale: 'tr', families: const [FamilyRef(id: 'f1', name: 'Yılmaz')])),
     familyProvider.overrideWith((ref, id) async => _family),
     pregnancyRepositoryProvider.overrideWithValue(_Pregnancies([_preg(mine: mine)])),
@@ -305,6 +308,43 @@ void main() {
   });
 
   for (final b in Brightness.values) {
+    testWidgets('"Fotoğraftan oku" puts the text read on the phone into the result (${b.name})', (tester) async {
+      _phone(tester);
+      final c = await _container(_Repo(_sample()), extra: [
+        healthPhotoPickerProvider.overrideWithValue((context, {required camera}) async => 'sonuc.jpg'),
+        textReaderProvider.overrideWithValue((path) async => const [
+              TextLine('Hemoglobin', left: 10, top: 10, right: 200, bottom: 40),
+              TextLine('11,8 g/dL', left: 260, top: 12, right: 380, bottom: 40),
+              TextLine('(11,5 - 15,5)', left: 420, top: 11, right: 600, bottom: 41),
+              TextLine('Glukoz (AKŞ)', left: 10, top: 60, right: 200, bottom: 90),
+              TextLine('88 mg/dL', left: 260, top: 61, right: 380, bottom: 90),
+            ]),
+      ]);
+      addTearDown(c.dispose);
+      await tester.pumpWidget(_app(c, const PregnancyCheckupsScreen(familyId: 'f1', pregnancyId: 'p1'), brightness: b));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sonuçlar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Rutin kontrol'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('checkupSheet.readPhoto')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('checkupSheet.readPhoto')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('fotoğraf hiçbir yere gönderilmez'), findsOneWidget);
+      await _shot(tester, '6-fotograftan-oku${b == Brightness.dark ? '-koyu' : ''}');
+      await tester.tap(find.byKey(const Key('photoRead.camera')));
+      await tester.pumpAndSettle();
+      final field = tester.widget<TextField>(find.byKey(const Key('checkupSheet.result')));
+      expect(field.controller!.text, 'Her şey yolunda, tansiyon normal.\nHemoglobin 11,8 g/dL (11,5 - 15,5)\nGlukoz (AKŞ) 88 mg/dL');
+      expect(find.textContaining('Hally yorum yapmaz'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('checkupSheet.result')));
+      await tester.pumpAndSettle();
+      await _shot(tester, '7-okunan-sonuc${b == Brightness.dark ? '-koyu' : ''}');
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+    });
+
     final suffix = b == Brightness.dark ? '-koyu' : '';
     testWidgets('check-up screens render in ${b.name} mode', (tester) async {
       _phone(tester);

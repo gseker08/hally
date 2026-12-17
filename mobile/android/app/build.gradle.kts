@@ -82,6 +82,8 @@ dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     // Ebeveyn kilidi (local_auth) shows the system biometric prompt from a FragmentActivity with an AppCompat theme.
     implementation("androidx.appcompat:appcompat:1.7.0")
+    // On-phone text reading for the vaccine card and test results (model comes with Google Play services).
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
 }
 
 // Firebase settings for push. The file comes from the Firebase console and is kept out of git (public repo);

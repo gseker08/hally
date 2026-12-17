@@ -46,6 +46,7 @@ public class BillingOptions
         CalendarSync = false,
         StrictDeviceControl = false,
         NameIdeas = false,
+        HealthPhotos = false,
     };
 
     /// <summary>Decided 2026-12-11: after 300 messages a month the family sees a calm note and keeps going (no extra
@@ -103,6 +104,7 @@ public class BillingOptions
             CalendarSync = o.CalendarSync,
             StrictDeviceControl = o.StrictDeviceControl,
             NameIdeas = o.NameIdeas,
+            HealthPhotos = o.HealthPhotos,
         };
     }
 }
@@ -126,6 +128,7 @@ public class PlanLimitOptions
     public bool CalendarSync { get; set; } = true;
     public bool StrictDeviceControl { get; set; } = true;
     public bool NameIdeas { get; set; } = true;
+    public bool HealthPhotos { get; set; } = true;
 }
 
 public class ProductOptions

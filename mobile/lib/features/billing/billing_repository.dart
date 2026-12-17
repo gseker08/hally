@@ -25,6 +25,7 @@ class PlanLimits {
     this.calendarSync = true,
     this.strictDeviceControl = true,
     this.nameIdeas = true,
+    this.healthPhotos = true,
   });
 
   factory PlanLimits.fromJson(Map<String, dynamic> j) => PlanLimits(
@@ -43,6 +44,7 @@ class PlanLimits {
         calendarSync: j['calendarSync'] as bool? ?? true,
         strictDeviceControl: j['strictDeviceControl'] as bool? ?? true,
         nameIdeas: j['nameIdeas'] as bool? ?? true,
+        healthPhotos: j['healthPhotos'] as bool? ?? true,
       );
 
   /// A limit of 0 or less means unlimited.
@@ -71,6 +73,9 @@ class PlanLimits {
 
   /// "Benzer isimler" in İsim bulalım.
   final bool nameIdeas;
+
+  /// "Fotoğraftan oku" for vaccine cards and check-up results (read on the phone).
+  final bool healthPhotos;
 }
 
 class Usage {
