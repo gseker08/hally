@@ -139,7 +139,7 @@ class FamilyScreen extends ConsumerWidget {
                               ),
                             ),
                             HallyPill(
-                              label: memberRoleLabel(l10n, m),
+                              label: memberRoleLabel(l10n, m, elderOnly: f.caresOnlyForElders),
                               color: memberRoleColor(m),
                             ),
                             if (m.isCaregiver) const Icon(HallyIcons.caretRight),

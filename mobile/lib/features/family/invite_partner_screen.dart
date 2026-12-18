@@ -108,11 +108,13 @@ class _InvitePartnerScreenState extends ConsumerState<InvitePartnerScreen> {
       AccessPeriod.custom => _customUntil,
     };
     final relative = _role == _Role.relative;
+    final elderOnly = ref.read(familyProvider(widget.familyId)).value?.caresOnlyForElders ?? false;
     return CaregiverAccess(
       until: relative ? null : until,
       childIds: _children.toList(),
       canSeeHealth: _health,
-      kinship: relative ? _kinship : null,
+      // Babaanne, dede… are kinships to children; in an elder-only family a relative is simply "Aile üyesi".
+      kinship: relative ? (elderOnly ? 'Other' : _kinship) : null,
     );
   }
 
@@ -169,7 +171,11 @@ class _InvitePartnerScreenState extends ConsumerState<InvitePartnerScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final children = ref.watch(familyProvider(widget.familyId)).value?.people ?? const <ChildProfile>[];
+    final family = ref.watch(familyProvider(widget.familyId)).value;
+    final children = family?.people ?? const <ChildProfile>[];
+    // A family that looks after an elderly relative only: the cards speak about relatives, the adults are "Bakım
+    // veren", and the phone card pairs the relative's phone (Kolay mod) instead of a child's.
+    final elderOnly = family?.caresOnlyForElders ?? false;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.inviteWhoTitle)),
       body: HallyPage(
@@ -205,8 +211,8 @@ class _InvitePartnerScreenState extends ConsumerState<InvitePartnerScreen> {
             key: const Key('invite.role.parent'),
             icon: HallyIcons.usersThree,
             color: HallyColors.powder,
-            title: l10n.roleParent,
-            body: l10n.inviteRoleParentBody,
+            title: parentRoleLabel(l10n, elderOnly: elderOnly),
+            body: elderOnly ? l10n.inviteRoleCarerBody : l10n.inviteRoleParentBody,
             selected: _role == _Role.parent,
             onTap: () => _change(() => _role = _Role.parent),
           ),
@@ -216,7 +222,7 @@ class _InvitePartnerScreenState extends ConsumerState<InvitePartnerScreen> {
             icon: HallyIcons.personSimple,
             color: HallyColors.butter,
             title: l10n.roleRelative,
-            body: l10n.inviteRoleRelativeBody,
+            body: elderOnly ? l10n.inviteRoleRelativeBodyElder : l10n.inviteRoleRelativeBody,
             selected: _role == _Role.relative,
             // Each card starts with everyone selected: a caregiver's narrower pick must not carry over.
             onTap: () => _change(() {
@@ -230,26 +236,29 @@ class _InvitePartnerScreenState extends ConsumerState<InvitePartnerScreen> {
             icon: HallyIcons.handHeart,
             color: HallyColors.mist,
             title: l10n.roleCaregiver,
-            body: l10n.inviteRoleCaregiverBody,
+            body: elderOnly ? l10n.inviteRoleCaregiverBodyElder : l10n.inviteRoleCaregiverBody,
             selected: _role == _Role.caregiver,
             onTap: () => _change(() {
               if (_role != _Role.caregiver) _children.clear();
               _role = _Role.caregiver;
             }),
           ),
-          const SizedBox(height: HallySpace.sm),
-          _RoleCard(
-            key: const Key('invite.role.child'),
-            icon: HallyIcons.baby,
-            color: HallyColors.apricot,
-            title: l10n.roleChild,
-            body: l10n.inviteRoleChildBody,
-            selected: _role == _Role.child,
-            onTap: () => _change(() => _role = _Role.child),
-          ),
-          if (_role == _Role.child) ...[
+          // Elder-only: the relative's own phone, only once a relative was added (a new one is added from Yakınım).
+          if (!elderOnly || children.isNotEmpty) ...[
+            const SizedBox(height: HallySpace.sm),
+            _RoleCard(
+              key: const Key('invite.role.child'),
+              icon: elderOnly ? HallyIcons.deviceMobile : HallyIcons.baby,
+              color: HallyColors.apricot,
+              title: elderOnly ? l10n.inviteRoleElderPhone : l10n.roleChild,
+              body: elderOnly ? l10n.inviteRoleElderPhoneBody : l10n.inviteRoleChildBody,
+              selected: _role == _Role.child,
+              onTap: () => _change(() => _role = _Role.child),
+            ),
+          ],
+          if (_role == _Role.child && (!elderOnly || children.isNotEmpty)) ...[
             const SizedBox(height: HallySpace.lg),
-            Text(l10n.inviteChildWhich, style: theme.textTheme.titleSmall),
+            Text(elderOnly ? l10n.inviteElderWhich : l10n.inviteChildWhich, style: theme.textTheme.titleSmall),
             const SizedBox(height: HallySpace.sm),
             Wrap(
               spacing: HallySpace.sm,
@@ -265,6 +274,7 @@ class _InvitePartnerScreenState extends ConsumerState<InvitePartnerScreen> {
                       _newChild = false;
                     }),
                   ),
+                if (!elderOnly)
                 ChoiceChip(
                   key: const Key('invite.kid.new'),
                   avatar: const Icon(HallyIcons.plus, size: 18),
@@ -276,7 +286,7 @@ class _InvitePartnerScreenState extends ConsumerState<InvitePartnerScreen> {
                 ),
               ],
             ),
-            if (_newChild || children.isEmpty) ...[
+            if (!elderOnly && (_newChild || children.isEmpty)) ...[
               const SizedBox(height: HallySpace.md),
               TextField(
                 key: const Key('invite.kid.name'),
@@ -294,11 +304,13 @@ class _InvitePartnerScreenState extends ConsumerState<InvitePartnerScreen> {
                 decoration: InputDecoration(labelText: l10n.inviteChildYear, counterText: ''),
               ),
             ],
-            const SizedBox(height: HallySpace.sm),
-            Text(l10n.inviteChildNoPhone, style: theme.textTheme.bodySmall),
+            if (!elderOnly) ...[
+              const SizedBox(height: HallySpace.sm),
+              Text(l10n.inviteChildNoPhone, style: theme.textTheme.bodySmall),
+            ],
           ],
           if (_role == _Role.relative || _role == _Role.caregiver) ...[
-            if (_role == _Role.relative) ...[
+            if (_role == _Role.relative && !elderOnly) ...[
               const SizedBox(height: HallySpace.lg),
               Text(l10n.inviteRelativeKinship, style: theme.textTheme.titleSmall),
               const SizedBox(height: HallySpace.sm),
@@ -355,7 +367,7 @@ class _InvitePartnerScreenState extends ConsumerState<InvitePartnerScreen> {
             ),
           ] else if (_role == _Role.parent) ...[
             const SizedBox(height: HallySpace.lg),
-            Text(l10n.inviteBody, style: theme.textTheme.bodyMedium),
+            Text(elderOnly ? l10n.inviteBodyElder : l10n.inviteBody, style: theme.textTheme.bodyMedium),
           ],
           if (_invitation != null) ...[
             const SizedBox(height: HallySpace.lg),
