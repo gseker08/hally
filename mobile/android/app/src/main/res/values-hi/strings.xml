@@ -39,4 +39,7 @@
     <string name="child_pin_blocked">बहुत सारे गलत PIN। 15 मिनट बाद फिर कोशिश करो।</string>
     <string name="child_pin_none">तुम्हारे माता-पिता ने अभी PIN नहीं बनाया है।</string>
     <string name="child_pin_offline">इंटरनेट नहीं है। फिर कोशिश करो।</string>
+    <string name="call_ongoing_channel">चल रही कॉल</string>
+    <string name="call_ongoing_voice">वॉइस कॉल चल रही है</string>
+    <string name="call_ongoing_video">वीडियो कॉल चल रही है</string>
 </resources>

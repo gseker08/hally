@@ -38,4 +38,7 @@
     <string name="child_pin_blocked">まちがいが多すぎます。15分後にもう一度。</string>
     <string name="child_pin_none">おうちの人がまだPINを決めていません。</string>
     <string name="child_pin_offline">インターネットにつながっていません。もう一度。</string>
+    <string name="call_ongoing_channel">通話中</string>
+    <string name="call_ongoing_voice">音声通話中</string>
+    <string name="call_ongoing_video">ビデオ通話中</string>
 </resources>

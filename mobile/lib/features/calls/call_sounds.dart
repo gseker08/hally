@@ -39,6 +39,15 @@ class CallSoundPlayer {
 
   /// Android: shows Hally over the lock screen (and wakes the screen) while a call rings or runs, so a locked phone
   /// shows the call instead of hiding it behind the PIN. Off again when the call is over.
+  /// Android: starts or stops the ongoing-call service (MainActivity, CallService.kt).
+  Future<void> keepAlive(({bool video, String name})? call) async {
+    try {
+      await _channel.invokeMethod<void>('callService', {'on': call != null, 'video': call?.video ?? false, 'name': call?.name ?? ''});
+    } catch (e) {
+      debugPrint('call sounds: $e');
+    }
+  }
+
   Future<void> showOverLock(bool on) async {
     try {
       await _channel.invokeMethod<void>('overLock', on);
@@ -46,6 +55,16 @@ class CallSoundPlayer {
       debugPrint('call sounds: $e');
     }
   }
+}
+
+/// What keeps a call this phone is in alive with the screen off (Android): null when there is no such call. The other
+/// person's name goes in the ongoing-call notification; [video] also keeps the screen on.
+({bool video, String name})? callKeepAliveFor(CallState state) {
+  final call = state.call;
+  if (call == null || !(state.phase == CallPhase.connecting || state.phase == CallPhase.inCall)) return null;
+  final mine = call.caller.identity == state.identity;
+  final other = mine ? call.callee : call.caller;
+  return (video: call.video && state.cameraOn, name: other?.name ?? '');
 }
 
 /// Whether Hally should show over the lock screen for this call state: from ringing until the call is over.
@@ -83,13 +102,23 @@ final callSoundsProvider = Provider<void>((ref) {
     player.showOverLock(next);
   }
 
+  ({bool video, String name})? alive;
+  void applyAlive(CallState state) {
+    final next = callKeepAliveFor(state);
+    if (next == alive) return;
+    alive = next;
+    player.keepAlive(next);
+  }
+
   ref.listen<CallState>(callControllerProvider, (_, next) {
     apply(next);
     applyLock(next);
+    applyAlive(next);
   }, fireImmediately: true);
   ref.onDispose(() {
     noCall?.cancel();
     if (current != CallSound.none) player.play(CallSound.none);
     if (overLock == true) player.showOverLock(false);
+    if (alive != null) player.keepAlive(null);
   });
 });

@@ -29,6 +29,9 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+    <!-- A running call keeps the microphone and camera when the screen turns off (CallService.kt). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA"/>
     <!-- Google Play stalkerware/monitoring policy: child mode shares a child's location and screen time with parents,
          so Hally declares itself a parental-control monitoring tool (required in every version code, all tracks). -->
     <meta-data android:name="isMonitoringTool" android:value="child_monitoring" />
@@ -132,6 +135,11 @@
                 <action android:name="es.antonborri.home_widget.action.BACKGROUND"/>
             </intent-filter>
         </receiver>
+        <!-- A running call (CallService.kt): keeps the microphone and camera while the screen is off. -->
+        <service
+            android:name=".CallService"
+            android:exported="false"
+            android:foregroundServiceType="microphone|camera"/>
         <!-- Child mode screen lock: measures screen time and shows the lock page over other apps. -->
         <service
             android:name=".ChildLockService"

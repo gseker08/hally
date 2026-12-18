@@ -38,4 +38,7 @@
     <string name="child_pin_blocked">틀린 PIN이 너무 많아요. 15분 뒤에 다시 해 보세요.</string>
     <string name="child_pin_none">부모님이 아직 PIN을 정하지 않았어요.</string>
     <string name="child_pin_offline">인터넷이 없어요. 다시 해 보세요.</string>
+    <string name="call_ongoing_channel">진행 중인 통화</string>
+    <string name="call_ongoing_voice">음성 통화 중</string>
+    <string name="call_ongoing_video">영상 통화 중</string>
 </resources>
