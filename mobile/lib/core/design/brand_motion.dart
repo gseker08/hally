@@ -237,9 +237,12 @@ void _paintFamilyMark(Canvas c, double t, HallyMarkColors k, Color ring) {
 
 /// Paints the whole intro at [t] (ms) into a 320x320 stage scaled to the canvas.
 class HallyIntroPainter extends CustomPainter {
-  HallyIntroPainter({required this.t, required this.brightness, required this.ring, required this.ink, this.opacity = 1});
+  HallyIntroPainter({required this.t, required this.brightness, required this.ring, required this.ink, this.opacity = 1, this.swing});
 
   final double t;
+
+  /// After the intro (see [HallyStartup]): the finished cherries sway on their stems at this loop phase (0..1).
+  final double? swing;
   final Brightness brightness;
   final Color ring;
   final Color ink;
@@ -264,7 +267,11 @@ class HallyIntroPainter extends CustomPainter {
       canvas.save();
       canvas.translate(cx - markSize / 2, cy - markSize / 2);
       canvas.scale(markSize / 100);
-      _paintFamilyMark(canvas, t, colors, ring);
+      if (swing case final phase?) {
+        _LoopPainter(phase: phase, colors: colors).paint(canvas, const Size.square(100));
+      } else {
+        _paintFamilyMark(canvas, t, colors, ring);
+      }
       canvas.restore();
     }
 
@@ -333,7 +340,7 @@ class HallyIntroPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(HallyIntroPainter old) =>
-      old.t != t || old.brightness != brightness || old.ring != ring || old.ink != ink || old.opacity != opacity;
+      old.t != t || old.swing != swing || old.brightness != brightness || old.ring != ring || old.ink != ink || old.opacity != opacity;
 }
 
 /// Plays the intro once and calls [onDone]. A tap skips it. With "reduce motion" on, only the finished logo
@@ -607,4 +614,68 @@ class _LoopPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_LoopPainter old) => old.phase != phase || old.colors != colors || old.still != still;
+}
+
+/// The opening screen after the logo intro while the session is still loading: the intro's last frame (app tile and
+/// wordmark over the blush glow), its cherries now swaying on their stems. Static with "reduce motion" on.
+class HallyStartup extends StatefulWidget {
+  const HallyStartup({super.key});
+
+  @override
+  State<HallyStartup> createState() => _HallyStartupState();
+}
+
+class _HallyStartupState extends State<HallyStartup> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      _c.stop();
+    } else if (!_c.isAnimating) {
+      _c.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final ink = theme.brightness == Brightness.dark ? HallyColors.inkDark : HallyColors.ink;
+    // Same stage, glow and size as [HallyLogoIntro], so its last frame hands over without a jump.
+    return Stack(
+      children: [
+        const Positioned(top: 0, left: 0, right: 0, child: HallyTopGlow(height: 460, blush: true)),
+        Center(
+          child: LayoutBuilder(builder: (context, box) {
+            final size = math.min(340.0, math.min(box.maxWidth, box.maxHeight) - 2 * HallySpace.lg).clamp(160.0, 340.0);
+            return Semantics(
+              label: 'Hally',
+              image: true,
+              child: AnimatedBuilder(
+                animation: _c,
+                builder: (_, __) => CustomPaint(
+                  key: const Key('startup.logo'),
+                  size: Size.square(size),
+                  painter: HallyIntroPainter(
+                    t: HallyIntroTiming.total.toDouble(),
+                    swing: _c.value,
+                    brightness: theme.brightness,
+                    ring: theme.colorScheme.surface,
+                    ink: ink,
+                  ),
+                ),
+              ),
+            );
+          }),
+        ),
+      ],
+    );
+  }
 }

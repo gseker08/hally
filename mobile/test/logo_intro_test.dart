@@ -13,27 +13,9 @@ import 'package:hally/core/design/theme.dart';
 import 'package:hally/core/design/widgets.dart';
 import 'package:hally/features/capture/capture_sheet.dart';
 import 'package:hally/features/onboarding/logo_intro.dart';
-import 'package:hally/features/onboarding/welcome_screen.dart';
 import 'package:hally/l10n/gen/app_localizations.dart';
 
-class _FakeIntroStore implements IntroStore {
-  _FakeIntroStore(this._seen);
-
-  bool _seen;
-  int marks = 0;
-
-  @override
-  Future<bool> seen() async => _seen;
-
-  @override
-  Future<void> markSeen() async {
-    marks++;
-    _seen = true;
-  }
-}
-
-Widget _app(Widget child, {IntroStore? store, Brightness brightness = Brightness.light, bool reduceMotion = false}) => ProviderScope(
-      overrides: [if (store != null) introStoreProvider.overrideWithValue(store)],
+Widget _app(Widget child, {Brightness brightness = Brightness.light, bool reduceMotion = false}) => ProviderScope(
       child: MaterialApp(
         theme: buildHallyTheme(brightness),
         home: MediaQuery(
@@ -43,11 +25,9 @@ Widget _app(Widget child, {IntroStore? store, Brightness brightness = Brightness
       ),
     );
 
-const _welcome = Scaffold(body: Text('welcome', key: Key('welcome')));
-
 /// The real screen in Turkish, wrapped for screenshots (SHOTS=dir saves PNGs for review).
-Widget _screen(Widget home, {required IntroStore store, Brightness brightness = Brightness.light}) => ProviderScope(
-      overrides: [introStoreProvider.overrideWithValue(store), analyticsProvider.overrideWithValue(DebugAnalytics())],
+Widget _screen(Widget home, {Brightness brightness = Brightness.light}) => ProviderScope(
+      overrides: [analyticsProvider.overrideWithValue(DebugAnalytics())],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: buildHallyTheme(brightness),
@@ -94,49 +74,52 @@ Future<void> _loadFonts() async {
 void main() {
   setUpAll(_loadFonts);
 
-  testWidgets('first open plays the intro once, then shows the welcome screen', (tester) async {
-    final store = _FakeIntroStore(false);
-    await tester.pumpWidget(_app(const IntroGate(child: _welcome), store: store));
+  setUp(() => StartupIntro.done.value = false);
+
+  testWidgets('every open plays the intro, then the tile keeps swinging while the session loads', (tester) async {
+    await tester.pumpWidget(_app(const StartupScreen()));
     await tester.pump();
     expect(find.byKey(const Key('intro.logo')), findsOneWidget);
-    expect(find.byKey(const Key('welcome')), findsNothing);
-    expect(store.marks, 1);
+    expect(StartupIntro.done.value, isFalse);
 
     await tester.pump(const Duration(milliseconds: 2000));
-    expect(find.byKey(const Key('welcome')), findsNothing);
+    expect(StartupIntro.done.value, isFalse);
     await tester.pump(const Duration(milliseconds: 2200));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('welcome')), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(StartupIntro.done.value, isTrue);
     expect(find.byKey(const Key('intro.logo')), findsNothing);
+    expect(find.byKey(const Key('startup.logo')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('a tap skips the intro', (tester) async {
-    await tester.pumpWidget(_app(const IntroGate(child: _welcome), store: _FakeIntroStore(false)));
+    await tester.pumpWidget(_app(const StartupScreen()));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     await tester.tap(find.byKey(const Key('intro.skip')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('welcome')), findsOneWidget);
+    await tester.pump();
+    expect(StartupIntro.done.value, isTrue);
+    await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('later opens go straight to welcome', (tester) async {
-    final store = _FakeIntroStore(true);
-    await tester.pumpWidget(_app(const IntroGate(child: _welcome), store: store));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('welcome')), findsOneWidget);
+  testWidgets('a session restart in the same run does not replay it', (tester) async {
+    StartupIntro.done.value = true;
+    await tester.pumpWidget(_app(const StartupScreen()));
+    await tester.pump();
     expect(find.byKey(const Key('intro.logo')), findsNothing);
-    expect(store.marks, 0);
+    expect(find.byKey(const Key('startup.logo')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('with reduce motion only the logo fades in, briefly', (tester) async {
-    await tester.pumpWidget(_app(const IntroGate(child: _welcome), store: _FakeIntroStore(false), reduceMotion: true));
+    await tester.pumpWidget(_app(const StartupScreen(), reduceMotion: true));
     await tester.pump();
     expect(find.byKey(const Key('intro.logo')), findsOneWidget);
     final painter = tester.widget<CustomPaint>(find.byKey(const Key('intro.logo'))).painter! as HallyIntroPainter;
     expect(painter.t, HallyIntroTiming.total); // no faces, no morph: the finished logo
     await tester.pump(const Duration(milliseconds: 1100));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('welcome')), findsOneWidget);
+    expect(StartupIntro.done.value, isTrue);
   });
 
   for (final b in Brightness.values) {
@@ -160,14 +143,29 @@ void main() {
     });
   }
 
-  // Screens for visual review (light and dark): the intro over the real welcome screen, the join moment,
+  testWidgets('after the intro the app tile keeps its cherries swinging', (tester) async {
+    await tester.pumpWidget(_app(const Scaffold(body: HallyStartup())));
+    expect(find.byKey(const Key('startup.logo')), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 1000));
+    expect(tester.hasRunningAnimations, isTrue); // keeps swinging while the session loads
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('startup screen is still with reduce motion on', (tester) async {
+    await tester.pumpWidget(_app(const Scaffold(body: HallyStartup()), reduceMotion: true));
+    await tester.pump();
+    expect(find.byKey(const Key('startup.logo')), findsOneWidget);
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  // Screens for visual review (light and dark): the intro on the opening screen, the join moment,
   // a loading screen and the photo-reading dialog.
   for (final b in Brightness.values) {
     final tag = b == Brightness.light ? 'acik' : 'koyu';
 
-    testWidgets('intro keyframes over welcome ($tag)', (tester) async {
+    testWidgets('intro keyframes on open ($tag)', (tester) async {
       _phone(tester);
-      await tester.pumpWidget(_screen(const IntroGate(child: WelcomeScreen()), store: _FakeIntroStore(false), brightness: b));
+      await tester.pumpWidget(_screen(const StartupScreen(), brightness: b));
       await tester.pump();
       var at = 0;
       for (final ms in [300, 900, 1450, 1700, 2050, 2850, 3800]) {
@@ -176,9 +174,20 @@ void main() {
         await _shot(tester, 'intro-$ms-$tag');
       }
       await tester.pump(const Duration(milliseconds: 500));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('welcome.start')), findsOneWidget);
-      await _shot(tester, 'intro-welcome-$tag');
+      await tester.pump(const Duration(milliseconds: 800));
+      expect(find.byKey(const Key('startup.logo')), findsOneWidget);
+      await _shot(tester, 'intro-sonrasi-$tag');
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('startup screen ($tag)', (tester) async {
+      _phone(tester);
+      await tester.pumpWidget(_screen(const Scaffold(body: HallyStartup()), brightness: b));
+      for (final ms in [150, 500, 1200]) {
+        await tester.pump(Duration(milliseconds: ms == 150 ? 150 : (ms == 500 ? 350 : 700)));
+        await _shot(tester, 'startup-$ms-$tag');
+      }
+      await tester.pumpWidget(const SizedBox());
     });
 
     testWidgets('join moment, loading and photo reading ($tag)', (tester) async {
@@ -190,8 +199,7 @@ void main() {
                 child: TextButton(key: const Key('go'), onPressed: () => showFamilyJoinMoment(context), child: const Text('go')),
               ),
             )),
-        store: _FakeIntroStore(true),
-        brightness: b,
+                brightness: b,
       ));
       await tester.tap(find.byKey(const Key('go')));
       await tester.pump();
@@ -202,11 +210,11 @@ void main() {
       expect(find.byKey(const Key('joinMoment')), findsNothing);
 
       await tester.pumpWidget(_screen(Scaffold(appBar: AppBar(title: const Text('Takvim')), body: const HallyLoading()),
-          store: _FakeIntroStore(true), brightness: b));
+          brightness: b));
       await tester.pump(const Duration(milliseconds: 300));
       await _shot(tester, 'loading-$tag');
 
-      await tester.pumpWidget(_screen(const Scaffold(body: Center(child: CaptureProgressDialog())), store: _FakeIntroStore(true), brightness: b));
+      await tester.pumpWidget(_screen(const Scaffold(body: Center(child: CaptureProgressDialog())), brightness: b));
       await tester.pump(const Duration(milliseconds: 900));
       await _shot(tester, 'capture-$tag');
       await tester.pumpWidget(const SizedBox());
