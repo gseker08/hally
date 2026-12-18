@@ -133,7 +133,7 @@ class _CaregiverScreenState extends ConsumerState<CaregiverScreen> {
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: HallySpace.md),
-            child: HallyPill(label: memberRoleLabel(l10n, m), color: memberRoleColor(m)),
+            child: HallyPill(label: memberRoleLabel(l10n, m, elderOnly: family.caresOnlyForElders), color: memberRoleColor(m)),
           ),
         ],
       ),
@@ -147,8 +147,11 @@ class _CaregiverScreenState extends ConsumerState<CaregiverScreen> {
               const SizedBox(height: HallySpace.sm),
             ],
             if (m.isRelative) ...[
-              HallySectionHeader(title: l10n.relativeKinshipTitle),
-              KinshipChips(value: m.kinship, onChanged: (k) => _save(m, kinship: k)),
+              // Kinships (Babaanne, dede…) name a tie to children: not asked in an elder-only family.
+              if (!family.caresOnlyForElders) ...[
+                HallySectionHeader(title: l10n.relativeKinshipTitle),
+                KinshipChips(value: m.kinship, onChanged: (k) => _save(m, kinship: k)),
+              ],
             ] else ...[
             Card(
               margin: EdgeInsets.zero,

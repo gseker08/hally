@@ -12,6 +12,7 @@ import '../referral/referral.dart' show ReferralCard;
 import '../billing/billing_repository.dart';
 import '../family/family_photos.dart';
 import '../family/family_repository.dart';
+import '../family/kinship.dart';
 import '../family/language_sheet.dart';
 import '../notifications/push.dart';
 import 'theme_sheet.dart';
@@ -93,7 +94,7 @@ class ProfileScreen extends ConsumerWidget {
                       Text(
                         role == null
                             ? family.name
-                            : '${family.name} · ${me.primaryFamily?.isRelative == true ? l10n.roleRelative : role == 'Caregiver' ? l10n.roleCaregiver : l10n.roleParent}',
+                            : '${family.name} · ${me.primaryFamily?.isRelative == true ? l10n.roleRelative : role == 'Caregiver' ? l10n.roleCaregiver : parentRoleLabel(l10n, elderOnly: family.caresOnlyForElders)}',
                         style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                       ),
                   ],
