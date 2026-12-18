@@ -13,12 +13,18 @@ void main() {
     );
   }
 
-  testWidgets('finishes and opens the next screen after the logo animation', (tester) async {
-    var finished = false;
-    await tester.pumpWidget(harness(onFinished: () => finished = true));
+  testWidgets('opens the welcome screen after the logo animation', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: StatefulBuilder(builder: (context, setState) {
+        var finished = false;
+        return finished
+            ? const Scaffold(body: Text('Welcome'))
+            : LogoIntro(onFinished: () => setState(() => finished = true));
+      }),
+    ));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 3500));
-    expect(finished, isTrue);
+    expect(find.text('Welcome'), findsOneWidget);
   });
 
   testWidgets('tapping the intro skips the animation', (tester) async {
