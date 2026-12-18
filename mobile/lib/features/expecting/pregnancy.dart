@@ -147,6 +147,13 @@ const pregnancyTermDays = 280;
 /// The due date from the first day of the last period (Naegele: +280 days). Only arithmetic, no medical advice.
 DateTime dueDateFromLastPeriod(DateTime lastPeriod) => DateTime(lastPeriod.year, lastPeriod.month, lastPeriod.day + pregnancyTermDays);
 
+/// The latest week someone can say they are in when they start ("Kaçıncı haftadayım").
+const maxPregnancyWeekStart = 42;
+
+/// The due date from the week and days the doctor told on [today] (24+3 → 280 − 171 days ahead).
+DateTime dueDateFromWeek(int week, int days, DateTime today) =>
+    DateTime(today.year, today.month, today.day + pregnancyTermDays - week * 7 - days);
+
 /// Completed weeks on [day] for a due date ("24. hafta" from 24+0 to 24+6).
 int pregnancyWeekOn(DateTime dueDate, DateTime day) {
   final d = DateTime.utc(day.year, day.month, day.day);

@@ -213,7 +213,7 @@ class _DayDot extends StatelessWidget {
           child: Text(
             label,
             style: theme.textTheme.labelSmall?.copyWith(
-              color: state == true ? Colors.white : (state == null ? theme.colorScheme.outlineVariant : null),
+              color: state == true ? Colors.white : (state == null ? theme.colorScheme.onSurfaceVariant : null),
               fontWeight: FontWeight.w700,
             ),
           ),

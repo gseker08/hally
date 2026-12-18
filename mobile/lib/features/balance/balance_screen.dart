@@ -113,13 +113,17 @@ class _Chart extends StatelessWidget {
                 children: [
                   Consumer(builder: (_, ref, __) => MemberAvatar(name: m.name, photoUrl: ref.watch(memberPhotoUrlProvider(m.userId)), size: 34)),
                   const SizedBox(width: HallySpace.sm),
-                  Flexible(child: Text(m.name, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis)),
-                  const SizedBox(width: HallySpace.xs + 2),
-                  HallyPill(
-                    label: m.isCaregiver ? l10n.roleCaregiver : parentRoleLabel(l10n, elderOnly: elderOnly),
-                    color: m.isCaregiver ? HallyColors.mist : HallyColors.powder,
+                  Expanded(
+                    child: Row(children: [
+                      Flexible(child: Text(m.name, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis)),
+                      const SizedBox(width: HallySpace.xs + 2),
+                      HallyPill(
+                        label: m.isRelative ? l10n.roleRelative : (m.isCaregiver ? l10n.roleCaregiver : parentRoleLabel(l10n, elderOnly: elderOnly)),
+                        color: m.isCaregiver ? HallyColors.mist : HallyColors.powder,
+                      ),
+                    ]),
                   ),
-                  const Spacer(),
+                  const SizedBox(width: HallySpace.sm),
                   Text('${m.total}', key: Key('balance.total.${m.userId}'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
                 ],
               ),

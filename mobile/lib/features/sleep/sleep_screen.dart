@@ -24,6 +24,8 @@ String formatSleepMinutes(int minutes, {required String lang}) {
   final hu = durationUnits(lang).h;
   final mu = durationUnits(lang).min;
   if (h == 0) return '$m $mu';
+  // "11 gün 2 sa" instead of "266 sa 50 dk" when nothing was recorded for days.
+  if (h >= 48) return '${h ~/ 24} ${durationUnits(lang).d} ${h % 24} $hu';
   return '$h $hu ${m.toString().padLeft(2, '0')} $mu';
 }
 

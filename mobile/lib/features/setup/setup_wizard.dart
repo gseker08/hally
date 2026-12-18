@@ -306,11 +306,11 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
           // Every step goes back one step. The first one goes back to the family name (right after creating the family)
           // or to the screen that opened the wizard (Today's card); after joining a family there is nothing to go back to.
           leading: index > 0
-              ? IconButton(key: const Key('setup.back'), icon: const Icon(HallyIcons.caretLeft), onPressed: () => _go(steps, -1))
+              ? IconButton(key: const Key('setup.back'), tooltip: MaterialLocalizations.of(context).backButtonTooltip, icon: const Icon(HallyIcons.caretLeft), onPressed: () => _go(steps, -1))
               : toName
-              ? IconButton(key: const Key('setup.back'), icon: const Icon(HallyIcons.caretLeft), onPressed: _backToName)
+              ? IconButton(key: const Key('setup.back'), tooltip: MaterialLocalizations.of(context).backButtonTooltip, icon: const Icon(HallyIcons.caretLeft), onPressed: _backToName)
               : Navigator.of(context).canPop()
-                  ? IconButton(key: const Key('setup.back'), icon: const Icon(HallyIcons.caretLeft), onPressed: () => Navigator.of(context).maybePop())
+                  ? IconButton(key: const Key('setup.back'), tooltip: MaterialLocalizations.of(context).backButtonTooltip, icon: const Icon(HallyIcons.caretLeft), onPressed: () => Navigator.of(context).maybePop())
                   : const Padding(padding: EdgeInsets.only(left: HallySpace.md), child: Center(child: HallyMark(size: 24))),
           actions: [
             // The first step can still switch the language, so the rest of the setup is read in the right one.
@@ -848,6 +848,12 @@ class _PreviewStep extends ConsumerWidget {
   }
 }
 
+/// The shortcuts of [area] this person can use: no medicines or health card without the permission to see them.
+List<FocusShortcut> visibleShortcuts(WidgetRef ref, FocusArea area) => [
+      for (final s in area.shortcutsFor(hasCaregiver: ref.watch(familyHasCaregiverProvider)))
+        if ((s.key != 'medications' || ref.watch(canSeeMedicinesProvider)) && (s.key != 'healthCard' || ref.watch(canSeeHealthProvider))) s
+    ];
+
 /// "Senin kısayolların": the chosen areas' screens as pastel buttons. [familyId] null = preview (not tappable).
 class FocusShortcutRow extends ConsumerWidget {
   const FocusShortcutRow({super.key, required this.areas, required this.familyId});
@@ -860,13 +866,12 @@ class FocusShortcutRow extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final brightness = theme.brightness;
-    final hasCaregiver = ref.watch(familyHasCaregiverProvider);
     final items = [
       for (final a in areas)
-        for (final s in a.shortcutsFor(hasCaregiver: hasCaregiver)) (a, s)
+        for (final s in visibleShortcuts(ref, a)) (a, s)
     ];
     return SizedBox(
-      height: 72,
+      height: 72 + textGrowth(context, 20),
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: items.length,

@@ -157,6 +157,10 @@ public class ElderNeedsCostsTests(HallyApiFactory api)
 
         var cans = (await s.Can.GetFromJsonAsync<CareMonthBody>($"{f}/expenses"))!;
         cans.Expenses.Select(e => e.Title).Should().Equal("Okul");
+
+        // The downloaded account file follows the same rule.
+        (await s.Can.GetStringAsync("/api/v1/me/export")).Should().Contain("Okul").And.NotContain("Eczane").And.NotContain("10000");
+        (await s.Mert.GetStringAsync("/api/v1/me/export")).Should().Contain("Eczane").And.Contain("Bakıcı");
         (await s.Can.GetAsync($"{f}/expenses?person={s.Hasan.Id}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
 
         var home = (await s.Guler.GetFromJsonAsync<CareMonthBody>($"{f}/expenses?person=home"))!;

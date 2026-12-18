@@ -384,6 +384,92 @@ void main() {
     }
   });
 
+  test('the week the doctor told counts back to a due date', () {
+    final today = DateTime(2026, 12, 18);
+    expect(dueDateFromWeek(24, 3, today), DateTime(2027, 4, 6));
+    expect(pregnancyWeekOn(dueDateFromWeek(24, 3, today), today), 24);
+    expect(pregnancyWeekOn(dueDateFromWeek(8, 0, today), today), 8);
+  });
+
+  testWidgets('someone who starts mid-pregnancy can give the week instead of a date', (tester) async {
+    _phone(tester);
+    final repo = _FakeRepo([]);
+    final c = ProviderContainer(overrides: _overrides(MemoryCareProfileStore(), repo));
+    addTearDown(c.dispose);
+    await tester.pumpWidget(_app(
+        c,
+        Consumer(
+            builder: (context, ref, _) => Scaffold(
+                body: Center(
+                    child: TextButton(
+                        key: const Key('open'), onPressed: () => showPregnancySheet(context, ref, familyId: 'f1'), child: const Text('open')))))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('pregnancy.dateMode.week')));
+    await tester.tap(find.byKey(const Key('pregnancy.dateMode.week')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('pregnancy.date')), findsNothing);
+    await tester.ensureVisible(find.byKey(const Key('pregnancy.week')));
+    await tester.tap(find.byKey(const Key('pregnancy.week')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('6. hafta').last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('pregnancy.computed')), findsOneWidget);
+    expect(find.textContaining('6. hafta'), findsWidgets);
+    await tester.ensureVisible(find.byKey(const Key('pregnancy.consent')));
+    await tester.tap(find.byKey(const Key('pregnancy.consent')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('pregnancy.save')));
+    await tester.tap(find.byKey(const Key('pregnancy.save')));
+    await tester.pumpAndSettle();
+    expect(repo.created, isNotNull);
+    expect(pregnancyWeekOn(repo.created!.due, DateTime.now()), 6);
+  });
+
+  testWidgets('a date already given turns into the same week', (tester) async {
+    _phone(tester);
+    final draft = PregnancyDraft(dueDate: dueDateFromWeek(25, 2, DateTime.now()));
+    final c = ProviderContainer(overrides: _overrides(MemoryCareProfileStore(), _FakeRepo([])));
+    addTearDown(c.dispose);
+    await tester.pumpWidget(_app(
+        c,
+        Scaffold(
+            body: SingleChildScrollView(
+                child: StatefulBuilder(builder: (_, set) => PregnancyFields(draft: draft, askConsent: false, onChanged: () => set(() {})))))));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('pregnancy.dateMode.week')));
+    await tester.tap(find.byKey(const Key('pregnancy.dateMode.week')));
+    await tester.pumpAndSettle();
+    expect(draft.week, 25);
+    expect(draft.weekDay, 2);
+    expect(find.text('25. hafta'), findsOneWidget);
+  });
+
+  testWidgets('opened by a link, a countdown viewer sees the countdown and the sharing page explains itself', (tester) async {
+    _phone(tester);
+    final countdown = Pregnancy.fromJson(const {
+      'id': 'p9',
+      'view': 'Countdown',
+      'mine': false,
+      'carrierUserId': 'u2',
+      'carrierName': 'Mert',
+      'dueMonth': '2027-04',
+      'daysLeft': 112,
+    });
+    final c = ProviderContainer(overrides: _overrides(MemoryCareProfileStore(), _FakeRepo([countdown])));
+    addTearDown(c.dispose);
+    await c.read(pregnanciesProvider('f1').future);
+    await tester.pumpWidget(_app(c, const PregnancyWeeksScreen(familyId: 'f1', pregnancyId: 'p9')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('pregnancyWeeks.notShared')), findsOneWidget);
+    expect(find.byKey(const Key('pregnancyCountdown.days')), findsOneWidget);
+    expect(find.text('0. hafta'), findsNothing);
+    await tester.pumpWidget(_app(c, const PregnancySharingScreen(familyId: 'f1', pregnancyId: 'p9')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('pregnancySharing.notMine')), findsOneWidget);
+  });
+
   testWidgets('"Hafta hafta" shows the week card; her partner reads the second part by her name', (tester) async {
     _phone(tester);
     final c = ProviderContainer(overrides: [
@@ -453,6 +539,8 @@ void main() {
     await tester.enterText(find.byKey(const Key('pregnancy.nickname')), 'Fıstık');
     await tester.enterText(find.byKey(const Key('pregnancy.nickname.1')), 'Badem');
     expect(find.byKey(const Key('pregnancy.multipleNote')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('pregnancy.date')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('pregnancy.date')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tamam'));

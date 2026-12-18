@@ -172,6 +172,28 @@ void main() {
     expect(c.read(childFilterProvider), 'e1');
   });
 
+  testWidgets("a family member without the health permission is not told that there are no medicines", (tester) async {
+    _phone(tester);
+    const fatma = Me(
+        id: 'u2', displayName: 'Fatma', locale: 'tr', families: [FamilyRef(id: 'f1', name: 'Yılmaz', role: 'Caregiver', kinship: 'PaternalGrandmother')]);
+    final c = ProviderContainer(overrides: [
+      ..._overrides(MemoryCareProfileStore()).skip(1),
+      meProvider.overrideWith((ref) async => fatma),
+    ]);
+    addTearDown(c.dispose);
+    await tester.pumpWidget(_app(c, const Scaffold(body: ElderStatusStrip(familyId: 'f1'))));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('elderStrip.e1')), findsOneWidget);
+    expect(find.text('Henüz ilaç eklenmedi'), findsNothing);
+
+    c.read(careProfileProvider.notifier).select('e1');
+    await tester.pumpWidget(_app(c, const ElderTodayScreen(familyId: 'f1', elder: _ayten)));
+    await tester.pumpAndSettle();
+    expect(find.text('Annemin reçetesini al'), findsOneWidget);
+    expect(find.text('Henüz ilaç eklenmedi'), findsNothing);
+    expect(find.byKey(const Key('elderToday.meds')), findsNothing);
+  });
+
   testWidgets('an elder-only family always opens on the relative', (tester) async {
     _phone(tester);
     const onlyElder = FamilyDetails(

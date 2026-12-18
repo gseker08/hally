@@ -630,6 +630,13 @@ class HallyModuleRow extends StatelessWidget {
   }
 }
 
+/// How much a line of small text that takes [size] grows with the phone's text size, for rows that need a fixed
+/// height or width. Measured on a 14 px font: Android enlarges small text more than large text.
+double textGrowth(BuildContext context, double size) {
+  final more = (MediaQuery.textScalerOf(context).scale(14) / 14 - 1) * size;
+  return more > 0 ? more : 0;
+}
+
 /// Two-column grid whose rows grow with their content, so tiles never overflow with large text.
 class HallyTileGrid extends StatelessWidget {
   const HallyTileGrid({super.key, required this.children, this.gap = HallySpace.sm + 2});

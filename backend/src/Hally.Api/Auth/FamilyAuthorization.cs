@@ -30,6 +30,11 @@ public record FamilyAccessInfo(FamilyRole Role, IReadOnlySet<Guid>? ChildScope, 
 {
     public bool IsParent => Role is FamilyRole.Owner or FamilyRole.Adult;
 
+    /// <summary>What <paramref name="member"/> may see, for code outside a family route (the account export).</summary>
+    public static FamilyAccessInfo For(FamilyMember member) => member.Role == FamilyRole.Caregiver
+        ? new(member.Role, member.ChildIds.Count == 0 ? null : member.ChildIds.ToHashSet(), member.CanSeeHealth, member.IsRelative)
+        : new(member.Role, null, true);
+
     /// <summary>A caregiver with a child list sees only those children; everyone else sees all.</summary>
     public bool SeesChild(Guid childId) => ChildScope is null || ChildScope.Contains(childId);
 
@@ -101,13 +106,9 @@ public class FamilyMemberHandler(HallyDbContext db, IHttpContextAccessor http, T
                 return;
             }
 
-            ctx.SetAccess(new FamilyAccessInfo(member.Role, childScope, member.CanSeeHealth, member.IsRelative));
-        }
-        else
-        {
-            ctx.SetAccess(new FamilyAccessInfo(member.Role, null, true));
         }
 
+        ctx.SetAccess(FamilyAccessInfo.For(member));
         context.Succeed(requirement);
     }
 }

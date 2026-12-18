@@ -11,6 +11,7 @@ import '../../core/analytics/analytics.dart';
 import '../../core/api/api_client.dart';
 import '../../core/auth/auth_repository.dart';
 import '../../core/design/tokens.dart';
+import '../../core/text/locale_case.dart';
 import '../../core/config/app_config.dart';
 import '../../core/design/brand.dart';
 import '../../core/design/widgets.dart';
@@ -791,7 +792,7 @@ class _Comparison extends StatelessWidget {
               if (gi > 0) Divider(height: HallySpace.lg, color: theme.dividerColor.withValues(alpha: .6)),
               Padding(
                 padding: const EdgeInsets.only(top: HallySpace.xs, bottom: 2),
-                child: Text(title.toUpperCase(), style: label),
+                child: Text(upperCaseFor(title, Localizations.localeOf(context)), style: label),
               ),
               for (final (icon, color, t, hint, f, p) in rows)
                 Padding(

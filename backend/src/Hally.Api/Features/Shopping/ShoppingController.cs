@@ -283,10 +283,10 @@ public class ShoppingController(HallyDbContext db, IHubContext<ChatHub, IChatCli
     /// <summary>Last "heading out" per family member, kept in memory: losing it on a restart only allows one more push.</summary>
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, DateTimeOffset> HeadingOutLog = new();
 
-    /// <summary>Splits on new lines and commas (but not decimal commas such as "1,5 kg"); empty parts are dropped and
+    /// <summary>Splits on new lines and commas (but not decimal commas such as "1,5 kg" or inside brackets); empty parts are dropped and
     /// each part is cut to the item limit.</summary>
     public static List<string> SplitLines(string text) =>
-        System.Text.RegularExpressions.Regex.Split(text, @"[\r\n]+|(?<!\d),|,(?!\d)")
+        System.Text.RegularExpressions.Regex.Split(text, @"[\r\n]+|(?:(?<!\d),|,(?!\d))(?!(?<=\([^()\r\n]*)[^()\r\n]*\))")
             .Select(l => l.Trim())
             .Select(l => l.TrimStart('-', '*', '•', ' ').Trim())
             .Where(l => l.Length > 0)

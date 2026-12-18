@@ -79,6 +79,8 @@ SharedItem? mapShared(String type, String value, String? mimeType) {
     case 'text':
     case 'url':
       final text = value.trim();
+      // The app's own links (an invitation's "Hally'de aç") come in as a "url" too; the router opens those.
+      if (lower.trim().startsWith('hally://')) return null;
       return text.isEmpty ? null : SharedText(text.length > 19000 ? text.substring(0, 19000) : text);
     case 'image':
       return SharedImage(value, mimeType ?? _mimeFromPath(value));

@@ -21,6 +21,17 @@ void main() {
     expect(_go('/sign-in'), isNull);
   });
 
+  test('signed in but offline: a retry screen, never the welcome screen; back online it moves on', () {
+    String? off(String l) => resolveRedirect(location: l, loading: false, me: null, pendingInviteToken: null, meFailed: true);
+    expect(off('/'), '/offline');
+    expect(off('/today'), '/offline');
+    expect(off('/welcome'), '/offline');
+    expect(off('/offline'), isNull);
+    expect(off('/i/abc'), isNull);
+    expect(_go('/offline', me: _withFamily), '/today');
+    expect(_go('/offline'), '/welcome');
+  });
+
   test('invite deep link opens without signing in', () {
     expect(_go('/i/abc'), isNull);
     expect(_go('/i/abc', loading: true), isNull);

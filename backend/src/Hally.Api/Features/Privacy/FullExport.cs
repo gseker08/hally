@@ -33,6 +33,9 @@ public static class FullExport
     /// pregnancy itself.</summary>
     private const string MyPregnancies = "SELECT y.id FROM pregnancies y WHERE y.family_id = @f AND y.carrier_user_id = @u";
 
+    /// <summary>Relatives whose care costs are set to be shared between others, without the caller.</summary>
+    private const string HiddenCosts = "SELECT y.person_id FROM care_cost_settings y WHERE y.family_id = @f AND NOT (@u = ANY(y.sharer_ids) OR @u = ANY(y.viewer_ids))";
+
     private const string MyPregnancy = "t.pregnancy_id IN (" + MyPregnancies + ")";
 
     private static readonly Dictionary<string, string> PersonalInFamily = new(StringComparer.Ordinal)
@@ -62,6 +65,10 @@ public static class FullExport
         // "İsim bulalım" swipes are private to each person, even from the pregnant person.
         ["pregnancy_name_votes"] = "t.user_id = @u",
         ["pregnancy_names_added"] = "t.added_by_user_id = @u",
+        // A relative's care costs: only for who shares, paid or views them (same rule as CostAccess in the app).
+        ["expenses"] = "(t.child_id IS NULL OR t.paid_by_user_id = @u OR @u = ANY(t.shared_with) OR t.child_id NOT IN (" + HiddenCosts + "))",
+        ["settlements"] = "(t.person_id IS NULL OR t.from_user_id = @u OR t.to_user_id = @u OR t.person_id NOT IN (" + HiddenCosts + "))",
+        ["care_cost_settings"] = "(@u = ANY(t.sharer_ids) OR @u = ANY(t.viewer_ids))",
     };
 
     /// <summary>Family tables that reach the family only through a parent row.</summary>

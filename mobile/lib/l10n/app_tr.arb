@@ -71,6 +71,8 @@
   "signOut": "Çıkış yap",
   "errorGeneric": "Bir şeyler ters gitti. Tekrar dener misin?",
   "retry": "Tekrar dene",
+  "offlineTitle": "İnternete bağlanamadık",
+  "offlineBody": "Bağlantı gelince Hally kendiliğinden açılır. Hesabın ve ailenin bilgileri yerinde.",
   "loading": "Yükleniyor…",
   "tabCapture": "Ekle",
   "captureTitle": "Ne yakalayalım?",
@@ -6717,6 +6719,18 @@
   "pregnancyDateLabel": "Tarih",
   "pregnancyDateDue": "Tahmini doğum tarihi",
   "pregnancyDateLmp": "Son adet tarihi",
+  "pregnancyDateWeek": "Kaçıncı haftadayım",
+  "pregnancyWeekHint": "Doktorunun söylediği hafta ve gün",
+  "pregnancyWeekDays": "+{days} gün",
+  "pregnancySharingOnlyMine": "Bunu yalnızca bebeği bekleyen kişi değiştirebilir.",
+  "pregnancyWeeksNotShared": "Hafta hafta ayrıntıları yalnızca bebeği bekleyen kişinin seçtikleri görür. Doğuma kalan günleri buradan görebilirsin.",
+  "@pregnancyWeekDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "pregnancyDueHint": "Doktorunun verdiği tarih",
   "pregnancyLmpHint": "Son adetinin ilk günü",
   "pregnancyDatePick": "Tarih seç",

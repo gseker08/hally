@@ -141,6 +141,7 @@ class _MeasurementsScreenState extends ConsumerState<MeasurementsScreen> {
                           child: ChoiceChip(
                             key: Key('measure.person.${p.id}'),
                             avatar: ChildBadge(child: p, size: 20),
+                            showCheckmark: false,
                             label: Text(personName(l10n, p)),
                             selected: p.id == person.id,
                             onSelected: (_) => setState(() => _personId = p.id),

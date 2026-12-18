@@ -41,6 +41,7 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen> {
           child: ChoiceChip(
             key: Key('album.filter.$key'),
             avatar: avatar,
+            showCheckmark: avatar == null,
             label: label,
             selected: selected,
             selectedColor: color,

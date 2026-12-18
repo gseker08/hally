@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android's own backup and phone-to-phone transfer leave out what cannot or must not move to another phone:
+     the sign-in and settings encrypted with a key that stays on this phone (restored, they could not be read and
+     the app would get stuck), the home screen widget's copy of the family's day, reminders already scheduled on
+     this phone, a child phone's lock state, and Flutter's app_flutter folder (no family data; large in debug builds).
+     Everything else of the family's lives on Hally's server and comes back on sign-in. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="FlutterSecureStorage.xml" />
+        <exclude domain="sharedpref" path="FlutterSecureKeyStorage.xml" />
+        <exclude domain="sharedpref" path="HomeWidgetPreferences.xml" />
+        <exclude domain="sharedpref" path="InternalHomeWidgetPreferences.xml" />
+        <exclude domain="sharedpref" path="hally_child_lock.xml" />
+        <exclude domain="sharedpref" path="hally_child_web.xml" />
+        <exclude domain="sharedpref" path="FlutterSecureStorageConfiguration:FlutterSecureStorage.xml" />
+        <exclude domain="sharedpref" path="flutter_local_notifications_plugin.xml" />
+        <exclude domain="sharedpref" path="scheduled_notifications.xml" />
+        <exclude domain="sharedpref" path="notification_plugin_cache.xml" />
+        <exclude domain="root" path="app_flutter/" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="FlutterSecureStorage.xml" />
+        <exclude domain="sharedpref" path="FlutterSecureKeyStorage.xml" />
+        <exclude domain="sharedpref" path="HomeWidgetPreferences.xml" />
+        <exclude domain="sharedpref" path="InternalHomeWidgetPreferences.xml" />
+        <exclude domain="sharedpref" path="hally_child_lock.xml" />
+        <exclude domain="sharedpref" path="hally_child_web.xml" />
+        <exclude domain="sharedpref" path="FlutterSecureStorageConfiguration:FlutterSecureStorage.xml" />
+        <exclude domain="sharedpref" path="flutter_local_notifications_plugin.xml" />
+        <exclude domain="sharedpref" path="scheduled_notifications.xml" />
+        <exclude domain="sharedpref" path="notification_plugin_cache.xml" />
+        <exclude domain="root" path="app_flutter/" />
+    </device-transfer>
+</data-extraction-rules>

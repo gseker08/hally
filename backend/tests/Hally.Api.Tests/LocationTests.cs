@@ -142,6 +142,8 @@ public class LocationTests(HallyApiFactory api)
             notifyArrive = true,
             notifyLeave = true,
         })).Content.ReadFromJsonAsync<PlaceBody>())!;
+        // The caregiver sees the place on the map, not which children it alerts about.
+        (await zeynep.GetFromJsonAsync<FamilyLocationsBody>($"{f}/locations"))!.Places.Should().ContainSingle(p => p.Name == "Okul" && p.WatchIds.Count == 0 && !p.NotifyArrive);
         (await ayse.PostAsJsonAsync($"{f}/places", new { name = "x", latitude = 0, longitude = 0, radiusMeters = 10 })).StatusCode
             .Should().Be(HttpStatusCode.UnprocessableEntity);
 

@@ -451,6 +451,7 @@ class _ExamEditorState extends ConsumerState<_ExamEditor> {
                   ChoiceChip(
                     key: Key('exam.child.${c.id}'),
                     avatar: ChildBadge(child: c, size: 20),
+                    showCheckmark: false,
                     label: Text(c.firstName),
                     selected: _childId == c.id,
                     selectedColor: HallyColors.softOf(childColor(c.color), theme.brightness),

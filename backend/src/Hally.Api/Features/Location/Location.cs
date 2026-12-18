@@ -112,7 +112,9 @@ public class LocationService(HallyDbContext db, NotificationPublisher publisher,
         }
 
         var places = await db.Places.AsNoTracking().Where(p => p.FamilyId == familyId).OrderBy(p => p.CreatedAt).ToListAsync(ct);
-        return new FamilyLocationsDto(people, places.Select(ToDto).ToList());
+        // Who a place alerts about, and when, is the parents' setting; others only need the place on their map.
+        return new FamilyLocationsDto(people, places.Select(ToDto)
+            .Select(p => access.IsParent ? p : p with { WatchIds = [], NotifyArrive = false, NotifyLeave = false }).ToList());
     }
 
     private static LocationPersonDto ToDto(Guid id, LocationSubject kind, string name, string? role, string? kinship, bool me, LocationShare? share, bool showAudience, DateTimeOffset now)

@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../core/design/faces.dart';
 import '../../core/design/tokens.dart';
+import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'child_photo.dart';
 import 'look_picker.dart';
@@ -204,7 +205,7 @@ class ChildFilterBar extends ConsumerWidget {
     final canAdd = !includeElders && !ref.watch(isCaregiverProvider);
 
     return SizedBox(
-      height: 60,
+      height: 60 + textGrowth(context, 16),
       child: ListView(
         key: const Key('childFilter'),
         scrollDirection: Axis.horizontal,
@@ -305,7 +306,7 @@ class _FilterAvatar extends StatelessWidget {
                 ),
               ),
               SizedBox(
-                height: 14,
+                height: 14 + textGrowth(context, 14),
                 child: selected
                     ? Text(label,
                         maxLines: 1,

@@ -722,7 +722,7 @@ class _TaskTileState extends ConsumerState<TaskTile> {
                             children: [
                               Icon(HallyIcons.clock, size: 14, color: theme.colorScheme.onSurfaceVariant),
                               const SizedBox(width: 4),
-                              Text(time, style: theme.textTheme.bodySmall),
+                              Flexible(child: Text(time, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall)),
                             ],
                           ),
                         ],
@@ -769,7 +769,7 @@ class TodayEventTile extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            width: 58,
+            width: 58 + textGrowth(context, 40),
             child: Padding(
               padding: const EdgeInsets.only(top: HallySpace.md),
               child:

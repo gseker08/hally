@@ -71,13 +71,16 @@ class ProviderMark extends StatelessWidget {
           width: size,
           height: size,
           decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: radius, border: border),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(DateFormat.E(locale).format(now).toUpperCase(),
-                  maxLines: 1, style: TextStyle(fontSize: size * 0.18, height: 1.1, fontWeight: FontWeight.w700, color: HallyColors.cherry)),
-              Text('${now.day}', style: TextStyle(fontFamily: HallyFonts.display, fontWeight: FontWeight.w700, fontSize: size * 0.4, height: 1.05)),
-            ],
+          // A logo, not text to read: it keeps its size with a large phone font, like the other providers' icons.
+          child: MediaQuery.withNoTextScaling(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(DateFormat.E(locale).format(now).toUpperCase(),
+                    maxLines: 1, style: TextStyle(fontSize: size * 0.18, height: 1.1, fontWeight: FontWeight.w700, color: HallyColors.cherry)),
+                Text('${now.day}', style: TextStyle(fontFamily: HallyFonts.display, fontWeight: FontWeight.w700, fontSize: size * 0.4, height: 1.05)),
+              ],
+            ),
           ),
         ),
       CalendarProvider.outlook => HallyIconBadge(icon: HallyIcons.squaresFour, color: HallyColors.mist, size: size),

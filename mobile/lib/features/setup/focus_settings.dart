@@ -137,7 +137,8 @@ class AllFeaturesScreen extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.md, 48),
         children: [
           for (final a in areasForFamily(ref.watch(familyProvider(familyId)).value,
-              elderProfile: ref.watch(activeElderProvider(familyId)) != null)) ...[
+                  elderProfile: ref.watch(activeElderProvider(familyId)) != null)
+              .where((a) => visibleShortcuts(ref, a).isNotEmpty)) ...[
             Padding(
               padding: const EdgeInsets.only(top: HallySpace.md, bottom: HallySpace.sm),
               child: Row(

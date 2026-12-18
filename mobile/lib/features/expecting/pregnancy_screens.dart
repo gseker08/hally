@@ -71,6 +71,9 @@ class PregnancyDraft {
       this.dueDate,
       this.fromLastPeriod = false,
       this.lastPeriod,
+      this.fromWeek = false,
+      this.week,
+      this.weekDay = 0,
       this.consent = false,
       this.babyCount = 1,
       List<String?> nicknames = const []})
@@ -90,10 +93,19 @@ class PregnancyDraft {
   DateTime? dueDate;
   bool fromLastPeriod;
   DateTime? lastPeriod;
+
+  /// "Kaçıncı haftadayım": someone who starts Hally mid-pregnancy may only know the week the doctor told them.
+  bool fromWeek;
+  int? week;
+  int weekDay;
   bool consent;
 
-  /// The due date to send: the doctor's date, or 280 days after the last period.
-  DateTime? get due => fromLastPeriod ? (lastPeriod == null ? null : dueDateFromLastPeriod(lastPeriod!)) : dueDate;
+  /// The due date to send: the doctor's date, 280 days after the last period, or counted back from the week.
+  DateTime? get due => fromWeek
+      ? (week == null ? null : dueDateFromWeek(week!, weekDay, DateTime.now()))
+      : fromLastPeriod
+          ? (lastPeriod == null ? null : dueDateFromLastPeriod(lastPeriod!))
+          : dueDate;
 
   /// The nicknames to send, one per baby (null for none).
   List<String?> get nicknames => [
@@ -306,32 +318,56 @@ class PregnancyFields extends StatelessWidget {
         const SizedBox(height: HallySpace.sm),
         Text(l10n.pregnancyDateLabel, style: label),
         const SizedBox(height: 6),
-        SegmentedButton<bool>(
+        // Three ways to say where the pregnancy is; chips wrap where three segments would not fit.
+        Wrap(
           key: const Key('pregnancy.dateMode'),
-          showSelectedIcon: false,
-          segments: [
-            ButtonSegment(value: false, label: Text(l10n.pregnancyDateDue)),
-            ButtonSegment(value: true, label: Text(l10n.pregnancyDateLmp)),
+          spacing: HallySpace.sm,
+          runSpacing: HallySpace.xs,
+          children: [
+            for (final (key, label, selected, pick) in [
+              ('due', l10n.pregnancyDateDue, !draft.fromLastPeriod && !draft.fromWeek, (false, false)),
+              ('lmp', l10n.pregnancyDateLmp, draft.fromLastPeriod && !draft.fromWeek, (true, false)),
+              ('week', l10n.pregnancyDateWeek, draft.fromWeek, (false, true)),
+            ])
+              ChoiceChip(
+                key: Key('pregnancy.dateMode.$key'),
+                label: Text(label),
+                selected: selected,
+                showCheckmark: false,
+                onSelected: (_) {
+                  // Switching to the week keeps the date already given: 27 March 2027 becomes 25 weeks 2 days.
+                  final known = draft.due;
+                  if (pick.$2 && draft.week == null && known != null) {
+                    final days = pregnancyTermDays -
+                        DateTime.utc(known.year, known.month, known.day).difference(DateTime.utc(now.year, now.month, now.day)).inDays;
+                    if (days >= 7 && days < (maxPregnancyWeekStart + 1) * 7) {
+                      draft.week = days ~/ 7;
+                      draft.weekDay = days % 7;
+                    }
+                  }
+                  draft.fromLastPeriod = pick.$1;
+                  draft.fromWeek = pick.$2;
+                  onChanged();
+                },
+              ),
           ],
-          selected: {draft.fromLastPeriod},
-          onSelectionChanged: (s) {
-            draft.fromLastPeriod = s.first;
-            onChanged();
-          },
         ),
         const SizedBox(height: HallySpace.sm),
-        Card(
-          margin: EdgeInsets.zero,
-          child: ListTile(
-            key: const Key('pregnancy.date'),
-            leading: const Icon(HallyIcons.calendarBlank),
-            title: Text(draft.fromLastPeriod ? l10n.pregnancyLmpHint : l10n.pregnancyDueHint, style: theme.textTheme.bodySmall),
-            subtitle: Text(chosen == null ? l10n.pregnancyDatePick : _longDate(context, chosen),
-                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-            trailing: const Icon(HallyIcons.caretRight),
-            onTap: () => _pick(context),
+        if (draft.fromWeek)
+          _WeekFields(draft: draft, onChanged: onChanged)
+        else
+          Card(
+            margin: EdgeInsets.zero,
+            child: ListTile(
+              key: const Key('pregnancy.date'),
+              leading: const Icon(HallyIcons.calendarBlank),
+              title: Text(draft.fromLastPeriod ? l10n.pregnancyLmpHint : l10n.pregnancyDueHint, style: theme.textTheme.bodySmall),
+              subtitle: Text(chosen == null ? l10n.pregnancyDatePick : _longDate(context, chosen),
+                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+              trailing: const Icon(HallyIcons.caretRight),
+              onTap: () => _pick(context),
+            ),
           ),
-        ),
         if (due != null) ...[
           const SizedBox(height: 6),
           Text(l10n.pregnancyComputed(_longDate(context, due), pregnancyWeekOn(due, now)),
@@ -368,6 +404,64 @@ class PregnancyFields extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// "Kaçıncı haftadayım": the week (and days past it) the doctor told; the due date is counted back from it.
+class _WeekFields extends StatelessWidget {
+  const _WeekFields({required this.draft, required this.onChanged});
+
+  final PregnancyDraft draft;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.md, HallySpace.md),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(l10n.pregnancyWeekHint, style: theme.textTheme.bodySmall),
+          const SizedBox(height: HallySpace.sm),
+          Row(children: [
+            Expanded(
+              flex: 3,
+              child: DropdownButtonFormField<int>(
+                key: const Key('pregnancy.week'),
+                initialValue: draft.week,
+                isExpanded: true,
+                hint: Text(l10n.pregnancyDatePick),
+                items: [
+                  for (var w = 1; w <= maxPregnancyWeekStart; w++) DropdownMenuItem(value: w, child: Text(l10n.pregnancyWeek(w))),
+                ],
+                onChanged: (w) {
+                  draft.week = w;
+                  onChanged();
+                },
+              ),
+            ),
+            const SizedBox(width: HallySpace.sm),
+            Expanded(
+              flex: 2,
+              child: DropdownButtonFormField<int>(
+                key: const Key('pregnancy.weekDay'),
+                initialValue: draft.weekDay,
+                isExpanded: true,
+                items: [
+                  for (var d = 0; d <= 6; d++) DropdownMenuItem(value: d, child: Text(l10n.pregnancyWeekDays(d))),
+                ],
+                onChanged: (d) {
+                  draft.weekDay = d ?? 0;
+                  onChanged();
+                },
+              ),
+            ),
+          ]),
+        ]),
+      ),
     );
   }
 }
@@ -917,6 +1011,18 @@ class _PregnancyWeeksScreenState extends ConsumerState<PregnancyWeeksScreen> {
         body: list.isLoading ? const HallyLoading() : HallyErrorState(onRetry: () => ref.invalidate(pregnanciesProvider(widget.familyId))),
       );
     }
+    if (!p.full) {
+      // A countdown viewer is not told the week; opened by a link they get what they may see.
+      return Scaffold(
+        appBar: AppBar(title: Text(l10n.pregnancyWeeksTitle), automaticallyImplyLeading: !widget.asTab, actions: actions),
+        body: ListView(padding: const EdgeInsets.all(HallySpace.md), children: [
+          PregnancyCountdownCard(pregnancy: p),
+          const SizedBox(height: HallySpace.md),
+          Text(l10n.pregnancyWeeksNotShared,
+              key: const Key('pregnancyWeeks.notShared'), style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        ]),
+      );
+    }
     final now = p.week ?? 0;
     final week = _week ?? now;
     if (_week == null) {
@@ -1055,11 +1161,28 @@ class _PregnancySharingScreenState extends ConsumerState<PregnancySharingScreen>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final p = ref.watch(pregnanciesProvider(widget.familyId)).value?.where((x) => x.id == widget.pregnancyId && x.mine).firstOrNull;
+    final list = ref.watch(pregnanciesProvider(widget.familyId));
+    final found = list.value?.where((x) => x.id == widget.pregnancyId).firstOrNull;
+    final p = found != null && found.mine ? found : null;
     final family = ref.watch(familyProvider(widget.familyId)).value;
     final me = ref.watch(meProvider).value;
+    if (list.hasValue && p == null) {
+      // Someone else's pregnancy (or none) opened by a link: say why instead of loading for ever.
+      return Scaffold(
+        appBar: AppBar(title: Text(l10n.pregnancySharingTitle)),
+        body: found == null
+            ? HallyErrorState(onRetry: () => ref.invalidate(pregnanciesProvider(widget.familyId)))
+            : Padding(
+                padding: const EdgeInsets.all(HallySpace.lg),
+                child: Text(l10n.pregnancySharingOnlyMine, key: const Key('pregnancySharing.notMine'), style: theme.textTheme.bodyLarge),
+              ),
+      );
+    }
     if (p == null || family == null || me == null) {
-      return Scaffold(appBar: AppBar(title: Text(l10n.pregnancySharingTitle)), body: const HallyLoading());
+      return Scaffold(
+        appBar: AppBar(title: Text(l10n.pregnancySharingTitle)),
+        body: list.hasError ? HallyErrorState(onRetry: () => ref.invalidate(pregnanciesProvider(widget.familyId))) : const HallyLoading(),
+      );
     }
     _viewers ??= Map.of(p.sharing ?? const {});
     _children ??= p.showToChildren;

@@ -401,7 +401,7 @@ class _SlotRow extends StatelessWidget {
         children: [
           Icon(icon, size: 18, color: color),
           const SizedBox(width: HallySpace.sm),
-          SizedBox(width: 52, child: Text(slot.time, style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700))),
+          SizedBox(width: 52 + textGrowth(context, 40), child: Text(slot.time, style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700))),
           Expanded(child: Text(text, style: theme.textTheme.bodySmall?.copyWith(color: dose == null ? color : null))),
         ],
       ),
@@ -671,6 +671,7 @@ class _MedicationSheetState extends ConsumerState<_MedicationSheet> {
                           ChoiceChip(
                             key: Key('medication.child.${c.id}'),
                             avatar: ChildBadge(child: c, size: 20),
+                            showCheckmark: false,
                             label: Text(c.firstName),
                             selected: _childId == c.id,
                             onSelected: (_) => setState(() => _childId = c.id),
