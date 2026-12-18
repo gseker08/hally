@@ -47,6 +47,8 @@
   "signOut": "Abmelden",
   "errorGeneric": "Etwas ist schiefgelaufen. Versuchst du es noch einmal?",
   "retry": "Erneut versuchen",
+  "offlineTitle": "Keine Internetverbindung",
+  "offlineBody": "Hally öffnet sich von selbst, sobald du wieder online bist. Dein Konto und die Daten deiner Familie sind sicher.",
   "loading": "Wird geladen…",
   "tabCapture": "Hinzufügen",
   "captureTitle": "Was sollen wir erfassen?",

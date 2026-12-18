@@ -47,6 +47,8 @@
   "signOut": "로그아웃",
   "errorGeneric": "문제가 생겼어요. 다시 시도해 주시겠어요?",
   "retry": "다시 시도",
+  "offlineTitle": "인터넷에 연결할 수 없어요",
+  "offlineBody": "연결되면 Hally가 저절로 열려요. 계정과 가족 정보는 그대로 있어요.",
   "loading": "불러오는 중…",
   "tabCapture": "추가",
   "captureTitle": "무엇을 담을까요?",

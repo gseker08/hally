@@ -722,7 +722,7 @@ class _TaskTileState extends ConsumerState<TaskTile> {
                             children: [
                               Icon(HallyIcons.clock, size: 14, color: theme.colorScheme.onSurfaceVariant),
                               const SizedBox(width: 4),
-                              Text(time, style: theme.textTheme.bodySmall),
+                              Flexible(child: Text(time, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall)),
                             ],
                           ),
                         ],

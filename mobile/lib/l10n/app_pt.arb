@@ -47,6 +47,8 @@
   "signOut": "Sair",
   "errorGeneric": "Algo deu errado. Pode tentar de novo?",
   "retry": "Tentar de novo",
+  "offlineTitle": "Sem conexão com a internet",
+  "offlineBody": "O Hally abre sozinho quando a conexão voltar. Sua conta e os dados da família estão seguros.",
   "loading": "Carregando…",
   "tabCapture": "Adicionar",
   "captureTitle": "O que vamos registrar?",

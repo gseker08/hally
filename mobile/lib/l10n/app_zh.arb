@@ -47,6 +47,8 @@
   "signOut": "退出登录",
   "errorGeneric": "出了点问题，能再试一次吗？",
   "retry": "重试",
+  "offlineTitle": "无法连接到网络",
+  "offlineBody": "联网后 Hally 会自动打开。你的账号和家人的数据都在。",
   "loading": "加载中…",
   "tabCapture": "添加",
   "captureTitle": "要记录什么？",

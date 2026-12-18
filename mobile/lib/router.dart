@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'core/auth/auth_repository.dart';
+import 'core/auth/offline_screen.dart';
 import 'core/design/widgets.dart';
 import 'core/security/parent_lock_screen.dart';
 import 'features/referral/referral.dart';
@@ -100,6 +101,7 @@ String? resolveRedirect({
   required Me? me,
   required String? pendingInviteToken,
   bool childMode = false,
+  bool meFailed = false,
 }) {
   final isInvite = location.startsWith('/i/');
   if (loading) return location == '/' ? null : (isInvite ? null : '/');
@@ -109,6 +111,9 @@ String? resolveRedirect({
   if (location == '/kid') return '/';
 
   if (me == null) {
+    // Signed in but the profile could not load (no internet, server down): never the welcome screen, which would
+    // look like being signed out and invite a second sign-up.
+    if (meFailed && !isInvite) return location == '/offline' ? null : '/offline';
     if (isInvite || _publicRoutes.contains(location)) return null;
     return '/welcome';
   }
@@ -121,7 +126,7 @@ String? resolveRedirect({
     return location == '/family/new' || location == '/setup' ? null : '/family/new';
   }
 
-  final onboarding = location == '/' || _publicRoutes.contains(location) || location == '/family/new';
+  final onboarding = location == '/' || location == '/offline' || _publicRoutes.contains(location) || location == '/family/new';
   return onboarding ? '/today' : null;
 }
 
@@ -143,11 +148,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         loading: (me.isLoading && !me.hasValue) || (child.isLoading && !child.hasValue),
         childMode: child.value != null,
         me: me.value,
+        meFailed: me.hasError && !me.hasValue,
         pendingInviteToken: ref.read(pendingInviteTokenProvider),
       );
     },
     routes: [
       GoRoute(path: '/', builder: (_, __) => const Scaffold(body: HallyLoading())),
+      GoRoute(path: '/offline', builder: (_, __) => const OfflineScreen()),
       GoRoute(path: '/welcome', builder: (_, __) => const IntroGate(child: WelcomeScreen())),
       GoRoute(path: '/trust', builder: (_, __) => const TrustScreen()),
       GoRoute(path: '/demo', builder: (_, __) => const DemoScanScreen()),
