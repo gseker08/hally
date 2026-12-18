@@ -237,6 +237,52 @@ void main() {
     expect(areasForFamily(f), containsAll(FocusArea.elderAreas));
   });
 
+  testWidgets('nothing ticked: Devam still works, the family keeps its default and the people step is skipped', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final elders = _Elders();
+    final c = ProviderContainer(overrides: [
+      familyRepositoryProvider.overrideWithValue(_Family()),
+      elderRepositoryProvider.overrideWithValue(elders),
+      careProfileStoreProvider.overrideWithValue(MemoryCareProfileStore()),
+      familyProvider.overrideWith(
+          (ref, id) async => FamilyDetails(id: id, name: 'Yılmaz', timeZoneId: 'Europe/Istanbul', members: const [], children: const [])),
+      focusRepositoryProvider.overrideWithValue(_Focus()),
+      briefingRepositoryProvider.overrideWithValue(_Briefing()),
+    ]);
+    addTearDown(c.dispose);
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: c,
+      child: MaterialApp(
+        theme: buildHallyTheme(Brightness.light),
+        locale: const Locale('tr'),
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const SetupWizardScreen(familyId: 'f1'),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    // A new family starts with nothing ticked, and a tick can be taken back.
+    expect(find.byKey(const Key('setup.who.both')), findsNothing);
+    await tester.tap(find.byKey(const Key('setup.who.kids')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('setup.who.kids')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('setup.next')));
+    await tester.pumpAndSettle();
+
+    expect(elders.careFor, isNull);
+    expect(find.text('Sevdiklerini tanıyalım'), findsNothing);
+    expect(find.text('Hally ile kime bakıyorsun?'), findsNothing);
+  });
+
   testWidgets('"İkisi de": a child and a relative (with consent), areas grouped per person', (tester) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 3;
@@ -271,7 +317,10 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('setup.who.both')));
+    // Children and a relative, ticked one by one (there is no "İkisi de" any more).
+    await tester.tap(find.byKey(const Key('setup.who.kids')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('setup.who.elder')));
     await tester.pump();
     expect(find.textContaining('Kardeşlerinle'), findsOneWidget);
     await tester.tap(find.byKey(const Key('setup.next')));
