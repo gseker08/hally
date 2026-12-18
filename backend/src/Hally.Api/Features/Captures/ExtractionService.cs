@@ -164,8 +164,24 @@ public partial class ExtractionService(IVisionModel model, AiImageShrinker image
         return haystack.Contains(time.ToString("HH:mm", CultureInfo.InvariantCulture), StringComparison.Ordinal)
                || haystack.Contains(time.ToString("HH.mm", CultureInfo.InvariantCulture), StringComparison.Ordinal)
                || haystack.Contains(time.ToString("H:mm", CultureInfo.InvariantCulture), StringComparison.Ordinal)
-               || haystack.Contains(time.ToString("H.mm", CultureInfo.InvariantCulture), StringComparison.Ordinal);
+               || haystack.Contains(time.ToString("H.mm", CultureInfo.InvariantCulture), StringComparison.Ordinal)
+               || SpokenTime().Matches(haystack).Any(m => IsSaidAs(m, time));
     }
+
+    /// <summary>People write "saat 15", "3 pm" or "15 Uhr". An hour up to 12 may also mean the afternoon ("saat 3"): the
+    /// model picks one, the parent sees it before anything is added.</summary>
+    private static bool IsSaidAs(Match said, TimeOnly time)
+    {
+        var hour = int.Parse(said.Groups["h"].Value, CultureInfo.InvariantCulture);
+        var minute = said.Groups["min"].Success ? int.Parse(said.Groups["min"].Value, CultureInfo.InvariantCulture) : 0;
+        return minute == time.Minute && (hour == time.Hour || (hour <= 12 && hour % 12 == time.Hour % 12));
+    }
+
+    /// <summary>A number counts as a time only next to a word for it, in the app's languages: "15 Kasım" or "15 TL" never do.</summary>
+    [GeneratedRegex(@"(?:(?<!\p{L})(?:saat|at|um|às|as|jam|pukul)\s*(?<h>[0-9]{1,2})(?:[:.](?<min>[0-9]{2}))?(?![0-9])(?!\s*(?:TL|₺|€|\$|%))"
+        + @"|(?<![0-9:.])(?<h>[0-9]{1,2})(?:[:.](?<min>[0-9]{2}))?\s*(?:[ap]\.?m\b|uhr\b|h\b|時|点|點|시|बजे))",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex SpokenTime();
 
     private static string? Str(JsonElement e, string name) =>
         e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;

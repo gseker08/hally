@@ -61,6 +61,13 @@ public class Proposal : Entity
         }
     }
 
+    /// <summary>The user said more about a suggestion that still waits (e.g. its time).</summary>
+    public void Revise(string payload, DateTimeOffset now)
+    {
+        EnsurePending(now);
+        Payload = payload;
+    }
+
     public void Approve(Guid userId, string finalPayload, Guid resultEntityId, DateTimeOffset now)
     {
         EnsurePending(now);

@@ -106,6 +106,37 @@ public class AssistantTests(HallyApiFactory api)
     }
 
     [Fact]
+    public async Task A_time_given_afterwards_lands_on_the_waiting_suggestion()
+    {
+        var (owner, familyId) = await Family();
+        var arguments = "";
+        api.Chat.Respond = messages => messages[^1].Role == "tool"
+            ? new ChatCompletion("Onayını bekliyor.", [], 0, 0)
+            : new ChatCompletion(null, [new ChatToolCall("p1", "propose_event", arguments)], 0, 0);
+        async Task<ChatProposalBody> Ask(string text, string args)
+        {
+            arguments = args;
+            return (await (await Say(owner, familyId, text)).Content.ReadFromJsonAsync<AssistantReplyBody>())!.Proposals.Should().ContainSingle().Subject;
+        }
+
+        try
+        {
+            var first = await Ask("yarın göz doktoru ekle", """{"title":"Göz doktoru","dateText":"yarın"}""");
+            first.Payload.Time.Should().BeNull();
+
+            var second = await Ask("yarın göz doktoru saat 15 olsun", """{"title":"Göz doktoru","dateText":"yarın","time":"15:00"}""");
+            (second.Id, second.Payload.Time).Should().Be((first.Id, "15:00"));
+
+            var third = await Ask("yarın göz doktoru ekle", """{"title":"Göz doktoru","dateText":"yarın"}""");
+            (third.Id, third.Payload.Time).Should().Be((first.Id, "15:00"), "repeating the request without a time keeps the one already given");
+        }
+        finally
+        {
+            api.Chat.Respond = _ => throw new AiUnavailableException("reset");
+        }
+    }
+
+    [Fact]
     public async Task A_repeating_suggestion_becomes_a_weekly_series_when_approved()
     {
         var (owner, familyId) = await Family();

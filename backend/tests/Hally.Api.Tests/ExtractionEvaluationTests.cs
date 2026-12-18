@@ -128,4 +128,28 @@ public class ExtractionEvaluationTests
     {
         Run(Item("Gösteri", "15 Kasım", kind: "event")).Drafts.Single().Kind.Should().Be(ProposalKind.CreateEvent);
     }
+
+    [Theory]
+    [InlineData("Salı günü saat 15 için Elif diş hekimi randevusu ekle", "15:00", "15:00")]
+    [InlineData("salı saat 15'te dişçi", "15:00", "15:00")]
+    [InlineData("salı saat 3'te dişçi", "15:00", "15:00")]
+    [InlineData("salı 3:30 dişçi, saat 3:30", "15:30", "15:30")]
+    [InlineData("dentist on Tuesday at 3 pm", "15:00", "15:00")]
+    [InlineData("Zahnarzt am Dienstag um 15 Uhr", "15:00", "15:00")]
+    [InlineData("火曜日 15時 歯医者", "15:00", "15:00")]
+    [InlineData("화요일 오후 3시 치과", "15:00", "15:00")]
+    [InlineData("dentista na terça às 15h", "15:00", "15:00")]
+    [InlineData("dokter gigi Selasa jam 15", "15:00", "15:00")]
+    [InlineData("salı günü dişçi", "15:00", null)]
+    [InlineData("15 Aralık salı dişçi", "15:00", null)]
+    [InlineData("salı dişçi, ücret 15 TL", "15:00", null)]
+    [InlineData("salı saat 15 dişçi", "16:00", null)]
+    public void A_time_is_kept_when_the_words_say_it_and_dropped_when_they_do_not(string words, string modelTime, string? expected)
+    {
+        using var doc = JsonDocument.Parse(JsonSerializer.Serialize(new
+        {
+            items = new[] { new { kind = "event", title = "Dişçi", dateText = "salı", date = (string?)null, time = modelTime, confidence = "medium", sourceQuote = words } },
+        }));
+        ExtractionService.Validate(doc.RootElement, Family).Drafts.Should().ContainSingle().Which.Payload.Time.Should().Be(expected);
+    }
 }
