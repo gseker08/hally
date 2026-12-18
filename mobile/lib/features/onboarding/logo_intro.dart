@@ -262,17 +262,17 @@ class _LogoIntroState extends State<LogoIntro> with SingleTickerProviderStateMix
 }
 
 double _curve(double t, double begin, double end) =>
-    Curves.easeOutCubic.transform(((t - begin) / (end - begin)).clamp(0.0, 1.0));
+    Curves.easeOutCubic.transform(((t - begin) / (end - begin)).clamp(0.0, 1.0).toDouble());
 
 double _fade(double t, double begin, double end) =>
-    Curves.easeInOut.transform(((t - begin) / (end - begin)).clamp(0.0, 1.0));
+    Curves.easeInOut.transform(((t - begin) / (end - begin)).clamp(0.0, 1.0).toDouble());
 
 double _pop(double t, double begin, double end) {
-  final p = ((t - begin) / (end - begin)).clamp(0.0, 1.0);
-  return Curves.elasticOut.transform(p).clamp(0.0, 1.12);
+  final p = ((t - begin) / (end - begin)).clamp(0.0, 1.0).toDouble();
+  return Curves.elasticOut.transform(p).clamp(0.0, 1.12).toDouble();
 }
 
-double lerpDouble(num a, num b, double t) => a + (b - a) * t;
+double lerpDouble(num a, num b, double t) => a.toDouble() + (b.toDouble() - a.toDouble()) * t;
 
 class _StemRevealPainter extends CustomPainter {
   _StemRevealPainter(this.progress);
