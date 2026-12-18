@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../family/family_photos.dart';
+import '../family/family_repository.dart';
+import '../family/kinship.dart';
 import '../../core/auth/auth_repository.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
@@ -33,6 +35,7 @@ class _BalanceScreenState extends ConsumerState<BalanceScreen> {
     if (familyId == null) return const Scaffold(body: HallyLoading());
     final key = (familyId, _range);
     final data = ref.watch(familyBalanceProvider(key));
+    final elderOnly = ref.watch(familyProvider(familyId)).value?.caresOnlyForElders ?? false;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.balanceTitle)),
@@ -56,7 +59,7 @@ class _BalanceScreenState extends ConsumerState<BalanceScreen> {
               loading: () => [const Padding(padding: EdgeInsets.all(HallySpace.xl), child: HallyLoading())],
               error: (_, __) => [HallyErrorState(onRetry: () => ref.invalidate(familyBalanceProvider(key)))],
               data: (d) => [
-                _Chart(balance: d),
+                _Chart(balance: d, elderOnly: elderOnly),
                 if (d.suggestion != null && _range == BalanceRange.thisWeek) ...[
                   const SizedBox(height: HallySpace.md),
                   _SuggestionCard(suggestion: d.suggestion!, isMe: d.suggestion!.heavyUserId == ref.watch(meProvider).value?.id),
@@ -77,9 +80,12 @@ class _BalanceScreenState extends ConsumerState<BalanceScreen> {
 }
 
 class _Chart extends StatelessWidget {
-  const _Chart({required this.balance});
+  const _Chart({required this.balance, this.elderOnly = false});
 
   final FamilyBalance balance;
+
+  /// The family looks after an elderly relative only: parents read "Bakım veren".
+  final bool elderOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -112,7 +118,7 @@ class _Chart extends StatelessWidget {
                       Flexible(child: Text(m.name, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis)),
                       const SizedBox(width: HallySpace.xs + 2),
                       HallyPill(
-                        label: m.isRelative ? l10n.roleRelative : (m.isCaregiver ? l10n.roleCaregiver : l10n.roleParent),
+                        label: m.isRelative ? l10n.roleRelative : (m.isCaregiver ? l10n.roleCaregiver : parentRoleLabel(l10n, elderOnly: elderOnly)),
                         color: m.isCaregiver ? HallyColors.mist : HallyColors.powder,
                       ),
                     ]),

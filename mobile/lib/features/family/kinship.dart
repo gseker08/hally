@@ -28,9 +28,15 @@ String kinshipLabel(AppLocalizations l10n, String? kinship) => switch (kinship) 
       _ => l10n.kinshipOther,
     };
 
-/// The pill next to a member's name: "Ebeveyn", "Bakıcı" or the relative's kinship ("Babaanne").
-String memberRoleLabel(AppLocalizations l10n, FamilyMember m) =>
-    m.isRelative ? kinshipLabel(l10n, m.kinship) : (m.isCaregiver ? l10n.roleCaregiver : l10n.roleParent);
+/// The pill next to a member's name: "Ebeveyn", "Bakıcı" or the relative's kinship ("Babaanne"). In a family that looks
+/// after an elderly relative only ([FamilyDetails.caresOnlyForElders]) a parent is "Bakım veren" and a relative is
+/// "Aile üyesi", because kinships such as "Babaanne" name a tie to children.
+String memberRoleLabel(AppLocalizations l10n, FamilyMember m, {bool elderOnly = false}) => m.isRelative
+    ? (elderOnly ? l10n.roleRelative : kinshipLabel(l10n, m.kinship))
+    : (m.isCaregiver ? l10n.roleCaregiver : parentRoleLabel(l10n, elderOnly: elderOnly));
+
+/// "Ebeveyn", or "Bakım veren" when the family looks after an elderly relative only.
+String parentRoleLabel(AppLocalizations l10n, {bool elderOnly = false}) => elderOnly ? l10n.roleCarer : l10n.roleParent;
 
 /// Pink for parents, blue for caregivers, yellow for relatives.
 Color memberRoleColor(FamilyMember m) => m.isRelative ? HallyColors.butter : (m.isCaregiver ? HallyColors.mist : HallyColors.powder);

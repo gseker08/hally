@@ -259,6 +259,10 @@ class FamilyDetails {
   /// "Yakınım" profiles.
   List<ChildProfile> get elders => [for (final p in people) if (p.isElder) p];
 
+  /// The family looks after an elderly relative only, no children ("Hally ile kime bakıyorsun?" = Yakınım, and no child
+  /// added since). Then the adults are "Bakım veren", not "Ebeveyn", and the invite screen speaks about relatives.
+  bool get caresOnlyForElders => !caresForChildren && children.isEmpty && (caresForElders || elders.isNotEmpty);
+
   /// The family as [viewerId] sees it (see [ChildProfile.relationMine]).
   FamilyDetails forViewer(String? viewerId) {
     final owner = members.any((m) => m.userId == viewerId && m.role == 'Owner');

@@ -12,6 +12,7 @@ import '../expecting/pregnancy.dart';
 import '../expecting/pregnancy_screens.dart' show PregnancyDraft, PregnancyFields;
 import '../family/children.dart';
 import '../family/family_repository.dart';
+import '../family/language_sheet.dart';
 import 'focus.dart';
 import '../../core/api/api_error_text.dart';
 import 'package:hally/core/design/icons.dart';
@@ -164,8 +165,11 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
     setState(() => _busy = true);
     try {
       if (_step == _Step.who) {
-        await ref.read(elderRepositoryProvider).setCareFor(widget.familyId, children: _forKids, elders: _forElders);
-        ref.invalidate(familyProvider(widget.familyId));
+        // Nothing ticked is fine: the family keeps its default and people can be added later.
+        if (_forKids || _forElders) {
+          await ref.read(elderRepositoryProvider).setCareFor(widget.familyId, children: _forKids, elders: _forElders);
+          ref.invalidate(familyProvider(widget.familyId));
+        }
         _areas = null;
         // v4: a new family starts with nothing chosen; Görevler, Takvim and Onaylar are always on Today.
         if (!steps.contains(_Step.people)) _areas = [];
@@ -225,7 +229,8 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
     if (family.isLoading && _hadChildren == null) return const Scaffold(body: HallyLoading());
     if (_hadChildren == null) {
       _hadChildren = (f?.people ?? const []).isNotEmpty;
-      _forKids = f?.caresForChildren ?? true;
+      // A new family starts with nothing ticked; a family that already has people keeps what it chose.
+      _forKids = _hadChildren! && (f?.caresForChildren ?? true);
       _forElders = (f?.caresForElders ?? false) || (f?.elders.isNotEmpty ?? false);
       // People already there (an invited parent, or Profile → "Sihirbazı yeniden aç"): keep their areas.
       if (_hadChildren!) {
@@ -244,11 +249,9 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
           kids: _forKids,
           elders: _forElders,
           baby: _forBaby,
-          onBaby: (v) => setState(() => _forBaby = v),
-          onChanged: (kids, elders) => setState(() {
-            _forKids = kids;
-            _forElders = elders;
-          })),
+          onKids: (v) => setState(() => _forKids = v),
+          onElders: (v) => setState(() => _forElders = v),
+          onBaby: (v) => setState(() => _forBaby = v)),
       _Step.baby => ListView(
           key: const Key('setup.baby'),
           padding: const EdgeInsets.symmetric(horizontal: HallySpace.md + 4),
@@ -267,7 +270,8 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
           onChanged: () => setState(() {})),
       _Step.focus => _FocusStep(
           selected: areas,
-          kids: _forKids,
+          // With nothing ticked, the child areas show as before (the family default).
+          kids: _forKids || !_forElders,
           elders: _forElders,
           kidName: _onlyName(existing.map((c) => c.firstName), _kids.map((k) => k.name.text.trim())),
           elderName: _elderGroupName(l10n, f),
@@ -309,6 +313,8 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
                   ? IconButton(key: const Key('setup.back'), tooltip: MaterialLocalizations.of(context).backButtonTooltip, icon: const Icon(HallyIcons.caretLeft), onPressed: () => Navigator.of(context).maybePop())
                   : const Padding(padding: EdgeInsets.only(left: HallySpace.md), child: Center(child: HallyMark(size: 24))),
           actions: [
+            // The first step can still switch the language, so the rest of the setup is read in the right one.
+            if (index == 0) const LanguagePill(key: Key('setup.language')),
             if (_step != _Step.preview) TextButton(key: const Key('setup.skip'), onPressed: _busy ? null : _skip, child: Text(l10n.setupSkip)),
           ],
         ),
@@ -341,7 +347,7 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
                 padding: const EdgeInsets.fromLTRB(HallySpace.md + 4, HallySpace.sm, HallySpace.md + 4, HallySpace.md),
                 child: FilledButton(
                   key: const Key('setup.next'),
-                  onPressed: _busy || (_step == _Step.who && !_forKids && !_forElders) ? null : () => _next(f),
+                  onPressed: _busy ? null : () => _next(f),
                   child: _busy
                       ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
                       : Text(switch (_step) {
@@ -400,17 +406,25 @@ class _StepTitle extends StatelessWidget {
   }
 }
 
-/// "Hally ile kime bakıyorsun?": children, a relative ("Yakınım") or both.
+/// "Hally ile kime bakıyorsun?": children, a relative ("Yakınım") and a baby on the way, each ticked on its own.
+/// Any mix is fine, and so is none: people can be added later.
 class _WhoStep extends StatelessWidget {
-  const _WhoStep({required this.kids, required this.elders, required this.onChanged, this.baby = false, this.onBaby});
+  const _WhoStep(
+      {required this.kids,
+      required this.elders,
+      required this.onKids,
+      required this.onElders,
+      this.baby = false,
+      this.onBaby});
 
   final bool kids;
   final bool elders;
-
-  /// "Bebek bekliyoruz": a separate yes/no next to the three choices, since a pregnancy can come with any of them.
   final bool baby;
+  final ValueChanged<bool> onKids;
+  final ValueChanged<bool> onElders;
+
+  /// Null hides "Bebek bekliyoruz" (someone in the family is already expecting).
   final ValueChanged<bool>? onBaby;
-  final void Function(bool kids, bool elders) onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -419,7 +433,7 @@ class _WhoStep extends StatelessWidget {
     Widget option(String key, IconData icon, Color color, String title, String body, bool selected, VoidCallback onTap) => Padding(
           padding: const EdgeInsets.only(bottom: HallySpace.sm + 4),
           child: Semantics(
-            selected: selected,
+            checked: selected,
             button: true,
             child: HallyPressable(
               key: Key('setup.who.$key'),
@@ -443,7 +457,9 @@ class _WhoStep extends StatelessWidget {
                         Text(body, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                       ]),
                     ),
-                    if (selected) Icon(HallyIcons.checkCircle, color: theme.colorScheme.primary),
+                    // A checkbox-like mark, empty when not ticked, so it reads as "pick any".
+                    Icon(selected ? HallyIcons.checkCircle : HallyIcons.circle,
+                        color: selected ? theme.colorScheme.primary : theme.colorScheme.outlineVariant),
                   ],
                 ),
               ),
@@ -454,9 +470,8 @@ class _WhoStep extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: HallySpace.md + 4),
       children: [
         _StepTitle(title: l10n.setupWhoTitle, body: l10n.setupWhoBody),
-        option('kids', HallyIcons.baby, HallyModule.kids, l10n.setupWhoKids, l10n.setupWhoKidsBody, kids && !elders, () => onChanged(true, false)),
-        option('elder', HallyIcons.heart, HallyColors.mist, l10n.setupWhoElder, l10n.setupWhoElderBody, elders && !kids, () => onChanged(false, true)),
-        option('both', HallyIcons.house, HallyColors.lavender, l10n.setupWhoBoth, l10n.setupWhoBothBody, kids && elders, () => onChanged(true, true)),
+        option('kids', HallyIcons.baby, HallyModule.kids, l10n.setupWhoKids, l10n.setupWhoKidsBody, kids, () => onKids(!kids)),
+        option('elder', HallyIcons.heart, HallyColors.mist, l10n.setupWhoElder, l10n.setupWhoElderBody, elders, () => onElders(!elders)),
         if (elders)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: HallySpace.sm + 4, vertical: HallySpace.sm + 2),
@@ -467,12 +482,9 @@ class _WhoStep extends StatelessWidget {
               Expanded(child: Text(l10n.setupWhoSiblings, style: theme.textTheme.bodyMedium)),
             ]),
           ),
-        if (onBaby != null) ...[
-          const SizedBox(height: HallySpace.md),
-          Text(l10n.setupWhoAlso, style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant, fontWeight: FontWeight.w700)),
-          const SizedBox(height: HallySpace.sm),
+        if (elders) const SizedBox(height: HallySpace.sm + 4),
+        if (onBaby != null)
           option('baby', HallyIcons.babyCarriage, HallyModule.health, l10n.setupWhoBaby, l10n.setupWhoBabyBody, baby, () => onBaby!(!baby)),
-        ],
         const SizedBox(height: HallySpace.lg),
       ],
     );
