@@ -173,10 +173,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Hally ile kime bakıyorsun?'), findsOneWidget);
+    // The language can still be switched on the first step; later steps keep the bar quiet.
+    expect(find.descendant(of: find.byKey(const Key('setup.language')), matching: find.text('Türkçe')), findsOneWidget);
     await tester.tap(find.byKey(const Key('setup.who.kids')));
     await tester.tap(find.byKey(const Key('setup.next')));
     await tester.pumpAndSettle();
     expect(elders.careFor, (true, false));
+    expect(find.byKey(const Key('setup.language')), findsNothing);
 
     expect(find.text('Çocuklarını tanıyalım'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('setup.kidName.0')), 'Ela');

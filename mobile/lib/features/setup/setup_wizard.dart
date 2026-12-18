@@ -12,6 +12,7 @@ import '../expecting/pregnancy.dart';
 import '../expecting/pregnancy_screens.dart' show PregnancyDraft, PregnancyFields;
 import '../family/children.dart';
 import '../family/family_repository.dart';
+import '../family/language_sheet.dart';
 import 'focus.dart';
 import '../../core/api/api_error_text.dart';
 import 'package:hally/core/design/icons.dart';
@@ -309,6 +310,8 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
                   ? IconButton(key: const Key('setup.back'), icon: const Icon(HallyIcons.caretLeft), onPressed: () => Navigator.of(context).maybePop())
                   : const Padding(padding: EdgeInsets.only(left: HallySpace.md), child: Center(child: HallyMark(size: 24))),
           actions: [
+            // The first step can still switch the language, so the rest of the setup is read in the right one.
+            if (index == 0) const LanguagePill(key: Key('setup.language')),
             if (_step != _Step.preview) TextButton(key: const Key('setup.skip'), onPressed: _busy ? null : _skip, child: Text(l10n.setupSkip)),
           ],
         ),
