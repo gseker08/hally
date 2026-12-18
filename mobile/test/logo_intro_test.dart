@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hally/features/onboarding/logo_intro.dart';
+import 'package:hally/core/design/tokens.dart';
 
 void main() {
   Widget harness({required VoidCallback onFinished, bool reduceMotion = false}) {
