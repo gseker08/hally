@@ -40,7 +40,9 @@ class _LogoIntroGateState extends State<LogoIntroGate> {
     if (mounted) setState(() => _showIntro = show);
   }
 
-  Future<void> _finish() async {
+  void _finish() => unawaited(_persistAndContinue());
+
+  Future<void> _persistAndContinue() async {
     try {
       await _storage.write(key: _introSeenKey, value: 'true');
     } catch (_) {
@@ -128,7 +130,7 @@ class _LogoIntroState extends State<LogoIntro> with SingleTickerProviderStateMix
                 builder: (context, _) {
                   final t = _controller.value;
                   final reduced = MediaQuery.disableAnimationsOf(context);
-                  final familyOpacity = reduced ? 0.0 : _fade(t, 0.0, 0.68);
+                  final familyOpacity = reduced ? 0.0 : _fade(t, 0.0, 0.16) * (1 - _curve(t, 0.40, 0.65));
                   final markOpacity = reduced ? 1.0 : _fade(t, 0.43, 0.64);
                   final tileProgress = reduced ? 1.0 : _curve(t, 0.67, 0.84);
                   final wordProgress = reduced ? 1.0 : _curve(t, 0.74, 0.89);
@@ -159,7 +161,7 @@ class _LogoIntroState extends State<LogoIntro> with SingleTickerProviderStateMix
                             right: 22,
                             top: 76,
                             child: Opacity(
-                              opacity: _fade(t, 0.10, 0.72),
+                              opacity: _fade(t, 0.10, 0.26) * (1 - _curve(t, 0.40, 0.65)),
                               child: Transform.translate(
                                 offset: Offset(lerpDouble(0, -52, _curve(t, 0.38, 0.60)), 0),
                                 child: Transform.scale(
@@ -172,10 +174,10 @@ class _LogoIntroState extends State<LogoIntro> with SingleTickerProviderStateMix
                           Positioned(
                             top: 4,
                             child: Opacity(
-                              opacity: _fade(t, 0.20, 0.72),
+                              opacity: _fade(t, 0.20, 0.34) * (1 - _curve(t, 0.42, 0.65)),
                               child: Transform.scale(
                                 scale: _pop(t, 0.20, 0.34) * (1 - _curve(t, 0.42, 0.63) * 0.82),
-                                child: const _SproutChild(size: 58),
+                                child: const HallySproutChild(size: 58),
                               ),
                             ),
                           ),
@@ -199,7 +201,10 @@ class _LogoIntroState extends State<LogoIntro> with SingleTickerProviderStateMix
                             opacity: markOpacity,
                             child: Transform.scale(
                               scale: reduced ? 1 : lerpDouble(0.68, 0.84, tileProgress),
-                              child: Container(
+                              child: Semantics(
+                                label: 'Hally',
+                                image: true,
+                                child: Container(
                                 width: markSize,
                                 height: markSize,
                                 decoration: BoxDecoration(
@@ -218,6 +223,7 @@ class _LogoIntroState extends State<LogoIntro> with SingleTickerProviderStateMix
                                     colors: HallyMarkColors.onLight,
                                   ),
                                 ),
+                              ),
                               ),
                             ),
                           ),
@@ -259,8 +265,7 @@ double _curve(double t, double begin, double end) =>
     Curves.easeOutCubic.transform(((t - begin) / (end - begin)).clamp(0.0, 1.0));
 
 double _fade(double t, double begin, double end) =>
-    Curves.easeInOut.transform(((t - begin) / (end - begin)).clamp(0.0, 1.0)) *
-    (1 - Curves.easeInOut.transform(((t - end) / (1 - end)).clamp(0.0, 1.0)));
+    Curves.easeInOut.transform(((t - begin) / (end - begin)).clamp(0.0, 1.0));
 
 double _pop(double t, double begin, double end) {
   final p = ((t - begin) / (end - begin)).clamp(0.0, 1.0);
@@ -268,47 +273,6 @@ double _pop(double t, double begin, double end) {
 }
 
 double lerpDouble(num a, num b, double t) => a + (b - a) * t;
-
-class _SproutChild extends StatelessWidget {
-  const _SproutChild({required this.size});
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => SizedBox.square(
-        dimension: size,
-        child: CustomPaint(painter: _SproutChildPainter()),
-      );
-}
-
-class _SproutChildPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final s = size.width / 60;
-    canvas.save();
-    canvas.scale(s);
-    canvas.drawCircle(const Offset(30, 34), 23, Paint()..color = HallyIllustration.moodGood);
-    final eye = Paint()..color = HallyIllustration.eye;
-    canvas.drawCircle(const Offset(22, 32), 2, eye);
-    canvas.drawCircle(const Offset(38, 32), 2, eye);
-    final cheek = Paint()..color = HallyIllustration.cheek.withValues(alpha: 0.45);
-    canvas.drawCircle(const Offset(17, 39), 3, cheek);
-    canvas.drawCircle(const Offset(43, 39), 3, cheek);
-    canvas.drawPath(
-      Path()..moveTo(24, 41)..quadraticBezierTo(30, 48, 36, 41),
-      Paint()..color = HallyIllustration.mouth..style = PaintingStyle.stroke..strokeWidth = 2..strokeCap = StrokeCap.round,
-    );
-    final stem = Paint()..color = HallyIllustration.stem..style = PaintingStyle.stroke..strokeWidth = 2.6..strokeCap = StrokeCap.round;
-    canvas.drawLine(const Offset(30, 13), const Offset(30, 5), stem);
-    canvas.drawPath(
-      Path()..moveTo(30, 7)..cubicTo(18, -1, 11, 3, 12, 11)..cubicTo(20, 13, 27, 11, 30, 7)..close(),
-      Paint()..color = HallyIllustration.leaf,
-    );
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
 
 class _StemRevealPainter extends CustomPainter {
   _StemRevealPainter(this.progress);
