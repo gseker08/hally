@@ -1,78 +1,38 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-import '../../core/auth/token_storage.dart';
 import '../../core/design/brand_motion.dart';
 import '../../core/design/tokens.dart';
 
-/// Whether this phone has already played the logo intro (it plays once, on the very first open).
-abstract interface class IntroStore {
-  Future<bool> seen();
-  Future<void> markSeen();
+/// Whether the logo intro has played in this run of the app. It plays on every open (cold start), not again when
+/// the session restarts inside the same run (sign-out, account or language change). The router keeps the app on
+/// "/" until it is true.
+abstract final class StartupIntro {
+  static final done = ValueNotifier<bool>(false);
 }
 
-class SecureIntroStore implements IntroStore {
-  SecureIntroStore([FlutterSecureStorage? storage]) : _storage = storage ?? hallySecureStorage;
-
-  final FlutterSecureStorage _storage;
-  static const _key = 'logo_intro_seen';
-
-  @override
-  Future<bool> seen() async {
-    try {
-      return await _storage.read(key: _key) == '1';
-    } catch (_) {
-      return true; // Unsure: better to skip the intro than to show it on every launch.
-    }
-  }
+/// The app's first screen ("/"): the cherry family intro, a tap skips it. When it ends and the session is still
+/// loading, the app tile stays with its cherries swaying until the router moves on.
+class StartupScreen extends StatefulWidget {
+  const StartupScreen({super.key});
 
   @override
-  Future<void> markSeen() async {
-    try {
-      await _storage.write(key: _key, value: '1');
-    } catch (_) {}
-  }
+  State<StartupScreen> createState() => _StartupScreenState();
 }
 
-final introStoreProvider = Provider<IntroStore>((ref) => SecureIntroStore());
+class _StartupScreenState extends State<StartupScreen> {
+  bool _intro = !StartupIntro.done.value;
 
-/// Shows the logo intro over [child] (the welcome screen) the first time, then cross-fades to it.
-class IntroGate extends ConsumerStatefulWidget {
-  const IntroGate({super.key, required this.child});
-
-  final Widget child;
-
-  @override
-  ConsumerState<IntroGate> createState() => _IntroGateState();
-}
-
-class _IntroGateState extends ConsumerState<IntroGate> {
-  /// null while the flag loads: an empty canvas, so the welcome screen never flashes before the intro.
-  bool? _show;
-
-  @override
-  void initState() {
-    super.initState();
-    final store = ref.read(introStoreProvider);
-    store.seen().then((seen) {
-      if (!mounted) return;
-      setState(() => _show = !seen);
-      // Marked at once, so closing the app mid-intro doesn't replay it.
-      if (!seen) store.markSeen();
-    });
+  void _finish() {
+    if (!mounted) return;
+    setState(() => _intro = false);
+    StartupIntro.done.value = true;
   }
 
   @override
   Widget build(BuildContext context) {
-    final Widget current = switch (_show) {
-      null => const Scaffold(key: ValueKey('intro.wait')),
-      true => Scaffold(
-          key: const ValueKey('intro'),
-          body: HallyLogoIntro(onDone: () => setState(() => _show = false)),
-        ),
-      false => KeyedSubtree(key: const ValueKey('intro.done'), child: widget.child),
-    };
-    return AnimatedSwitcher(duration: HallyMotion.slow, switchInCurve: HallyMotion.curve, child: current);
+    final Widget current = _intro
+        ? HallyLogoIntro(key: const ValueKey('intro'), onDone: _finish)
+        : const HallyStartup(key: ValueKey('intro.done'));
+    return Scaffold(body: AnimatedSwitcher(duration: HallyMotion.slow, switchInCurve: HallyMotion.curve, child: current));
   }
 }

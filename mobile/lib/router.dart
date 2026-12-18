@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'core/auth/auth_repository.dart';
 import 'core/auth/offline_screen.dart';
 import 'core/security/screen_guards.dart';
-import 'core/design/widgets.dart';
 import 'core/security/parent_lock_screen.dart';
 import 'features/referral/referral.dart';
 import 'features/calendar_sync/calendar_sync.dart';
@@ -137,6 +136,10 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.listen(meProvider, (_, __) => refresh.value++);
   ref.listen(pendingInviteTokenProvider, (_, __) => refresh.value++);
   ref.listen(childSessionProvider, (_, __) => refresh.value++);
+  // The logo intro plays on every open; the app stays on "/" until it ends (or is tapped away).
+  void introDone() => refresh.value++;
+  StartupIntro.done.addListener(introDone);
+  ref.onDispose(() => StartupIntro.done.removeListener(introDone));
   ref.onDispose(refresh.dispose);
 
   return GoRouter(
@@ -147,7 +150,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       final child = ref.read(childSessionProvider);
       return resolveRedirect(
         location: state.matchedLocation,
-        loading: (me.isLoading && !me.hasValue) || (child.isLoading && !child.hasValue),
+        loading: !StartupIntro.done.value || (me.isLoading && !me.hasValue) || (child.isLoading && !child.hasValue),
         childMode: child.value != null,
         me: me.value,
         meFailed: me.hasError && !me.hasValue,
@@ -155,9 +158,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       );
     },
     routes: [
-      GoRoute(path: '/', builder: (_, __) => const Scaffold(body: HallyLoading())),
+      GoRoute(path: '/', builder: (_, __) => const StartupScreen()),
       GoRoute(path: '/offline', builder: (_, __) => const OfflineScreen()),
-      GoRoute(path: '/welcome', builder: (_, __) => const IntroGate(child: WelcomeScreen())),
+      GoRoute(path: '/welcome', builder: (_, __) => const WelcomeScreen()),
       GoRoute(path: '/trust', builder: (_, __) => const TrustScreen()),
       GoRoute(path: '/demo', builder: (_, __) => const DemoScanScreen()),
       GoRoute(path: '/sign-in', builder: (_, __) => const SignInScreen()),
