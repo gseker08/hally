@@ -72,7 +72,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
           ? HallyEmptyState(icon: HallyIcons.fire, title: l10n.habitsTitle, body: l10n.habitsNoChildren)
           : board.when(
               loading: () => const HallyLoading(),
-              error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(habitsProvider(familyId))),
+              error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(habitsProvider(familyId))),
               data: (b) => b.habits.isEmpty && newOnes.isEmpty
                   ? HallyEmptyState(icon: HallyIcons.fire, title: l10n.habitsTitle, body: l10n.habitsEmpty)
                   : ListView(

@@ -75,7 +75,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
       body: chats.when(
         skipLoadingOnRefresh: true,
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(chatListProvider(familyId))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(chatListProvider(familyId))),
         data: (list) {
           final adults = list.chats.where((c) => !c.isFamily && !c.isChild).toList();
           final kids = list.chats.where((c) => c.isChild).toList();

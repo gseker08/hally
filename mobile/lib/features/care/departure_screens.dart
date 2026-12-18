@@ -221,7 +221,7 @@ class _HandoverScreenState extends ConsumerState<HandoverScreen> {
       appBar: AppBar(title: Text(l10n.handoverTitle)),
       body: async.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(handoverProvider(key))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(handoverProvider(key))),
         data: (h) {
           if (!_loaded) {
             _loaded = true;
@@ -547,7 +547,7 @@ class _CaregiverNotesScreenState extends ConsumerState<CaregiverNotesScreen> {
       appBar: AppBar(title: Text(child == null ? l10n.notesTitle : l10n.notesFor(child.firstName))),
       body: notes.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(caregiverNotesProvider(key))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(caregiverNotesProvider(key))),
         data: (list) {
           final others = list.where((n) => !n.mine).toList();
           return HallyPage(

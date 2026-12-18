@@ -118,7 +118,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
           Expanded(
             child: tasks.when(
               loading: () => const HallyLoading(),
-              error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(tasksProvider(args))),
+              error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(tasksProvider(args))),
               data: (items) => items.isEmpty && newOnes.isEmpty && chores.isEmpty
                   ? HallyEmptyState(icon: HallyIcons.checkCircle, title: l10n.tasksEmpty, body: l10n.tasksEmptyBody)
                   : RefreshIndicator(

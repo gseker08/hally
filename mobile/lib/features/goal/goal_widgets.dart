@@ -191,7 +191,7 @@ class _FamilyGoalView extends ConsumerWidget {
       ),
       body: state.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(familyGoalProvider(familyId))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(familyGoalProvider(familyId))),
         data: (s) => s.goal == null
             ? HallyEmptyState(
                 icon: HallyIcons.flag,

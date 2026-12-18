@@ -229,7 +229,7 @@ class ScreenTimeScreen extends ConsumerWidget {
           ? HallyEmptyState(icon: HallyIcons.timer, title: l10n.screenTimeTitle, body: l10n.screenTimeNoChildren)
           : today.when(
               loading: () => const HallyLoading(),
-              error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(screenTimeProvider(familyId))),
+              error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(screenTimeProvider(familyId))),
               data: (status) => RefreshIndicator(
                 onRefresh: () async {
                   await ref.read(screenTimeProvider(familyId).notifier).refresh();

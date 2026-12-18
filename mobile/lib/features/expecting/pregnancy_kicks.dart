@@ -694,7 +694,7 @@ class PregnancyMemoriesScreen extends ConsumerWidget {
           : null,
       body: memories.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(pregnancyMemoriesProvider(key))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(pregnancyMemoriesProvider(key))),
         data: (list) => list.isEmpty
             ? HallyEmptyState(icon: HallyIcons.bookOpen, title: l10n.pregnancyMemoriesTitle, body: l10n.pregnancyMemoriesEmpty)
             : ListView(

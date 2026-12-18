@@ -198,7 +198,7 @@ class _WeeklyReportScreenState extends ConsumerState<WeeklyReportScreen> {
         loading: () => const HallyLoading(),
         error: (e, __) => e is ApiException && e.needsPlus
             ? PlusLockedState(trigger: 'weekly_report', icon: HallyIcons.chartLineUp, title: l10n.plusLockedReportTitle, body: l10n.plusLockedReportBody)
-            : HallyErrorState(onRetry: () => ref.invalidate(weeklyReportProvider((familyId, _offset)))),
+            : HallyErrorState(error: e, onRetry: () => ref.invalidate(weeklyReportProvider((familyId, _offset)))),
         data: (r) => _ReportBody(
           report: r,
           onWeek: (o) => setState(() => _offset = o),

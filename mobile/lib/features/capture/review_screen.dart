@@ -282,7 +282,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       ),
       body: proposals.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(pendingProposalsProvider(familyId))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(pendingProposalsProvider(familyId))),
         data: (all) {
           final open = all.where((p) => !_decided.containsKey(p.id)).toList();
           if (capture != null && capture.failed) {

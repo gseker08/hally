@@ -91,7 +91,7 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
           ? HallyEmptyState(icon: HallyIcons.star, title: l10n.pointsTitle, body: l10n.pointsNoChildren)
           : board.when(
               loading: () => const HallyLoading(),
-              error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(pointsBoardProvider(familyId))),
+              error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(pointsBoardProvider(familyId))),
               data: (b) {
                 final mine = b.of(child.id);
                 final chores = b.chores.where((c) => c.isFor(child.id)).toList();
@@ -250,7 +250,7 @@ class PointsHistoryScreen extends ConsumerWidget {
       appBar: AppBar(title: Text('${child.firstName} · ${l10n.pointsHistory}')),
       body: history.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(pointsHistoryProvider(key))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(pointsHistoryProvider(key))),
         data: (entries) => entries.isEmpty
             ? HallyEmptyState(icon: HallyIcons.star, title: l10n.pointsHistory, body: l10n.pointsNoHistory)
             : ListView(

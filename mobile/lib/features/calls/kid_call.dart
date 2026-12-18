@@ -28,7 +28,7 @@ class KidCallPage extends ConsumerWidget {
         const SizedBox(height: HallySpace.md),
         ...contacts.when(
           loading: () => [const Padding(padding: EdgeInsets.all(HallySpace.xl), child: HallyLoading())],
-          error: (_, __) => [HallyErrorState(onRetry: () => ref.invalidate(kidCallContactsProvider))],
+          error: (e, _) => [HallyErrorState(error: e, onRetry: () => ref.invalidate(kidCallContactsProvider))],
           data: (list) => list.isEmpty
               ? [Text(l10n.callNoOne)]
               : [

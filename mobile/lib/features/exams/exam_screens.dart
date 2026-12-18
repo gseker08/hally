@@ -118,7 +118,7 @@ class _ExamsScreenState extends ConsumerState<ExamsScreen> {
       ),
       body: exams.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(examsProvider(familyId))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(examsProvider(familyId))),
         data: (all) {
           final list = filterByChild(all, (e) => [e.childId], filter);
           final upcoming = list.where((e) => e.upcoming).toList();

@@ -54,7 +54,7 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen> {
       body: album.when(
         skipLoadingOnRefresh: true,
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(albumProvider(familyId))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(albumProvider(familyId))),
         data: (all) {
           final shown = filterAlbum(all, _filter);
           final months = groupByMonth(shown);

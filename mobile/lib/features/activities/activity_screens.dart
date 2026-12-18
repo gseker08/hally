@@ -138,7 +138,7 @@ class _KidActivitiesScreenState extends ConsumerState<KidActivitiesScreen> {
         builder: (context, snap) {
           final data = _data;
           if (data == null) {
-            if (snap.hasError) return HallyErrorState(onRetry: () => setState(() => _load = _fetch()));
+            if (snap.hasError) return HallyErrorState(error: snap.error, onRetry: () => setState(() => _load = _fetch()));
             return const HallyLoading();
           }
           final w = data.weather;
@@ -319,7 +319,7 @@ class FamilyActivitiesScreen extends ConsumerWidget {
           : null,
       body: data.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(familyActivitiesProvider(familyId))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(familyActivitiesProvider(familyId))),
         data: (d) => ListView(
           padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.xs, HallySpace.md, 120),
           children: [

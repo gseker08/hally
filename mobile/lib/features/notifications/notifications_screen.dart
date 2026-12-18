@@ -178,7 +178,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               ),
         body: inbox.when(
           loading: () => const HallyLoading(),
-          error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(inboxProvider)),
+          error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(inboxProvider)),
           data: (data) => RefreshIndicator(
             onRefresh: () => ref.refresh(inboxProvider.future),
             child: ListView(

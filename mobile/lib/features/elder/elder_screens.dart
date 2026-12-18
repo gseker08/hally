@@ -225,7 +225,8 @@ class ElderStatusStrip extends ConsumerWidget {
     if (family == null || family.elders.isEmpty || ref.watch(activeElderProvider(familyId)) != null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final meds = ref.watch(medicationsProvider(familyId)).value ?? const <Medication>[];
+    // Null while the list loads: "Henüz ilaç eklenmedi" only once it is known that there are none.
+    final meds = ref.watch(medicationsProvider(familyId)).value;
     // Today's "Bugün nasılsın?" answer, for adults allowed to see it (the server leaves it out otherwise).
     final moods = {
       for (final st in ref.watch(elderStatusProvider(familyId)).value ?? const <ElderStatus>[])
@@ -238,7 +239,7 @@ class ElderStatusStrip extends ConsumerWidget {
       final label = st == null ? null : (st.mood == 'Unwell' ? l10n.moodUnwell : easyMoodLabel(l10n, st.mood!));
       return [
         if (st != null) '${easyMoodEmoji(st.mood!)} $label',
-        if (seesMeds) _medsLine(context, l10n, meds.where((m) => m.childId == e.id && m.active).toList()),
+        if (seesMeds && meds != null) _medsLine(context, l10n, meds.where((m) => m.childId == e.id && m.active).toList()),
       ].join(' · ');
     }
 

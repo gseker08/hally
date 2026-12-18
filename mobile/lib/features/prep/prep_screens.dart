@@ -98,7 +98,7 @@ class PrepScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(l10n.prepTitle)),
       body: templates.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(prepTemplatesProvider(familyId))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(prepTemplatesProvider(familyId))),
         data: (all) => ListView(
           padding: const EdgeInsets.fromLTRB(HallySpace.md, 0, HallySpace.md, 80),
           children: [
@@ -379,7 +379,7 @@ class _PrepTemplateScreenState extends ConsumerState<PrepTemplateScreen> {
                 controller: _emoji,
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 24),
-                decoration: InputDecoration(labelText: l10n.prepEmoji),
+                decoration: InputDecoration(labelText: l10n.prepEmoji, labelStyle: const TextStyle(fontSize: 14)), // not the emoji's 24
               ),
             ),
             const SizedBox(width: HallySpace.sm),
@@ -596,7 +596,7 @@ class _PrepTomorrowScreenState extends ConsumerState<PrepTomorrowScreen> {
       appBar: AppBar(title: Text(l10n.prepTomorrowTitle)),
       body: lists.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(prepListsProvider(prepKey(familyId, prepTomorrow())))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(prepListsProvider(prepKey(familyId, prepTomorrow())))),
         data: (all) {
           final shown = all.where((l) => _child == null || l.childIds.contains(_child)).toList();
           final shownBags = bags.where((b) => _child == null || b.childId == _child).toList();

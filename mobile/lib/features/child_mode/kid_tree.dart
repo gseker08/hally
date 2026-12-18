@@ -241,7 +241,7 @@ class _PickAdult extends ConsumerWidget {
           const SizedBox(height: HallySpace.sm),
           ...chats.when(
             loading: () => [const Padding(padding: EdgeInsets.all(HallySpace.lg), child: HallyLoading())],
-            error: (_, __) => [HallyErrorState(onRetry: () => ref.invalidate(kidChatListProvider))],
+            error: (e, _) => [HallyErrorState(error: e, onRetry: () => ref.invalidate(kidChatListProvider))],
             data: (list) => list.chats.isEmpty
                 ? [Text(l10n.callNoOne)]
                 : [

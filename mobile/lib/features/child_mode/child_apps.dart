@@ -222,7 +222,7 @@ class _AppsTabState extends ConsumerState<_AppsTab> {
     final async = ref.watch(childAppsProvider(key));
     return async.when(
       loading: () => const HallyLoading(),
-      error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(childAppsProvider(key))),
+      error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(childAppsProvider(key))),
       data: (loaded) {
         final apps = _apps ?? loaded;
         if (apps.isEmpty) {
@@ -389,7 +389,7 @@ class _SitesTabState extends ConsumerState<_SitesTab> {
     final key = (widget.familyId, widget.childId);
     return ref.watch(childWebProvider(key)).when(
           loading: () => const HallyLoading(),
-          error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(childWebProvider(key))),
+          error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(childWebProvider(key))),
           data: (loaded) {
             final web = _web ?? loaded;
             Widget list(bool allowed) {

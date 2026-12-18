@@ -157,7 +157,7 @@ class _KidAsksScreenState extends ConsumerState<KidAsksScreen> {
       appBar: AppBar(title: Text(l10n.askTitle)),
       body: page.when(
         loading: () => const HallyLoading(),
-        error: (e, _) => HallyErrorState(onRetry: () => ref.invalidate(kidAsksProvider(lang))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(kidAsksProvider(lang))),
         data: (data) {
           final pendingPresets = {
             for (final a in data.asks)
@@ -539,7 +539,7 @@ class AsksScreen extends ConsumerWidget {
       ),
       body: asks.when(
         loading: () => const HallyLoading(),
-        error: (e, _) => HallyErrorState(onRetry: () => ref.invalidate(familyAsksProvider(id))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(familyAsksProvider(id))),
         data: (list) {
           final open = list.where((a) => a.isPending).toList();
           final done = list.where((a) => !a.isPending).toList();
@@ -651,7 +651,7 @@ class _AskPresetsScreenState extends ConsumerState<AskPresetsScreen> {
         ],
       ),
       body: _error != null
-          ? HallyErrorState(onRetry: () {
+          ? HallyErrorState(error: _error, onRetry: () {
               setState(() => _error = null);
               _load();
             })

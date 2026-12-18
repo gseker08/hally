@@ -221,7 +221,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/album', builder: (_, __) => const AlbumScreen()),
       GoRoute(
           path: '/chats/:key',
-          builder: (_, s) => ChatScreen(chatKey: s.pathParameters['key']!, title: s.extra as String?, draft: s.uri.queryParameters['draft'])),
+          // Keyed by chat: going from one chat straight to another must not keep the first one's messages.
+          builder: (_, s) => ChatScreen(key: ValueKey('chat:${s.pathParameters['key']}'), chatKey: s.pathParameters['key']!, title: s.extra as String?, draft: s.uri.queryParameters['draft'])),
       GoRoute(path: '/sleep', builder: (_, s) => SleepScreen(focusChildId: s.uri.queryParameters['child'])),
       GoRoute(path: '/feeding', builder: (_, __) => const FeedingScreen()),
       GoRoute(path: '/night-rota', builder: (_, __) => const NightRotaScreen()),

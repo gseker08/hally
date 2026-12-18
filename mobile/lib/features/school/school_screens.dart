@@ -92,7 +92,7 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
       ),
       body: school.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(schoolProvider(familyId))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(schoolProvider(familyId))),
         data: (s) {
           if (child == null) {
             return HallyEmptyState(icon: HallyIcons.backpack, title: l10n.timetableNoChildren, body: l10n.timetableNoChildrenBody);
@@ -717,7 +717,7 @@ class SchoolSettingsScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(l10n.schoolSettingsTitle)),
       body: school.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(schoolProvider(familyId))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(schoolProvider(familyId))),
         data: (s) {
           final set = s.settings;
           return ListView(

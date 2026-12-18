@@ -85,7 +85,7 @@ class _MedicationsScreenState extends ConsumerState<MedicationsScreen> {
           ? HallyEmptyState(icon: HallyIcons.pill, title: l10n.medicationsTitle, body: l10n.medicationsNoChildren)
           : meds.when(
               loading: () => const HallyLoading(),
-              error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(medicationsProvider(familyId))),
+              error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(medicationsProvider(familyId))),
               data: (all) {
                 final list = filter == null ? all : all.where((m) => m.childId == filter).toList();
                 final byId = {for (final c in children) c.id: c};
@@ -96,7 +96,11 @@ class _MedicationsScreenState extends ConsumerState<MedicationsScreen> {
                     children: [
                       ChildFilterBar(familyId: familyId, includeElders: true, nameOf: (p) => personName(l10n, p)),
                       if (list.isEmpty)
-                        HallyEmptyState(icon: HallyIcons.pill, title: l10n.medicationsEmpty, body: l10n.medicationsEmptyBody)
+                        HallyEmptyState(
+                            icon: HallyIcons.pill,
+                            title: l10n.medicationsEmpty,
+                            // A caregiver cannot add medicines: no "add one" for them.
+                            body: ref.watch(isCaregiverProvider) ? l10n.medicationsEmptyCaregiver : l10n.medicationsEmptyBody)
                       else
                         for (final m in list)
                           if (byId[m.childId] case final child?)

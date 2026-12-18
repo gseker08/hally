@@ -161,7 +161,7 @@ class EasyInboxScreen extends ConsumerWidget {
       body: chats.when(
         skipLoadingOnRefresh: true,
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(kidChatListProvider)),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(kidChatListProvider)),
         data: (list) {
           final sorted = [...list.chats]..sort((a, b) {
               if ((a.unread > 0) != (b.unread > 0)) return a.unread > 0 ? -1 : 1;

@@ -150,7 +150,7 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
       body: VaultGate(
         child: ref.watch(vaultProvider(familyId)).when(
               loading: () => const HallyLoading(),
-              error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(vaultProvider(familyId))),
+              error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(vaultProvider(familyId))),
               data: (docs) {
                 if (docs.isEmpty) {
                   return HallyEmptyState(icon: HallyIcons.lock, title: l10n.vaultEmpty, body: l10n.vaultEmptyBody, color: HallyColors.cherry);

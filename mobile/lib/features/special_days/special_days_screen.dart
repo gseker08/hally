@@ -119,7 +119,7 @@ class SpecialDaysScreen extends ConsumerWidget {
       ),
       body: days.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(specialDaysProvider(familyId))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(specialDaysProvider(familyId))),
         data: (all) {
           // Children with a birth year but no birthday yet: a nudge to add it (the age then fills itself in).
           final missing = caregiver

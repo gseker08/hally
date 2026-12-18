@@ -357,7 +357,7 @@ class _FamilyMapScreenState extends ConsumerState<FamilyMapScreen> {
     return Scaffold(
       body: data.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(familyLocationsProvider(familyId))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(familyLocationsProvider(familyId))),
         data: (map) => Stack(
           children: [
             Positioned.fill(
@@ -728,7 +728,7 @@ class _MyLocationScreenState extends ConsumerState<MyLocationScreen> {
       appBar: AppBar(title: Text(l10n.locMe)),
       body: data.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(familyLocationsProvider(familyId))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(familyLocationsProvider(familyId))),
         data: (map) {
           final me = map.me;
           final sharing = me?.sharing ?? false;

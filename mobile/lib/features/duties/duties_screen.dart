@@ -56,7 +56,7 @@ class _DutiesScreenState extends ConsumerState<DutiesScreen> {
       appBar: AppBar(title: Text(l10n.dutiesTitle)),
       body: week.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(dutyWeekProvider((familyId, _offset)))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(dutyWeekProvider((familyId, _offset)))),
         data: (w) {
           final today = w.todayDay;
           return ListView(

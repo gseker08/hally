@@ -38,7 +38,7 @@ class FamilyScreen extends ConsumerWidget {
       ),
       body: family.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(familyProvider(familyId))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(familyProvider(familyId))),
         data: (f) {
           final unread = ref.watch(chatListProvider(f.id)).value?.totalUnread ?? 0;
           return RefreshIndicator(

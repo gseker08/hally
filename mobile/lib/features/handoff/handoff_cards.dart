@@ -275,7 +275,7 @@ class HandoffHistoryScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(l10n.handoffHistory)),
       body: data.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(handoffHistoryProvider(key))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(handoffHistoryProvider(key))),
         data: (reports) => reports.isEmpty
             ? Center(child: Text(l10n.handoffHistoryEmpty, key: const Key('handoff.history.empty')))
             : ListView.separated(

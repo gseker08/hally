@@ -452,7 +452,7 @@ class TipsSettingsScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(l10n.tipSettingsTitle)),
       body: settings.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(tipSettingsProvider(familyId))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(tipSettingsProvider(familyId))),
         data: (s) {
           Future<void> report({String? day, String? time, bool clear = false}) =>
               save(() => repo.saveSettings(familyId, enabled: s.enabled, reportDay: day ?? s.reportDay, reportTime: clear ? null : (time ?? s.reportTime)));

@@ -81,7 +81,7 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
           ? HallyEmptyState(icon: HallyIcons.bookOpen, title: l10n.studyTitle, body: l10n.studyNoChildren)
           : status.when(
               loading: () => const HallyLoading(),
-              error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(studyStatusProvider(familyId))),
+              error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(studyStatusProvider(familyId))),
               data: (byChild) => RefreshIndicator(
                 onRefresh: () => ref.refresh(studyStatusProvider(familyId).future),
                 child: ListView(
@@ -292,7 +292,7 @@ class StudyHistoryScreen extends ConsumerWidget {
       ),
       body: history.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(studyHistoryProvider(key))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(studyHistoryProvider(key))),
         data: (h) {
           final goalSeconds = h.dailyGoalMinutes == null ? null : h.dailyGoalMinutes! * 60;
           final maxSeconds = [for (final d in h.days) d.homeworkSeconds + d.readingSeconds, goalSeconds ?? 0, 1800].reduce((a, b) => a > b ? a : b);

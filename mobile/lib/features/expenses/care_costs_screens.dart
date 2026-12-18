@@ -72,7 +72,7 @@ class _CareCostSummaryScreenState extends ConsumerState<CareCostSummaryScreen> {
       appBar: AppBar(title: Text(l10n.careCostSummaryTitle(name))),
       body: data.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(costSummaryProvider(key))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(costSummaryProvider(key))),
         data: (s) {
           final perHead = s.people.isEmpty ? 0.0 : s.people.map((p) => p.share).reduce((a, b) => a > b ? a : b);
           final maxPaid = s.people.isEmpty ? 1.0 : s.people.map((p) => p.paid).fold<double>(1, (a, b) => a > b ? a : b);
@@ -359,7 +359,7 @@ class _CareCostSettingsScreenState extends ConsumerState<CareCostSettingsScreen>
       appBar: AppBar(title: Text(l10n.careCostSettingsTitle(name))),
       body: data.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(careCostSettingsProvider((familyId, widget.personId)))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(careCostSettingsProvider((familyId, widget.personId)))),
         data: (s) {
           final sharers = _sharers ?? s.sharers.toSet();
           final viewers = _viewers ?? s.viewers.toSet();
