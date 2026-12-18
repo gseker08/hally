@@ -648,9 +648,9 @@ class _ChildSheetState extends ConsumerState<_ChildSheet> {
             const SizedBox(height: HallySpace.sm),
             Row(
               children: [
-                const Icon(HallyIcons.info, size: 18, color: HallyColors.error),
+                Icon(HallyIcons.info, size: 18, color: HallyColors.accent(HallyColors.error, Theme.of(context).brightness)),
                 const SizedBox(width: HallySpace.xs),
-                Expanded(child: Text(_error!, style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.error))),
+                Expanded(child: Text(_error!, style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.accent(HallyColors.error, theme.brightness)))),
               ],
             ),
           ],

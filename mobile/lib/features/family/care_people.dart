@@ -135,7 +135,7 @@ class CarePeopleScreen extends ConsumerWidget {
                   key: Key('carePeople.paused.${e.id}'),
                   leading: ChildBadge(child: e, size: 40),
                   title: e.isElder && elderName(l10n, e) != e.firstName ? '${elderName(l10n, e)} · ${e.firstName}' : e.firstName,
-                  subtitle: l10n.carePeoplePausedSince(DateFormat('d MMMM', locale).format(e.pausedAt!)),
+                  subtitle: l10n.carePeoplePausedSince(DateFormat.MMMMd(locale).format(e.pausedAt!)),
                   trailing: OutlinedButton(
                     key: Key('carePeople.resume.${e.id}'),
                     style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),

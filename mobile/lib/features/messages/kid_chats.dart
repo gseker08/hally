@@ -183,7 +183,12 @@ class _KidContact extends ConsumerWidget {
               const SizedBox(width: 14),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(name.split(' ').first, style: const TextStyle(fontFamily: HallyFonts.display, fontWeight: FontWeight.w700, fontSize: 21)),
+                  // "Babaanne" shrinks a little with large text instead of breaking inside the word.
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(name.split(' ').first, maxLines: 1, style: const TextStyle(fontFamily: HallyFonts.display, fontWeight: FontWeight.w700, fontSize: 21)),
+                  ),
                   if (last != null)
                     Text(chatPreview(last, photo: l10n.chatPhoto, voice: l10n.chatVoice),
                         maxLines: 1,
@@ -225,7 +230,9 @@ class _BigButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final soft = HallyColors.softOf(HallyColors.cherry, Theme.of(context).brightness);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final soft = HallyColors.softOf(HallyColors.cherry, dark ? Brightness.dark : Brightness.light);
+    final onSoft = dark ? HallyColors.cherryStrongDark : HallyColors.cherryStrong;
     return Tooltip(
       message: tooltip,
       child: Material(
@@ -234,7 +241,7 @@ class _BigButton extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
           onTap: onTap,
-          child: SizedBox(width: 54, height: 54, child: Icon(icon, size: 26, color: filled ? Colors.white : HallyColors.cherryStrong)),
+          child: SizedBox(width: 54, height: 54, child: Icon(icon, size: 26, color: filled ? Colors.white : onSoft)),
         ),
       ),
     );
@@ -512,7 +519,7 @@ class _KidChatScreenState extends ConsumerState<KidChatScreen> {
                       child: IconButton.filled(
                         key: const Key('kid.chat.voice'),
                         tooltip: l10n.kidVoiceRecord,
-                        style: IconButton.styleFrom(backgroundColor: HallyColors.cherryStrong),
+                        style: IconButton.styleFrom(backgroundColor: HallyColors.cherryStrong, foregroundColor: Colors.white),
                         onPressed: _sending ? null : () => setState(() => _recording = true),
                         icon: const Icon(HallyIcons.microphone, size: 28),
                       ),

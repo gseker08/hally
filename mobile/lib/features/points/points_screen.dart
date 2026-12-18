@@ -387,8 +387,8 @@ class _AddItemSheetState extends ConsumerState<_AddItemSheet> {
           if (!suggest) SegmentedButton<bool>(
             showSelectedIcon: false,
             segments: [
-              ButtonSegment(value: false, label: Text(l10n.pointsChore), icon: const Icon(HallyIcons.checkCircle)),
-              ButtonSegment(value: true, label: Text(l10n.pointsReward), icon: const Icon(HallyIcons.gift)),
+              ButtonSegment(value: false, label: HallySegmentLabel(l10n.pointsChore), icon: const Icon(HallyIcons.checkCircle)),
+              ButtonSegment(value: true, label: HallySegmentLabel(l10n.pointsReward), icon: const Icon(HallyIcons.gift)),
             ],
             selected: {_reward},
             onSelectionChanged: (v) => setState(() {
@@ -464,7 +464,7 @@ class _AddItemSheetState extends ConsumerState<_AddItemSheet> {
               ],
             ),
           ],
-          if (_error != null) Text(_error!, style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.error)),
+          if (_error != null) Text(_error!, style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.accent(HallyColors.error, theme.brightness))),
           const SizedBox(height: HallySpace.md),
           FilledButton(key: const Key('points.save'), onPressed: _busy ? null : _save, child: Text(suggest ? l10n.changeSend : l10n.eventSave)),
         ],

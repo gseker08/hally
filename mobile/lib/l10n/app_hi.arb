@@ -3283,6 +3283,7 @@
   "diaperLogged": "सहेजा गया: {kind}",
   "diaperSheetTitle": "{name} · डायपर",
   "diaperHistory": "डायपर का रिकॉर्ड",
+  "diaperNoRecord": "अभी कुछ दर्ज नहीं",
   "diaperNoAdvice": "Hally डायपर के लिए कोई लक्ष्य नहीं रखता। कोई चिंता हो तो डॉक्टर से पूछें।",
   "babyDayTitle": "बच्चे का दिन",
   "babyAgeDays": "{n} दिन का",

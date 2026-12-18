@@ -194,7 +194,7 @@ class WeeklyStoryCard extends StatelessWidget {
     final locale = Localizations.localeOf(context).toLanguageTag();
     final s = summary;
     final story = format == StoryFormat.story;
-    final range = '${DateFormat('d MMM', locale).format(s.weekStart)} – ${DateFormat('d MMM', locale).format(s.weekEnd)}';
+    final range = '${DateFormat.MMMd(locale).format(s.weekStart)} – ${DateFormat.MMMd(locale).format(s.weekEnd)}';
     final pal = palette ?? StoryPalette.current;
     final ink = pal.fg;
     final accent = pal.number;

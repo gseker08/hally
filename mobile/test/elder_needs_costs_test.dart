@@ -283,8 +283,8 @@ Future<void> _shot(WidgetTester tester, String name) async {
   });
 }
 
-Future<void> _loadFonts() async {
-  if (Platform.environment['SHOTS'] == null) return;
+Future<void> _loadFonts({bool always = false}) async {
+  if (!always && Platform.environment['SHOTS'] == null) return;
   Future<void> family(String name, List<String> files) async {
     final loader = FontLoader(name);
     for (final f in files) {
@@ -379,6 +379,26 @@ void main() {
     await tester.pumpAndSettle();
     await _shot(tester, '5-masraf-ekle');
   });
+
+  for (final scale in [1.0, 1.5, 2.0]) {
+    testWidgets('the six month chart fits with text at $scale', (tester) async {
+      // The app's own font: the test font's square letters are far wider than any real text.
+      await tester.runAsync(() => _loadFonts(always: true));
+      tester.view.physicalSize = const Size(720, 1280);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(_app(const CareCostSummaryScreen(personId: 'e1'), shop: _Shop(), costs: _Costs()));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Son 6 ay'), 200, scrollable: find.byType(Scrollable).first);
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
+      await tester.pumpAndSettle();
+      expect(find.text('Son 6 ay'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
 
   testWidgets('summary and settings: percent must add up to 100', (tester) async {
     _phone(tester);

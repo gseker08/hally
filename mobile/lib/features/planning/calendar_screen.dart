@@ -207,8 +207,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   key: const Key('calendar.view'),
                   showSelectedIcon: false,
                   segments: [
-                    ButtonSegment(value: _CalendarView.week, label: Text(l10n.calendarWeek, key: const Key('calendar.view.week'))),
-                    ButtonSegment(value: _CalendarView.month, label: Text(l10n.calendarMonth, key: const Key('calendar.view.month'))),
+                    ButtonSegment(value: _CalendarView.week, label: HallySegmentLabel(l10n.calendarWeek, key: const Key('calendar.view.week'))),
+                    ButtonSegment(value: _CalendarView.month, label: HallySegmentLabel(l10n.calendarMonth, key: const Key('calendar.view.month'))),
                   ],
                   selected: {_view},
                   onSelectionChanged: (v) => setState(() => _view = v.first),

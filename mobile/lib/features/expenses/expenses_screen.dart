@@ -361,7 +361,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                           onDismissed: (_) => _act(familyId, (r) => r.deleteSettlement(familyId, p.id)),
                           child: ListTile(
                             contentPadding: EdgeInsets.zero,
-                            leading: const Icon(HallyIcons.handshake, color: HallyColors.mintDeep),
+                            leading: Icon(HallyIcons.handshake, color: HallyColors.accent(HallyColors.mintDeep, Theme.of(context).brightness)),
                             title: Text('${p.fromName ?? '?'} → ${p.toName ?? '?'}'),
                             subtitle: Text(DateFormat.MMMd(locale).format(p.date)),
                             trailing: Text(money.format(p.amount), style: theme.textTheme.titleSmall),
@@ -424,7 +424,7 @@ class CategoryBars extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: HallySpace.sm),
-                Text(money.format(e.value), style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.onSurface)),
+                HallyRowAmount(money.format(e.value), style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.onSurface)),
               ],
             ),
           ),
@@ -682,7 +682,7 @@ class _AddExpenseSheetState extends ConsumerState<_AddExpenseSheet> {
                 if (picked != null) setState(() => _date = picked);
               },
             ),
-            if (_error != null) Text(_error!, style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.error)),
+            if (_error != null) Text(_error!, style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.accent(HallyColors.error, theme.brightness))),
             const SizedBox(height: HallySpace.md),
             FilledButton(key: const Key('expenses.save'), onPressed: _busy ? null : () => _save(settings), child: Text(l10n.eventSave)),
           ],

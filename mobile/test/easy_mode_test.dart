@@ -158,6 +158,7 @@ Widget _app(Widget home, {EasyApi? easy, ElderCareRepository? care}) => Provider
         kidCallContactsProvider.overrideWith((ref) async => const [
               CallContact(to: 'u1', party: CallParty(identity: 'u1', name: 'Güler Şeker', kind: 'User')),
               CallContact(to: 'u2', party: CallParty(identity: 'u2', name: 'Mert', kind: 'User')),
+              CallContact(to: 'u3', party: CallParty(identity: 'u3', name: 'Babaanne Fatma', kind: 'User')),
             ]),
       ],
       child: MaterialApp(
@@ -335,6 +336,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(api.calls, ['mood Good', 'taken m1', 'taken m1', 'bp 135/85 72', 'bp 120/80 99', 'bp 125/80 null']);
   });
+
+  for (final scale in [1.0, 1.5, 2.0]) {
+    testWidgets('the family row fits a small phone, text x$scale', (tester) async {
+      tester.view.physicalSize = const Size(720, 1280);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(_app(_EasyHomeHost(() async {}), easy: _EasyApi()));
+      await tester.pumpAndSettle();
+      // Holding "Yardım" shows longer words; they must fit too.
+      await tester.scrollUntilVisible(find.byKey(const Key('easy.help')), 200, scrollable: find.byType(Scrollable).first);
+      await tester.ensureVisible(find.byKey(const Key('easy.help')));
+      await tester.pumpAndSettle();
+      final hold = await tester.startGesture(tester.getCenter(find.byKey(const Key('easy.help'))));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Bırakma…'), findsOneWidget);
+      await hold.up();
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byKey(const Key('easy.call.u3')), -200, scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final card = tester.getRect(find.byKey(const Key('easy.call.u3')));
+      final name = tester.getRect(find.text('Babaanne'));
+      expect(card.contains(name.topLeft) && card.contains(name.bottomRight), isTrue);
+    });
+  }
 
   testWidgets('Yardım fires only after three seconds held', (tester) async {
     _phone(tester);

@@ -29,7 +29,7 @@ String dayLabel(BuildContext context, DateTime day, {DateTime? now}) {
   if (diff == 0) return l10n.savingsToday;
   if (diff == 1) return l10n.savingsYesterday;
   if (diff < 7) return DateFormat('EEEE', _locale(context)).format(d);
-  return DateFormat('d MMM', _locale(context)).format(d);
+  return DateFormat.MMMd(_locale(context)).format(d);
 }
 
 /// What a ledger line says to a child.

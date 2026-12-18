@@ -343,7 +343,7 @@ class _NightRotaScreenState extends ConsumerState<NightRotaScreen> {
               key: const Key('night.mode'),
               showSelectedIcon: false,
               segments: [
-                for (final m in [NightMode.rotating, NightMode.byDay, NightMode.off]) ButtonSegment(value: m, label: Text(m.label(l10n))),
+                for (final m in [NightMode.rotating, NightMode.byDay, NightMode.off]) ButtonSegment(value: m, label: HallySegmentLabel(m.label(l10n))),
               ],
               selected: {mode},
               onSelectionChanged: (s) => setState(() => _mode = s.first),

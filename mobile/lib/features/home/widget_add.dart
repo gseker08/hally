@@ -253,8 +253,8 @@ class _WidgetGuideState extends State<_WidgetGuide> {
                 key: const Key('widgetGuide.place'),
                 showSelectedIcon: false,
                 segments: [
-                  ButtonSegment(value: false, label: Text(l10n.widgetGuideHome)),
-                  ButtonSegment(value: true, label: Text(l10n.widgetGuideLock)),
+                  ButtonSegment(value: false, label: HallySegmentLabel(l10n.widgetGuideHome)),
+                  ButtonSegment(value: true, label: HallySegmentLabel(l10n.widgetGuideLock)),
                 ],
                 selected: {_lock},
                 onSelectionChanged: (s) => setState(() => _lock = s.first),

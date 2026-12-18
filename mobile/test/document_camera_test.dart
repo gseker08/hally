@@ -1,4 +1,7 @@
+import 'package:camera/camera.dart';
+import 'package:camera_platform_interface/camera_platform_interface.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -38,7 +41,61 @@ Widget _app(Widget child) => ProviderScope(
       ),
     );
 
+/// A phone whose owner says no to the camera question.
+class _RefusedCamera extends CameraPlatform {
+  int asked = 0;
+
+  @override
+  Future<List<CameraDescription>> availableCameras() async =>
+      const [CameraDescription(name: '0', lensDirection: CameraLensDirection.back, sensorOrientation: 90)];
+
+  @override
+  Stream<DeviceOrientationChangedEvent> onDeviceOrientationChanged() => const Stream.empty();
+
+  @override
+  Future<int> createCameraWithSettings(CameraDescription d, MediaSettings s) async {
+    asked++;
+    await Future<void>.delayed(const Duration(seconds: 1));
+    throw PlatformException(code: 'CameraAccessDenied', message: 'no');
+  }
+
+  @override
+  Future<void> dispose(int cameraId) async {}
+}
+
 void main() {
+  testWidgets('a refused camera is asked for once and reported, without trying the phone camera app', (tester) async {
+    final before = CameraPlatform.instance;
+    final camera = _RefusedCamera();
+    CameraPlatform.instance = camera;
+    addTearDown(() => CameraPlatform.instance = before);
+    Object? error;
+    await tester.pumpWidget(_app(Builder(
+      builder: (context) => TextButton(
+        onPressed: () async {
+          try {
+            await takeDocumentPhoto(context);
+          } catch (e) {
+            error = e;
+          }
+        },
+        child: const Text('çek'),
+      ),
+    )));
+    await tester.tap(find.text('çek'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const Key('camera.screen')), findsOneWidget);
+    // The permission question pauses the app and gives it back.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byKey(const Key('camera.screen')), findsNothing);
+    expect(camera.asked, 1);
+    expect(error, isA<CameraException>().having((e) => e.code, 'code', 'CameraAccessDenied'));
+  });
+
   testWidgets('flash starts on Otomatik and steps Açık → Fener → Kapalı → Otomatik', (tester) async {
     await tester.pumpWidget(_app(const _Harness()));
     expect(find.text('Flaş otomatik'), findsOneWidget);

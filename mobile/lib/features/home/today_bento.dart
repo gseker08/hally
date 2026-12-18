@@ -38,7 +38,7 @@ class TodayGreetingCard extends StatelessWidget {
     final b = theme.brightness;
     final at = now ?? DateTime.now();
     final evening = at.hour >= 18 || at.hour < 5;
-    final date = DateFormat('d MMMM EEEE', Localizations.localeOf(context).toLanguageTag()).format(at);
+    final date = DateFormat.MMMMEEEEd(Localizations.localeOf(context).toLanguageTag()).format(at);
     final d = data;
     final done = d?.doneToday.length ?? 0;
     final total = d == null ? 0 : done + d.overdue.length + d.dueToday.length;

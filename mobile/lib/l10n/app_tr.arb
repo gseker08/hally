@@ -7495,6 +7495,7 @@
   "diaperSheetTitle": "{name} · bez",
   "@diaperSheetTitle": {"placeholders": {"name": {"type": "String"}}},
   "diaperHistory": "Bez geçmişi",
+  "diaperNoRecord": "Henüz kayıt yok",
   "diaperNoAdvice": "Hally bez sayısı için hedef koymaz. İçine sinmeyen bir şey olursa doktoruna danış.",
   "babyDayTitle": "Bebeğin günü",
   "babyAgeDays": "{n} günlük",

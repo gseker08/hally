@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show Options;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -77,7 +78,9 @@ class ApiAssistantRepository implements AssistantRepository {
   Future<AssistantReply> send(String familyId, String text, {String? conversationId}) async {
     try {
       final d =
-          (await _api.dio.post<Map<String, dynamic>>('/api/v1/families/$familyId/assistant/messages', data: {'conversationId': conversationId, 'text': text}))
+          (await _api.dio.post<Map<String, dynamic>>('/api/v1/families/$familyId/assistant/messages', data: {'conversationId': conversationId, 'text': text},
+              // Looking things up takes the assistant several rounds.
+              options: Options(receiveTimeout: const Duration(minutes: 3))))
               .data!;
       final r = d['reply'] as Map<String, dynamic>;
       return AssistantReply(

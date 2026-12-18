@@ -220,7 +220,7 @@ class _ReportBody extends StatelessWidget {
     final theme = Theme.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
     final r = report;
-    final range = '${DateFormat('d MMM', locale).format(r.weekStart)} – ${DateFormat('d MMM', locale).format(r.weekEnd)}';
+    final range = '${DateFormat.MMMd(locale).format(r.weekStart)} – ${DateFormat.MMMd(locale).format(r.weekEnd)}';
     final muted = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     final trend = r.tasksDone - r.tasksDonePrevious;
     final total = r.adults.fold<int>(r.helperCompleted, (s, a) => s + a.$2);

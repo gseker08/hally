@@ -288,7 +288,7 @@ class ElderTodayScreen extends ConsumerWidget {
     final chosen = focus?.areas.where((a) => a.isElder).toList() ?? const <FocusArea>[];
     final areas = chosen.isEmpty ? const [FocusArea.elderDaily, FocusArea.elderHealth] : chosen;
     final locale = Localizations.localeOf(context);
-    final date = DateFormat('d MMMM EEEE', locale.toLanguageTag()).format(DateTime.now());
+    final date = DateFormat.MMMMEEEEd(locale.toLanguageTag()).format(DateTime.now());
     final name = elderName(l10n, elder);
     final seesMeds = ref.watch(canSeeMedicinesProvider);
 
@@ -610,7 +610,7 @@ class ElderProfileScreen extends ConsumerWidget {
               if (ref.watch(canSeeHealthProvider)) ...[
                 ListTile(
                   key: const Key('elder.emergency'),
-                  leading: const Icon(HallyIcons.siren, color: HallyColors.error),
+                  leading: Icon(HallyIcons.siren, color: HallyColors.accent(HallyColors.error, Theme.of(context).brightness)),
                   title: Text(l10n.emergencyTitle),
                   subtitle: Text(l10n.emergencyTileHint),
                   trailing: const Icon(HallyIcons.caretRight),
@@ -886,5 +886,5 @@ Widget _medLine(BuildContext context, Medication m) {
     return Text(m.lastDose == null ? l10n.elderNoDoseYet : l10n.elderLastDose(TimeOfDay.fromDateTime(m.lastDose!.givenAt).format(context)));
   }
   final (text, attention) = medicationStatus(context, m);
-  return Text(text, style: attention ? Theme.of(context).textTheme.bodyMedium?.copyWith(color: HallyColors.apricot, fontWeight: FontWeight.w700) : null);
+  return Text(text, style: attention ? Theme.of(context).textTheme.bodyMedium?.copyWith(color: HallyColors.accent(HallyColors.apricot, Theme.of(context).brightness), fontWeight: FontWeight.w700) : null);
 }

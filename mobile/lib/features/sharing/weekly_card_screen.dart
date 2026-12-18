@@ -198,8 +198,8 @@ class _WeeklyCardScreenState extends ConsumerState<WeeklyCardScreen> {
                     SegmentedButton<StoryFormat>(
                       showSelectedIcon: false,
                       segments: [
-                        ButtonSegment(value: StoryFormat.post, label: Text(l10n.weeklyFormatPost, key: const Key('weekly.format.post'))),
-                        ButtonSegment(value: StoryFormat.story, label: Text(l10n.weeklyFormatStory, key: const Key('weekly.format.story'))),
+                        ButtonSegment(value: StoryFormat.post, label: HallySegmentLabel(l10n.weeklyFormatPost, key: const Key('weekly.format.post'))),
+                        ButtonSegment(value: StoryFormat.story, label: HallySegmentLabel(l10n.weeklyFormatStory, key: const Key('weekly.format.story'))),
                       ],
                       selected: {_format},
                       onSelectionChanged: (f) => setState(() => _format = f.first),
@@ -244,9 +244,10 @@ class _WeeklyCardScreenState extends ConsumerState<WeeklyCardScreen> {
   }
 
   String _range(String locale, WeeklySummary s) {
-    final sameMonth = s.weekStart.month == s.weekEnd.month;
-    final from = DateFormat(sameMonth ? 'd' : 'd MMM', locale).format(s.weekStart);
-    return '$from–${DateFormat('d MMM', locale).format(s.weekEnd)}';
+    final day = DateFormat.MMMd(locale);
+    // "14–20 Ara" where the day comes first; "Dec 14–Dec 20" and "12月14日–12月20日" where the month does.
+    final short = s.weekStart.month == s.weekEnd.month && (day.pattern ?? '').startsWith('d');
+    return '${short ? s.weekStart.day : day.format(s.weekStart)}–${day.format(s.weekEnd)}';
   }
 }
 

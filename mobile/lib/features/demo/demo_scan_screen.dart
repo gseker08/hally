@@ -199,7 +199,7 @@ class _DemoCard extends StatelessWidget {
     final p = item.payload;
     final date = p.date == null ? null : DateTime.tryParse(p.date!);
     final when = [
-      if (date != null) DateFormat('EEE d MMM', locale).format(date) else if (p.date != null) p.date!,
+      if (date != null) DateFormat.MMMEd(locale).format(date) else if (p.date != null) p.date!,
       if (p.time != null) p.time!,
     ].join(' ');
     Widget chip(String label, Color color, IconData icon, {bool warn = false}) {

@@ -10,6 +10,7 @@ import '../../core/auth/auth_repository.dart';
 import '../../core/locale/app_language.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../router.dart';
+import '../notifications/notification_routes.dart' show openNotificationRoute;
 
 /// The app icon shortcuts (long press on the icon). "Hally'ye söyle" opens the assistant already listening.
 const voiceShortcutType = 'hally.voice';
@@ -66,11 +67,8 @@ final voiceLaunchProvider = Provider<void>((ref) {
     if (family == null) return;
     pending = null;
     if (family.isCaregiver && (target.route.startsWith('/assistant') || target.route.startsWith('/capture'))) return;
-    // Let the router settle on its first screen after sign-in so the push lands on top of it.
-    Future<void>.delayed(const Duration(milliseconds: 300), () {
-      final router = ref.read(routerProvider);
-      target.replace ? router.go(target.route) : router.push(target.route);
-    });
+    // On a cold start the logo intro is still playing: wait until the app has reached Today, or the screen is dropped.
+    openNotificationRoute(ref.read(routerProvider), target.route);
   }
 
   void request([String type = voiceShortcutType]) {

@@ -232,7 +232,7 @@ class _MeasurementsScreenState extends ConsumerState<MeasurementsScreen> {
                           ].join(' · ')),
                           trailing: m.outOfRange
                               ? Text(l10n.measureOutOfRange,
-                                  style: theme.textTheme.labelMedium?.copyWith(color: HallyColors.apricot, fontWeight: FontWeight.w700))
+                                  style: theme.textTheme.labelMedium?.copyWith(color: HallyColors.accent(HallyColors.apricot, theme.brightness), fontWeight: FontWeight.w700))
                               : Icon(HallyIcons.check, color: theme.colorScheme.onSurfaceVariant),
                           onLongPress: () async {
                             final ok = await showDialog<bool>(
@@ -519,7 +519,7 @@ class _MeasurementSheetState extends ConsumerState<_MeasurementSheet> {
               maxLength: 200,
               decoration: InputDecoration(labelText: l10n.measureNote),
             ),
-            if (_error != null) Text(_error!, style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.error)),
+            if (_error != null) Text(_error!, style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.accent(HallyColors.error, theme.brightness))),
             const SizedBox(height: HallySpace.sm),
             FilledButton(key: const Key('measure.save'), onPressed: _busy ? null : _save, child: Text(l10n.elderSave)),
           ],
@@ -619,7 +619,7 @@ class _RangeSheetState extends ConsumerState<_RangeSheet> {
               _f(const Key('measure.max2'), _max2, l10n.measureMax),
             ]),
           ],
-          if (_error != null) Text(_error!, style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.error)),
+          if (_error != null) Text(_error!, style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.accent(HallyColors.error, theme.brightness))),
           const SizedBox(height: HallySpace.md),
           FilledButton(
             key: const Key('measure.rangeSave'),

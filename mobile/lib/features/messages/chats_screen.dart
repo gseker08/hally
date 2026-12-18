@@ -152,7 +152,7 @@ class _CallButton extends ConsumerWidget {
             child: SizedBox(
               width: 38,
               height: 38,
-              child: Icon(video ? HallyIcons.videoCamera : HallyIcons.phone, size: 20, color: HallyColors.cherryStrong),
+              child: Icon(video ? HallyIcons.videoCamera : HallyIcons.phone, size: 20, color: Theme.of(context).brightness == Brightness.dark ? HallyColors.cherryStrongDark : HallyColors.cherryStrong),
             ),
           ),
         ),

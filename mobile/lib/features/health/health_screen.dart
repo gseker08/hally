@@ -359,7 +359,7 @@ abstract class _SheetState<T extends ConsumerStatefulWidget> extends ConsumerSta
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               ...fields,
-              if (error != null) Text(error!, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: HallyColors.error)),
+              if (error != null) Text(error!, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: HallyColors.accent(HallyColors.error, Theme.of(context).brightness))),
               const SizedBox(height: HallySpace.md),
               FilledButton(key: saveKey, onPressed: busy ? null : onSave, child: Text(AppLocalizations.of(context).eventSave)),
             ],
@@ -456,8 +456,8 @@ class _VaccineSheetState extends _SheetState<_VaccineSheet> {
       SegmentedButton<bool>(
         showSelectedIcon: false,
         segments: [
-          ButtonSegment(value: false, label: Text(l10n.healthPlanned)),
-          ButtonSegment(value: true, label: Text(l10n.healthGiven)),
+          ButtonSegment(value: false, label: HallySegmentLabel(l10n.healthPlanned)),
+          ButtonSegment(value: true, label: HallySegmentLabel(l10n.healthGiven)),
         ],
         selected: {_given},
         onSelectionChanged: (v) => setState(() {

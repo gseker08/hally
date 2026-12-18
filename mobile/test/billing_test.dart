@@ -228,6 +228,24 @@ void main() {
     expect(billing.purchases, ['GooglePlay:hally_plus_monthly:tok-1']);
   });
 
+  testWidgets('while nothing is sold a parent is not told that "a parent can" open Plus', (tester) async {
+    _phone(tester);
+    const closed = Entitlement(
+      plan: 'Free',
+      state: 'Free',
+      willRenew: false,
+      trialAvailable: false,
+      purchasedByMe: false,
+      canPurchase: false,
+      limits: _free,
+      usage: Usage(adults: 2, scansThisWeek: 0, scansThisMonth: 0, activeShareLinks: 0),
+    );
+    await tester.pumpWidget(_app(_FakeBilling(fixed: closed), store: _FakeStore(), start: '/paywall?trigger=plan_screen'));
+    await tester.pumpAndSettle();
+    expect(find.text("Hally Plus'ı aileden bir ebeveyn açabilir."), findsNothing);
+    expect(find.byKey(const Key('paywall.buy')), findsNothing);
+  });
+
   testWidgets('a second parent sees the family plan and cannot pay again', (tester) async {
     _phone(tester);
     await tester.pumpWidget(_app(_FakeBilling(fixed: _coveredBy('Ayşe')), store: _FakeStore(), start: '/plan'));

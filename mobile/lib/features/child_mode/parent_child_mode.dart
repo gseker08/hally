@@ -205,25 +205,27 @@ class _ConnectPhoneScreenState extends ConsumerState<ConnectPhoneScreen> {
                       ),
                     ),
                     if (_code != null && !expired) ...[
-                      Row(children: [
-                        Expanded(
-                          child: FilledButton.icon(
-                            key: const Key('phone.whatsapp'),
-                            onPressed: _shareWhatsApp,
-                            icon: const Icon(HallyIcons.chatText),
-                            label: Text(l10n.inviteWhatsApp),
-                          ),
-                        ),
-                        const SizedBox(width: HallySpace.sm),
-                        OutlinedButton.icon(
+                      Builder(builder: (context) {
+                        final send = FilledButton.icon(
+                          key: const Key('phone.whatsapp'),
+                          onPressed: _shareWhatsApp,
+                          icon: const Icon(HallyIcons.chatText),
+                          label: Text(l10n.inviteWhatsApp),
+                        );
+                        final copy = OutlinedButton.icon(
                           key: const Key('phone.copy'),
                           // The theme makes buttons full width; in a row this one takes only what it needs.
                           style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
                           onPressed: _copy,
                           icon: const Icon(HallyIcons.copy, size: 18),
                           label: Text(l10n.childPhoneCopy),
-                        ),
-                      ]),
+                        );
+                        // Large text: one under the other, so "WhatsApp" does not break in two.
+                        if (textGrowth(context, 14) >= 4) {
+                          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [send, const SizedBox(height: HallySpace.sm), copy]);
+                        }
+                        return Row(children: [Expanded(child: send), const SizedBox(width: HallySpace.sm), copy]);
+                      }),
                       const SizedBox(height: HallySpace.sm),
                       Container(
                         key: const Key('phone.waiting'),
@@ -282,7 +284,7 @@ class _ConnectPhoneScreenState extends ConsumerState<ConnectPhoneScreen> {
                       key: Key('phone.device.${d.id}'),
                       leading: const HallyIconBadge(icon: HallyIcons.deviceMobile, color: HallyColors.mist),
                       title: Text(d.name ?? l10n.childPhoneUnnamed(name)),
-                      subtitle: Text(l10n.childPhoneLastSeen(DateFormat('d MMM HH:mm', locale).format(d.lastSeenAt))),
+                      subtitle: Text(l10n.childPhoneLastSeen(DateFormat.MMMd(locale).add_Hm().format(d.lastSeenAt))),
                       trailing: IconButton(
                         key: Key('phone.unpair.${d.id}'),
                         tooltip: l10n.childPhoneUnpair,

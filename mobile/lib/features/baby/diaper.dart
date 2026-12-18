@@ -189,7 +189,7 @@ class DiaperButtons extends ConsumerWidget {
               await logDiaper(context, ref, familyId, childId, k, at: at);
               onSaved?.call();
             },
-            child: Text(k.label(l10n)),
+            child: HallySegmentLabel(k.label(l10n)),
           ),
         ),
       ],
@@ -328,7 +328,7 @@ class _DiaperScreenState extends ConsumerState<DiaperScreen> {
                 Text(l10n.diaperToday(status?.today ?? 0), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                 Text(
                   status?.last == null
-                      ? l10n.feedingNoRecord
+                      ? l10n.diaperNoRecord
                       : '${l10n.diaperSplit(status!.wetToday, status.dirtyToday)} · ${l10n.diaperLast(_hm(context, status.last!.at))}',
                   style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),
@@ -352,7 +352,7 @@ class _DiaperScreenState extends ConsumerState<DiaperScreen> {
             if (entries.isEmpty) {
               return Padding(
                 padding: const EdgeInsets.only(bottom: HallySpace.md),
-                child: Text(l10n.feedingNoRecord, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                child: Text(l10n.diaperNoRecord, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               );
             }
             return Card(
@@ -367,7 +367,7 @@ class _DiaperScreenState extends ConsumerState<DiaperScreen> {
                       alignment: Alignment.centerRight,
                       padding: const EdgeInsets.only(right: HallySpace.lg),
                       color: HallyColors.softOf(HallyColors.error, b),
-                      child: const Icon(HallyIcons.trash, color: HallyColors.error),
+                      child: Icon(HallyIcons.trash, color: HallyColors.accent(HallyColors.error, Theme.of(context).brightness)),
                     ),
                     onDismissed: (_) async {
                       final messenger = ScaffoldMessenger.of(context);

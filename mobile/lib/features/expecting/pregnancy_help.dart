@@ -279,7 +279,7 @@ class _HelpTile extends StatelessWidget {
         : mine
             ? l10n.helpPregTakenMe
             : l10n.helpPregTakenBy(h.claimedBy?.split(' ').first ?? '');
-    final day = h.day == null ? null : DateFormat('EEE d MMM', Localizations.localeOf(context).toLanguageTag()).format(h.day!);
+    final day = h.day == null ? null : DateFormat.MMMEd(Localizations.localeOf(context).toLanguageTag()).format(h.day!);
     final canTick = canEdit || mine;
     return InkWell(
       key: Key('helpPreg.item.${h.id}'),
@@ -390,7 +390,7 @@ class _HelpSheetState extends ConsumerState<_HelpSheet> {
     final theme = Theme.of(context);
     final item = widget.item;
     final f = widget.familyId, p = widget.pregnancyId;
-    final day = _day == null ? null : DateFormat('EEE d MMM', Localizations.localeOf(context).toLanguageTag()).format(_day!);
+    final day = _day == null ? null : DateFormat.MMMEd(Localizations.localeOf(context).toLanguageTag()).format(_day!);
     return Padding(
       padding: EdgeInsets.fromLTRB(HallySpace.lg, 0, HallySpace.lg, MediaQuery.viewInsetsOf(context).bottom + HallySpace.lg),
       child: SingleChildScrollView(

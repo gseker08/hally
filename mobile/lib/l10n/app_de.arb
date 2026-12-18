@@ -3347,6 +3347,7 @@
   "diaperLogged": "Gespeichert: {kind}",
   "diaperSheetTitle": "{name} · Windel",
   "diaperHistory": "Windel-Verlauf",
+  "diaperNoRecord": "Noch keine Einträge",
   "diaperNoAdvice": "Hally setzt kein Ziel für Windeln. Wenn dich etwas beunruhigt, frag deine Ärztin oder deinen Arzt.",
   "babyDayTitle": "Babys Tag",
   "babyAgeDays": "{n, plural, =1{1 Tag alt} other{{n} Tage alt}}",

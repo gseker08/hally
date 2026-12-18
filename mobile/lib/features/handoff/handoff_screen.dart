@@ -66,7 +66,13 @@ class _HandoffScreenState extends ConsumerState<HandoffScreen> {
   Future<void> _pickPhoto() async {
     final source = await askPhotoSource(context);
     if (source == null) return;
-    final photo = await ref.read(photoPickerProvider)(source);
+    final PickedPhoto? photo;
+    try {
+      photo = await ref.read(photoPickerProvider)(source);
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).chatPhotoPickFailed)));
+      return;
+    }
     if (photo != null && mounted) setState(() => _photo = photo);
   }
 

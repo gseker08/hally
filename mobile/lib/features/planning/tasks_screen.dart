@@ -107,8 +107,8 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
             padding: const EdgeInsets.symmetric(horizontal: HallySpace.md),
             child: SegmentedButton<String>(
               segments: [
-                ButtonSegment(value: 'Open', label: Text(l10n.tasksOpen)),
-                ButtonSegment(value: 'Done', label: Text(l10n.tasksDone)),
+                ButtonSegment(value: 'Open', label: HallySegmentLabel(l10n.tasksOpen)),
+                ButtonSegment(value: 'Done', label: HallySegmentLabel(l10n.tasksDone)),
               ],
               selected: {_state},
               onSelectionChanged: (s) => setState(() => _state = s.first),

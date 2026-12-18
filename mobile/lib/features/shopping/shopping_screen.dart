@@ -315,7 +315,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
                             if (data.open.isEmpty)
                               Padding(
                                 padding: const EdgeInsets.all(HallySpace.md),
-                                child: Text(l10n.shoppingAllDone, style: theme.textTheme.titleMedium?.copyWith(color: HallyColors.mintDeep)),
+                                child: Text(l10n.shoppingAllDone, style: theme.textTheme.titleMedium?.copyWith(color: HallyColors.accent(HallyColors.mintDeep, theme.brightness))),
                               ),
                             if (person == null)
                               for (final item in data.open) tile(item)
@@ -503,7 +503,7 @@ class _BoughtSheetState extends ConsumerState<_BoughtSheet> {
               const SizedBox(height: HallySpace.sm),
               Text(l10n.shoppingCostSharers(sharers), style: theme.textTheme.bodySmall),
             ],
-            if (_error != null) Text(_error!, style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.error)),
+            if (_error != null) Text(_error!, style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.accent(HallyColors.error, theme.brightness))),
             const SizedBox(height: HallySpace.md),
             FilledButton(key: const Key('shopping.costSave'), onPressed: _busy ? null : _save, child: Text(l10n.shoppingAddCost)),
             const SizedBox(height: HallySpace.sm),

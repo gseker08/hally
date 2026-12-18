@@ -373,7 +373,7 @@ class _AddSleepSheetState extends ConsumerState<_AddSleepSheet> {
             onTap: () => _pick(false),
           ),
           Text(formatSleepMinutes(end.difference(start).inMinutes, lang: langOf(context)), style: theme.textTheme.bodySmall),
-          if (_error != null) Text(_error!, style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.error)),
+          if (_error != null) Text(_error!, style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.accent(HallyColors.error, theme.brightness))),
           const SizedBox(height: HallySpace.md),
           FilledButton(key: const Key('sleep.save'), onPressed: _busy ? null : _save, child: Text(l10n.eventSave)),
         ],

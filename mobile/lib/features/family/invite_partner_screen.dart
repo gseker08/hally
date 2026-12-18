@@ -442,7 +442,7 @@ class AccessPeriodChips extends StatelessWidget {
 }
 
 /// "31 Mart 2027" style.
-String formatShortDate(DateTime d, String locale) => DateFormat('d MMMM y', locale).format(d);
+String formatShortDate(DateTime d, String locale) => DateFormat.yMMMMd(locale).format(d);
 
 class _RoleCard extends StatelessWidget {
   const _RoleCard({

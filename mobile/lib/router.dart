@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -71,6 +73,7 @@ import 'features/album/album_screen.dart';
 import 'features/messages/chats_screen.dart';
 import 'features/assistant/assistant_screen.dart';
 import 'features/home/today_screen.dart';
+import 'features/notifications/notification_routes.dart' show openNotificationRoute;
 import 'features/notifications/notifications_screen.dart';
 import 'features/screen_time/screen_time_screen.dart';
 import 'features/shopping/shopping_screen.dart';
@@ -142,12 +145,19 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(() => StartupIntro.done.removeListener(introDone));
   ref.onDispose(refresh.dispose);
 
-  return GoRouter(
+  late final GoRouter router;
+  // A link that opens the closed app arrives while the logo intro plays: remember it and open it on top of Today.
+  String? coldLink;
+  return router = GoRouter(
     initialLocation: '/',
     refreshListenable: refresh,
     redirect: (context, state) {
       final me = ref.read(meProvider);
       final child = ref.read(childSessionProvider);
+      if (!StartupIntro.done.value && coldLink == null && state.matchedLocation != '/' && !state.matchedLocation.startsWith('/i/')) {
+        final link = coldLink = Uri(path: state.uri.path, query: state.uri.hasQuery ? state.uri.query : null).toString();
+        scheduleMicrotask(() => openNotificationRoute(router, link));
+      }
       return resolveRedirect(
         location: state.matchedLocation,
         loading: !StartupIntro.done.value || (me.isLoading && !me.hasValue) || (child.isLoading && !child.hasValue),
@@ -182,13 +192,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/features', builder: (_, __) => const AllFeaturesScreen()),
       GoRoute(
         path: '/family/:id/invite',
-        builder: (_, s) => InvitePartnerScreen(
+        builder: (_, s) => ParentOnly(child: InvitePartnerScreen(
           familyId: s.pathParameters['id']!,
           // "Tekrar davet et" from "Eski bakıcılar" starts from the former caregiver's settings.
           initialCaregiver: s.uri.queryParameters['role'] == 'caregiver',
           initialChildIds: (s.uri.queryParameters['children'] ?? '').split(',').where((x) => x.isNotEmpty).toList(),
           initialHealth: s.uri.queryParameters['health'] == '1',
-        ),
+        )),
       ),
       GoRoute(
         path: '/family/:id/caregiver/:userId/handover',
@@ -203,7 +213,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/child/:id/notes', builder: (_, s) => CaregiverNotesScreen(childId: s.pathParameters['id']!)),
       GoRoute(
         path: '/family/:id/caregiver/:userId',
-        builder: (_, s) => CaregiverScreen(familyId: s.pathParameters['id']!, userId: s.pathParameters['userId']!),
+        builder: (_, s) => ParentOnly(child: CaregiverScreen(familyId: s.pathParameters['id']!, userId: s.pathParameters['userId']!)),
       ),
       GoRoute(
         path: '/capture',
@@ -267,7 +277,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/emergency', builder: (_, s) => EmergencyCardScreen(personId: s.uri.queryParameters['person'])),
       GoRoute(
         path: '/family/:id/child/:childId/phone',
-        builder: (_, s) => ConnectPhoneScreen(familyId: s.pathParameters['id']!, childId: s.pathParameters['childId']!),
+        builder: (_, s) => ParentOnly(child: ConnectPhoneScreen(familyId: s.pathParameters['id']!, childId: s.pathParameters['childId']!)),
       ),
       GoRoute(path: '/child/:id/moods', builder: (_, s) => MoodScreen(childId: s.pathParameters['id']!)),
       GoRoute(path: '/child/:id/insights', builder: (_, s) => InsightsScreen(childId: s.pathParameters['id']!)),

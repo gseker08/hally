@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -171,6 +172,16 @@ void main() {
     await tester.tap(find.byKey(const Key('capture.camera')));
     await tester.pumpAndSettle();
     expect(opened, 1);
+  });
+
+  testWidgets('no camera permission: says where to allow it', (tester) async {
+    _phone(tester);
+    await tester.pumpWidget(_app(
+        voice: _Voice(), repo: _Repo(), mode: CaptureMode.photo, camera: (_) async => throw PlatformException(code: 'camera_access_denied')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('capture.camera')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('kamera ve fotoğraf iznini kontrol et'), findsOneWidget);
   });
 
   testWidgets('no photo reads left: orange card, camera and gallery closed', (tester) async {

@@ -176,7 +176,7 @@ class _ScreenTimeRowState extends ConsumerState<ScreenTimeRow> {
                         ),
                       ),
                     ],
-                    if (over) Text(l10n.screenTimeOverGoal, style: theme.textTheme.labelSmall?.copyWith(color: HallyColors.apricot, fontWeight: FontWeight.w700)),
+                    if (over) Text(l10n.screenTimeOverGoal, style: theme.textTheme.labelSmall?.copyWith(color: HallyColors.accent(HallyColors.apricot, theme.brightness), fontWeight: FontWeight.w700)),
                     if (by != null) Text(by, style: theme.textTheme.labelSmall),
                   ],
                 ),
@@ -549,7 +549,7 @@ class _WeekBars extends StatelessWidget {
             style: theme.textTheme.bodySmall,
           ),
           if (goalSeconds != null && week.daysOverGoal > 0)
-            Text(l10n.screenTimeDaysOver(week.daysOverGoal), style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.apricot, fontWeight: FontWeight.w600)),
+            Text(l10n.screenTimeDaysOver(week.daysOverGoal), style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.accent(HallyColors.apricot, theme.brightness), fontWeight: FontWeight.w600)),
           const SizedBox(height: HallySpace.sm),
           SizedBox(
             height: height,

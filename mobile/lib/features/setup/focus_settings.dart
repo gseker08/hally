@@ -145,7 +145,7 @@ class AllFeaturesScreen extends ConsumerWidget {
                 children: [
                   FocusAreaIcon(area: a, size: 20),
                   const SizedBox(width: HallySpace.sm),
-                  Text(a.label(l10n), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                  Expanded(child: Text(a.label(l10n), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
                 ],
               ),
             ),

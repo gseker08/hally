@@ -36,7 +36,7 @@ class EasyCallChoice extends StatelessWidget {
             key: key,
             style: FilledButton.styleFrom(
               backgroundColor: color,
-              foregroundColor: Colors.white,
+              foregroundColor: theme.colorScheme.onPrimary,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(HallyRadius.lg)),
             ),
             onPressed: () => Navigator.pop(context, video),
@@ -86,7 +86,7 @@ class EasyCallButton extends ConsumerWidget {
     final label = video ? l10n.easyCallVideo : l10n.easyCallVoice;
     final style = FilledButton.styleFrom(
       backgroundColor: video ? theme.colorScheme.primary : HallyColors.accent(HallyColors.sage, theme.brightness),
-      foregroundColor: Colors.white,
+      foregroundColor: theme.colorScheme.onPrimary, // white, or dark ink on the light green and pink of the dark theme
       minimumSize: Size(size, size),
       maximumSize: labelled ? Size.fromHeight(size) : Size(size, size),
       padding: labelled ? const EdgeInsets.symmetric(horizontal: 12) : EdgeInsets.zero,

@@ -33,19 +33,27 @@ Future<void> startPhotoCapture(BuildContext context, WidgetRef ref, {required bo
 
 Future<void> _pick(BuildContext? sheetContext, BuildContext context, WidgetRef ref, ImageSource source, String sourceName) async {
   if (sheetContext != null) Navigator.of(sheetContext).pop();
-  final file = source == ImageSource.camera
-      ? await ref.read(documentPhotoTakerProvider)(context)
-      : await ImagePicker().pickImage(source: source, maxWidth: 1600, maxHeight: 1600, imageQuality: 85);
+  final XFile? file;
+  try {
+    file = source == ImageSource.camera
+        ? await ref.read(documentPhotoTakerProvider)(context)
+        : await ImagePicker().pickImage(source: source, maxWidth: 1600, maxHeight: 1600, imageQuality: 85);
+  } catch (_) {
+    // No permission for the camera or photos: say where to allow it instead of doing nothing.
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).chatPhotoPickFailed)));
+    return;
+  }
   if (file == null || !context.mounted) return;
   final familyId = ref.read(meProvider).value?.primaryFamily?.id;
   if (familyId == null) return;
 
   ref.read(analyticsProvider).track(AnalyticsEvent.captureStarted, {'source': sourceName.toLowerCase()});
   final bytes = await file.readAsBytes();
-  final name = file.name.toLowerCase();
+  final fileName = file.name;
+  final name = fileName.toLowerCase();
   final type = name.endsWith('.png') ? 'image/png' : name.endsWith('.heic') ? 'image/heic' : name.endsWith('.webp') ? 'image/webp' : 'image/jpeg';
   if (!context.mounted) return;
-  await runCapture(context, ref, () => ref.read(captureRepositoryProvider).captureImage(familyId, bytes, file.name, type, source: sourceName));
+  await runCapture(context, ref, () => ref.read(captureRepositoryProvider).captureImage(familyId, bytes, fileName, type, source: sourceName));
 }
 
 /// Shows a progress dialog while the API extracts, then opens the review screen.

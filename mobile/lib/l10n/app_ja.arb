@@ -3347,6 +3347,7 @@
   "diaperLogged": "記録しました：{kind}",
   "diaperSheetTitle": "{name}・おむつ",
   "diaperHistory": "おむつの記録",
+  "diaperNoRecord": "まだ記録はありません",
   "diaperNoAdvice": "Hallyはおむつの回数に目標を設けません。気になることがあれば医師に相談してください。",
   "babyDayTitle": "赤ちゃんの一日",
   "babyAgeDays": "生後{n}日",

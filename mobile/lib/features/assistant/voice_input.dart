@@ -38,7 +38,8 @@ class SpeechToTextVoiceInput implements VoiceInput {
   Future<bool> ensureReady() async {
     if (_ready == true) return true;
     try {
-      _ready = await _speech.initialize(onStatus: _status, onError: _error);
+      // Without this Android also asks to "find nearby devices" (Bluetooth), which frightens someone who only wants to talk.
+      _ready = await _speech.initialize(onStatus: _status, onError: _error, options: [SpeechToText.androidNoBluetooth]);
     } catch (e) {
       debugPrint('voice: $e');
       _ready = false;

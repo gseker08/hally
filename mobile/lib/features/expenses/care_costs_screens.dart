@@ -142,7 +142,7 @@ class _CareCostSummaryScreenState extends ConsumerState<CareCostSummaryScreen> {
                                   ),
                                 ),
                                 const SizedBox(width: HallySpace.sm),
-                                Text(money.format(p.paid), style: theme.textTheme.labelLarge),
+                                HallyRowAmount(money.format(p.paid), style: theme.textTheme.labelLarge),
                               ],
                             ),
                           ),
@@ -170,7 +170,7 @@ class _CareCostSummaryScreenState extends ConsumerState<CareCostSummaryScreen> {
                       Text(l10n.careCostLast6, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                       const SizedBox(height: HallySpace.sm),
                       SizedBox(
-                        height: 110,
+                        height: 110 + 2 * textGrowth(context, 11),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
@@ -191,7 +191,10 @@ class _CareCostSummaryScreenState extends ConsumerState<CareCostSummaryScreen> {
                                         ),
                                       ),
                                       const SizedBox(height: 4),
-                                      Text(DateFormat.MMM(locale).format(DateTime.parse('${m.$1}-01')), style: theme.textTheme.labelSmall),
+                                      FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(DateFormat.MMM(locale).format(DateTime.parse('${m.$1}-01')), style: theme.textTheme.labelSmall),
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -400,8 +403,8 @@ class _CareCostSettingsScreenState extends ConsumerState<CareCostSettingsScreen>
               SegmentedButton<bool>(
                 key: const Key('careSettings.split'),
                 segments: [
-                  ButtonSegment(value: false, label: Text(l10n.careCostEqual)),
-                  ButtonSegment(value: true, label: Text(l10n.careCostPercent)),
+                  ButtonSegment(value: false, label: HallySegmentLabel(l10n.careCostEqual)),
+                  ButtonSegment(value: true, label: HallySegmentLabel(l10n.careCostPercent)),
                 ],
                 selected: {percent},
                 onSelectionChanged: (v) => setState(() => _percent = v.first),
@@ -432,7 +435,7 @@ class _CareCostSettingsScreenState extends ConsumerState<CareCostSettingsScreen>
               Text(l10n.expensesNoMoneyMoves, style: theme.textTheme.bodySmall),
               if (_error != null) ...[
                 const SizedBox(height: HallySpace.sm),
-                Text(_error!, style: theme.textTheme.bodyMedium?.copyWith(color: HallyColors.error)),
+                Text(_error!, style: theme.textTheme.bodyMedium?.copyWith(color: HallyColors.accent(HallyColors.error, theme.brightness))),
               ],
               const SizedBox(height: HallySpace.md),
               FilledButton(key: const Key('careSettings.save'), onPressed: _busy ? null : () => _save(familyId, s), child: Text(l10n.eventSave)),

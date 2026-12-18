@@ -190,8 +190,8 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
                   ),
                 ListTile(
                   key: const Key('privacy.delete'),
-                  leading: const Icon(HallyIcons.trash, color: HallyColors.error),
-                  title: Text(l10n.privacyDelete, style: const TextStyle(color: HallyColors.error)),
+                  leading: Icon(HallyIcons.trash, color: HallyColors.accent(HallyColors.error, Theme.of(context).brightness)),
+                  title: Text(l10n.privacyDelete, style: TextStyle(color: HallyColors.accent(HallyColors.error, Theme.of(context).brightness))),
                   subtitle: Text(l10n.privacyDeleteHint),
                   enabled: !_busy,
                   onTap: _delete,
@@ -248,7 +248,7 @@ class _TypeToConfirmState extends State<_TypeToConfirm> {
         TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l10n.cancel)),
         FilledButton(
           key: const Key('privacy.deleteFinal'),
-          style: FilledButton.styleFrom(backgroundColor: HallyColors.error),
+          style: FilledButton.styleFrom(backgroundColor: HallyColors.error, foregroundColor: Colors.white),
           onPressed: matches ? () => Navigator.pop(context, true) : null,
           child: Text(l10n.privacyDelete),
         ),

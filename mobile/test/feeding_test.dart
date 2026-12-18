@@ -83,6 +83,7 @@ void main() {
     final now = DateTime(2026, 11, 23, 12);
     expect(feedingAgo(now.subtract(const Duration(minutes: 45)), now, lang: 'tr'), '45 dk');
     expect(feedingAgo(now.subtract(const Duration(minutes: 130)), now, lang: 'en'), '2 h 10 min');
+    expect(feedingAgo(now.subtract(const Duration(hours: 291, minutes: 33)), now, lang: 'tr'), '12 gün 3 sa');
   });
 
   testWidgets('a breast feed then a bottle show the last feed, next side and today', (tester) async {

@@ -2,7 +2,6 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_client.dart';
-import '../../core/config/app_config.dart';
 import '../child_mode/child_mode_repository.dart';
 
 /// Someone in a call. [identity] is `u:{userId}` for an adult or `c:{childId}` for a child's phone.
@@ -221,7 +220,7 @@ class ChildCallsApi extends _DioCallsApi {
 
   /// A Dio that signs requests with the child phone's pairing token.
   static Dio childDio(ChildSessionStorage sessions) {
-    final dio = Dio(BaseOptions(baseUrl: AppConfig.apiBaseUrl, connectTimeout: const Duration(seconds: 15)));
+    final dio = Dio(hallyApiOptions());
     dio.interceptors.add(QueuedInterceptorsWrapper(onRequest: (options, handler) async {
       final session = await sessions.read();
       if (session != null) options.headers['X-Hally-Child'] = session.token;
