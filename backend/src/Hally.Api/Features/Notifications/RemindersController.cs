@@ -44,7 +44,26 @@ public class RemindersController(HallyDbContext db, IAnalytics analytics, Billin
             query = query.Where(r => r.TargetId == t);
         }
 
-        return (await query.OrderBy(r => r.FireAt).Take(200).ToListAsync(ct)).Select(ToDto).ToList();
+        var access = HttpContext.Access();
+        if (access.IsParent)
+        {
+            return (await query.OrderBy(r => r.FireAt).Take(200).ToListAsync(ct)).Select(ToDto).ToList();
+        }
+
+        // A caregiver or relative sees the reminders they set, the ones sent to them, and reminders for everyone on
+        // tasks and events they may see: never when a parent is reminded of something kept from them.
+        var me = User.UserId();
+        var list = await query.Where(r => r.CreatedByUserId == me || r.RecipientUserId == me || r.RecipientUserId == null)
+            .OrderBy(r => r.FireAt).Take(500).ToListAsync(ct);
+        var taskIds = list.Where(r => r.Target == ReminderTarget.Task).Select(r => r.TargetId).ToList();
+        var eventIds = list.Where(r => r.Target == ReminderTarget.Event).Select(r => r.TargetId).ToList();
+        var tasks = await db.Tasks.AsNoTracking().Where(t => t.FamilyId == familyId && taskIds.Contains(t.Id))
+            .Select(t => new { t.Id, t.ChildIds, t.AssigneeUserId, t.CreatedByUserId }).ToListAsync(ct);
+        var events = await db.Events.AsNoTracking().Where(e => e.FamilyId == familyId && eventIds.Contains(e.Id))
+            .Select(e => new { e.Id, e.ChildIds }).ToListAsync(ct);
+        var visible = tasks.Where(t => access.SeesTask(t.ChildIds, t.AssigneeUserId, me, t.CreatedByUserId)).Select(t => t.Id)
+            .Concat(events.Where(e => access.SeesTagged(e.ChildIds)).Select(e => e.Id)).ToHashSet();
+        return list.Where(r => r.CreatedByUserId == me || visible.Contains(r.TargetId)).Take(200).Select(ToDto).ToList();
     }
 
     [HttpPost]

@@ -91,6 +91,27 @@ public class CrossRoleAuditTests(HallyApiFactory api)
     }
 
     [Fact]
+    public async Task A_caregiver_lists_only_reminders_for_what_they_may_see()
+    {
+        var (parent, _, f, ela, deniz, caregiver) = await FamilyWithCaregiverOfElaAsync();
+        var due = api.Clock.GetUtcNow().AddHours(3);
+        async Task<Guid> Task(object body) => (await (await parent.PostIdempotentAsync($"{f}/tasks", body)).Content.ReadFromJsonAsync<TaskBody>())!.Id;
+        var own = await Task(new { title = "Doktor randevum", dueAt = due });
+        var denizTask = await Task(new { title = "Deniz aşı", dueAt = due, childIds = new[] { deniz.Id } });
+        var elaTask = await Task(new { title = "Ela yüzme", dueAt = due, childIds = new[] { ela.Id } });
+        foreach (var (id, everyone) in new[] { (own, false), (denizTask, true), (elaTask, true) })
+        {
+            (await parent.PostIdempotentAsync($"{f}/reminders",
+                new { target = "Task", targetId = id, fireAt = api.Clock.GetUtcNow().AddHours(2), forEveryone = everyone })).StatusCode.Should().Be(HttpStatusCode.Created);
+        }
+
+        var seen = await caregiver.GetStringAsync($"{f}/reminders");
+        seen.Should().Contain(elaTask.ToString()).And.NotContain(own.ToString()).And.NotContain(denizTask.ToString());
+        var all = await parent.GetStringAsync($"{f}/reminders");
+        all.Should().Contain(own.ToString()).And.Contain(denizTask.ToString()).And.Contain(elaTask.ToString());
+    }
+
+    [Fact]
     public async Task Medication_reminders_go_only_to_adults_who_look_after_that_child()
     {
         var (parent, _, f, _, deniz, caregiver) = await FamilyWithCaregiverOfElaAsync();
