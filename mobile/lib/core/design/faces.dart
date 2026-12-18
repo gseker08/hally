@@ -39,7 +39,7 @@ abstract final class HallyIllustration {
   static const moodUnwell = Color(0xFFF2BE98);
 }
 
-enum HallyHair { long, bob, bun, pigtails, kid, short, bald }
+enum HallyHair { long, bob, bun, pigtails, kid, short, modern, bald }
 
 /// One drawn person.
 @immutable
@@ -78,6 +78,13 @@ class HallyFace {
       shirt: HallyColors.mist,
       style: HallyHair.short,
       beard: true);
+  /// The parent in the logo intro: clean-shaven, short hair swept up and to the side.
+  static const dadModern = HallyFace(
+      background: HallyColors.mistPastel,
+      skin: HallyIllustration.skinTan,
+      hair: HallyIllustration.hairDark,
+      shirt: HallyColors.mist,
+      style: HallyHair.modern);
   static const girl = HallyFace(
       background: HallyColors.peachPastel,
       skin: HallyIllustration.skinLight,
@@ -359,6 +366,15 @@ class HallyFacePainter extends CustomPainter {
           ..cubicTo(63, 18, 71, 26, 70, 42)
           ..cubicTo(66, 32, 58, 28, 50, 29)
           ..cubicTo(42, 30, 35, 34, 30, 42);
+      case HallyHair.modern:
+        front
+          ..moveTo(30, 41)
+          ..cubicTo(29, 27, 34, 17, 44, 13)
+          ..cubicTo(52, 9, 63, 10, 68, 16)
+          ..cubicTo(72, 21, 72, 28, 70, 41)
+          ..cubicTo(68, 34, 65, 30, 61, 29)
+          ..cubicTo(55, 31, 47, 30, 41, 27)
+          ..cubicTo(37, 31, 33, 35, 30, 41);
       case HallyHair.bald:
         c.drawOval(Rect.fromCenter(center: const Offset(31, 43), width: 8, height: 16), hair);
         c.drawOval(Rect.fromCenter(center: const Offset(69, 43), width: 8, height: 16), hair);
