@@ -47,6 +47,8 @@
   "signOut": "Sair",
   "errorGeneric": "Algo deu errado. Pode tentar de novo?",
   "retry": "Tentar de novo",
+  "parentOnlyTitle": "Os pais mudam esta configuração",
+  "parentOnlyBody": "Os pais decidem quem pode falar com quem e de quem a família cuida. Se algo precisar mudar, mande uma mensagem a eles.",
   "familySetupJoinTitle": "Você é cuidador ou parente?",
   "familySetupJoinBody": "Não precisa criar uma família. Peça à família um link de convite e digite aqui. Se seu acesso terminou ou você foi removido, precisa de um novo convite.",
   "offlineTitle": "Sem conexão com a internet",

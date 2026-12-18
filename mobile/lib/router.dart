@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import 'core/auth/auth_repository.dart';
 import 'core/auth/offline_screen.dart';
+import 'core/security/screen_guards.dart';
 import 'core/design/widgets.dart';
 import 'core/security/parent_lock_screen.dart';
 import 'features/referral/referral.dart';
@@ -227,7 +228,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/diaper', builder: (_, s) => DiaperScreen(childId: s.uri.queryParameters['child'])),
       GoRoute(path: '/study', builder: (_, s) => StudyScreen(focusChildId: s.uri.queryParameters['child'])),
       GoRoute(path: '/special-days', builder: (_, __) => const SpecialDaysScreen()),
-      GoRoute(path: '/care-people', builder: (_, __) => const CarePeopleRoute()),
+      GoRoute(path: '/care-people', builder: (_, __) => const ParentOnly(child: CarePeopleRoute())),
       GoRoute(path: '/pregnancy/:id/weeks', builder: (_, s) => PregnancyRoute(pregnancyId: s.pathParameters['id']!)),
       GoRoute(path: '/pregnancy/:id/checkups', builder: (_, s) => PregnancyCheckupsRoute(pregnancyId: s.pathParameters['id']!)),
       GoRoute(path: '/pregnancy/:id/help', builder: (_, s) => PregnancyHelpRoute(pregnancyId: s.pathParameters['id']!)),
@@ -240,8 +241,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/pregnancy/:id/memories', builder: (_, s) => PregnancyKicksRoute(pregnancyId: s.pathParameters['id']!, memories: true)),
       GoRoute(path: '/pregnancy/:id/sharing', builder: (_, s) => PregnancyRoute(pregnancyId: s.pathParameters['id']!, sharing: true)),
       GoRoute(path: '/prep', builder: (_, __) => const PrepScreen()),
-      GoRoute(path: '/vault', builder: (_, __) => const VaultScreen()),
-      GoRoute(path: '/vault/:id', builder: (_, s) => VaultDocScreen(docId: s.pathParameters['id']!)),
+      GoRoute(path: '/vault', builder: (_, __) => const SecureScreen(child: VaultScreen())),
+      GoRoute(path: '/vault/:id', builder: (_, s) => SecureScreen(child: VaultDocScreen(docId: s.pathParameters['id']!))),
       GoRoute(path: '/prep/tomorrow', builder: (_, __) => const PrepTomorrowScreen()),
       GoRoute(path: '/prep/template', builder: (_, s) => PrepTemplateScreen(templateId: s.uri.queryParameters['id'])),
       GoRoute(path: '/exams', builder: (_, s) => ExamsScreen(childId: s.uri.queryParameters['child'])),
@@ -294,7 +295,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               )),
       GoRoute(path: '/weekly-report', builder: (_, s) => WeeklyReportScreen(offset: int.tryParse(s.uri.queryParameters['offset'] ?? ''))),
       GoRoute(path: '/tips-settings', builder: (_, __) => const TipsSettingsScreen()),
-      GoRoute(path: '/call-settings', builder: (_, __) => const CallSettingsScreen()),
+      GoRoute(path: '/call-settings', builder: (_, __) => const ParentOnly(child: CallSettingsScreen())),
       GoRoute(path: '/parent-lock', builder: (_, __) => const ParentLockScreen()),
       GoRoute(path: '/share-links', builder: (_, __) => const ShareLinksScreen()),
       GoRoute(path: '/invite-family', builder: (_, __) => const ReferralScreen()),

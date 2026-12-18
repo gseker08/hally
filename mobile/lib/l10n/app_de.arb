@@ -47,6 +47,8 @@
   "signOut": "Abmelden",
   "errorGeneric": "Etwas ist schiefgelaufen. Versuchst du es noch einmal?",
   "retry": "Erneut versuchen",
+  "parentOnlyTitle": "Diese Einstellung ändern die Eltern",
+  "parentOnlyBody": "Die Eltern legen fest, wer wen erreichen kann und um wen sich die Familie kümmert. Wenn sich etwas ändern soll, schreib ihnen.",
   "familySetupJoinTitle": "Bist du Betreuungsperson oder Angehörige?",
   "familySetupJoinBody": "Du musst keine Familie anlegen. Bitte die Familie um einen Einladungslink und gib ihn hier ein. Wenn dein Zugang abgelaufen ist oder du entfernt wurdest, brauchst du eine neue Einladung.",
   "offlineTitle": "Keine Internetverbindung",

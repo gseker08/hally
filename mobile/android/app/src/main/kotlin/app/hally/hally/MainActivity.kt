@@ -45,6 +45,16 @@ class MainActivity : FlutterFragmentActivity() {
             }
             result.success(null)
         }
+        // Document vault (screen_guards.dart): no screenshots, screen recording or recent-apps preview while open.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hally/secure").setMethodCallHandler { call, result ->
+            if (call.method == "set") {
+                if (call.arguments == true) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                result.success(null)
+            } else {
+                result.notImplemented()
+            }
+        }
         // Vaccine card and test results: text read on the phone (TextReader.kt), the photo stays here.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hally/text_reader").setMethodCallHandler { call, result ->
             if (call.method == "read") TextReader.read(this, call.argument<String>("path") ?: "", result) else result.notImplemented()

@@ -47,6 +47,8 @@
   "signOut": "Keluar",
   "errorGeneric": "Ada yang salah. Coba lagi?",
   "retry": "Coba lagi",
+  "parentOnlyTitle": "Orang tua yang mengubah pengaturan ini",
+  "parentOnlyBody": "Orang tua menentukan siapa yang bisa menghubungi siapa dan siapa yang diurus keluarga. Jika perlu diubah, kirimi mereka pesan.",
   "familySetupJoinTitle": "Kamu pengasuh atau anggota keluarga?",
   "familySetupJoinBody": "Kamu tidak perlu membuat keluarga. Minta tautan undangan dari keluarga dan masukkan di sini. Jika aksesmu berakhir atau kamu dikeluarkan, kamu perlu undangan baru.",
   "offlineTitle": "Tidak bisa terhubung ke internet",
