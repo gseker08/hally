@@ -627,3 +627,57 @@ class _SparklePainter extends CustomPainter {
   @override
   bool shouldRepaint(_SparklePainter old) => old.color != color;
 }
+
+/// The gender-neutral child in the logo intro: a sunny mood face with a small sage sprout.
+class HallySproutChild extends StatelessWidget {
+  const HallySproutChild({super.key, this.size = 58});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+        dimension: size,
+        child: CustomPaint(painter: _SproutChildPainter()),
+      );
+}
+
+class _SproutChildPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 60);
+    canvas.drawCircle(const Offset(30, 34), 23, Paint()..color = HallyIllustration.moodGood);
+    final eye = Paint()..color = HallyIllustration.eye;
+    canvas.drawCircle(const Offset(22, 32), 2, eye);
+    canvas.drawCircle(const Offset(38, 32), 2, eye);
+    final cheek = Paint()..color = HallyIllustration.cheek.withValues(alpha: 0.45);
+    canvas.drawCircle(const Offset(17, 39), 3, cheek);
+    canvas.drawCircle(const Offset(43, 39), 3, cheek);
+    canvas.drawPath(
+      Path()..moveTo(24, 41)..quadraticBezierTo(30, 48, 36, 41),
+      Paint()
+        ..color = HallyIllustration.mouth
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..strokeCap = StrokeCap.round,
+    );
+    final stem = Paint()
+      ..color = HallyIllustration.stem
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.6
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(const Offset(30, 13), const Offset(30, 5), stem);
+    canvas.drawPath(
+      Path()
+        ..moveTo(30, 7)
+        ..cubicTo(18, -1, 11, 3, 12, 11)
+        ..cubicTo(20, 13, 27, 11, 30, 7)
+        ..close(),
+      Paint()..color = HallyIllustration.leaf,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
