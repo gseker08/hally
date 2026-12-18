@@ -123,7 +123,8 @@ String? resolveRedirect({
 
   if (me.primaryFamily == null) {
     // The wizard right after creating or joining a family may open a moment before the profile shows the family.
-    return location == '/family/new' || location == '/setup' ? null : '/family/new';
+    // "/join": a caregiver or relative (also one whose access ended) types the invite link instead of making a family.
+    return location == '/family/new' || location == '/setup' || location == '/join' ? null : '/family/new';
   }
 
   final onboarding = location == '/' || location == '/offline' || _publicRoutes.contains(location) || location == '/family/new';

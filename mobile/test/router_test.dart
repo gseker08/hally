@@ -32,6 +32,11 @@ void main() {
     expect(_go('/offline'), '/welcome');
   });
 
+  test('signed in without a family may enter an invite link instead of making a family', () {
+    expect(_go('/join', me: _noFamily), isNull);
+    expect(_go('/today', me: _noFamily), '/family/new');
+  });
+
   test('invite deep link opens without signing in', () {
     expect(_go('/i/abc'), isNull);
     expect(_go('/i/abc', loading: true), isNull);

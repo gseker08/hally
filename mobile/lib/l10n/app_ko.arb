@@ -47,6 +47,8 @@
   "signOut": "로그아웃",
   "errorGeneric": "문제가 생겼어요. 다시 시도해 주시겠어요?",
   "retry": "다시 시도",
+  "familySetupJoinTitle": "돌보미나 가족 구성원인가요?",
+  "familySetupJoinBody": "가족을 만들 필요는 없어요. 가족에게 초대 링크를 받아 여기에 입력하세요. 접근 기간이 끝났거나 제외되었다면 새 초대가 필요해요.",
   "offlineTitle": "인터넷에 연결할 수 없어요",
   "offlineBody": "연결되면 Hally가 저절로 열려요. 계정과 가족 정보는 그대로 있어요.",
   "loading": "불러오는 중…",

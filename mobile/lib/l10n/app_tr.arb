@@ -71,6 +71,8 @@
   "signOut": "Çıkış yap",
   "errorGeneric": "Bir şeyler ters gitti. Tekrar dener misin?",
   "retry": "Tekrar dene",
+  "familySetupJoinTitle": "Bakıcı ya da aile üyesi misin?",
+  "familySetupJoinBody": "Aile kurman gerekmez. Aileden bir davet bağlantısı iste ve buraya gir. Erişimin sona erdiyse ya da aileden çıkarıldıysan yeni bir davet gerekir.",
   "offlineTitle": "İnternete bağlanamadık",
   "offlineBody": "Bağlantı gelince Hally kendiliğinden açılır. Hesabın ve ailenin bilgileri yerinde.",
   "loading": "Yükleniyor…",

@@ -47,6 +47,8 @@
   "signOut": "退出登录",
   "errorGeneric": "出了点问题，能再试一次吗？",
   "retry": "重试",
+  "familySetupJoinTitle": "你是看护人或家人吗？",
+  "familySetupJoinBody": "无需创建家庭。请向家人要一个邀请链接并在这里输入。如果你的访问已到期或被移除，需要新的邀请。",
   "offlineTitle": "无法连接到网络",
   "offlineBody": "联网后 Hally 会自动打开。你的账号和家人的数据都在。",
   "loading": "加载中…",

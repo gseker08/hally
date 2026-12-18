@@ -47,6 +47,8 @@
   "signOut": "Abmelden",
   "errorGeneric": "Etwas ist schiefgelaufen. Versuchst du es noch einmal?",
   "retry": "Erneut versuchen",
+  "familySetupJoinTitle": "Bist du Betreuungsperson oder Angehörige?",
+  "familySetupJoinBody": "Du musst keine Familie anlegen. Bitte die Familie um einen Einladungslink und gib ihn hier ein. Wenn dein Zugang abgelaufen ist oder du entfernt wurdest, brauchst du eine neue Einladung.",
   "offlineTitle": "Keine Internetverbindung",
   "offlineBody": "Hally öffnet sich von selbst, sobald du wieder online bist. Dein Konto und die Daten deiner Familie sind sicher.",
   "loading": "Wird geladen…",

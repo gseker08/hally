@@ -137,6 +137,30 @@ class _FamilySetupScreenState extends ConsumerState<FamilySetupScreen> {
               items: [for (final z in supportedTimeZones) DropdownMenuItem(value: z, child: Text(z))],
               onChanged: (z) => setState(() => _timeZone = z),
             ),
+            // A caregiver or relative lands here too: one who never joined, or whose access ended or was taken back.
+            if (widget.familyId == null) ...[
+              const SizedBox(height: HallySpace.xl),
+              Card(
+                key: const Key('familySetup.join'),
+                child: Padding(
+                  padding: const EdgeInsets.all(HallySpace.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(l10n.familySetupJoinTitle, style: Theme.of(context).textTheme.titleMedium),
+                      const SizedBox(height: HallySpace.xs),
+                      Text(l10n.familySetupJoinBody, style: Theme.of(context).textTheme.bodyMedium),
+                      const SizedBox(height: HallySpace.sm),
+                      OutlinedButton(
+                        key: const Key('familySetup.joinButton'),
+                        onPressed: () => context.push('/join'),
+                        child: Text(l10n.welcomeHaveInvite),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),

@@ -32,6 +32,15 @@ class MainActivity : FlutterFragmentActivity() {
                 "stop" -> stopCallSounds()
                 // While a call rings or runs, Hally shows over the lock screen like the phone app does; off again after.
                 "overLock" -> showOverLock(call.arguments == true)
+                // A call this phone is in: CallService keeps the microphone (and camera) when the screen turns off; a
+                // video call also keeps the screen on, like the phone's own video calls.
+                "callService" -> {
+                    val on = call.argument<Boolean>("on") == true
+                    val video = call.argument<Boolean>("video") == true
+                    if (on) CallService.start(this, video, call.argument<String>("name").orEmpty()) else CallService.stop(this)
+                    if (on && video) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                }
                 else -> { result.notImplemented(); return@setMethodCallHandler }
             }
             result.success(null)

@@ -47,6 +47,8 @@
   "signOut": "Keluar",
   "errorGeneric": "Ada yang salah. Coba lagi?",
   "retry": "Coba lagi",
+  "familySetupJoinTitle": "Kamu pengasuh atau anggota keluarga?",
+  "familySetupJoinBody": "Kamu tidak perlu membuat keluarga. Minta tautan undangan dari keluarga dan masukkan di sini. Jika aksesmu berakhir atau kamu dikeluarkan, kamu perlu undangan baru.",
   "offlineTitle": "Tidak bisa terhubung ke internet",
   "offlineBody": "Hally akan terbuka sendiri saat koneksi kembali. Akun dan data keluargamu tetap aman.",
   "loading": "Memuat…",

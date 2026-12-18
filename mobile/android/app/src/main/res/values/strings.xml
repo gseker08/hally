@@ -39,4 +39,7 @@
     <string name="child_pin_blocked">Too many wrong PINs. Try again in 15 minutes.</string>
     <string name="child_pin_none">Your parents haven\'t set a PIN yet.</string>
     <string name="child_pin_offline">No internet. Try again.</string>
+    <string name="call_ongoing_channel">Ongoing calls</string>
+    <string name="call_ongoing_voice">Voice call in progress</string>
+    <string name="call_ongoing_video">Video call in progress</string>
 </resources>

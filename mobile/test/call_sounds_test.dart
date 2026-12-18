@@ -32,4 +32,15 @@ void main() {
     expect(callShowsOverLock(CallState(phase: CallPhase.inCall, call: _call(caller: 'u:b', status: 'Active'), identity: 'u:a')), isTrue);
     expect(callShowsOverLock(CallState(phase: CallPhase.ended, call: _call(caller: 'u:b', status: 'Ended'), identity: 'u:a')), isFalse);
   });
+
+  test('a call this phone is in stays alive with the screen off; a video call with the camera on keeps the screen on', () {
+    expect(callKeepAliveFor(const CallState()), isNull);
+    expect(callKeepAliveFor(CallState(phase: CallPhase.incoming, call: _call(caller: 'u:b'), identity: 'u:a')), isNull);
+    expect(callKeepAliveFor(CallState(phase: CallPhase.inCall, call: _call(caller: 'u:b', status: 'Active'), identity: 'u:a', cameraOn: true)),
+        (video: true, name: 'Güler'));
+    expect(callKeepAliveFor(CallState(phase: CallPhase.inCall, call: _call(caller: 'u:b', status: 'Active'), identity: 'u:a', cameraOn: false))?.video,
+        isFalse);
+    expect(callKeepAliveFor(CallState(phase: CallPhase.connecting, call: _call(caller: 'u:a'), identity: 'u:a')), isNotNull);
+    expect(callKeepAliveFor(CallState(phase: CallPhase.ended, call: _call(caller: 'u:b', status: 'Ended'), identity: 'u:a')), isNull);
+  });
 }
