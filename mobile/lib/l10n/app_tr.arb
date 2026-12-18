@@ -4589,13 +4589,11 @@
   "relFatherInLaw": "Eşimin babası",
   "relOther": "Diğer",
   "setupWhoTitle": "Hally ile kime bakıyorsun?",
-  "setupWhoBody": "Birini seç. Sonra kişi ekleyip çıkarabilirsin.",
+  "setupWhoBody": "İstediğin kadarını seç ya da boş bırak. Kişileri sonra da ekleyip çıkarabilirsin.",
   "setupWhoKids": "Çocuklarım",
   "setupWhoKidsBody": "Okul, uyku, ekran süresi, kiraz ve harçlık",
   "setupWhoElder": "Yakınım",
   "setupWhoElderBody": "Annem, babam ya da bakımını üstlendiğim biri: ilaç, ölçümler, günlük kontrol",
-  "setupWhoBoth": "İkisi de",
-  "setupWhoBothBody": "Hem çocuklarım hem yakınım için",
   "setupWhoSiblings": "Kardeşlerinle birlikte bakıyorsanız onları da sonra davet edebilirsin.",
   "setupPeopleTitle": "Sevdiklerini tanıyalım",
   "setupPeopleBody": "Ad, yakınlık ve doğum yılı yeter.",
@@ -6807,7 +6805,6 @@
       }
     }
   },
-  "setupWhoAlso": "Ayrıca",
   "setupWhoBaby": "Bebek bekliyoruz",
   "setupWhoBabyBody": "Hafta hafta, kontroller, hazırlık",
   "setupBabyBody": "Tarihi sonra da değiştirebilirsin.",

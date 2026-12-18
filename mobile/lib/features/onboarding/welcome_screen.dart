@@ -10,6 +10,7 @@ import '../../core/design/glow.dart';
 import '../../core/design/icons.dart';
 import '../../core/design/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../family/language_sheet.dart';
 import 'onboarding_dots.dart';
 
 class WelcomeScreen extends ConsumerWidget {
@@ -35,7 +36,17 @@ class WelcomeScreen extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const SizedBox(height: 44, child: Center(child: OnboardingDots(step: 1))),
+                          // The language comes first: everything after this screen is read in it.
+                          const SizedBox(
+                            height: 44,
+                            child: Row(
+                              children: [
+                                OnboardingDots(step: 1),
+                                Spacer(),
+                                LanguagePill(key: Key('welcome.language')),
+                              ],
+                            ),
+                          ),
                           // The family around Hally: drawn people (never photos) floating around the brand line.
                           Expanded(
                             child: Center(
@@ -182,7 +193,10 @@ class _FamilyOrbit extends StatelessWidget {
                     HallyMark(
                         size: 30, colors: b == Brightness.dark ? HallyMarkColors.onDark : HallyMarkColors.onLight),
                     const SizedBox(width: HallySpace.xs + 2),
-                    Text(slogan, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                    // Longer slogans (German, Portuguese) wrap instead of running out of the pill.
+                    Flexible(
+                      child: Text(slogan, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                    ),
                   ],
                 ),
               ),

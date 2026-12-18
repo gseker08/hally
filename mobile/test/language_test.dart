@@ -6,6 +6,7 @@ import 'package:hally/core/auth/auth_repository.dart';
 import 'package:hally/core/design/theme.dart';
 import 'package:hally/core/locale/app_language.dart';
 import 'package:hally/features/family/language_sheet.dart';
+import 'package:hally/features/onboarding/welcome_screen.dart';
 import 'package:hally/l10n/gen/app_localizations.dart';
 
 class _MemoryLanguage implements LanguageStorage {
@@ -29,7 +30,9 @@ class _FakeAuth implements AuthRepository {
 }
 
 class _Shell extends ConsumerWidget {
-  const _Shell();
+  const _Shell({this.home});
+
+  final Widget? home;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => MaterialApp(
@@ -43,7 +46,7 @@ class _Shell extends ConsumerWidget {
           GlobalCupertinoLocalizations.delegate,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
-        home: Builder(
+        home: home ?? Builder(
           builder: (context) => Scaffold(
             body: Center(
               child: TextButton(
@@ -129,5 +132,43 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Sprache'), findsOneWidget);
     expect(storage.stored, AppLanguage.de);
+  });
+
+  testWidgets('the first screen has a language pill: a signed-out person switches before setup', (tester) async {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.localeTestValue = const Locale('tr', 'TR');
+    tester.platformDispatcher.localesTestValue = const [Locale('tr', 'TR')];
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+
+    final storage = _MemoryLanguage();
+    final auth = _FakeAuth();
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        languageStorageProvider.overrideWithValue(storage),
+        deviceLocaleProvider.overrideWithValue(const Locale('tr')),
+        authRepositoryProvider.overrideWithValue(auth),
+        meProvider.overrideWith((ref) async => null),
+      ],
+      child: const _Shell(home: WelcomeScreen()),
+    ));
+    await tester.pumpAndSettle();
+
+    // Following the phone still names the language on screen.
+    final pill = find.byKey(const Key('welcome.language'));
+    expect(find.descendant(of: pill, matching: find.text('Türkçe')), findsOneWidget);
+    expect(tester.getSize(pill).height, greaterThanOrEqualTo(44));
+
+    await tester.tap(pill);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('language.en')));
+    await tester.pumpAndSettle();
+
+    expect(find.descendant(of: pill, matching: find.text('English')), findsOneWidget);
+    expect(find.byKey(const Key('welcome.start')), findsOneWidget);
+    expect(find.text(lookupAppLocalizations(const Locale('en')).welcomeStart), findsOneWidget);
+    expect(storage.stored, AppLanguage.en);
+    expect(auth.updates, isEmpty); // Nobody to update yet: sign-in sends the chosen language.
   });
 }
