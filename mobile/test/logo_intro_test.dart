@@ -14,13 +14,12 @@ void main() {
   }
 
   testWidgets('opens the welcome screen after the logo animation', (tester) async {
+    var finished = false;
     await tester.pumpWidget(MaterialApp(
-      home: StatefulBuilder(builder: (context, setState) {
-        var finished = false;
-        return finished
-            ? const Scaffold(body: Text('Welcome'))
-            : LogoIntro(onFinished: () => setState(() => finished = true));
-      }),
+      home: StatefulBuilder(builder: (context, setState) => finished
+          ? const Scaffold(body: Text('Welcome'))
+          : LogoIntro(onFinished: () => setState(() => finished = true)),
+      ),
     ));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 3500));
