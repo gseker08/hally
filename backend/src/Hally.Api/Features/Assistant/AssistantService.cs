@@ -285,6 +285,11 @@ public class AssistantTools(HallyDbContext db, Guid familyId, FamilyContext ctx,
             existing = new Proposal(familyId, null, draft.Kind, draft.Payload.ToJson(), fingerprint, now.AddTicks(Proposals.Count));
             db.Proposals.Add(existing);
         }
+        else if (draft.Payload.Time is { } time && ProposalPayload.FromJson(existing.Payload) is var waiting && waiting.Time != time)
+        {
+            // "Saat 15 olsun" about a suggestion that still waits: the card must show the new time, not the old one.
+            existing.Revise((waiting with { Time = time, EndTime = null }).ToJson(), now);
+        }
 
         if (!Proposals.Contains(existing))
         {
