@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/analytics/analytics.dart';
 import '../../core/api/api_client.dart';
 import '../../core/auth/auth_repository.dart';
+import '../../core/design/brand_motion.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -109,6 +110,9 @@ class _JoinFamilyScreenState extends ConsumerState<JoinFamilyScreen> {
       // A parent who joins sets up their own Today too (the wizard starts at the areas, the children are there).
       final joined = me?.families.where((f) => f.id == familyId).firstOrNull;
       final parent = joined != null && !joined.isCaregiver;
+      // A second parent completes the pair: the faces become the cherries for a moment.
+      if (parent) await showFamilyJoinMoment(context);
+      if (!mounted) return;
       context.go(parent ? '/setup?familyId=$familyId&next=${Uri.encodeComponent('/today')}' : '/today');
     } catch (e) {
       if (mounted) {

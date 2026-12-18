@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../l10n/gen/app_localizations.dart';
+import 'brand_motion.dart';
 import 'faces.dart';
 import 'tokens.dart';
 import 'package:hally/core/design/icons.dart';
@@ -534,7 +535,7 @@ class HallyLoading extends StatelessWidget {
   const HallyLoading({super.key});
 
   @override
-  Widget build(BuildContext context) => const Center(child: CircularProgressIndicator(strokeCap: StrokeCap.round));
+  Widget build(BuildContext context) => const Center(child: HallyCherrySwing());
 }
 
 /// One card holding even [HallyModuleRow]s separated by thin lines: the "alan defteri" list for module entries.
