@@ -82,6 +82,7 @@ import 'features/sharing/weekly_card_screen.dart';
 import 'features/planning/calendar_screen.dart';
 import 'features/planning/tasks_screen.dart';
 import 'features/onboarding/trust_screen.dart';
+import 'features/onboarding/logo_intro.dart';
 import 'features/onboarding/welcome_screen.dart';
 import 'features/location/location.dart';
 import 'features/location/location_screens.dart';
@@ -147,7 +148,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     routes: [
       GoRoute(path: '/', builder: (_, __) => const Scaffold(body: HallyLoading())),
-      GoRoute(path: '/welcome', builder: (_, __) => const WelcomeScreen()),
+      GoRoute(path: '/welcome', builder: (_, __) => const IntroGate(child: WelcomeScreen())),
       GoRoute(path: '/trust', builder: (_, __) => const TrustScreen()),
       GoRoute(path: '/demo', builder: (_, __) => const DemoScanScreen()),
       GoRoute(path: '/sign-in', builder: (_, __) => const SignInScreen()),

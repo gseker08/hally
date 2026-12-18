@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../core/analytics/analytics.dart';
 import '../../core/auth/auth_repository.dart';
+import '../../core/design/brand_motion.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -70,7 +71,7 @@ Future<void> runCapture(BuildContext context, WidgetRef ref, Future<CaptureResul
   }
 }
 
-/// Shown while the API extracts tasks: a breathing gradient orb and rotating status lines.
+/// Shown while the API extracts tasks: the cherries fill like a glass, with rotating status lines.
 class CaptureProgressDialog extends StatefulWidget {
   const CaptureProgressDialog({super.key});
 
@@ -78,8 +79,7 @@ class CaptureProgressDialog extends StatefulWidget {
   State<CaptureProgressDialog> createState() => _CaptureProgressDialogState();
 }
 
-class _CaptureProgressDialogState extends State<CaptureProgressDialog> with SingleTickerProviderStateMixin {
-  late final _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))..repeat(reverse: true);
+class _CaptureProgressDialogState extends State<CaptureProgressDialog> {
   Timer? _timer;
   int _step = 0;
 
@@ -92,7 +92,6 @@ class _CaptureProgressDialogState extends State<CaptureProgressDialog> with Sing
   @override
   void dispose() {
     _timer?.cancel();
-    _pulse.dispose();
     super.dispose();
   }
 
@@ -107,26 +106,8 @@ class _CaptureProgressDialogState extends State<CaptureProgressDialog> with Sing
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            AnimatedBuilder(
-              animation: _pulse,
-              builder: (_, child) {
-                final t = Curves.easeInOut.transform(_pulse.value);
-                return Transform.scale(
-                  scale: 0.92 + t * 0.12,
-                  child: Container(
-                    width: 84,
-                    height: 84,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: HallyColors.softOf(HallyModule.assistant, theme.brightness),
-                      boxShadow: [BoxShadow(color: HallyModule.assistant.withValues(alpha: 0.12 + t * 0.18), blurRadius: 20 + t * 20)],
-                    ),
-                    child: child,
-                  ),
-                );
-              },
-              child: Icon(HallyIcons.sparkle, color: HallyColors.readableOn(HallyModule.assistant, theme.brightness), size: 38),
-            ),
+            // The cherries fill like a glass while the photo is read.
+            const HallyCherryFill(size: 96),
             const SizedBox(height: HallySpace.lg),
             Text(l10n.captureWorking, style: theme.textTheme.titleLarge),
             const SizedBox(height: HallySpace.sm),
@@ -137,11 +118,6 @@ class _CaptureProgressDialogState extends State<CaptureProgressDialog> with Sing
                 child: SlideTransition(position: Tween(begin: const Offset(0, 0.3), end: Offset.zero).animate(a), child: child),
               ),
               child: Text(steps[_step], key: ValueKey(_step), style: theme.textTheme.bodyMedium),
-            ),
-            const SizedBox(height: HallySpace.lg),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(HallyRadius.pill),
-              child: const LinearProgressIndicator(minHeight: 6),
             ),
           ],
         ),
