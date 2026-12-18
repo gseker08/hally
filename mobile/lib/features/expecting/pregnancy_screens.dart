@@ -756,6 +756,24 @@ class _Shortcuts extends StatelessWidget {
   }
 }
 
+/// The body of a pregnancy screen whose details are not here yet: loading, offline, or (for someone who only sees the
+/// countdown) not shared. Without this the last case showed the loading cherry for ever.
+class PregnancyNotShared extends ConsumerWidget {
+  const PregnancyNotShared({super.key, required this.familyId});
+
+  final String familyId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final list = ref.watch(pregnanciesProvider(familyId));
+    if (list.isLoading) return const HallyLoading();
+    return HallyErrorState(
+      error: list.hasError ? list.error : ApiException(404, 'pregnancy.not_found', ''),
+      onRetry: () => ref.invalidate(pregnanciesProvider(familyId)),
+    );
+  }
+}
+
 /// "⋯" on the pregnancy's day: Bebek doğdu, edit, delete (the last two only for the pregnant person).
 class PregnancyMenuButton extends ConsumerWidget {
   const PregnancyMenuButton({super.key, required this.familyId, required this.pregnancy});
@@ -1001,7 +1019,8 @@ class _PregnancyWeeksScreenState extends ConsumerState<PregnancyWeeksScreen> {
     final list = ref.watch(pregnanciesProvider(widget.familyId));
     final p = list.value?.where((x) => x.id == widget.pregnancyId).firstOrNull;
     final actions = [
-      if (p != null) PregnancyMenuButton(familyId: widget.familyId, pregnancy: p),
+      // Someone who only sees the countdown has nothing to change here.
+      if (p != null && p.full) PregnancyMenuButton(familyId: widget.familyId, pregnancy: p),
       const ProfileButton(),
       const SizedBox(width: HallySpace.sm)
     ];

@@ -554,9 +554,10 @@ class ElderProfileScreen extends ConsumerWidget {
                   action('meds', HallyIcons.pill, l10n.shortcutMedications, '/medications'),
                   const SizedBox(width: HallySpace.sm),
                 ],
-                action('measure', HallyIcons.heartbeat, l10n.shortcutMeasurements, '/measurements?person=${elder.id}'),
-                const SizedBox(width: HallySpace.sm),
+                // Measurements and the health card are health data: the server refuses them without the permission.
                 if (ref.watch(canSeeHealthProvider)) ...[
+                  action('measure', HallyIcons.heartbeat, l10n.shortcutMeasurements, '/measurements?person=${elder.id}'),
+                  const SizedBox(width: HallySpace.sm),
                   action('health', HallyIcons.firstAidKit, l10n.shortcutHealthCard, '/health'),
                   const SizedBox(width: HallySpace.sm),
                 ],
@@ -605,16 +606,16 @@ class ElderProfileScreen extends ConsumerWidget {
                 trailing: const Icon(HallyIcons.caretRight),
                 onTap: () => context.push('/map'),
               ),
-              ListTile(
-                key: const Key('elder.emergency'),
-                leading: const Icon(HallyIcons.siren, color: HallyColors.error),
-                title: Text(l10n.emergencyTitle),
-                subtitle: Text(l10n.emergencyTileHint),
-                trailing: const Icon(HallyIcons.caretRight),
-                onTap: () => context.push('/emergency?person=${elder.id}'),
-              ),
-              // A relative's mood is health data: hidden from caregivers without the health permission.
-              if (ref.watch(canSeeHealthProvider))
+              // The emergency card and a relative's mood are health data: hidden without the health permission.
+              if (ref.watch(canSeeHealthProvider)) ...[
+                ListTile(
+                  key: const Key('elder.emergency'),
+                  leading: const Icon(HallyIcons.siren, color: HallyColors.error),
+                  title: Text(l10n.emergencyTitle),
+                  subtitle: Text(l10n.emergencyTileHint),
+                  trailing: const Icon(HallyIcons.caretRight),
+                  onTap: () => context.push('/emergency?person=${elder.id}'),
+                ),
                 ListTile(
                   key: const Key('elder.mood'),
                   leading: const Icon(HallyIcons.smiley),
@@ -622,6 +623,7 @@ class ElderProfileScreen extends ConsumerWidget {
                   trailing: const Icon(HallyIcons.caretRight),
                   onTap: () => context.push('/child/${elder.id}/moods'),
                 ),
+              ],
               ListTile(
                 leading: const Icon(HallyIcons.calendarBlank),
                 title: Text(l10n.elderCalendar),

@@ -17,6 +17,7 @@ import 'package:hally/features/child_mode/child_mode_repository.dart';
 import 'package:hally/features/child_mode/kid_screens.dart';
 import 'package:hally/features/expecting/pregnancy_checkups.dart';
 import 'package:hally/features/expecting/pregnancy_help.dart';
+import 'package:hally/features/expecting/pregnancy_kicks.dart';
 import 'package:hally/features/expecting/pregnancy_prep.dart';
 import 'package:hally/features/expecting/pregnancy_screens.dart';
 import 'package:hally/features/family/family_repository.dart';
@@ -378,6 +379,20 @@ void main() {
     expect(help.claims, [('h2', true)]);
     expect(find.text('Hazırlıkta senin için: 1'), findsOneWidget);
     expect(find.text('Fıstık'), findsNothing, reason: 'the nickname is not part of the countdown');
+  });
+
+  testWidgets('someone with only the countdown is told that checkups and kicks are not open, not left loading', (tester) async {
+    _phone(tester);
+    for (final screen in const [
+      PregnancyCheckupsScreen(familyId: 'f1', pregnancyId: 'p1'),
+      PregnancyKicksScreen(familyId: 'f1', pregnancyId: 'p1'),
+    ]) {
+      final c = await _container(_countdown(babies: 2), _Help(), me: _selin);
+      addTearDown(c.dispose);
+      await tester.pumpWidget(_app(c, screen));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('error.closed')), findsOneWidget);
+    }
   });
 
   testWidgets('the partner sees Sen götürüyorsun and their own prep items on Bebeğimiz', (tester) async {

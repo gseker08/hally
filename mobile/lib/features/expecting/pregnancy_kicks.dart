@@ -12,7 +12,7 @@ import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../family/family_repository.dart';
 import 'pregnancy.dart';
-import 'pregnancy_screens.dart' show pregnancyBabyColor, pregnancyErrorText;
+import 'pregnancy_screens.dart' show PregnancyNotShared, pregnancyBabyColor, pregnancyErrorText;
 
 /// "Kıpırdadı!": the time a movement was felt. Hally shows the pattern only; no count target and no "too few" alert.
 class PregnancyKick {
@@ -281,7 +281,7 @@ class PregnancyKicksScreen extends ConsumerWidget {
     final memories = ref.watch(pregnancyMemoriesProvider(_key)).value ?? const <PregnancyMemory>[];
     final family = ref.watch(familyProvider(familyId)).value;
     final me = ref.watch(meProvider).value?.id;
-    if (p == null) return Scaffold(appBar: AppBar(title: Text(l10n.pregnancyKicksTitle)), body: const HallyLoading());
+    if (p == null) return Scaffold(appBar: AppBar(title: Text(l10n.pregnancyKicksTitle)), body: PregnancyNotShared(familyId: familyId));
     final name = pregnancyName(l10n, p);
     final now = DateTime.now();
     final list = kicks.value ?? const <PregnancyKick>[];

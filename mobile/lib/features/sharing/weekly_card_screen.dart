@@ -170,8 +170,8 @@ class _WeeklyCardScreenState extends ConsumerState<WeeklyCardScreen> {
                 ],
               ]),
             ],
-            // Plus families also get the detailed weekly report; the notification lands here, so it stays a tap away.
-            if (ref.watch(planLimitsProvider)?.weeklyReport ?? false)
+            // Plus families also get the detailed weekly report (parents only); the notification lands here.
+            if (canShare && (ref.watch(planLimitsProvider)?.weeklyReport ?? false))
               Center(
                 child: TextButton.icon(
                   key: const Key('weekly.report'),

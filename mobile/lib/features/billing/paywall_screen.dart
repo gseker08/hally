@@ -1138,7 +1138,8 @@ class PlanScreen extends ConsumerWidget {
                     onPressed: () => context.push('/paywall?trigger=plan_screen'),
                     child: Text(e.trialAvailable ? l10n.paywallStartTrial(ref.watch(catalogProvider).value?.trialDays ?? 7) : l10n.paywallSubscribe),
                   )
-                else if (!e.isPlus && !e.canPurchase)
+                // While nothing is sold yet a parent cannot buy either: telling them "a parent can" would be wrong.
+                else if (!e.isPlus && !e.canPurchase && ref.watch(isCaregiverProvider))
                   Text(l10n.paywallParentsOnly, style: theme.textTheme.bodySmall, textAlign: TextAlign.center)
                 else if (e.fromStore && e.purchasedByMe) ...[
                   OutlinedButton(

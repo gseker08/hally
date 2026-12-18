@@ -498,7 +498,7 @@ class _PregnancyNamesScreenState extends ConsumerState<PregnancyNamesScreen> {
       ),
       body: names == null || all == null
           ? (async.hasError
-              ? Center(child: Padding(padding: const EdgeInsets.all(HallySpace.lg), child: Text(pregnancyErrorText(l10n, async.error!))))
+              ? HallyErrorState(error: async.error, onRetry: () => ref.invalidate(pregnancyNamesProvider(_key)))
               : const HallyLoading())
           : ListView(
               key: const Key('names'),
