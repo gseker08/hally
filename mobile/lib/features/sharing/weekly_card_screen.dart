@@ -149,7 +149,7 @@ class _WeeklyCardScreenState extends ConsumerState<WeeklyCardScreen> {
       ),
       body: summary.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(weeklySummaryProvider(args))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(weeklySummaryProvider(args))),
         data: (s) => HallyPage(
           bottom: canShare
               ? FilledButton.icon(
@@ -170,8 +170,8 @@ class _WeeklyCardScreenState extends ConsumerState<WeeklyCardScreen> {
                 ],
               ]),
             ],
-            // Plus families also get the detailed weekly report; the notification lands here, so it stays a tap away.
-            if (ref.watch(planLimitsProvider)?.weeklyReport ?? false)
+            // Plus families also get the detailed weekly report (parents only); the notification lands here.
+            if (canShare && (ref.watch(planLimitsProvider)?.weeklyReport ?? false))
               Center(
                 child: TextButton.icon(
                   key: const Key('weekly.report'),
@@ -414,7 +414,7 @@ class ShareLinksScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(l10n.helperLinksTitle)),
       body: links.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(activeLinksProvider(familyId))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(activeLinksProvider(familyId))),
         data: (items) => items.isEmpty
             ? HallyEmptyState(icon: HallyIcons.linkBreak, title: l10n.helperLinksEmpty, body: l10n.helperLinksEmptyBody)
             : ListView(

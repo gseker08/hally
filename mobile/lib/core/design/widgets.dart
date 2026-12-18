@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../l10n/gen/app_localizations.dart';
+import '../api/api_client.dart';
 import 'brand_motion.dart';
 import 'faces.dart';
 import 'tokens.dart';
@@ -514,13 +515,21 @@ class HallyEmptyState extends StatelessWidget {
 }
 
 class HallyErrorState extends StatelessWidget {
-  const HallyErrorState({super.key, required this.onRetry});
+  const HallyErrorState({super.key, required this.onRetry, this.error});
 
   final VoidCallback onRetry;
+
+  /// What failed. A refusal (403) or something this person may not see (404) says so instead of "try again", which
+  /// would only fail again: a caregiver or relative opening a parent's screen, or a record that was deleted.
+  final Object? error;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final e = error;
+    if (e is ApiException && (e.status == 403 || e.status == 404)) {
+      return HallyEmptyState(key: const Key('error.closed'), icon: HallyIcons.lock, title: l10n.errorClosedTitle, body: l10n.errorClosedBody);
+    }
     return HallyEmptyState(
       icon: HallyIcons.cloudSlash,
       color: HallyColors.apricot,

@@ -194,6 +194,25 @@ void main() {
     expect(find.byKey(const Key('elderToday.meds')), findsNothing);
   });
 
+  testWidgets("a family member without the health permission gets no buttons to a relative's health screens", (tester) async {
+    tester.view.physicalSize = const Size(390, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const fatma = Me(
+        id: 'u2', displayName: 'Fatma', locale: 'tr', families: [FamilyRef(id: 'f1', name: 'Yılmaz', role: 'Caregiver', kinship: 'PaternalGrandmother')]);
+    final c = ProviderContainer(overrides: [
+      ..._overrides(MemoryCareProfileStore()).skip(1),
+      meProvider.overrideWith((ref) async => fatma),
+    ]);
+    addTearDown(c.dispose);
+    await tester.pumpWidget(_app(c, const ElderProfileScreen(elderId: 'e1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('elder.visits')), findsOneWidget);
+    expect(find.text('Ölçümler'), findsNothing);
+    expect(find.byKey(const Key('elder.emergency')), findsNothing);
+    expect(find.byKey(const Key('elder.mood')), findsNothing);
+  });
+
   testWidgets('an elder-only family always opens on the relative', (tester) async {
     _phone(tester);
     const onlyElder = FamilyDetails(

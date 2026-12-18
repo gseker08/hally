@@ -301,7 +301,7 @@ class _NightRotaScreenState extends ConsumerState<NightRotaScreen> {
       appBar: AppBar(title: Text(l10n.nightTitle)),
       body: async.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(nightRotaProvider(familyId))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(nightRotaProvider(familyId))),
         data: (r) {
           _load(r);
           final mode = _mode!;

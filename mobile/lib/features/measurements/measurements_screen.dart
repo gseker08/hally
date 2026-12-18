@@ -122,7 +122,7 @@ class _MeasurementsScreenState extends ConsumerState<MeasurementsScreen> {
       ),
       body: data.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(measurementsProvider(key))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(measurementsProvider(key))),
         data: (d) {
           final items = d.of(_kind);
           final range = d.rangeFor(_kind);

@@ -57,7 +57,7 @@ class _BalanceScreenState extends ConsumerState<BalanceScreen> {
             const SizedBox(height: HallySpace.md),
             ...data.when(
               loading: () => [const Padding(padding: EdgeInsets.all(HallySpace.xl), child: HallyLoading())],
-              error: (_, __) => [HallyErrorState(onRetry: () => ref.invalidate(familyBalanceProvider(key)))],
+              error: (e, _) => [HallyErrorState(error: e, onRetry: () => ref.invalidate(familyBalanceProvider(key)))],
               data: (d) => [
                 _Chart(balance: d, elderOnly: elderOnly),
                 if (d.suggestion != null && _range == BalanceRange.thisWeek) ...[

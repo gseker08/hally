@@ -225,7 +225,8 @@ class ElderStatusStrip extends ConsumerWidget {
     if (family == null || family.elders.isEmpty || ref.watch(activeElderProvider(familyId)) != null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final meds = ref.watch(medicationsProvider(familyId)).value ?? const <Medication>[];
+    // Null while the list loads: "Henüz ilaç eklenmedi" only once it is known that there are none.
+    final meds = ref.watch(medicationsProvider(familyId)).value;
     // Today's "Bugün nasılsın?" answer, for adults allowed to see it (the server leaves it out otherwise).
     final moods = {
       for (final st in ref.watch(elderStatusProvider(familyId)).value ?? const <ElderStatus>[])
@@ -238,7 +239,7 @@ class ElderStatusStrip extends ConsumerWidget {
       final label = st == null ? null : (st.mood == 'Unwell' ? l10n.moodUnwell : easyMoodLabel(l10n, st.mood!));
       return [
         if (st != null) '${easyMoodEmoji(st.mood!)} $label',
-        if (seesMeds) _medsLine(context, l10n, meds.where((m) => m.childId == e.id && m.active).toList()),
+        if (seesMeds && meds != null) _medsLine(context, l10n, meds.where((m) => m.childId == e.id && m.active).toList()),
       ].join(' · ');
     }
 
@@ -553,9 +554,10 @@ class ElderProfileScreen extends ConsumerWidget {
                   action('meds', HallyIcons.pill, l10n.shortcutMedications, '/medications'),
                   const SizedBox(width: HallySpace.sm),
                 ],
-                action('measure', HallyIcons.heartbeat, l10n.shortcutMeasurements, '/measurements?person=${elder.id}'),
-                const SizedBox(width: HallySpace.sm),
+                // Measurements and the health card are health data: the server refuses them without the permission.
                 if (ref.watch(canSeeHealthProvider)) ...[
+                  action('measure', HallyIcons.heartbeat, l10n.shortcutMeasurements, '/measurements?person=${elder.id}'),
+                  const SizedBox(width: HallySpace.sm),
                   action('health', HallyIcons.firstAidKit, l10n.shortcutHealthCard, '/health'),
                   const SizedBox(width: HallySpace.sm),
                 ],
@@ -604,16 +606,16 @@ class ElderProfileScreen extends ConsumerWidget {
                 trailing: const Icon(HallyIcons.caretRight),
                 onTap: () => context.push('/map'),
               ),
-              ListTile(
-                key: const Key('elder.emergency'),
-                leading: const Icon(HallyIcons.siren, color: HallyColors.error),
-                title: Text(l10n.emergencyTitle),
-                subtitle: Text(l10n.emergencyTileHint),
-                trailing: const Icon(HallyIcons.caretRight),
-                onTap: () => context.push('/emergency?person=${elder.id}'),
-              ),
-              // A relative's mood is health data: hidden from caregivers without the health permission.
-              if (ref.watch(canSeeHealthProvider))
+              // The emergency card and a relative's mood are health data: hidden without the health permission.
+              if (ref.watch(canSeeHealthProvider)) ...[
+                ListTile(
+                  key: const Key('elder.emergency'),
+                  leading: const Icon(HallyIcons.siren, color: HallyColors.error),
+                  title: Text(l10n.emergencyTitle),
+                  subtitle: Text(l10n.emergencyTileHint),
+                  trailing: const Icon(HallyIcons.caretRight),
+                  onTap: () => context.push('/emergency?person=${elder.id}'),
+                ),
                 ListTile(
                   key: const Key('elder.mood'),
                   leading: const Icon(HallyIcons.smiley),
@@ -621,6 +623,7 @@ class ElderProfileScreen extends ConsumerWidget {
                   trailing: const Icon(HallyIcons.caretRight),
                   onTap: () => context.push('/child/${elder.id}/moods'),
                 ),
+              ],
               ListTile(
                 leading: const Icon(HallyIcons.calendarBlank),
                 title: Text(l10n.elderCalendar),

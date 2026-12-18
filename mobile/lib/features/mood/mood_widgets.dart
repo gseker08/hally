@@ -174,7 +174,7 @@ class _MoodScreenState extends ConsumerState<MoodScreen> {
           const SizedBox(height: HallySpace.md),
           ...data.when(
             loading: () => [const Padding(padding: EdgeInsets.all(HallySpace.xl), child: HallyLoading())],
-            error: (_, __) => [HallyErrorState(onRetry: () => ref.invalidate(childMoodsProvider(key)))],
+            error: (e, _) => [HallyErrorState(error: e, onRetry: () => ref.invalidate(childMoodsProvider(key)))],
             data: (w) => [
               Card(
                 child: Padding(

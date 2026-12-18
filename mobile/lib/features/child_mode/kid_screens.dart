@@ -259,7 +259,7 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
         kid: true,
         child: home.when(
           loading: () => const Scaffold(body: HallyLoading()),
-          error: (e, _) => Scaffold(body: HallyErrorState(onRetry: () => ref.invalidate(childHomeProvider))),
+          error: (e, _) => Scaffold(body: HallyErrorState(error: e, onRetry: () => ref.invalidate(childHomeProvider))),
           data: (server) {
             final h = server.withScreen(server.screen.withDeviceUsed(ref.watch(childDeviceUsedProvider)));
             if (h.screen.locked && h.screen.bedtime) return KidNightView(home: h);

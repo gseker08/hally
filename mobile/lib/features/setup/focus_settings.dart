@@ -49,7 +49,7 @@ class _TodayFocusScreenState extends ConsumerState<TodayFocusScreen> {
       if (f == null) {
         return Scaffold(
           appBar: AppBar(title: Text(l10n.focusSettingsTitle)),
-          body: focus.hasError ? HallyErrorState(onRetry: () => ref.invalidate(focusProvider(familyId))) : const HallyLoading(),
+          body: focus.hasError ? HallyErrorState(error: focus.error, onRetry: () => ref.invalidate(focusProvider(familyId))) : const HallyLoading(),
         );
       }
       final fits = areasForFamily(ref.read(familyProvider(familyId)).value);
@@ -152,7 +152,9 @@ class AllFeaturesScreen extends ConsumerWidget {
             FocusShortcutRow(areas: [a], familyId: familyId),
           ],
           const SizedBox(height: HallySpace.lg),
-          TextButton(onPressed: () => context.push('/today-focus'), child: Text(l10n.focusSettingsTitle)),
+          // Choosing what Today shows is a parent's setting (the server refuses it to caregivers and relatives).
+          if (!(ref.watch(meProvider).value?.primaryFamily?.isCaregiver ?? false))
+            TextButton(onPressed: () => context.push('/today-focus'), child: Text(l10n.focusSettingsTitle)),
         ],
       ),
     );

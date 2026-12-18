@@ -82,7 +82,7 @@ class _SleepScreenState extends ConsumerState<SleepScreen> {
           ? HallyEmptyState(icon: HallyIcons.moon, title: l10n.sleepTitle, body: l10n.sleepNoChildren)
           : status.when(
               loading: () => const HallyLoading(),
-              error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(sleepStatusProvider(familyId))),
+              error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(sleepStatusProvider(familyId))),
               data: (byChild) => RefreshIndicator(
                 onRefresh: () => ref.refresh(sleepStatusProvider(familyId).future),
                 child: ListView(
@@ -182,7 +182,7 @@ class SleepHistoryScreen extends ConsumerWidget {
       ),
       body: history.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(sleepHistoryProvider(key))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(sleepHistoryProvider(key))),
         data: (h) {
           final maxMinutes = [for (final d in h.days) d.nightMinutes + d.napMinutes, 60].reduce((a, b) => a > b ? a : b);
           const barHeight = 100.0;

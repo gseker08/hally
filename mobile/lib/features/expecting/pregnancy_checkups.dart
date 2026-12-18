@@ -15,7 +15,7 @@ import '../family/family_repository.dart';
 import '../health/photo_reading.dart' show PhotoReadButton, readHealthPhoto, resultTextFromRows;
 import 'pregnancy.dart';
 import 'pregnancy_kicks.dart' show PregnancyKey;
-import 'pregnancy_screens.dart' show pregnancyErrorText;
+import 'pregnancy_screens.dart' show PregnancyNotShared, pregnancyErrorText;
 
 /// What kind of visit a check-up is; only picks the icon and the default title.
 enum CheckupKind {
@@ -342,7 +342,7 @@ class _PregnancyCheckupsScreenState extends ConsumerState<PregnancyCheckupsScree
     final async = ref.watch(pregnancyCheckupsProvider(_key));
     final me = ref.watch(meProvider).value?.id;
     final family = ref.watch(familyProvider(widget.familyId)).value;
-    if (p == null) return Scaffold(appBar: AppBar(title: Text(l10n.checkupsTitle)), body: const HallyLoading());
+    if (p == null) return Scaffold(appBar: AppBar(title: Text(l10n.checkupsTitle)), body: PregnancyNotShared(familyId: widget.familyId));
     final now = DateTime.now();
     final all = async.value ?? const <PregnancyCheckup>[];
     final upcoming = all.where((c) => c.upcomingAt(now)).toList();

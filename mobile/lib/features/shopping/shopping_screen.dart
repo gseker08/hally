@@ -296,7 +296,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
           Expanded(
             child: list.when(
               loading: () => const HallyLoading(),
-              error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(shoppingProvider(familyId))),
+              error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(shoppingProvider(familyId))),
               data: (all) {
                 final data = ShoppingList(open: all.open.where(shows).toList(), checked: all.checked.where(shows).toList());
                 // A relative's list: nobody yet first, then who is bringing what.

@@ -199,7 +199,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
       ),
       body: catalog.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(catalogProvider)),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(catalogProvider)),
         data: (c) {
           final products = c.products;
           final yearly = products.where((p) => p.yearly).firstOrNull;
@@ -553,7 +553,11 @@ class _Covered extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: 5),
-                Text(label, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.labelSmall),
+                // A one-word name ("Anneannem") shrinks to fit instead of breaking in the middle of the word.
+                if (label.contains(' '))
+                  Text(label, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.labelSmall)
+                else
+                  FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, style: Theme.of(context).textTheme.labelSmall)),
               ],
             ),
           ),
@@ -1001,7 +1005,7 @@ class PlanScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(l10n.planTitle)),
       body: entitlement.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(entitlementProvider)),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(entitlementProvider)),
         data: (e) {
           if (e == null) return const HallyLoading();
           final dateFormat = DateFormat.yMMMd(Localizations.localeOf(context).toString());
@@ -1134,7 +1138,8 @@ class PlanScreen extends ConsumerWidget {
                     onPressed: () => context.push('/paywall?trigger=plan_screen'),
                     child: Text(e.trialAvailable ? l10n.paywallStartTrial(ref.watch(catalogProvider).value?.trialDays ?? 7) : l10n.paywallSubscribe),
                   )
-                else if (!e.isPlus && !e.canPurchase)
+                // While nothing is sold yet a parent cannot buy either: telling them "a parent can" would be wrong.
+                else if (!e.isPlus && !e.canPurchase && ref.watch(isCaregiverProvider))
                   Text(l10n.paywallParentsOnly, style: theme.textTheme.bodySmall, textAlign: TextAlign.center)
                 else if (e.fromStore && e.purchasedByMe) ...[
                   OutlinedButton(

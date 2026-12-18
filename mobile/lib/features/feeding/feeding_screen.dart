@@ -90,7 +90,7 @@ class _FeedingScreenState extends ConsumerState<FeedingScreen> {
           ? HallyEmptyState(icon: HallyIcons.forkKnife, title: l10n.feedingTitle, body: l10n.feedingNoChildren)
           : status.when(
               loading: () => const HallyLoading(),
-              error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(feedingStatusProvider(familyId))),
+              error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(feedingStatusProvider(familyId))),
               data: (byChild) => RefreshIndicator(
                 onRefresh: () => ref.refresh(feedingStatusProvider(familyId).future),
                 child: ListView(
@@ -196,7 +196,7 @@ class FeedingHistoryScreen extends ConsumerWidget {
       ),
       body: history.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(feedingHistoryProvider(key))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(feedingHistoryProvider(key))),
         data: (h) => ListView(
           padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.md, 120),
           children: [

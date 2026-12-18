@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/auth/auth_repository.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -849,10 +850,26 @@ class _PreviewStep extends ConsumerWidget {
 }
 
 /// The shortcuts of [area] this person can use: no medicines or health card without the permission to see them.
-List<FocusShortcut> visibleShortcuts(WidgetRef ref, FocusArea area) => [
-      for (final s in area.shortcutsFor(hasCaregiver: ref.watch(familyHasCaregiverProvider)))
-        if ((s.key != 'medications' || ref.watch(canSeeMedicinesProvider)) && (s.key != 'healthCard' || ref.watch(canSeeHealthProvider))) s
-    ];
+bool _seesAnElder(WidgetRef ref) {
+  final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
+  return familyId != null && (ref.watch(familyProvider(familyId)).value?.elders.isNotEmpty ?? false);
+}
+
+/// Screens only parents can use: a caregiver or relative would open them only to be refused by the server.
+const parentOnlyShortcuts = {'familyGoal', 'activities', 'expenses', 'balance'};
+
+List<FocusShortcut> visibleShortcuts(WidgetRef ref, FocusArea area) {
+  final caregiver = ref.watch(meProvider).value?.primaryFamily?.isCaregiver ?? false;
+  return [
+    for (final s in area.shortcutsFor(hasCaregiver: ref.watch(familyHasCaregiverProvider)))
+      if ((s.key != 'medications' || ref.watch(canSeeMedicinesProvider)) &&
+          ((s.key != 'healthCard' && s.key != 'measurements') || ref.watch(canSeeHealthProvider)) &&
+          !(caregiver && parentOnlyShortcuts.contains(s.key)) &&
+          // "Yakınım" for a caregiver who looks after no relative would only say "Yakınını ekle".
+          !(caregiver && s.key == 'elderProfile' && !_seesAnElder(ref)))
+        s
+  ];
+}
 
 /// "Senin kısayolların": the chosen areas' screens as pastel buttons. [familyId] null = preview (not tappable).
 class FocusShortcutRow extends ConsumerWidget {

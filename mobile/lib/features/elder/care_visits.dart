@@ -297,7 +297,7 @@ class _VisitsScreenState extends ConsumerState<VisitsScreen> {
       appBar: AppBar(title: Text(l10n.visitTitle(name))),
       body: ref.watch(visitsProvider(key)).when(
             loading: () => const HallyLoading(),
-            error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(visitsProvider(key))),
+            error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(visitsProvider(key))),
             data: (v) {
               final today = visitDays[DateTime.now().weekday - 1];
               final overdue = v.lastVisitAt == null || DateTime.now().difference(v.lastVisitAt!).inDays >= 7;
@@ -612,7 +612,7 @@ class _EmergencyCardScreenState extends ConsumerState<EmergencyCardScreen> {
       appBar: AppBar(title: Text(l10n.emergencyTitle)),
       body: ref.watch(emergencyCardProvider(key)).when(
             loading: () => const HallyLoading(),
-            error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(emergencyCardProvider(key))),
+            error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(emergencyCardProvider(key))),
             data: (c) => ListView(
               key: const Key('emergency'),
               padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.md, 120),

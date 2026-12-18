@@ -63,7 +63,7 @@ class _HealthScreenState extends ConsumerState<HealthScreen> {
           ? HallyEmptyState(icon: HallyIcons.firstAidKit, title: l10n.healthTitle, body: l10n.healthNoChildren)
           : ref.watch(healthCardProvider((familyId, child.id))).when(
                 loading: () => const HallyLoading(),
-                error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(healthCardProvider((familyId, child.id)))),
+                error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(healthCardProvider((familyId, child.id)))),
                 data: (card) {
                   final p = card.profile;
                   final upcoming = card.appointments.where((a) => !a.past).toList();

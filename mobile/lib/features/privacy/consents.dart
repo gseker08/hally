@@ -322,7 +322,7 @@ class _ConsentsScreenState extends ConsumerState<ConsentsScreen> {
       appBar: AppBar(title: Text(l10n.consentsTitle)),
       body: consents.when(
         loading: () => const HallyLoading(),
-        error: (e, _) => HallyErrorState(onRetry: () => ref.invalidate(consentsProvider)),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(consentsProvider)),
         data: (c) => ListView(
           padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.md, HallySpace.xl),
           children: [

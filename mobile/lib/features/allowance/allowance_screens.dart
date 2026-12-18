@@ -478,7 +478,7 @@ class AllowanceScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(childName == null ? l10n.allowanceTitle : '$childName · ${l10n.allowanceTitle}')),
       body: state.when(
         loading: () => const HallyLoading(),
-        error: (e, _) => HallyErrorState(onRetry: () => ref.invalidate(allowanceProvider(key))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(allowanceProvider(key))),
         data: (a) {
           final s = a.settings;
           final open = a.requests.where((r) => r.isPending).toList();

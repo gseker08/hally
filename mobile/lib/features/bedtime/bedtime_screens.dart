@@ -475,7 +475,7 @@ class _BedtimeSettingsScreenState extends ConsumerState<BedtimeSettingsScreen> {
       appBar: AppBar(title: Text(l10n.bedSettingsTitle)),
       body: r == null
           ? state.hasError
-              ? HallyErrorState(onRetry: () => ref.invalidate(bedtimeProvider(_key)))
+              ? HallyErrorState(error: state.error, onRetry: () => ref.invalidate(bedtimeProvider(_key)))
               : const HallyLoading()
           : ListView(
               padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.xs, HallySpace.md, 120),

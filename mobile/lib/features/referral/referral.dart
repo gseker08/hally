@@ -147,7 +147,7 @@ class ReferralScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(l10n.referralTitle)),
       body: info.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(referralProvider(familyId))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(referralProvider(familyId))),
         data: (r) => _ReferralBody(familyId: familyId, info: r),
       ),
     );

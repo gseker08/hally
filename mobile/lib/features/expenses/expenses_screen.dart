@@ -223,7 +223,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
               loading: () => const HallyLoading(),
               error: (e, __) => e is ApiException && e.status == 404
                   ? HallyEmptyState(icon: HallyIcons.lock, title: l10n.expensesPersonHidden, body: l10n.expensesPersonHiddenBody)
-                  : HallyErrorState(onRetry: () => ref.invalidate(expenseMonthProvider(key))),
+                  : HallyErrorState(error: e, onRetry: () => ref.invalidate(expenseMonthProvider(key))),
               data: (m) {
                 final suggestions = m.allSuggestions;
                 final care = elder != null;

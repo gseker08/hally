@@ -399,7 +399,7 @@ class _EasyShellState extends ConsumerState<EasyShell> with WidgetsBindingObserv
         data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear((MediaQuery.textScalerOf(context).scale(1) * 1.15).clamp(1.15, 1.6))),
         child: home.when(
           loading: () => const Scaffold(body: HallyLoading()),
-          error: (e, _) => Scaffold(body: HallyErrorState(onRetry: () => ref.invalidate(easyHomeProvider))),
+          error: (e, _) => Scaffold(body: HallyErrorState(error: e, onRetry: () => ref.invalidate(easyHomeProvider))),
           data: (h) {
             final sent = _sent;
             if (sent != null) {

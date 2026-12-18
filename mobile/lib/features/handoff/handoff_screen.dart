@@ -116,7 +116,7 @@ class _HandoffScreenState extends ConsumerState<HandoffScreen> {
       appBar: AppBar(title: Text(l10n.handoffTitle)),
       body: draft.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(handoffDraftProvider(key))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(handoffDraftProvider(key))),
         data: (d) {
           final lines = handoffLines(context, d.summary);
           final sent = d.sent;

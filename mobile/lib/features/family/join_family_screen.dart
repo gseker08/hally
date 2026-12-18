@@ -135,7 +135,7 @@ class _JoinFamilyScreenState extends ConsumerState<JoinFamilyScreen> {
       appBar: AppBar(leading: const _JoinBackButton(), title: Text(l10n.joinTitle)),
       body: preview.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(invitationPreviewProvider(widget.token))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(invitationPreviewProvider(widget.token))),
         data: (p) => HallyPage(
           bottom: p.isPending
               ? FilledButton(

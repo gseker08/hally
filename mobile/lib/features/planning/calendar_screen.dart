@@ -269,7 +269,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           Expanded(
             child: events.when(
               loading: () => const HallyLoading(),
-              error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(calendarEventsProvider(range))),
+              error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(calendarEventsProvider(range))),
               data: (events) {
                 final today = events.where((e) => DateUtils.isSameDay(e.startsAt, _selected)).toList();
                 final outsideToday = outside.where((e) => _onDay(e, _selected)).toList();

@@ -75,7 +75,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
           ),
           ...data.when(
             loading: () => [const Padding(padding: EdgeInsets.all(HallySpace.xl), child: HallyLoading())],
-            error: (_, __) => [HallyErrorState(onRetry: () => ref.invalidate(childInsightsProvider(key)))],
+            error: (e, _) => [HallyErrorState(error: e, onRetry: () => ref.invalidate(childInsightsProvider(key)))],
             data: (d) => _sections(context, d),
           ),
           if (!ref.watch(isCaregiverProvider))

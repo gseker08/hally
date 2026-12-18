@@ -81,7 +81,7 @@ class KidsScreen extends ConsumerWidget {
       ),
       body: family.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(familyProvider(familyId))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(familyProvider(familyId))),
         data: (f) {
           if (f.children.isEmpty) {
             return Padding(

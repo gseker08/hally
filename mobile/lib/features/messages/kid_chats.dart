@@ -131,7 +131,7 @@ class KidFamilyPage extends ConsumerWidget {
         ...chats.when(
           skipLoadingOnRefresh: true,
           loading: () => [const Padding(padding: EdgeInsets.all(HallySpace.xl), child: HallyLoading())],
-          error: (_, __) => [HallyErrorState(onRetry: () => ref.invalidate(kidChatListProvider))],
+          error: (e, _) => [HallyErrorState(error: e, onRetry: () => ref.invalidate(kidChatListProvider))],
           data: (list) => list.chats.isEmpty ? [Text(l10n.callNoOne)] : [for (final c in list.chats) _KidContact(chat: c)],
         ),
         Container(

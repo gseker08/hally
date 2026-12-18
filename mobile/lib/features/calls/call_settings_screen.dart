@@ -56,7 +56,7 @@ class _CallSettingsScreenState extends ConsumerState<CallSettingsScreen> {
       appBar: AppBar(title: Text(l10n.callSettingsTitle)),
       body: settings.when(
         loading: () => const HallyLoading(),
-        error: (_, __) => HallyErrorState(onRetry: () => ref.invalidate(callSettingsProvider(familyId))),
+        error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(callSettingsProvider(familyId))),
         data: (s) => ListView(
           padding: const EdgeInsets.all(HallySpace.md),
           children: [
