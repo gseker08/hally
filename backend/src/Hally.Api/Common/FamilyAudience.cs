@@ -9,6 +9,11 @@ namespace Hally.Api.Common;
 /// when one of them is in the caregiver's list. An item about no child belongs to the whole family.</summary>
 public static class FamilyAudience
 {
+    /// <summary>Leaves out caregivers whose end date passed. The job that removes them runs once an hour; until then
+    /// nothing with content (chat text, notifications) may reach them.</summary>
+    public static IQueryable<FamilyMember> WithAccess(this IQueryable<FamilyMember> members, DateTimeOffset now) =>
+        members.Where(m => m.Role != FamilyRole.Caregiver || m.AccessUntil == null || m.AccessUntil > now);
+
     public static bool Hears(FamilyMember member, IReadOnlyCollection<Guid> childIds, DateTimeOffset now) =>
         member.Role != FamilyRole.Caregiver
         || (member.HasAccess(now) && (member.ChildIds.Count == 0 || childIds.Count == 0 || childIds.Any(member.ChildIds.Contains)));

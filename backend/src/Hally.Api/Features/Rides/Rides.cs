@@ -263,7 +263,7 @@ public class RideService(HallyDbContext db, NotificationPublisher publisher, Tim
     private async Task AnnounceAsync(Guid familyId, CalendarEvent evt, RideLeg leg, Guid holderId, Guid callerId, string tz, DateTimeOffset now, CancellationToken ct)
     {
         var holder = await db.Users.AsNoTracking().Where(u => u.Id == holderId).Select(u => u.DisplayName).FirstAsync(ct);
-        var people = await db.FamilyMembers.AsNoTracking()
+        var people = await db.FamilyMembers.AsNoTracking().WithAccess(now)
             .Where(m => m.FamilyId == familyId && (m.Role != FamilyRole.Caregiver || m.UserId == holderId) && m.UserId != callerId)
             .Join(db.Users.AsNoTracking(), m => m.UserId, u => u.Id, (m, u) => new { u.Id, u.Locale }).ToListAsync(ct);
         var added = false;

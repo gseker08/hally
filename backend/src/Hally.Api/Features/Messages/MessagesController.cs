@@ -359,7 +359,7 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
             await store.DeleteAsync(stored, CancellationToken.None);
         }
 
-        await realtime.MessageDeletedAsync(familyId, thread, messageId, members.Where(m => thread.Includes(m.UserId)).Select(m => m.UserId));
+        await realtime.MessageDeletedAsync(familyId, thread, messageId, members.Where(m => m.Open && thread.Includes(m.UserId)).Select(m => m.UserId));
         return NoContent();
     }
 
@@ -378,7 +378,7 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
 
         var names = Names(members, kids);
         var dto = ToDto(saved, names, await LinkTitles(familyId, [saved], ct));
-        var participants = members.Where(m => thread.Includes(m.UserId)).Select(m => m.UserId).ToList();
+        var participants = members.Where(m => m.Open && thread.Includes(m.UserId)).Select(m => m.UserId).ToList();
         await realtime.MessageSentAsync(familyId, thread, dto, participants);
         var recipients = participants.Where(id => id != me).ToList();
         await push.SendAsync(familyId, thread, names.GetValueOrDefault(me, ""), saved, recipients, me, ct);
@@ -412,7 +412,8 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
         return NoContent();
     }
 
-    private record Member(Guid UserId, string DisplayName, DateTimeOffset JoinedAt);
+    /// <param name="Open">False for a caregiver whose access ended: they keep their name in the chat but get no new messages.</param>
+    private record Member(Guid UserId, string DisplayName, DateTimeOffset JoinedAt, bool Open);
 
     /// <summary>A child the caller may write to.</summary>
     private record Kid(Guid Id, string Name, bool Paired);
@@ -441,11 +442,14 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
         return names;
     }
 
-    private async Task<List<Member>> Members(Guid familyId, CancellationToken ct) =>
-        (await db.FamilyMembers.AsNoTracking().Where(m => m.FamilyId == familyId)
-            .Join(db.Users, m => m.UserId, u => u.Id, (m, u) => new { m.UserId, u.DisplayName, m.CreatedAt })
+    private async Task<List<Member>> Members(Guid familyId, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        return (await db.FamilyMembers.AsNoTracking().Where(m => m.FamilyId == familyId)
+            .Join(db.Users, m => m.UserId, u => u.Id, (m, u) => new { m.UserId, u.DisplayName, m.CreatedAt, m.AccessUntil })
             .OrderBy(m => m.CreatedAt).ToListAsync(ct))
-        .Select(m => new Member(m.UserId, m.DisplayName, m.CreatedAt)).ToList();
+            .Select(m => new Member(m.UserId, m.DisplayName, m.CreatedAt, m.AccessUntil is not { } until || until > now)).ToList();
+    }
 
     /// <summary>The thread behind a key, or null when nobody has written yet. Throws 404 for a key that is not a chat of the caller.</summary>
     private async Task<MessageThread?> FindThread(Guid familyId, Guid me, string key, List<Member> members, List<Kid> kids, CancellationToken ct)

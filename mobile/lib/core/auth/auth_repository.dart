@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:dio/dio.dart';
@@ -51,10 +52,11 @@ class FamilyRef {
 /// Talks to /api/v1/auth and /api/v1/me. Native sign-in SDKs only produce an ID token;
 /// the backend verifies it and issues Hally tokens.
 class AuthRepository {
-  AuthRepository(this._api, this._storage);
+  AuthRepository(this._api, this._storage, [PendingSignOutStore? pending]) : _pending = pending ?? SecurePendingSignOutStore();
 
   final ApiClient _api;
   final TokenStorage _storage;
+  final PendingSignOutStore _pending;
 
   bool get appleAvailable => !kIsWeb && (Platform.isIOS || Platform.isMacOS);
 
@@ -96,6 +98,7 @@ class AuthRepository {
       _exchange('dev', 'dev:$email:$name', name, locale);
 
   Future<void> _exchange(String provider, String idToken, String? displayName, String locale) async {
+    await _sendPendingSignOut(); // before this phone is registered again, maybe for the same person
     try {
       final res = await _api.dio.post<Map<String, dynamic>>(
         '/api/v1/auth/$provider',
@@ -113,6 +116,7 @@ class AuthRepository {
   }
 
   Future<Me?> currentUser() async {
+    unawaited(_sendPendingSignOut());
     if (await _storage.read() == null) return null;
     try {
       final res = await _api.dio.get<Map<String, dynamic>>('/api/v1/me');
@@ -136,7 +140,34 @@ class AuthRepository {
     }
   }
 
-  Future<void> signOut() => _storage.clear();
+  /// Signs out on this phone at once, then ends the session on the server: the refresh token stops working and the
+  /// phone ([deviceToken]) gets no more notifications. Without internet the server part is sent later.
+  Future<void> signOut({String? deviceToken}) async {
+    final tokens = await _storage.read();
+    await _storage.clear();
+    if (tokens == null) return;
+    try {
+      await _pending.write(tokens.refreshToken, deviceToken);
+    } catch (_) {
+      return; // signed out on this phone; the old session ends by itself
+    }
+    await _sendPendingSignOut();
+  }
+
+  Future<void> _sendPendingSignOut() async {
+    try {
+      final pending = await _pending.read();
+      if (pending == null) return;
+      await _api.dio.post<void>(
+        '/api/v1/auth/sign-out',
+        data: {'refreshToken': pending.refreshToken, 'deviceToken': pending.deviceToken},
+        options: _anonymous,
+      ).timeout(const Duration(seconds: 5));
+      await _pending.clear();
+    } catch (_) {
+      // Tried again at the next start or sign-in.
+    }
+  }
 
   static final _anonymous = Options(extra: {'anonymous': true});
 }

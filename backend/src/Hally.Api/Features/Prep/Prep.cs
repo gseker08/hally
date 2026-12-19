@@ -88,11 +88,11 @@ public class PrepService(HallyDbContext db, SchoolReader school, NotificationPub
     public static readonly (string Key, string Emoji)[] BuiltIns =
         [("swim", "🏊"), ("holiday", "🧳"), ("hospital", "🏥"), ("school", "🏫"), ("party", "🎈")];
 
-    public async Task<IReadOnlyList<PrepTemplateDto>> TemplatesAsync(Guid familyId, Guid callerId, CancellationToken ct)
+    public async Task<IReadOnlyList<PrepTemplateDto>> TemplatesAsync(Guid familyId, Guid callerId, FamilyAccessInfo access, CancellationToken ct)
     {
         await SeedAsync(familyId, callerId, ct);
         var templates = await db.PrepTemplates.AsNoTracking().Where(t => t.FamilyId == familyId && !t.Archived).OrderBy(t => t.CreatedAt).ToListAsync(ct);
-        return await TemplateDtosAsync(templates, ct);
+        return await TemplateDtosAsync(templates, access, ct);
     }
 
     public async Task<PrepTemplateDto> SaveTemplateAsync(Guid familyId, Guid? id, PrepTemplateRequest request, CancellationToken ct)
@@ -118,7 +118,7 @@ public class PrepService(HallyDbContext db, SchoolReader school, NotificationPub
         template.Update(request.Title, request.Emoji, request.Items, request.Keyword, reminder, request.ChildPhone);
         await db.SaveChangesAsync(ct);
         await DropStaleAsync(familyId, ct);
-        return (await TemplateDtosAsync([template], ct))[0];
+        return (await TemplateDtosAsync([template], null, ct))[0];
     }
 
     /// <summary>Hides the template; its untouched upcoming lists go with it.</summary>
@@ -152,7 +152,7 @@ public class PrepService(HallyDbContext db, SchoolReader school, NotificationPub
 
         await db.SaveChangesAsync(ct);
         await DropStaleAsync(familyId, ct);
-        return (await TemplateDtosAsync([template], ct))[0];
+        return (await TemplateDtosAsync([template], null, ct))[0];
     }
 
     public async Task<IReadOnlyList<PrepListDto>> ListsAsync(Guid familyId, DateOnly from, DateOnly to, FamilyAccessInfo access, CancellationToken ct)
@@ -482,10 +482,12 @@ public class PrepService(HallyDbContext db, SchoolReader school, NotificationPub
         }
     }
 
-    private async Task<List<PrepTemplateDto>> TemplateDtosAsync(IReadOnlyList<PrepTemplate> templates, CancellationToken ct)
+    private async Task<List<PrepTemplateDto>> TemplateDtosAsync(IReadOnlyList<PrepTemplate> templates, FamilyAccessInfo? access, CancellationToken ct)
     {
         var ids = templates.SelectMany(t => t.EventIds).Distinct().ToList();
-        var titles = await db.Events.AsNoTracking().Where(e => ids.Contains(e.Id)).ToDictionaryAsync(e => e.Id, e => e.Title, ct);
+        // A caregiver gets only the events about the children they look after.
+        var titles = (await db.Events.AsNoTracking().Where(e => ids.Contains(e.Id)).Select(e => new { e.Id, e.Title, e.ChildIds }).ToListAsync(ct))
+            .Where(e => access?.SeesTagged(e.ChildIds) ?? true).ToDictionary(e => e.Id, e => e.Title);
         return templates.Select(t => new PrepTemplateDto(t.Id, t.Title, t.Emoji, t.Items, t.Keyword,
                 t.EventIds.Where(titles.ContainsKey).Select(e => new PrepEventDto(e, titles[e])).ToList(), t.ReminderTime?.ToString("HH:mm"), t.ChildPhone))
             .ToList();
@@ -563,7 +565,7 @@ public class PrepController(PrepService prep) : ControllerBase
 {
     [CaregiverAllowed]
     [HttpGet("prep-templates")]
-    public Task<IReadOnlyList<PrepTemplateDto>> Templates(Guid familyId, CancellationToken ct) => prep.TemplatesAsync(familyId, User.UserId(), ct);
+    public Task<IReadOnlyList<PrepTemplateDto>> Templates(Guid familyId, CancellationToken ct) => prep.TemplatesAsync(familyId, User.UserId(), HttpContext.Access(), ct);
 
     [HttpPost("prep-templates")]
     [ProducesResponseType<PrepTemplateDto>(201)]
