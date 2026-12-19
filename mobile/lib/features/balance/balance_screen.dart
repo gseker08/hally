@@ -47,9 +47,9 @@ class _BalanceScreenState extends ConsumerState<BalanceScreen> {
             SegmentedButton<BalanceRange>(
               showSelectedIcon: false,
               segments: [
-                ButtonSegment(value: BalanceRange.thisWeek, label: Text(l10n.balanceThisWeek, key: const Key('balance.thisWeek'))),
-                ButtonSegment(value: BalanceRange.lastWeek, label: Text(l10n.balanceLastWeek, key: const Key('balance.lastWeek'))),
-                ButtonSegment(value: BalanceRange.fourWeeks, label: Text(l10n.balanceFourWeeks, key: const Key('balance.fourWeeks'))),
+                ButtonSegment(value: BalanceRange.thisWeek, label: HallySegmentLabel(l10n.balanceThisWeek, key: const Key('balance.thisWeek'))),
+                ButtonSegment(value: BalanceRange.lastWeek, label: HallySegmentLabel(l10n.balanceLastWeek, key: const Key('balance.lastWeek'))),
+                ButtonSegment(value: BalanceRange.fourWeeks, label: HallySegmentLabel(l10n.balanceFourWeeks, key: const Key('balance.fourWeeks'))),
               ],
               selected: {_range},
               onSelectionChanged: (v) => setState(() => _range = v.first),

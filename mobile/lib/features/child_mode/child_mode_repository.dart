@@ -8,7 +8,6 @@ import 'package:uuid/uuid.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/auth/token_storage.dart';
-import '../../core/config/app_config.dart';
 import '../activities/activities.dart';
 import '../allowance/allowance.dart';
 import '../asks/asks.dart';
@@ -430,7 +429,7 @@ class ChildExitException implements Exception {
 }
 
 class DioChildApi implements ChildApi {
-  DioChildApi(this._sessions, {Dio? dio}) : _dio = dio ?? Dio(BaseOptions(baseUrl: AppConfig.apiBaseUrl, connectTimeout: const Duration(seconds: 15))) {
+  DioChildApi(this._sessions, {Dio? dio}) : _dio = dio ?? Dio(hallyApiOptions()) {
     _dio.interceptors.add(QueuedInterceptorsWrapper(onRequest: (options, handler) async {
       final session = await _sessions.read();
       if (session != null) options.headers['X-Hally-Child'] = session.token;

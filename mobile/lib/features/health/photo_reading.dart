@@ -264,7 +264,13 @@ Future<List<String>?> readHealthPhoto(BuildContext context, WidgetRef ref) async
     ),
   );
   if (camera == null || !context.mounted) return null;
-  final path = await ref.read(healthPhotoPickerProvider)(context, camera: camera);
+  final String? path;
+  try {
+    path = await ref.read(healthPhotoPickerProvider)(context, camera: camera);
+  } catch (_) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.chatPhotoPickFailed)));
+    return null;
+  }
   if (path == null || !context.mounted) return null;
   final messenger = ScaffoldMessenger.of(context);
   messenger.showSnackBar(SnackBar(content: Text(l10n.photoReadReading), duration: const Duration(seconds: 2)));

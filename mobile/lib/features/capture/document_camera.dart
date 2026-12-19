@@ -60,18 +60,28 @@ Future<XFile?> takeDocumentPhoto(BuildContext context) async {
     MaterialPageRoute(fullscreenDialog: true, builder: (_) => DocumentCameraScreen(camera: back)),
   );
   if (result == null) return null;
+  if (result.denied != null) throw result.denied!;
   return result.fallback ? _systemCamera() : result.file;
 }
 
 Future<XFile?> _systemCamera() => ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 1600, maxHeight: 1600, imageQuality: 85);
 
 class _CameraResult {
-  const _CameraResult.photo(this.file) : fallback = false;
+  const _CameraResult.photo(this.file)
+      : fallback = false,
+        denied = null;
   const _CameraResult.fallback()
       : file = null,
-        fallback = true;
+        fallback = true,
+        denied = null;
+  const _CameraResult.denied(this.denied)
+      : file = null,
+        fallback = false;
   final XFile? file;
   final bool fallback;
+
+  /// The person said no to the camera; the caller tells them where to allow it.
+  final CameraException? denied;
 }
 
 /// Full-screen viewfinder: close at the top left, the flash button at the top right, a hint and the shutter below.
@@ -89,6 +99,9 @@ class _DocumentCameraScreenState extends ConsumerState<DocumentCameraScreen> wit
   bool _hasFlash = true;
   bool _busy = false;
 
+  /// Android's permission question pauses the app; without this the return from it would start the camera a second time.
+  bool _starting = false;
+
   @override
   void initState() {
     super.initState();
@@ -97,13 +110,16 @@ class _DocumentCameraScreenState extends ConsumerState<DocumentCameraScreen> wit
   }
 
   Future<void> _start() async {
+    if (_starting) return;
+    _starting = true;
     final controller = CameraController(widget.camera, ResolutionPreset.veryHigh, enableAudio: false, imageFormatGroup: ImageFormatGroup.jpeg);
     try {
       await controller.initialize();
-    } catch (_) {
+    } catch (e) {
       await controller.dispose();
-      // No permission or the camera is busy: let the phone's own camera app take over.
-      if (mounted) Navigator.of(context).pop(const _CameraResult.fallback());
+      // Refused: the phone's camera app needs the same permission and would only ask again. Busy: let it take over.
+      final denied = e is CameraException && e.code.startsWith('CameraAccess') ? e : null;
+      if (mounted) Navigator.of(context).pop(denied != null ? _CameraResult.denied(denied) : const _CameraResult.fallback());
       return;
     }
     if (!mounted) {
@@ -115,6 +131,11 @@ class _DocumentCameraScreenState extends ConsumerState<DocumentCameraScreen> wit
       await controller.setFlashMode(ref.read(cameraFlashProvider).mode);
     } catch (_) {
       hasFlash = false; // e.g. tablets without a flash: the button is hidden.
+    }
+    _starting = false;
+    if (!mounted) {
+      await controller.dispose();
+      return;
     }
     setState(() {
       _controller = controller;

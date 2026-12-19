@@ -8,7 +8,6 @@ import 'package:geolocator/geolocator.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/api/api_client.dart';
-import '../../core/config/app_config.dart';
 import '../child_mode/child_mode_repository.dart';
 import '../messages/chat_realtime.dart';
 
@@ -282,7 +281,7 @@ abstract interface class ChildLocationApi {
 }
 
 class DioChildLocationApi implements ChildLocationApi {
-  DioChildLocationApi(this._sessions, {Dio? dio}) : _dio = dio ?? Dio(BaseOptions(baseUrl: AppConfig.apiBaseUrl, connectTimeout: const Duration(seconds: 15))) {
+  DioChildLocationApi(this._sessions, {Dio? dio}) : _dio = dio ?? Dio(hallyApiOptions()) {
     _dio.interceptors.add(QueuedInterceptorsWrapper(onRequest: (options, handler) async {
       final session = await _sessions.read();
       if (session != null) options.headers['X-Hally-Child'] = session.token;

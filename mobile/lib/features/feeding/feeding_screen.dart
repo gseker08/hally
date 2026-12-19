@@ -26,6 +26,8 @@ String feedingAgo(DateTime t, DateTime now, {required String lang}) {
   final m = minutes % 60;
   final hu = durationUnits(lang).h;
   final mu = durationUnits(lang).min;
+  // "12 gün 3 sa" instead of "291 sa 33 dk", like the sleep screen.
+  if (h >= 48) return '${h ~/ 24} ${durationUnits(lang).d} ${h % 24} $hu';
   return h == 0 ? '$m $mu' : '$h $hu $m $mu';
 }
 
@@ -134,7 +136,7 @@ class _FeedingScreenState extends ConsumerState<FeedingScreen> {
                                               ),
                                             if (s?.nextSide != null)
                                               Text(l10n.feedingNextSide(feedingSideLabel(l10n, s!.nextSide)),
-                                                  key: Key('feeding.next.${c.id}'), style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.mintDeep)),
+                                                  key: Key('feeding.next.${c.id}'), style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.accent(HallyColors.mintDeep, theme.brightness))),
                                           ],
                                         ),
                                       ),
@@ -350,9 +352,9 @@ class _AddFeedingSheetState extends ConsumerState<_AddFeedingSheet> {
             key: const Key('feeding.kind'),
             showSelectedIcon: false,
             segments: [
-              ButtonSegment(value: 'Breast', label: Text(l10n.feedingBreast), icon: Icon(feedingIcon('Breast'))),
-              ButtonSegment(value: 'Bottle', label: Text(l10n.feedingBottle), icon: Icon(feedingIcon('Bottle'))),
-              ButtonSegment(value: 'Solid', label: Text(l10n.feedingSolid), icon: Icon(feedingIcon('Solid'))),
+              ButtonSegment(value: 'Breast', label: HallySegmentLabel(l10n.feedingBreast), icon: Icon(feedingIcon('Breast'))),
+              ButtonSegment(value: 'Bottle', label: HallySegmentLabel(l10n.feedingBottle), icon: Icon(feedingIcon('Bottle'))),
+              ButtonSegment(value: 'Solid', label: HallySegmentLabel(l10n.feedingSolid), icon: Icon(feedingIcon('Solid'))),
             ],
             selected: {_kind},
             onSelectionChanged: (v) => setState(() => _kind = v.first),
@@ -397,7 +399,7 @@ class _AddFeedingSheetState extends ConsumerState<_AddFeedingSheet> {
               if (picked != null) setState(() => _time = picked);
             },
           ),
-          if (_error != null) Text(_error!, style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.error)),
+          if (_error != null) Text(_error!, style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.accent(HallyColors.error, theme.brightness))),
           const SizedBox(height: HallySpace.sm),
           FilledButton(key: const Key('feeding.save'), onPressed: _busy ? null : _save, child: Text(l10n.eventSave)),
         ],

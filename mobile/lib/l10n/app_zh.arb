@@ -3347,6 +3347,7 @@
   "diaperLogged": "已记录：{kind}",
   "diaperSheetTitle": "{name} · 尿布",
   "diaperHistory": "尿布记录",
+  "diaperNoRecord": "还没有记录",
   "diaperNoAdvice": "Hally 不设定尿布次数目标。如有担心，请咨询医生。",
   "babyDayTitle": "宝宝的一天",
   "babyAgeDays": "出生{n}天",

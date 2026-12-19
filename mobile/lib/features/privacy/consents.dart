@@ -137,7 +137,7 @@ class _HealthConsentSheetState extends ConsumerState<HealthConsentSheet> {
     final theme = Theme.of(context);
     final policy = ref.watch(privacyInfoProvider).value?.policyUrl;
     final points = [
-      (HallyIcons.lock, HallyColors.mint, l10n.healthConsentWho),
+      (HallyIcons.lock, HallyColors.accent(HallyColors.sage, theme.brightness), l10n.healthConsentWho),
       (HallyIcons.mapPin, HallyColors.sky, l10n.healthConsentWhere),
       (HallyIcons.arrowCounterClockwise, HallyColors.lavender, l10n.healthConsentWithdraw),
     ];
@@ -271,7 +271,7 @@ class _ConsentsScreenState extends ConsumerState<ConsentsScreen> {
               TextButton(onPressed: () => Navigator.pop(c, false), child: Text(l10n.healthConsentCancel)),
               FilledButton(
                 key: const Key('consents.confirmWithdraw'),
-                style: FilledButton.styleFrom(backgroundColor: HallyColors.error),
+                style: FilledButton.styleFrom(backgroundColor: HallyColors.error, foregroundColor: Colors.white),
                 onPressed: () => Navigator.pop(c, true),
                 child: Text(l10n.consentsWithdraw),
               ),
@@ -333,7 +333,7 @@ class _ConsentsScreenState extends ConsumerState<ConsentsScreen> {
               title: l10n.consentsAi,
               subtitle: l10n.consentsAiHint,
               status: c.ai == null ? l10n.consentsNone : l10n.consentsGivenOn(date.format(c.ai!)),
-              statusColor: c.ai == null ? null : HallyColors.mint,
+              statusColor: c.ai == null ? null : HallyColors.accent(HallyColors.sage, theme.brightness),
               action: c.ai == null ? l10n.consentsGive : l10n.consentsWithdraw,
               onAction: _busy ? null : (c.ai == null ? _giveAi : _withdrawAi),
             ),
@@ -357,13 +357,13 @@ class _ConsentsScreenState extends ConsumerState<ConsentsScreen> {
                   'declined' => l10n.consentsDeclinedOn(date.format(h.deleteAt!)),
                   _ => l10n.consentsNone,
                 },
-                statusColor: switch (h.state) { 'given' => HallyColors.mint, 'pending' || 'declined' => HallyColors.apricot, _ => null },
+                statusColor: switch (h.state) { 'given' => HallyColors.accent(HallyColors.sage, theme.brightness), 'pending' || 'declined' => HallyColors.accent(HallyColors.apricot, theme.brightness), _ => null },
                 action: switch (h.state) { 'given' => l10n.consentsWithdraw, 'none' => l10n.consentsGive, _ => null },
                 onAction: _busy ? null : (h.state == 'given' ? () => _withdrawHealth(h) : () => _giveHealth(h)),
               ),
             const SizedBox(height: HallySpace.sm),
             Card(
-              color: HallyColors.mistPastel,
+              color: HallyColors.softOf(HallyColors.mist, theme.brightness),
               child: Padding(
                 padding: const EdgeInsets.all(HallySpace.md),
                 child: Row(
@@ -408,6 +408,8 @@ class _ConsentCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final below = actionsBelow(context);
+    final button = action == null ? null : TextButton(onPressed: onAction, child: Text(action!));
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(HallySpace.md),
@@ -425,10 +427,11 @@ class _ConsentCard extends StatelessWidget {
                   Text(status,
                       style: theme.textTheme.labelMedium?.copyWith(
                           color: statusColor ?? theme.colorScheme.onSurfaceVariant, fontWeight: FontWeight.w700)),
+                  if (below && button != null) Align(alignment: AlignmentDirectional.centerEnd, child: button),
                 ],
               ),
             ),
-            if (action != null) TextButton(onPressed: onAction, child: Text(action!)),
+            if (!below && button != null) button,
           ],
         ),
       ),

@@ -354,7 +354,9 @@ class _FamilyMapScreenState extends ConsumerState<FamilyMapScreen> {
     final parent = !ref.watch(isCaregiverProvider);
     final data = ref.watch(familyLocationsProvider(familyId));
     final height = MediaQuery.sizeOf(context).height;
-    return Scaffold(
+    // The map is light in both themes: the clock and battery above it must stay dark.
+    final overMap = data.hasValue || Theme.of(context).brightness == Brightness.light;
+    final page = Scaffold(
       body: data.when(
         loading: () => const HallyLoading(),
         error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(familyLocationsProvider(familyId))),
@@ -416,6 +418,7 @@ class _FamilyMapScreenState extends ConsumerState<FamilyMapScreen> {
         ),
       ),
     );
+    return AnnotatedRegion<SystemUiOverlayStyle>(value: overMap ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light, child: page);
   }
 }
 
@@ -755,9 +758,9 @@ class _MyLocationScreenState extends ConsumerState<MyLocationScreen> {
               SegmentedButton<ShareDuration>(
                 key: const Key('loc.duration'),
                 segments: [
-                  ButtonSegment(value: ShareDuration.hour, label: Text(l10n.locHour)),
-                  ButtonSegment(value: ShareDuration.today, label: Text(l10n.locToday)),
-                  ButtonSegment(value: ShareDuration.always, label: Text(l10n.locAlways)),
+                  ButtonSegment(value: ShareDuration.hour, label: HallySegmentLabel(l10n.locHour)),
+                  ButtonSegment(value: ShareDuration.today, label: HallySegmentLabel(l10n.locToday)),
+                  ButtonSegment(value: ShareDuration.always, label: HallySegmentLabel(l10n.locAlways)),
                 ],
                 selected: {_duration},
                 showSelectedIcon: false,
@@ -1032,7 +1035,7 @@ class _PlaceEditScreenState extends ConsumerState<PlaceEditScreen> {
                 Text(l10n.locRadius, style: theme.textTheme.labelLarge),
                 const SizedBox(height: HallySpace.sm),
                 SegmentedButton<int>(
-                  segments: [for (final r in _radii) ButtonSegment(value: r, label: Text('$r m'))],
+                  segments: [for (final r in _radii) ButtonSegment(value: r, label: HallySegmentLabel('$r m'))],
                   selected: {_radii.contains(_radius) ? _radius : 200},
                   showSelectedIcon: false,
                   onSelectionChanged: (s) => setState(() => _radius = s.first),

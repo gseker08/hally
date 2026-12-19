@@ -3283,6 +3283,7 @@
   "diaperLogged": "Salvo: {kind}",
   "diaperSheetTitle": "{name} · fralda",
   "diaperHistory": "Histórico de fraldas",
+  "diaperNoRecord": "Nenhum registro ainda",
   "diaperNoAdvice": "O Hally não define meta de fraldas. Se algo te preocupar, fale com o médico.",
   "babyDayTitle": "Dia do bebê",
   "babyAgeDays": "{n, plural, =1{1 dia} other{{n} dias}}",

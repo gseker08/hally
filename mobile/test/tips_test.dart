@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -150,6 +153,31 @@ void main() {
     expect(fake.dismissed.single, ('overdue:1', false));
     expect(find.byKey(const Key('today.tip')), findsNothing);
   });
+
+  for (final scale in [1.0, 1.5, 2.0]) {
+    testWidgets('the tip card fits its words and buttons with text at $scale on a small phone', (tester) async {
+      // The app's own font: the test font's square letters are far wider than any real text.
+      await tester.runAsync(() async {
+        final loader = FontLoader('Figtree');
+        for (final w in [400, 500, 600, 700, 800]) {
+          loader.addFont(Future.value(ByteData.sublistView(File('assets/fonts/Figtree-$w.ttf').readAsBytesSync())));
+        }
+        await loader.load();
+      });
+      tester.view.physicalSize = const Size(720, 1280);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final c = ProviderContainer(overrides: [tipsRepositoryProvider.overrideWithValue(_FakeTips())]);
+      addTearDown(c.dispose);
+      await tester.pumpWidget(_app(c, const Scaffold(body: Padding(padding: EdgeInsets.all(16), child: TodayTipCard(familyId: 'f1')))));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final card = tester.getRect(find.byKey(const Key('today.tip')));
+      expect(tester.getRect(find.byKey(const Key('tip.action.ExamScreen'))).bottom, lessThanOrEqualTo(card.bottom));
+    });
+  }
 
   testWidgets('settings: tips on, hidden ones come back, the weekly report day and time', (tester) async {
     final c = ProviderContainer(overrides: [

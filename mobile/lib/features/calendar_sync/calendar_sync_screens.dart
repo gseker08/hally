@@ -370,8 +370,8 @@ class _CalendarPickRow extends StatelessWidget {
                 showSelectedIcon: false,
                 style: const ButtonStyle(visualDensity: VisualDensity.compact, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
                 segments: [
-                  ButtonSegment(value: ShareMode.onlyMe, icon: const Icon(HallyIcons.lock, size: 16), label: Text(l10n.calSyncOnlyMe)),
-                  ButtonSegment(value: ShareMode.family, icon: const Icon(HallyIcons.users, size: 16), label: Text(l10n.calSyncFamily)),
+                  ButtonSegment(value: ShareMode.onlyMe, icon: const Icon(HallyIcons.lock, size: 16), label: HallySegmentLabel(l10n.calSyncOnlyMe)),
+                  ButtonSegment(value: ShareMode.family, icon: const Icon(HallyIcons.users, size: 16), label: HallySegmentLabel(l10n.calSyncFamily)),
                 ],
                 selected: {mode!},
                 onSelectionChanged: (v) => onMode(v.first),
@@ -604,22 +604,25 @@ class _ConnectedCalendarsScreenState extends ConsumerState<ConnectedCalendarsScr
       final picked = own.where((c) => settings.calendars.containsKey(c.id)).toList();
       final accounts = {for (final c in picked) c.accountName}.whereType<String>().toList();
       final shared = picked.any((c) => settings.calendars[c.id] == ShareMode.family);
-      return ListTile(
-        key: Key('calSync.provider.${p.name}'),
-        leading: ProviderMark(provider: p, size: 36),
-        title: Text(providerName(l10n, p)),
-        subtitle: Text(picked.isNotEmpty
+      final status = Text(picked.isNotEmpty
             ? [if (accounts.isNotEmpty) accounts.first, l10n.calSyncCalendarCount(picked.length), if (shared && settings.busyOnly) l10n.calSyncBusyLabel]
                 .join(' · ')
             : own.isEmpty
                 ? l10n.calSyncNoAccount
-                : l10n.calSyncNotConnected),
-        trailing: picked.isNotEmpty
+                : l10n.calSyncNotConnected);
+      final action = picked.isNotEmpty
             ? HallyPill(label: l10n.calSyncConnected, color: HallyColors.sage)
             : OutlinedButton(
                 style: OutlinedButton.styleFrom(minimumSize: const Size(0, 36), padding: const EdgeInsets.symmetric(horizontal: 14)),
                 onPressed: () => _open(p),
-                child: Text(l10n.calSyncConnect)),
+                child: Text(l10n.calSyncConnect));
+      final below = actionsBelow(context);
+      return ListTile(
+        key: Key('calSync.provider.${p.name}'),
+        leading: ProviderMark(provider: p, size: 36),
+        title: Text(providerName(l10n, p)),
+        subtitle: below ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [status, const SizedBox(height: HallySpace.xs), action]) : status,
+        trailing: below ? null : action,
         onTap: () => _open(p),
       );
     }

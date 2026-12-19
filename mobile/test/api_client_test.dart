@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hally/core/api/api_client.dart';
+import 'package:hally/core/auth/auth_repository.dart';
 import 'package:hally/core/auth/token_storage.dart';
 
 class _MemoryTokens implements TokenStorage {
@@ -44,7 +45,63 @@ class _Adapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
+/// The access token ran out; the refresh answers with [refresh].
+class _RefreshAdapter implements HttpClientAdapter {
+  _RefreshAdapter(this.refresh);
+
+  final ResponseBody Function(RequestOptions options) refresh;
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async =>
+      options.path == '/api/v1/auth/refresh' ? refresh(options) : _status(401);
+
+  @override
+  void close({bool force = false}) {}
+}
+
+ResponseBody _status(int status) =>
+    ResponseBody.fromString(jsonEncode({'title': 'x'}), status, headers: {Headers.contentTypeHeader: [Headers.jsonContentType]});
+
 void main() {
+  final outages = <String, ResponseBody Function(RequestOptions)>{
+    'no connection': (o) => throw DioException.connectionError(requestOptions: o, reason: 'offline'),
+    'a connection that dies halfway': (o) => throw DioException.receiveTimeout(timeout: const Duration(seconds: 60), requestOptions: o),
+    'a server that restarts': (_) => _status(502),
+    'a busy server': (_) => _status(429),
+  };
+  for (final MapEntry(key: name, value: refresh) in outages.entries) {
+    test('$name during the token refresh does not sign the person out', () async {
+      final tokens = _MemoryTokens();
+      var expired = 0;
+      final client = ApiClient(tokens,
+          dio: Dio(BaseOptions(baseUrl: 'http://api.test'))..httpClientAdapter = _RefreshAdapter(refresh), onSessionExpired: () => expired++);
+
+      // The same call the app makes on every start.
+      await expectLater(
+        AuthRepository(client, tokens).currentUser().timeout(const Duration(seconds: 5)),
+        throwsA(isA<ApiException>().having((e) => e.status, 'status', isNot(401))),
+      );
+      expect(tokens.cleared, isFalse);
+      expect(tokens.tokens?.refreshToken, 'r1');
+      expect(expired, 0);
+    });
+  }
+
+  test('a refused refresh token still signs the person out', () async {
+    final tokens = _MemoryTokens();
+    var expired = 0;
+    final client = ApiClient(tokens,
+        dio: Dio(BaseOptions(baseUrl: 'http://api.test'))..httpClientAdapter = _RefreshAdapter((_) => _status(401)), onSessionExpired: () => expired++);
+    expect(await AuthRepository(client, tokens).currentUser().timeout(const Duration(seconds: 5)), isNull);
+    expect(tokens.cleared, isTrue);
+    expect(expired, 1);
+  });
+
+  test('every client gives up on a connection that dies halfway', () {
+    expect(hallyApiOptions().connectTimeout, isNotNull);
+    expect(hallyApiOptions().receiveTimeout, isNotNull);
+  });
+
   test('a multipart upload that gets 401 is retried with a fresh body after the token refresh', () async {
     final tokens = _MemoryTokens();
     final adapter = _Adapter();

@@ -3419,6 +3419,7 @@
   "diaperLogged": "Saved: {kind}",
   "diaperSheetTitle": "{name} · diaper",
   "diaperHistory": "Diaper log",
+  "diaperNoRecord": "Nothing logged yet",
   "diaperNoAdvice": "Hally sets no target for diapers. If something worries you, ask your doctor.",
   "babyDayTitle": "Baby's day",
   "babyAgeDays": "{n, plural, =1{1 day old} other{{n} days old}}",

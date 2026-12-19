@@ -49,7 +49,7 @@ String _greeting(AppLocalizations l10n, String name) {
           : l10n.todayGreetingEvening(name);
 }
 
-String _longDate(BuildContext context, DateTime d) => DateFormat('d MMMM y', Localizations.localeOf(context).toLanguageTag()).format(d);
+String _longDate(BuildContext context, DateTime d) => DateFormat.yMMMMd(Localizations.localeOf(context).toLanguageTag()).format(d);
 
 // ---------------------------------------------------------------------------------------------------------------
 // Add / edit
@@ -260,8 +260,8 @@ class PregnancyFields extends StatelessWidget {
           showSelectedIcon: false,
           segments: [
             const ButtonSegment(value: 1, label: Text('1')),
-            ButtonSegment(value: 2, label: Text(l10n.pregnancyBabyCountTwins, maxLines: 1)),
-            ButtonSegment(value: 3, label: Text(l10n.pregnancyBabyCountTriplets, maxLines: 1)),
+            ButtonSegment(value: 2, label: HallySegmentLabel(l10n.pregnancyBabyCountTwins)),
+            ButtonSegment(value: 3, label: HallySegmentLabel(l10n.pregnancyBabyCountTriplets)),
             const ButtonSegment(value: 4, label: Text('4+')),
           ],
           selected: {draft.babyCount.clamp(1, 4)},
@@ -620,7 +620,7 @@ class PregnancyTodayScreen extends ConsumerWidget {
     final today = ref.watch(todayProvider(familyId)).value;
     final tasks = today == null ? const <TaskItem>[] : filterForProfile(ref, familyId, [...today.overdue, ...today.dueToday], (t) => t.childIds);
     final events = today == null ? const <EventItem>[] : filterForProfile(ref, familyId, today.events, (e) => e.childIds);
-    final date = DateFormat('d MMMM EEEE', Localizations.localeOf(context).toLanguageTag()).format(DateTime.now());
+    final date = DateFormat.MMMMEEEEd(Localizations.localeOf(context).toLanguageTag()).format(DateTime.now());
     final p = pregnancy;
 
     return Scaffold(
@@ -954,7 +954,7 @@ class PregnancyCountdownCard extends StatelessWidget {
       final y = int.tryParse(parts[0]);
       final m = int.tryParse(parts[1]);
       if (y != null && m != null) {
-        due = l10n.pregnancyCountdownDue(DateFormat('MMMM y', Localizations.localeOf(context).toString()).format(DateTime(y, m)));
+        due = l10n.pregnancyCountdownDue(DateFormat.yMMMM(Localizations.localeOf(context).toString()).format(DateTime(y, m)));
       }
     }
     return Container(
@@ -1248,10 +1248,10 @@ class _PregnancySharingScreenState extends ConsumerState<PregnancySharingScreen>
                       key: Key('pregnancySharing.view.${m.userId}'),
                       showSelectedIcon: false,
                       segments: [
-                        ButtonSegment(value: null, label: Text(l10n.pregnancyViewNone)),
-                        ButtonSegment(value: PregnancyView.countdown, label: Text(l10n.pregnancyViewCountdown)),
+                        ButtonSegment(value: null, label: HallySegmentLabel(l10n.pregnancyViewNone)),
+                        ButtonSegment(value: PregnancyView.countdown, label: HallySegmentLabel(l10n.pregnancyViewCountdown)),
                         // Everything is for parents only.
-                        if (m.role != 'Caregiver') ButtonSegment(value: PregnancyView.full, label: Text(l10n.pregnancyViewFull)),
+                        if (m.role != 'Caregiver') ButtonSegment(value: PregnancyView.full, label: HallySegmentLabel(l10n.pregnancyViewFull)),
                       ],
                       selected: {_viewers![m.userId]},
                       onSelectionChanged: (s) => setState(() {
@@ -1433,7 +1433,7 @@ class _BornSheetState extends ConsumerState<_BornSheet> {
       child: ListTile(
         key: const Key('pregnancyBorn.date'),
         title: Text(l10n.pregnancyBornDate, style: theme.textTheme.bodySmall),
-        subtitle: Text(DateFormat('d MMM y', Localizations.localeOf(context).toLanguageTag()).format(_bornOn),
+        subtitle: Text(DateFormat.yMMMd(Localizations.localeOf(context).toLanguageTag()).format(_bornOn),
             style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
         onTap: () async {
           final d = await showDatePicker(context: context, initialDate: _bornOn, firstDate: now.subtract(const Duration(days: 60)), lastDate: now);

@@ -296,9 +296,16 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
                   ),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(HallyRadius.pill),
-                    child: NavigationBar(
+                    // The side space keeps the first and last label clear of the round ends with large text.
+                    child: ColoredBox(
+                      color: theme.colorScheme.surface.withValues(alpha: 0.97),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        child: MediaQuery.withClampedTextScaling(
+                          maxScaleFactor: 1.15,
+                          child: NavigationBar(
                 height: 68,
-                backgroundColor: theme.colorScheme.surface.withValues(alpha: 0.97),
+                backgroundColor: Colors.transparent,
                 selectedIndex: _tab,
                 onDestinationSelected: (i) {
                   if (i == 0 && _tab != 0) ref.invalidate(childHomeProvider);
@@ -315,6 +322,9 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
                   NavigationDestination(
                       key: const Key('kid.tab.rewards'), icon: const Icon(HallyIcons.gift), selectedIcon: const Icon(HallyIcons.gift), label: l10n.kidTabRewards),
                 ],
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),

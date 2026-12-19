@@ -67,8 +67,8 @@ class _ParentLockScreenState extends ConsumerState<ParentLockScreen> {
             Container(
               key: const Key('parentLock.noScreenLock'),
               padding: const EdgeInsets.all(HallySpace.md),
-              decoration: BoxDecoration(color: HallyColors.apricotSoft, borderRadius: BorderRadius.circular(16)),
-              child: Text(l10n.parentLockNoScreenLock, style: theme.textTheme.bodyMedium?.copyWith(color: const Color(0xFF8A5326), height: 1.4)),
+              decoration: BoxDecoration(color: HallyColors.softOf(HallyColors.peach, theme.brightness), borderRadius: BorderRadius.circular(16)),
+              child: Text(l10n.parentLockNoScreenLock, style: theme.textTheme.bodyMedium?.copyWith(color: theme.brightness == Brightness.dark ? HallyColors.peachDark : const Color(0xFF8A5326), height: 1.4)),
             ),
           ],
           const SizedBox(height: HallySpace.lg),

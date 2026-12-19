@@ -94,6 +94,7 @@ const _tabs = {'/today', '/calendar', '/kids', '/family'};
 bool _waiting(String path) =>
     path.isEmpty ||
     path == '/' ||
+    path == '/offline' ||
     path == '/kid' ||
     path.startsWith('/kid/') ||
     path.startsWith('/i/') ||

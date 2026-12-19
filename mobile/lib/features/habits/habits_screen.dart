@@ -332,7 +332,7 @@ class _AddHabitSheetState extends ConsumerState<_AddHabitSheet> {
                 ),
             ],
           ),
-          if (_error != null) Text(_error!, style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.error)),
+          if (_error != null) Text(_error!, style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.accent(HallyColors.error, theme.brightness))),
           const SizedBox(height: HallySpace.md),
           FilledButton(key: const Key('habits.save'), onPressed: _busy ? null : _save, child: Text(ref.watch(editModeProvider) == EditMode.suggest ? l10n.changeSend : l10n.eventSave)),
         ],

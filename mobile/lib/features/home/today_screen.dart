@@ -338,7 +338,7 @@ class TodayHero extends StatelessWidget {
             ? l10n.todayGreetingAfternoon(first)
             : l10n.todayGreetingEvening(first);
     final locale = Localizations.localeOf(context);
-    final date = DateFormat('d MMMM EEEE', locale.toLanguageTag()).format(now);
+    final date = DateFormat.MMMMEEEEd(locale.toLanguageTag()).format(now);
     final ink = theme.colorScheme.onSurface;
     final dateLine = Row(
       children: [
@@ -950,7 +950,7 @@ class TodayFlow extends StatelessWidget {
       if (due == null) return '';
       final day = DateUtils.dateOnly(due);
       if (day == today.subtract(const Duration(days: 1))) return l10n.flowYesterday;
-      return DateFormat('d MMM', Localizations.localeOf(context).toLanguageTag()).format(due);
+      return DateFormat.MMMd(Localizations.localeOf(context).toLanguageTag()).format(due);
     }
 
     final timed = <(DateTime, String, Color, Widget)>[

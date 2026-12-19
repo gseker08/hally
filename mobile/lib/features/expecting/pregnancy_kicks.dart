@@ -717,7 +717,7 @@ class PregnancyMemoriesScreen extends ConsumerWidget {
                         title: Text(l10n.pregnancyMemoryLine(m.firstKick ? l10n.pregnancyMemoryFirstKick : (m.title ?? ''), m.week),
                             style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                         subtitle: Text([
-                          DateFormat('d MMMM', locale).format(m.on),
+                          DateFormat.MMMMd(locale).format(m.on),
                           if (m.note != null) m.note!,
                           if (m.feltBy.isNotEmpty) l10n.pregnancyMemoryFelt(_names(family, m.feltBy)),
                         ].join(' · ')),
@@ -809,7 +809,7 @@ class _MemorySheetState extends ConsumerState<_MemorySheet> {
                 key: const Key('pregnancyMemory.date'),
                 leading: const Icon(HallyIcons.calendarBlank),
                 title: Text(l10n.pregnancyDateLabel, style: theme.textTheme.bodySmall),
-                subtitle: Text(DateFormat('d MMMM y', Localizations.localeOf(context).toLanguageTag()).format(_on),
+                subtitle: Text(DateFormat.yMMMMd(Localizations.localeOf(context).toLanguageTag()).format(_on),
                     style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
                 onTap: () async {
                   final picked =

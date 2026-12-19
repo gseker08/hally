@@ -322,7 +322,7 @@ class _VisitsScreenState extends ConsumerState<VisitsScreen> {
                         key: const Key('visit.called'),
                         onPressed: _busy ? null : () => _act(family.id, person.id, (r) => r.done(family.id, person.id, 'Call'), done: l10n.visitSaved),
                         icon: const Icon(HallyIcons.phone),
-                        label: Text(l10n.visitCalled),
+                        label: HallySegmentLabel(l10n.visitCalled),
                       ),
                     ),
                     const SizedBox(width: HallySpace.sm),
@@ -331,7 +331,7 @@ class _VisitsScreenState extends ConsumerState<VisitsScreen> {
                         key: const Key('visit.visited'),
                         onPressed: _busy ? null : () => _act(family.id, person.id, (r) => r.done(family.id, person.id, 'Visit'), done: l10n.visitSaved),
                         icon: const Icon(HallyIcons.house),
-                        label: Text(l10n.visitVisited),
+                        label: HallySegmentLabel(l10n.visitVisited),
                       ),
                     ),
                   ]),
@@ -365,7 +365,7 @@ class _VisitsScreenState extends ConsumerState<VisitsScreen> {
                             title: Text('${visitDayName(locale, p.day)} · ${p.userId == me.id ? l10n.visitYou : p.userName}'),
                             subtitle: Text([p.kind == 'Call' ? l10n.visitKindCall : l10n.visitKindVisit, if (p.note != null) p.note!].join(' · ')),
                             trailing: p.doneAt != null
-                                ? Icon(HallyIcons.checkCircle, color: HallyColors.mintDeep, semanticLabel: l10n.visitDone)
+                                ? Icon(HallyIcons.checkCircle, color: HallyColors.accent(HallyColors.mintDeep, Theme.of(context).brightness), semanticLabel: l10n.visitDone)
                                 : p.day == today
                                     ? Text(l10n.visitTodayTurn, style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.w700))
                                     : null,
@@ -528,8 +528,8 @@ class _VisitPlanSheetState extends ConsumerState<VisitPlanSheet> {
                         key: Key('visit.kind.$i'),
                         showSelectedIcon: false,
                         segments: [
-                          ButtonSegment(value: 'Call', icon: const Icon(HallyIcons.phone, size: 18), label: Text(l10n.visitKindCall)),
-                          ButtonSegment(value: 'Visit', icon: const Icon(HallyIcons.house, size: 18), label: Text(l10n.visitKindVisit)),
+                          ButtonSegment(value: 'Call', icon: const Icon(HallyIcons.phone, size: 18), label: HallySegmentLabel(l10n.visitKindCall)),
+                          ButtonSegment(value: 'Visit', icon: const Icon(HallyIcons.house, size: 18), label: HallySegmentLabel(l10n.visitKindVisit)),
                         ],
                         selected: {_rows[i].kind},
                         onSelectionChanged: (s) => _set(i, kind: s.first),
@@ -550,7 +550,7 @@ class _VisitPlanSheetState extends ConsumerState<VisitPlanSheet> {
                 icon: const Icon(HallyIcons.plus),
                 label: Text(l10n.visitRowAdd),
               ),
-            if (_error != null) Text(_error!, style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.error)),
+            if (_error != null) Text(_error!, style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.accent(HallyColors.error, theme.brightness))),
             const SizedBox(height: HallySpace.md),
             FilledButton(key: const Key('visit.savePlan'), onPressed: _busy ? null : _save, child: Text(l10n.eventSave)),
           ],
@@ -833,7 +833,7 @@ class _EmergencyContactsSheetState extends ConsumerState<EmergencyContactsSheet>
                 icon: const Icon(HallyIcons.plus),
                 label: Text(l10n.emergencyContactsAdd),
               ),
-            if (_error != null) Text(_error!, style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.error)),
+            if (_error != null) Text(_error!, style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.accent(HallyColors.error, theme.brightness))),
             const SizedBox(height: HallySpace.md),
             FilledButton(key: const Key('contact.save'), onPressed: _busy ? null : _save, child: Text(l10n.eventSave)),
           ],

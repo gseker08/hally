@@ -11,7 +11,6 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/api/api_client.dart';
-import '../../core/config/app_config.dart';
 import '../../core/design/glow.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
@@ -166,7 +165,7 @@ abstract interface class EasyApi {
 
 class DioEasyApi implements EasyApi {
   DioEasyApi(this._sessions, {Dio? dio})
-      : _dio = dio ?? Dio(BaseOptions(baseUrl: AppConfig.apiBaseUrl, connectTimeout: const Duration(seconds: 15))) {
+      : _dio = dio ?? Dio(hallyApiOptions()) {
     _dio.interceptors.add(QueuedInterceptorsWrapper(onRequest: (options, handler) async {
       final session = await _sessions.read();
       if (session != null) options.headers['X-Hally-Child'] = session.token;
@@ -523,13 +522,19 @@ class EasyHomeView extends ConsumerWidget {
                             child: Column(children: [
                               HallyAvatar(name: c.party.name, size: 64),
                               const SizedBox(height: HallySpace.sm),
-                              Text(c.party.name.split(' ').first,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: _easyText.copyWith(fontSize: 20, fontWeight: FontWeight.w700, color: theme.colorScheme.onSurface)),
+                              // Three share the width: with large text "Babaanne" shrinks instead of becoming "Bab…".
+                              SizedBox(
+                                height: MediaQuery.textScalerOf(context).scale(20) * 1.4,
+                                child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(c.party.name.split(' ').first,
+                                    maxLines: 1,
+                                    style: _easyText.copyWith(fontSize: 20, fontWeight: FontWeight.w700, color: theme.colorScheme.onSurface)),
+                                ),
+                              ),
                               if (c.available) ...[
                                 const SizedBox(height: HallySpace.xs + 2),
-                                _CallPill(label: l10n.easyCall),
+                                FittedBox(fit: BoxFit.scaleDown, child: _CallPill(label: l10n.easyCall)),
                               ],
                             ]),
                           ),
@@ -731,7 +736,7 @@ class _FineButtonState extends ConsumerState<_FineButton> {
     final theme = Theme.of(context);
     final b = theme.brightness;
     final done = widget.home.checkedIn;
-    final fg = done ? HallyColors.readableOn(HallyColors.sage, b) : Colors.white;
+    final fg = done ? HallyColors.readableOn(HallyColors.sage, b) : theme.colorScheme.onPrimary;
     return Column(children: [
       Material(
         color: done ? HallyColors.softOf(HallyColors.sage, b) : HallyColors.accent(HallyColors.sage, b),
@@ -743,7 +748,7 @@ class _FineButtonState extends ConsumerState<_FineButton> {
           child: SizedBox(
             height: 112,
             child: Center(
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
+              child: _FitRow(children: [
                 Icon(done ? HallyIcons.checkCircle : HallyIcons.smiley, size: 40, color: fg),
                 const SizedBox(width: HallySpace.sm + 2),
                 Text(l10n.easyFine, style: _easyText.copyWith(fontSize: 32, color: fg)),
@@ -928,6 +933,19 @@ class _CallPill extends StatelessWidget {
   }
 }
 
+/// The icon and words of a big button; they shrink together when large text or a long language does not fit.
+class _FitRow extends StatelessWidget {
+  const _FitRow({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: HallySpace.md),
+        child: FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: children)),
+      );
+}
+
 /// "Yardım": must be held for three seconds (a ring fills up), so a touch in a pocket never rings the family.
 class HelpHoldButton extends StatefulWidget {
   const HelpHoldButton({super.key, required this.onHelp});
@@ -997,7 +1015,7 @@ class _HelpHoldButtonState extends State<HelpHoldButton> with SingleTickerProvid
               child: Center(
                 child: _sending
                     ? SizedBox(width: 36, height: 36, child: CircularProgressIndicator(color: fg, strokeWidth: 3))
-                    : Row(mainAxisSize: MainAxisSize.min, children: [
+                    : _FitRow(children: [
                         Icon(HallyIcons.siren, size: 40, color: fg),
                         const SizedBox(width: HallySpace.sm + 2),
                         Text(_fill.value > 0 ? l10n.easyHelpHolding : l10n.easyHelp, style: _easyText.copyWith(fontSize: 32, color: fg)),
@@ -1046,7 +1064,7 @@ class EasyHelpSentView extends StatelessWidget {
             FilledButton.icon(
               key: const Key('easy.112'),
               style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(64), backgroundColor: HallyColors.cherryStrong, textStyle: _easyText.copyWith(fontSize: 19)),
+                  minimumSize: const Size.fromHeight(64), backgroundColor: HallyColors.cherryStrong, foregroundColor: Colors.white, textStyle: _easyText.copyWith(fontSize: 19)),
               onPressed: () => launchUrl(Uri.parse('tel:112')),
               icon: const Icon(HallyIcons.phone, size: 28),
               label: Text(l10n.easyHelp112),
@@ -1153,7 +1171,7 @@ class _EasyMeasureSheetState extends ConsumerState<_EasyMeasureSheet> {
     return Padding(
       padding: EdgeInsets.fromLTRB(HallySpace.lg, 0, HallySpace.lg, MediaQuery.viewInsetsOf(context).bottom + HallySpace.lg),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(l10n.easyMeasure, style: _easyText.copyWith(fontSize: 26)),
+        Text(l10n.easyMeasure, style: _easyText.copyWith(fontSize: 26, color: Theme.of(context).colorScheme.onSurface)),
         const SizedBox(height: HallySpace.md),
         EasyDictateButton(
           onReading: (big, small, pulse) => setState(() {

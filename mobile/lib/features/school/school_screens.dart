@@ -243,8 +243,12 @@ class TimetableGrid extends StatelessWidget {
                       decoration: d == todayCol
                           ? BoxDecoration(color: HallyColors.accent(HallyColors.cherry, b), borderRadius: BorderRadius.circular(HallyRadius.pill))
                           : null,
-                      child: Text(weekdayShort(context, d),
-                          style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700, color: d == todayCol ? Colors.white : null)),
+                      // Narrow columns: large text shrinks to fit instead of breaking "Cum" in two.
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(weekdayShort(context, d),
+                            style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700, color: d == todayCol ? Colors.white : null)),
+                      ),
                     ),
                   ),
                 ),
@@ -258,7 +262,8 @@ class TimetableGrid extends StatelessWidget {
                     width: 40,
                     child: Column(children: [
                       Text('$p', style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700)),
-                      if (p <= bells.length) Text(bells[p - 1], style: theme.textTheme.labelSmall?.copyWith(fontSize: 10)),
+                      if (p <= bells.length)
+                        FittedBox(fit: BoxFit.scaleDown, child: Text(bells[p - 1], style: theme.textTheme.labelSmall?.copyWith(fontSize: 10))),
                     ]),
                   ),
                   for (var d = 1; d <= 5; d++)
@@ -834,11 +839,8 @@ class SchoolSettingsScreen extends ConsumerWidget {
                         }),
                       ),
                     ),
-                  ListTile(
-                    leading: s.breaks.isEmpty ? const Text('🏖️', style: TextStyle(fontSize: 22)) : null,
-                    title: Text(l10n.schoolBreaks),
-                    subtitle: s.breaks.isEmpty ? Text(l10n.schoolBreaksBody) : null,
-                    trailing: OutlinedButton(
+                  Builder(builder: (context) {
+                    final add = OutlinedButton(
                       key: const Key('school.break.add'),
                       style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40)),
                       onPressed: () async {
@@ -853,8 +855,21 @@ class SchoolSettingsScreen extends ConsumerWidget {
                         });
                       },
                       child: Text(l10n.schoolBreakAdd),
-                    ),
-                  ),
+                    );
+                    final below = actionsBelow(context);
+                    return ListTile(
+                      leading: s.breaks.isEmpty ? const Text('🏖️', style: TextStyle(fontSize: 22)) : null,
+                      title: Text(l10n.schoolBreaks),
+                      subtitle: !below
+                          ? (s.breaks.isEmpty ? Text(l10n.schoolBreaksBody) : null)
+                          : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              if (s.breaks.isEmpty) Text(l10n.schoolBreaksBody),
+                              const SizedBox(height: HallySpace.sm),
+                              add,
+                            ]),
+                      trailing: below ? null : add,
+                    );
+                  }),
                 ]),
               ),
               Padding(

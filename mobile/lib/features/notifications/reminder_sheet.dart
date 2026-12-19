@@ -130,9 +130,9 @@ class _ReminderSheetState extends State<_ReminderSheet> {
               Row(
                 key: const Key('reminder.pastTime'),
                 children: [
-                  const Icon(HallyIcons.warningCircle, size: 18, color: HallyColors.error),
+                  Icon(HallyIcons.warningCircle, size: 18, color: HallyColors.accent(HallyColors.error, Theme.of(context).brightness)),
                   const SizedBox(width: HallySpace.xs),
-                  Expanded(child: Text(l10n.reminderPastTime, style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.error))),
+                  Expanded(child: Text(l10n.reminderPastTime, style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.accent(HallyColors.error, theme.brightness)))),
                 ],
               ),
           ],

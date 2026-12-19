@@ -220,6 +220,26 @@ class _MedicationCardState extends ConsumerState<MedicationCard> {
     final canGive = m.isScheduled || m.canGiveAt(now);
     final (status, attention) = medicationStatus(context, m, now: now);
     final last = m.lastDose;
+    final below = actionsBelow(context);
+    final give = FilledButton.icon(
+      key: Key('medication.give.${m.id}'),
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(0, 44),
+        padding: const EdgeInsets.symmetric(horizontal: HallySpace.md),
+        backgroundColor: canGive ? null : theme.colorScheme.surfaceContainerHighest,
+        foregroundColor: canGive ? null : theme.colorScheme.onSurface,
+      ),
+      onPressed: _busy || (m.isScheduled && m.slotToGive(now) == null) ? null : _give,
+      icon: const Icon(HallyIcons.check),
+      label: Text(l10n.medicationGive),
+    );
+    final refill = Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        TextButton(key: Key('medication.whoBuys.${m.id}'), onPressed: _whoBuys, child: Text(l10n.medicationWhoBuys)),
+        TextButton(key: Key('medication.stock.${m.id}'), onPressed: _updateStock, child: Text(l10n.medicationUpdateStock)),
+      ],
+    );
     return Card(
       child: InkWell(
         key: Key('medication.${m.id}'),
@@ -255,31 +275,18 @@ class _MedicationCardState extends ConsumerState<MedicationCard> {
                           key: Key('medication.status.${m.id}'),
                           style: theme.textTheme.labelMedium?.copyWith(
                             color: m.isScheduled
-                                ? (attention ? HallyColors.apricot : HallyColors.mintDeep)
-                                : canGive
-                                    ? HallyColors.mintDeep
-                                    : HallyColors.apricot,
+                                ? HallyColors.accent(attention ? HallyColors.apricot : HallyColors.mintDeep, theme.brightness)
+                                : HallyColors.accent(canGive ? HallyColors.mintDeep : HallyColors.apricot, theme.brightness),
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: HallySpace.sm),
-                  FilledButton.icon(
-                    key: Key('medication.give.${m.id}'),
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 44),
-                      padding: const EdgeInsets.symmetric(horizontal: HallySpace.md),
-                      backgroundColor: canGive ? null : theme.colorScheme.surfaceContainerHighest,
-                      foregroundColor: canGive ? null : theme.colorScheme.onSurface,
-                    ),
-                    onPressed: _busy || (m.isScheduled && m.slotToGive(now) == null) ? null : _give,
-                    icon: const Icon(HallyIcons.check),
-                    label: Text(l10n.medicationGive),
-                  ),
+                  if (!below) ...[const SizedBox(width: HallySpace.sm), give],
                 ],
               ),
+              if (below) ...[const SizedBox(height: HallySpace.sm), give],
               if (m.isScheduled) ...[
                 const SizedBox(height: HallySpace.sm),
                 for (final slot in m.today) _SlotRow(slot: slot, key: Key('medication.slot.${m.id}.${slot.time}')),
@@ -294,26 +301,26 @@ class _MedicationCardState extends ConsumerState<MedicationCard> {
                       color: HallyColors.apricot.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(HallyRadius.md),
                     ),
-                    child: Row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        const Icon(HallyIcons.archive, color: HallyColors.apricot, size: 20),
-                        const SizedBox(width: HallySpace.sm),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(l10n.medicationDaysLeft(m.daysLeft!), style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
-                              Text(l10n.medicationRefillHint, style: theme.textTheme.bodySmall),
-                            ],
-                          ),
-                        ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
+                        Row(
                           children: [
-                            TextButton(key: Key('medication.whoBuys.${m.id}'), onPressed: _whoBuys, child: Text(l10n.medicationWhoBuys)),
-                            TextButton(key: Key('medication.stock.${m.id}'), onPressed: _updateStock, child: Text(l10n.medicationUpdateStock)),
+                            const Icon(HallyIcons.archive, color: HallyColors.apricot, size: 20),
+                            const SizedBox(width: HallySpace.sm),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(l10n.medicationDaysLeft(m.daysLeft!), style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
+                                  Text(l10n.medicationRefillHint, style: theme.textTheme.bodySmall),
+                                ],
+                              ),
+                            ),
+                            if (!below) refill,
                           ],
                         ),
+                        if (below) refill,
                       ],
                     ),
                   )
@@ -699,8 +706,8 @@ class _MedicationSheetState extends ConsumerState<_MedicationSheet> {
                     key: const Key('medication.mode'),
                     showSelectedIcon: false,
                     segments: [
-                      ButtonSegment(value: false, label: Text(l10n.medicationPlanWhenNeeded, key: const Key('medication.mode.whenNeeded'))),
-                      ButtonSegment(value: true, label: Text(l10n.medicationPlanDaily, key: const Key('medication.mode.daily'))),
+                      ButtonSegment(value: false, label: HallySegmentLabel(l10n.medicationPlanWhenNeeded, key: const Key('medication.mode.whenNeeded'))),
+                      ButtonSegment(value: true, label: HallySegmentLabel(l10n.medicationPlanDaily, key: const Key('medication.mode.daily'))),
                     ],
                     selected: {_scheduled},
                     onSelectionChanged: (v) => setState(() => _scheduled = v.first),
@@ -808,7 +815,7 @@ class _MedicationSheetState extends ConsumerState<_MedicationSheet> {
           ),
           if (_error != null) ...[
             const SizedBox(height: HallySpace.sm),
-            Text(_error!, key: const Key('medication.error'), style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.error)),
+            Text(_error!, key: const Key('medication.error'), style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.accent(HallyColors.error, theme.brightness))),
           ],
           const SizedBox(height: HallySpace.md),
           FilledButton(key: const Key('medication.save'), onPressed: _busy ? null : _save, child: Text(l10n.eventSave)),

@@ -1,4 +1,5 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:camera/camera.dart' show CameraException;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -64,6 +65,8 @@ Future<void> _guard(BuildContext context, Future<void> Function() fn) async {
   final messenger = ScaffoldMessenger.of(context);
   try {
     await fn();
+  } on CameraException {
+    messenger.showSnackBar(SnackBar(content: Text(l10n.chatPhotoPickFailed)));
   } catch (_) {
     messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
   }

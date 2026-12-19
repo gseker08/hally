@@ -183,7 +183,7 @@ class _DutiesScreenState extends ConsumerState<DutiesScreen> {
                                       ],
                                       if (d.slot(kind).doneAt != null) ...[
                                         const SizedBox(width: 4),
-                                        const Icon(HallyIcons.checkCircle, size: 14, color: HallyColors.mintDeep),
+                                        Icon(HallyIcons.checkCircle, size: 14, color: HallyColors.accent(HallyColors.mintDeep, Theme.of(context).brightness)),
                                       ],
                                     ]),
                                     Text(

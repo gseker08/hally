@@ -3347,6 +3347,7 @@
   "diaperLogged": "저장했어요: {kind}",
   "diaperSheetTitle": "{name} · 기저귀",
   "diaperHistory": "기저귀 기록",
+  "diaperNoRecord": "아직 기록이 없어요",
   "diaperNoAdvice": "Hally는 기저귀 횟수에 목표를 두지 않아요. 걱정되는 점이 있으면 의사와 상담하세요.",
   "babyDayTitle": "아기의 하루",
   "babyAgeDays": "생후 {n}일",

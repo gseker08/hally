@@ -275,7 +275,7 @@ String _firstName(FamilyDetails? family, String? id) => family?.members.where((m
 String checkupLine(BuildContext context, PregnancyCheckup c) {
   final locale = Localizations.localeOf(context).toLanguageTag();
   return [
-    DateFormat('EEE d MMM', locale).format(c.at),
+    DateFormat.MMMEd(locale).format(c.at),
     DateFormat.Hm(locale).format(c.at),
     if (c.doctor != null) c.doctor!,
     if (c.place != null) c.place!,
@@ -374,9 +374,9 @@ class _PregnancyCheckupsScreenState extends ConsumerState<PregnancyCheckupsScree
               key: const Key('checkups.tabs'),
               showSelectedIcon: false,
               segments: [
-                ButtonSegment(value: _Tab.upcoming, label: Text(l10n.checkupsUpcoming)),
-                ButtonSegment(value: _Tab.past, label: Text(l10n.checkupsPast)),
-                ButtonSegment(value: _Tab.results, label: Text(l10n.checkupsResults)),
+                ButtonSegment(value: _Tab.upcoming, label: HallySegmentLabel(l10n.checkupsUpcoming)),
+                ButtonSegment(value: _Tab.past, label: HallySegmentLabel(l10n.checkupsPast)),
+                ButtonSegment(value: _Tab.results, label: HallySegmentLabel(l10n.checkupsResults)),
               ],
               selected: {_tab},
               onSelectionChanged: (s) => setState(() => _tab = s.first),
@@ -654,7 +654,7 @@ class _CheckupFormState extends ConsumerState<_CheckupForm> {
                     key: const Key('checkupForm.day'),
                     leading: const Icon(HallyIcons.calendarBlank),
                     title: Text(l10n.checkupDayLabel, style: theme.textTheme.bodySmall),
-                    subtitle: Text(_day == null ? l10n.pregnancyDatePick : DateFormat('d MMM y', locale).format(_day!),
+                    subtitle: Text(_day == null ? l10n.pregnancyDatePick : DateFormat.yMMMd(locale).format(_day!),
                         style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
                     onTap: () async {
                       final d = await showDatePicker(

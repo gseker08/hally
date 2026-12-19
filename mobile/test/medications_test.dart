@@ -206,6 +206,18 @@ void main() {
     expect(find.text('Kayıtlı ilaç yok'), findsOneWidget);
   });
 
+  testWidgets('with large text the "given" button goes under the medicine, so its name keeps the full width', (tester) async {
+    _phone(tester);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final repo = _FakeMeds()..meds = [const Medication(id: 'm1', childId: 'c1', name: 'Tansiyon ilacı', dose: '5 mg', minIntervalMinutes: 360)];
+    await tester.pumpWidget(_app(repo));
+    await tester.pumpAndSettle();
+    final give = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('medication.give.'));
+    final status = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('medication.status.'));
+    expect(tester.getRect(give.first).top, greaterThanOrEqualTo(tester.getRect(status.first).bottom));
+  });
+
   testWidgets('a daily plan shows today\'s times, marks the missed one and warns before the box runs out', (tester) async {
     _phone(tester);
     final now = DateTime.now();

@@ -565,8 +565,8 @@ class _AddIdeaDialogState extends State<_AddIdeaDialog> {
           const SizedBox(height: 4),
           SegmentedButton<bool>(
             segments: [
-              ButtonSegment(value: false, label: Text(l10n.actIndoor)),
-              ButtonSegment(value: true, label: Text(l10n.actOutdoor)),
+              ButtonSegment(value: false, label: HallySegmentLabel(l10n.actIndoor)),
+              ButtonSegment(value: true, label: HallySegmentLabel(l10n.actOutdoor)),
             ],
             selected: {_outdoor},
             onSelectionChanged: (s) => setState(() => _outdoor = s.first),

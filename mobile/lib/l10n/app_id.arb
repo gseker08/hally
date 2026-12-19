@@ -3283,6 +3283,7 @@
   "diaperLogged": "Tersimpan: {kind}",
   "diaperSheetTitle": "{name} · popok",
   "diaperHistory": "Riwayat popok",
+  "diaperNoRecord": "Belum ada catatan",
   "diaperNoAdvice": "Hally tidak menetapkan target popok. Jika ada yang mengkhawatirkan, tanyakan ke dokter.",
   "babyDayTitle": "Hari si bayi",
   "babyAgeDays": "{n} hari",

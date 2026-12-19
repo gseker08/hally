@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/design/faces.dart' show HallyMoodFace, HallyMoodKind;
 import '../../core/design/icons.dart';
 import '../../core/design/tokens.dart';
+import '../../core/design/widgets.dart' show actionsBelow;
 import '../../l10n/gen/app_localizations.dart';
 import '../calls/calls_repository.dart' show CallContact;
 import '../calls/kid_call.dart' show kidCallContactsProvider;
@@ -118,6 +119,14 @@ class _EasyMoodCardState extends ConsumerState<EasyMoodCard> {
       final soft = mood == 'Good' ? HallyColors.softOf(HallyColors.sage, b) : bg;
       final ink = mood == 'Good' ? HallyColors.readableOn(HallyColors.sage, b) : fg;
       final at = home.moodAt == null ? null : TimeOfDay.fromDateTime(home.moodAt!).format(context);
+      // Beside the words the button would break "değilim" in two with large text, so there it goes below them.
+      final below = actionsBelow(context);
+      final change = FilledButton.tonal(
+        key: const Key('easy.mood.change'),
+        style: FilledButton.styleFrom(backgroundColor: theme.colorScheme.surface, minimumSize: const Size(0, 48)),
+        onPressed: () => setState(() => _changing = true),
+        child: Text(l10n.easyMoodChange, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+      );
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         title,
         const SizedBox(height: HallySpace.sm),
@@ -125,7 +134,8 @@ class _EasyMoodCardState extends ConsumerState<EasyMoodCard> {
           key: const Key('easy.mood.done'),
           padding: const EdgeInsets.symmetric(horizontal: HallySpace.md, vertical: HallySpace.sm + 4),
           decoration: BoxDecoration(color: soft, borderRadius: BorderRadius.circular(HallyRadius.lg + 4)),
-          child: Row(children: [
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
             ExcludeSemantics(child: HallyMoodFace(kind: HallyMoodFace.of(mood), size: 52)),
             const SizedBox(width: HallySpace.sm + 4),
             Expanded(
@@ -134,12 +144,9 @@ class _EasyMoodCardState extends ConsumerState<EasyMoodCard> {
                 if (at != null) Text(l10n.easyMoodSent(at), style: sub),
               ]),
             ),
-            FilledButton.tonal(
-              key: const Key('easy.mood.change'),
-              style: FilledButton.styleFrom(backgroundColor: theme.colorScheme.surface, minimumSize: const Size(0, 48)),
-              onPressed: () => setState(() => _changing = true),
-              child: Text(l10n.easyMoodChange, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-            ),
+            if (!below) change,
+          ]),
+            if (below) ...[const SizedBox(height: HallySpace.sm), change],
           ]),
         ),
         const SizedBox(height: HallySpace.xs + 2),
@@ -279,7 +286,7 @@ class _EasyUnwellViewState extends ConsumerState<EasyUnwellView> {
               physics: const NeverScrollableScrollPhysics(),
               mainAxisSpacing: HallySpace.sm,
               crossAxisSpacing: HallySpace.sm,
-              childAspectRatio: 2.3,
+              childAspectRatio: actionsBelow(context) ? 1.8 : 2.3, // two lines of large text need the height
               children: [
                 for (final r in easyMoodReasons)
                   Material(

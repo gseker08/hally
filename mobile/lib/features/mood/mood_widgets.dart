@@ -165,8 +165,8 @@ class _MoodScreenState extends ConsumerState<MoodScreen> {
           SegmentedButton<int>(
             showSelectedIcon: false,
             segments: [
-              ButtonSegment(value: 7, label: Text(l10n.moodThisWeek, key: const Key('mood.week'))),
-              ButtonSegment(value: 28, label: Text(l10n.moodFourWeeks, key: const Key('mood.month'))),
+              ButtonSegment(value: 7, label: HallySegmentLabel(l10n.moodThisWeek, key: const Key('mood.week'))),
+              ButtonSegment(value: 28, label: HallySegmentLabel(l10n.moodFourWeeks, key: const Key('mood.month'))),
             ],
             selected: {_days},
             onSelectionChanged: (v) => setState(() => _days = v.first),

@@ -1,3 +1,5 @@
+import 'dart:io' show HttpException, SocketException;
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -8,7 +10,7 @@ import '../security/parent_lock.dart';
 
 /// Error carrying the RFC 9457 problem `code` returned by the API.
 class ApiException implements Exception {
-  ApiException(this.status, this.code, this.message, {this.trigger, this.limit, this.resetsAt});
+  ApiException(this.status, this.code, this.message, {this.trigger, this.limit, this.resetsAt, this.noAnswer = false});
 
   final int? status;
   final String? code;
@@ -24,6 +26,9 @@ class ApiException implements Exception {
   final DateTime? resetsAt;
 
   bool get needsPlus => status == 402;
+
+  /// No answer came back at all: no connection, or it was lost on the way.
+  final bool noAnswer;
 
   /// Plus hidden monthly cap on messages to Hally. Not a paywall; Hally reopens on [resetsAt].
   bool get monthlyLimitReached => code == 'assistant.monthly_limit';
@@ -52,10 +57,18 @@ class ConsentAsk {
 /// failure there cannot wait on this one). True means "send the request again".
 typedef ConsentPrompt = Future<bool> Function(ConsentAsk ask, Dio bare);
 
+/// How every client talks to the API. Without a receive timeout a connection that dies halfway leaves the screen loading for ever.
+/// Longer than the server waits for the AI service (60 s), so its own answer still arrives.
+BaseOptions hallyApiOptions() => BaseOptions(
+      baseUrl: AppConfig.apiBaseUrl,
+      connectTimeout: const Duration(seconds: 15),
+      receiveTimeout: const Duration(seconds: 75),
+    );
+
 /// Dio client: attaches the bearer token, adds Idempotency-Key to POSTs, refreshes once on 401.
 class ApiClient {
   ApiClient(this._storage, {Dio? dio, this.onSessionExpired, this.guard, this.consentPrompt})
-      : dio = dio ?? Dio(BaseOptions(baseUrl: AppConfig.apiBaseUrl, connectTimeout: const Duration(seconds: 15))) {
+      : dio = dio ?? Dio(hallyApiOptions()) {
     this.dio.interceptors.add(QueuedInterceptorsWrapper(onRequest: _onRequest, onError: _onError));
   }
 
@@ -110,7 +123,12 @@ class ApiClient {
 
     try {
       // A bare Dio (no interceptors, so no refresh loop) on the same transport.
-      final refresher = Dio(BaseOptions(baseUrl: dio.options.baseUrl))..httpClientAdapter = dio.httpClientAdapter;
+      final refresher = Dio(BaseOptions(
+        baseUrl: dio.options.baseUrl,
+        connectTimeout: dio.options.connectTimeout,
+        receiveTimeout: dio.options.receiveTimeout,
+      ))
+        ..httpClientAdapter = dio.httpClientAdapter;
       final res = await refresher
           .post<Map<String, dynamic>>('/api/v1/auth/refresh', data: {'refreshToken': tokens.refreshToken});
       final body = res.data!;
@@ -120,10 +138,23 @@ class ApiClient {
       ));
       request.extra['retried'] = true;
       request.headers['Authorization'] = 'Bearer ${body['accessToken']}';
-    } on DioException {
+    } on DioException catch (refreshError) {
+      // Only the server's own "no" ends the session. Without a connection, or while the server restarts, the person
+      // stays signed in: the caller gets the connection error (not the 401, which would sign them out).
+      if (refreshError.response?.statusCode != 401) {
+        return handler.next(DioException(
+          requestOptions: request,
+          type: refreshError.type,
+          response: refreshError.response,
+          error: refreshError.error,
+          message: refreshError.message,
+        ));
+      }
       await _storage.clear();
       onSessionExpired?.call();
       return handler.next(error);
+    } catch (e) {
+      return handler.next(DioException(requestOptions: request, error: e));
     }
 
     // A multipart body can only be sent once: retry with a fresh copy.
@@ -178,7 +209,17 @@ class ApiClient {
           resetsAt: DateTime.tryParse(data['resetsAt']?.toString() ?? '')?.toLocal(),
         );
       }
-      return ApiException(error.response?.statusCode, null, error.message ?? 'network error');
+      return ApiException(
+        error.response?.statusCode,
+        null,
+        error.message ?? 'network error',
+        noAnswer: switch (error.type) {
+          DioExceptionType.connectionError || DioExceptionType.connectionTimeout || DioExceptionType.sendTimeout || DioExceptionType.receiveTimeout => true,
+          // A connection that breaks halfway arrives as "unknown".
+          DioExceptionType.unknown => error.error is SocketException || error.error is HttpException,
+          _ => false,
+        },
+      );
     }
     return ApiException(null, null, error.toString());
   }

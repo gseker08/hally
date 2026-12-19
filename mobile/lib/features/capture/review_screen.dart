@@ -640,7 +640,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   String _prettyDate(BuildContext context, String iso) {
     final d = DateTime.tryParse(iso);
     if (d == null) return iso;
-    return DateFormat('d MMM EEE', Localizations.localeOf(context).toLanguageTag()).format(d);
+    return DateFormat.MMMEd(Localizations.localeOf(context).toLanguageTag()).format(d);
   }
 
   /// "Perşembe 14:00" within the coming week, "15 Aralık" further out; the time only when there is one.
@@ -649,7 +649,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     if (d == null) return iso;
     final locale = Localizations.localeOf(context).toLanguageTag();
     final days = DateUtils.dateOnly(d).difference(DateUtils.dateOnly(DateTime.now())).inDays;
-    final day = days >= 0 && days < 7 ? DateFormat('EEEE', locale).format(d) : DateFormat('d MMMM', locale).format(d);
+    final day = days >= 0 && days < 7 ? DateFormat('EEEE', locale).format(d) : DateFormat.MMMMd(locale).format(d);
     if (time == null) return day;
     final parts = time.split(':');
     final at = DateTime(d.year, d.month, d.day, int.tryParse(parts[0]) ?? 0, int.tryParse(parts.elementAtOrNull(1) ?? '') ?? 0);

@@ -284,7 +284,8 @@ class _TodayTipCardState extends ConsumerState<TodayTipCard> {
       padding: const EdgeInsets.only(bottom: HallySpace.md - 2),
       child: Container(
         key: const Key('today.tip'),
-        height: 168,
+        // The header, three lines of text and the button all grow with the text size.
+        height: 168 + textGrowth(context, 80),
         padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.xs, HallySpace.xs, HallySpace.sm),
         decoration: BoxDecoration(
           color: theme.colorScheme.surface,
@@ -472,16 +473,22 @@ class TipsSettingsScreen extends ConsumerWidget {
                       title: Text(l10n.tipSettingsTips),
                       subtitle: Text(l10n.tipSettingsTipsBody),
                     ),
-                    ListTile(
-                      key: const Key('tips.hidden'),
-                      title: Text(l10n.tipSettingsHidden),
-                      subtitle: Text(l10n.tipSettingsHiddenBody(s.hidden)),
-                      trailing: OutlinedButton(
+                    Builder(builder: (context) {
+                      final restore = OutlinedButton(
                         style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40)),
                         onPressed: s.hidden == 0 ? null : () => save(() => repo.restoreHidden(familyId)),
                         child: Text(l10n.tipSettingsRestore),
-                      ),
-                    ),
+                      );
+                      final below = actionsBelow(context);
+                      return ListTile(
+                        key: const Key('tips.hidden'),
+                        title: Text(l10n.tipSettingsHidden),
+                        subtitle: below
+                            ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(l10n.tipSettingsHiddenBody(s.hidden)), const SizedBox(height: HallySpace.sm), restore])
+                            : Text(l10n.tipSettingsHiddenBody(s.hidden)),
+                        trailing: below ? null : restore,
+                      );
+                    }),
                   ],
                 ),
               ),
@@ -517,8 +524,8 @@ class TipsSettingsScreen extends ConsumerWidget {
                               key: const Key('tips.reportDay'),
                               showSelectedIcon: false,
                               segments: [
-                                ButtonSegment(value: 'Sunday', label: Text(l10n.tipSettingsSundayEvening)),
-                                ButtonSegment(value: 'Monday', label: Text(l10n.tipSettingsMondayMorning)),
+                                ButtonSegment(value: 'Sunday', label: HallySegmentLabel(l10n.tipSettingsSundayEvening)),
+                                ButtonSegment(value: 'Monday', label: HallySegmentLabel(l10n.tipSettingsMondayMorning)),
                               ],
                               selected: {s.reportDay},
                               onSelectionChanged: (v) => report(day: v.first, time: v.first == 'Monday' ? '08:00' : '19:00'),

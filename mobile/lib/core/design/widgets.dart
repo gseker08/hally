@@ -533,7 +533,7 @@ class HallyErrorState extends StatelessWidget {
     return HallyEmptyState(
       icon: HallyIcons.cloudSlash,
       color: HallyColors.apricot,
-      title: l10n.errorGeneric,
+      title: e is ApiException && e.noAnswer ? l10n.offlineTitle : l10n.errorGeneric,
       body: '',
       action: OutlinedButton.icon(onPressed: onRetry, icon: const Icon(HallyIcons.arrowClockwise), label: Text(l10n.retry)),
     );
@@ -644,6 +644,34 @@ class HallyModuleRow extends StatelessWidget {
 double textGrowth(BuildContext context, double size) {
   final more = (MediaQuery.textScalerOf(context).scale(14) / 14 - 1) * size;
   return more > 0 ? more : 0;
+}
+
+/// With large text a button at the end of a row leaves the words beside it a few letters wide: it goes under them instead.
+bool actionsBelow(BuildContext context) => textGrowth(context, 14) >= 4;
+
+/// The label of a segmented button. Segments share the width, so with large text or long words the label shrinks to
+/// fit instead of breaking inside a word.
+class HallySegmentLabel extends StatelessWidget {
+  const HallySegmentLabel(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1));
+}
+
+/// An amount at the end of a row with a bar: at the largest text sizes it shrinks instead of running off the card.
+class HallyRowAmount extends StatelessWidget {
+  const HallyRowAmount(this.text, {super.key, this.style});
+
+  final String text;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 110),
+        child: FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1, style: style)),
+      );
 }
 
 /// Two-column grid whose rows grow with their content, so tiles never overflow with large text.

@@ -56,8 +56,8 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
           SegmentedButton<bool>(
             showSelectedIcon: false,
             segments: [
-              ButtonSegment(value: false, label: Text(l10n.insightsDaily, key: const Key('insights.daily'))),
-              ButtonSegment(value: true, label: Text(l10n.insightsWeekly, key: const Key('insights.weekly'))),
+              ButtonSegment(value: false, label: HallySegmentLabel(l10n.insightsDaily, key: const Key('insights.daily'))),
+              ButtonSegment(value: true, label: HallySegmentLabel(l10n.insightsWeekly, key: const Key('insights.weekly'))),
             ],
             selected: {_week},
             onSelectionChanged: (v) => setState(() => _week = v.first),

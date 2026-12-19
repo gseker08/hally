@@ -234,15 +234,17 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SizedBox(height: HallySpace.sm),
-                if (!canBuy)
-                  // A caregiver, or another parent's plan already covers the family: nothing to buy here.
-                  Text(
-                    entitlement!.isPlus ? l10n.paywallFamilyCovered : l10n.paywallParentsOnly,
-                    key: const Key('paywall.notForMe'),
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.titleSmall,
-                  )
-                else if (trial)
+                if (!canBuy) ...[
+                  // A caregiver, or another parent's plan already covers the family: nothing to buy here. While nothing is
+                  // sold yet a parent cannot buy either: telling them "a parent can" would be wrong.
+                  if (entitlement!.isPlus || ref.watch(isCaregiverProvider))
+                    Text(
+                      entitlement.isPlus ? l10n.paywallFamilyCovered : l10n.paywallParentsOnly,
+                      key: const Key('paywall.notForMe'),
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.titleSmall,
+                    ),
+                ] else if (trial)
                   FilledButton(
                     key: const Key('paywall.trial'),
                     style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
@@ -803,13 +805,16 @@ class _Comparison extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 7),
                   child: Row(
                     children: [
-                      Container(
-                        width: 30,
-                        height: 30,
-                        decoration: BoxDecoration(color: HallyColors.softOf(color, b), borderRadius: BorderRadius.circular(10)),
-                        child: Icon(icon, size: 16, color: HallyColors.readableOn(color, b)),
-                      ),
-                      const SizedBox(width: HallySpace.sm + 1),
+                      // With large text the words need the room more than the icon does.
+                      if (textGrowth(context, 14) < 4) ...[
+                        Container(
+                          width: 30,
+                          height: 30,
+                          decoration: BoxDecoration(color: HallyColors.softOf(color, b), borderRadius: BorderRadius.circular(10)),
+                          child: Icon(icon, size: 16, color: HallyColors.readableOn(color, b)),
+                        ),
+                        const SizedBox(width: HallySpace.sm + 1),
+                      ],
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,

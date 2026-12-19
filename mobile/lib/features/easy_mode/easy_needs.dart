@@ -422,11 +422,13 @@ class _EasyNeedAddScreenState extends ConsumerState<EasyNeedAddScreen> {
                       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                         Text(emoji, style: _emoji.copyWith(fontSize: 38)),
                         const SizedBox(height: 4),
-                        Text(label,
-                            textAlign: TextAlign.center,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: _easyText.copyWith(fontSize: 19, color: theme.colorScheme.onSurface)),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(label, maxLines: 1, style: _easyText.copyWith(fontSize: 19, color: theme.colorScheme.onSurface)),
+                          ),
+                        ),
                       ]),
                     ),
                   ),

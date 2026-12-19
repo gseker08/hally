@@ -169,13 +169,13 @@ class _StudyCard extends StatelessWidget {
                           Text(child.firstName, style: theme.textTheme.titleMedium),
                           if (met) ...[
                             const SizedBox(width: HallySpace.xs),
-                            const Icon(HallyIcons.checkCircle, size: 18, color: HallyColors.mintDeep),
+                            Icon(HallyIcons.checkCircle, size: 18, color: HallyColors.accent(HallyColors.mintDeep, Theme.of(context).brightness)),
                           ],
                         ]),
                         Text(line, key: Key('study.line.${child.id}'), style: theme.textTheme.bodySmall),
                         if ((s?.streak ?? 0) > 1)
                           Text(l10n.studyStreak(s!.streak), key: Key('study.streak.${child.id}'),
-                              style: theme.textTheme.labelSmall?.copyWith(color: HallyColors.apricot, fontWeight: FontWeight.w700)),
+                              style: theme.textTheme.labelSmall?.copyWith(color: HallyColors.accent(HallyColors.apricot, theme.brightness), fontWeight: FontWeight.w700)),
                       ],
                     ),
                   ),
@@ -543,7 +543,7 @@ class _AddStudySheetState extends ConsumerState<_AddStudySheet> {
             showSelectedIcon: false,
             segments: [
               for (final kind in ['Homework', 'Reading'])
-                ButtonSegment(value: kind, label: Text(studyKindLabel(l10n, kind)), icon: Icon(studyKindIcon(kind))),
+                ButtonSegment(value: kind, label: HallySegmentLabel(studyKindLabel(l10n, kind)), icon: Icon(studyKindIcon(kind))),
             ],
             selected: {_kind},
             onSelectionChanged: (v) => setState(() => _kind = v.first),

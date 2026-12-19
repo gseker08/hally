@@ -303,9 +303,9 @@ class _AppRow extends StatelessWidget {
               showSelectedIcon: false,
               style: const ButtonStyle(visualDensity: VisualDensity.compact),
               segments: [
-                ButtonSegment(value: AppRule.allowed, label: Text(l10n.childAppsAllowed, key: Key('apps.${app.package}.allowed'))),
-                ButtonSegment(value: AppRule.blocked, label: Text(l10n.childAppsBlocked, key: Key('apps.${app.package}.blocked'))),
-                ButtonSegment(value: AppRule.free, label: Text(l10n.childAppsFree, key: Key('apps.${app.package}.free'))),
+                ButtonSegment(value: AppRule.allowed, label: HallySegmentLabel(l10n.childAppsAllowed, key: Key('apps.${app.package}.allowed'))),
+                ButtonSegment(value: AppRule.blocked, label: HallySegmentLabel(l10n.childAppsBlocked, key: Key('apps.${app.package}.blocked'))),
+                ButtonSegment(value: AppRule.free, label: HallySegmentLabel(l10n.childAppsFree, key: Key('apps.${app.package}.free'))),
               ],
               selected: {app.rule},
               onSelectionChanged: (s) => onChanged(s.first),
