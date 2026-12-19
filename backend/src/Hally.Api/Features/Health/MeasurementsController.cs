@@ -135,7 +135,7 @@ public class MeasurementsController(HallyDbContext db, NotificationPublisher pub
 
         var familyId = person.FamilyId;
         var childId = person.Id;
-        var others = await db.FamilyMembers.AsNoTracking()
+        var others = await db.FamilyMembers.AsNoTracking().WithAccess(m.CreatedAt)
             .Where(fm => fm.FamilyId == familyId && fm.UserId != writerId && (fm.Role != FamilyRole.Caregiver || fm.CanSeeHealth))
             .Join(db.Users.AsNoTracking(), fm => fm.UserId, u => u.Id, (fm, u) => new { u.Id, u.Locale, fm.Role, fm.ChildIds })
             .ToListAsync(ct);

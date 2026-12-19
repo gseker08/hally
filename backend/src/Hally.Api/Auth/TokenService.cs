@@ -60,6 +60,8 @@ public class TokenService(IOptions<JwtOptions> options, HallyDbContext db, TimeP
             {
                 await db.RefreshTokens.Where(t => t.UserId == stored.UserId && t.RevokedAt == null)
                     .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now), ct);
+                // Every phone has to sign in again; until then none of them shows this person's notifications.
+                await db.Devices.Where(d => d.UserId == stored.UserId).ExecuteDeleteAsync(ct);
             }
 
             return null;
@@ -68,5 +70,25 @@ public class TokenService(IOptions<JwtOptions> options, HallyDbContext db, TimeP
         stored.Revoke(now);
         var user = await db.Users.FirstAsync(u => u.Id == stored.UserId, ct);
         return await IssueAsync(user, ct);
+    }
+
+    /// <summary>Sign-out: ends this phone's session and stops its notifications. Needs only the refresh token, so it also
+    /// works when the access token has expired. An unknown or already ended session changes nothing.</summary>
+    public async Task SignOutAsync(string refreshToken, string? deviceToken, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        var hash = Crypto.Sha256(refreshToken);
+        var stored = await db.RefreshTokens.FirstOrDefaultAsync(t => t.TokenHash == hash, ct);
+        if (stored is null || !stored.IsActive(now))
+        {
+            return;
+        }
+
+        stored.Revoke(now);
+        await db.SaveChangesAsync(ct);
+        if (!string.IsNullOrWhiteSpace(deviceToken))
+        {
+            await db.Devices.Where(d => d.Token == deviceToken && d.UserId == stored.UserId).ExecuteDeleteAsync(ct);
+        }
     }
 }

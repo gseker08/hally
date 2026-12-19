@@ -13,6 +13,9 @@ namespace Hally.Api.Features.Auth;
 
 public record SignInRequest(string IdToken, string? DisplayName, string? Locale);
 public record RefreshRequest(string RefreshToken);
+
+/// <param name="DeviceToken">The phone's push token, so it stops getting notifications too.</param>
+public record SignOutRequest(string RefreshToken, string? DeviceToken = null);
 public record AuthResponse(Guid UserId, bool IsNewUser, TokenPair Tokens);
 
 public class SignInRequestValidator : AbstractValidator<SignInRequest>
@@ -84,5 +87,15 @@ public class AuthController(
     {
         var pair = await tokens.RefreshAsync(request.RefreshToken, ct);
         return pair is null ? Problem(statusCode: 401, title: "Refresh token is invalid or expired.") : Ok(pair);
+    }
+
+    /// <summary>Ends this phone's session: the refresh token stops working and the phone gets no more notifications.
+    /// Always 204, so it tells nothing about whether a token exists.</summary>
+    [HttpPost("sign-out")]
+    [ProducesResponseType(204)]
+    public async Task<IActionResult> EndSession(SignOutRequest request, CancellationToken ct)
+    {
+        await tokens.SignOutAsync(request.RefreshToken, request.DeviceToken, ct);
+        return NoContent();
     }
 }

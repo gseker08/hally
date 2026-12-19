@@ -484,8 +484,12 @@ class LocalDeviceNotifications implements DeviceNotifications {
     ];
   }
 
+  /// Signed out: nothing of the family stays in the tray or in Firebase's own copy of recent notifications.
   @override
-  Future<void> cancelAll() => _plugin.cancelAll();
+  Future<void> cancelAll() async {
+    await _plugin.cancelAll();
+    await const MethodChannel('hally/secure').invokeMethod<void>('forgetPushes');
+  }
 }
 
 /// iPhone: running timers as Live Activities (app.hally/live_activities, ios/Runner/LiveActivities.swift) and the

@@ -1,6 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using Hally.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Hally.Api.Tests;
 
@@ -49,6 +52,38 @@ public class AuthTests(HallyApiFactory api)
             .StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await client.PostAsJsonAsync("/api/v1/auth/refresh", new { refreshToken = next!.RefreshToken }))
             .StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Signing_out_ends_the_session_and_stops_notifications_on_that_phone_only()
+    {
+        var email = $"{Guid.NewGuid():N}@example.com";
+        async Task<(HttpClient Client, TokensBody Tokens, string Device)> Phone()
+        {
+            var client = api.CreateClient();
+            var auth = (await (await client.PostAsJsonAsync("/api/v1/auth/dev", new { idToken = $"dev:{email}:R" })).Content.ReadFromJsonAsync<AuthBody>())!;
+            client.DefaultRequestHeaders.Authorization = new("Bearer", auth.Tokens.AccessToken);
+            var device = $"dev-{Guid.NewGuid():N}";
+            (await client.PutAsJsonAsync("/api/v1/me/devices", new { platform = "android", token = device })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+            return (client, auth.Tokens, device);
+        }
+
+        var first = await Phone();
+        var second = await Phone();
+        var anonymous = api.CreateClient();
+
+        // No access token needed: it may have run out, or the phone was offline when the person signed out.
+        (await anonymous.PostAsJsonAsync("/api/v1/auth/sign-out", new { refreshToken = first.Tokens.RefreshToken, deviceToken = first.Device }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await anonymous.PostAsJsonAsync("/api/v1/auth/sign-out", new { refreshToken = "unknown", deviceToken = second.Device }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        using var scope = api.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<HallyDbContext>();
+        (await db.Devices.Where(d => d.Token == first.Device || d.Token == second.Device).Select(d => d.Token).ToListAsync())
+            .Should().Equal([second.Device], "only the phone that signed out stops, and only its own session can do that");
+        (await anonymous.PostAsJsonAsync("/api/v1/auth/refresh", new { refreshToken = second.Tokens.RefreshToken })).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await anonymous.PostAsJsonAsync("/api/v1/auth/refresh", new { refreshToken = first.Tokens.RefreshToken })).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
     [Fact]

@@ -69,7 +69,10 @@ public class PregnancyHelpService(HallyDbContext db, NotificationPublisher publi
         var help = new PregnancyHelp(familyId, id, request.Text, request.Day, userId, clock.GetUtcNow());
         db.PregnancyHelps.Add(help);
         var by = await NameAsync(userId, ct) ?? "";
-        foreach (var to in Viewers(p).Where(v => v != userId))
+        var viewers = Viewers(p).Where(v => v != userId).ToList();
+        viewers = await db.FamilyMembers.AsNoTracking().WithAccess(clock.GetUtcNow()).Where(m => m.FamilyId == familyId && viewers.Contains(m.UserId))
+            .Select(m => m.UserId).ToListAsync(ct);
+        foreach (var to in viewers)
         {
             var locale = await db.Users.AsNoTracking().Where(u => u.Id == to).Select(u => u.Locale).FirstAsync(ct);
             await publisher.AddAsync(to, familyId, NotificationKind.PregnancyHelp, Texts.Get(locale, "pregnancy.help.added.title", ("by", by)), Line(help),

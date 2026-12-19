@@ -248,7 +248,7 @@ public class ShoppingController(HallyDbContext db, IHubContext<ChatHub, IChatCli
             var name = await db.Users.AsNoTracking().Where(u => u.Id == me).Select(u => u.DisplayName).FirstAsync(ct);
             var first = name.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? name;
             var openCount = await db.ShoppingItems.CountAsync(i => i.FamilyId == familyId && i.CheckedAt == null, ct);
-            var others = await db.FamilyMembers.AsNoTracking().Where(m => m.FamilyId == familyId && m.UserId != me)
+            var others = await db.FamilyMembers.AsNoTracking().WithAccess(clock.GetUtcNow()).Where(m => m.FamilyId == familyId && m.UserId != me)
                 .Join(db.Users.AsNoTracking(), m => m.UserId, u => u.Id, (m, u) => new { u.Id, u.Locale }).ToListAsync(ct);
             var ids = others.Select(o => o.Id).ToList();
             var devices = await db.Devices.AsNoTracking().Where(d => ids.Contains(d.UserId)).ToListAsync(ct);

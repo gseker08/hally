@@ -256,15 +256,17 @@ class PushController {
   }
 
   /// Call before signing out, while the session is still valid, so this device stops getting that user's pushes.
-  Future<void> unregister() async {
-    final token = _token;
-    if (token == null) return;
+  /// Returns the phone's token, so the sign-out can name it again (and send it later when there is no internet now).
+  Future<String?> unregister() async {
+    final token = _token ?? await _messaging.token().timeout(const Duration(seconds: 2)).catchError((Object _) => null);
+    if (token == null) return null;
     _token = null;
     try {
       await _api.dio.delete<void>('/api/v1/me/devices', queryParameters: {'token': token}).timeout(const Duration(seconds: 5));
     } catch (_) {
-      // Best effort: a token the server still has is cleaned up when FCM reports it unregistered.
+      // The sign-out that follows sends it again.
     }
+    return token;
   }
 
   static String get _platform => !kIsWeb && Platform.isIOS ? 'ios' : 'android';

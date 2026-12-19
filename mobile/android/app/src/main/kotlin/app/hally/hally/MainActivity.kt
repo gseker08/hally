@@ -51,6 +51,10 @@ class MainActivity : FlutterFragmentActivity() {
                 if (call.arguments == true) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 result.success(null)
+            } else if (call.method == "forgetPushes") {
+                // Sign-out: the Firebase plugin keeps the texts of the last notifications (medicine names, plans) here.
+                getSharedPreferences("io.flutter.plugins.firebase.messaging", MODE_PRIVATE).edit().clear().apply()
+                result.success(null)
             } else {
                 result.notImplemented()
             }

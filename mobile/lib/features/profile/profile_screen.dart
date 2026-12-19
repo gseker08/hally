@@ -166,8 +166,8 @@ class ProfileScreen extends ConsumerWidget {
               icon: const Icon(HallyIcons.signOut),
               label: Text(l10n.signOut),
               onPressed: () async {
-                await ref.read(pushControllerProvider)?.unregister();
-                await ref.read(authRepositoryProvider).signOut();
+                final device = await ref.read(pushControllerProvider)?.unregister();
+                await ref.read(authRepositoryProvider).signOut(deviceToken: device);
                 ref.invalidate(meProvider);
               },
             ),

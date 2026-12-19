@@ -43,6 +43,40 @@ class SecureTokenStorage implements TokenStorage {
   }
 }
 
+/// A sign-out the server has not heard of yet (no internet at that moment). It is sent at the next start or sign-in, so
+/// the old session ends and this phone stops getting that person's notifications.
+abstract interface class PendingSignOutStore {
+  Future<({String refreshToken, String? deviceToken})?> read();
+  Future<void> write(String refreshToken, String? deviceToken);
+  Future<void> clear();
+}
+
+class SecurePendingSignOutStore implements PendingSignOutStore {
+  SecurePendingSignOutStore([FlutterSecureStorage? storage]) : _storage = storage ?? hallySecureStorage;
+
+  static const _sessionKey = 'hally.sign_out.session';
+  static const _deviceKey = 'hally.sign_out.device';
+  final FlutterSecureStorage _storage;
+
+  @override
+  Future<({String refreshToken, String? deviceToken})?> read() async {
+    final refresh = await _storage.read(key: _sessionKey);
+    return refresh == null ? null : (refreshToken: refresh, deviceToken: await _storage.read(key: _deviceKey));
+  }
+
+  @override
+  Future<void> write(String refreshToken, String? deviceToken) async {
+    await _storage.write(key: _deviceKey, value: deviceToken);
+    await _storage.write(key: _sessionKey, value: refreshToken);
+  }
+
+  @override
+  Future<void> clear() async {
+    await _storage.delete(key: _sessionKey);
+    await _storage.delete(key: _deviceKey);
+  }
+}
+
 /// The keychain/keystore Hally uses. On iPhone the items stay readable after the first unlock since a restart, so
 /// lock-screen buttons (Durdur, Verdim) and widgets can call the API while the phone is locked. They never leave
 /// this device (no iCloud Keychain sync, not in backups restored to another phone).
