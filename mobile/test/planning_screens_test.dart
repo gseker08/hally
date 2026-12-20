@@ -62,8 +62,9 @@ class _FakePlanning implements PlanningRepository {
       state == 'Done' ? done.where((t) => t.state == 'Done').toList() : List.of(open);
 
   @override
-  Future<TaskItem> createTask(String familyId, {required String title, DateTime? dueDate, List<String> childIds = const [], String? assigneeUserId}) async {
-    final t = TaskItem(id: 'n${open.length}', title: title, allDay: dueDate != null, dueAt: dueDate, state: 'Open', childIds: childIds);
+  Future<TaskItem> createTask(String familyId,
+      {required String title, DateTime? dueDate, bool allDay = true, List<String> childIds = const [], String? assigneeUserId}) async {
+    final t = TaskItem(id: 'n${open.length}', title: title, allDay: dueDate != null && allDay, dueAt: dueDate, state: 'Open', childIds: childIds);
     open.add(t);
     return t;
   }
@@ -209,6 +210,49 @@ void main() {
     await tester.tap(find.text('Kaydet'));
     await tester.pumpAndSettle();
     expect(repo.open.last.childIds, unorderedEquals(['c1', 'c2']));
+  });
+
+  testWidgets('tasks: a new task can get a time and a reminder', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final repo = _FakePlanning();
+    final reminders = _FakeReminders();
+    await tester.pumpWidget(_app(
+        const TasksScreen(), [planningRepositoryProvider.overrideWithValue(repo), notificationsRepositoryProvider.overrideWithValue(reminders)]));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('tasks.add')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('task.title')), 'Spor çantası');
+    // No day, no time: the time row comes once a day is picked.
+    expect(find.byKey(const Key('task.time')), findsNothing);
+    await tester.tap(find.byKey(const Key('task.date')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tamam'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('task.reminder')), findsNothing, reason: 'an all-day task has no reminder choice');
+    await tester.tap(find.byKey(const Key('task.time')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('timePicker.quick.1700')));
+    await tester.pumpAndSettle();
+    expect(find.text('17:00'), findsOneWidget);
+    expect(find.byKey(const Key('task.reminder')), findsOneWidget);
+    await tester.tap(find.text('Kaydet'));
+    await tester.pumpAndSettle();
+
+    final task = repo.open.last;
+    expect(task.allDay, isFalse);
+    expect((task.dueAt!.hour, task.dueAt!.minute), (17, 0));
+    if (task.dueAt!.isAfter(DateTime.now())) {
+      final (target, id, fireAt) = reminders.reminders.single;
+      expect((target, id), ('Task', task.id));
+      expect(fireAt.isAfter(task.dueAt!), isFalse);
+    } else {
+      // Today's 17:00 has already passed while the test runs: say so instead of failing silently.
+      expect(reminders.reminders, isEmpty);
+      expect(find.text('Görevin saati geçtiği için hatırlatma kurulmadı'), findsOneWidget);
+    }
   });
 
   testWidgets('tasks: completing an open task moves it to done', (tester) async {

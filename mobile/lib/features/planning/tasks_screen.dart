@@ -10,6 +10,8 @@ import '../../l10n/gen/app_localizations.dart';
 import '../elder/elder.dart';
 import '../family/children.dart';
 import '../family/family_repository.dart';
+import '../../core/design/time_picker.dart';
+import '../notifications/notifications_repository.dart';
 import '../notifications/reminder_sheet.dart';
 import '../points/cherry_chores_today.dart';
 import '../points/points_repository.dart' show pointsBoardProvider;
@@ -272,33 +274,55 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
     final children = ref.read(familyProvider(familyId)).value?.children ?? const <ChildProfile>[];
     final filtered = ref.read(childFilterProvider) ?? (children.length == 1 ? children.first.id : null);
     final suggest = ref.read(editModeProvider) == EditMode.suggest;
-    final result = await showDialog<(String, DateTime?, List<String>)>(
+    final result = await showDialog<_NewTask>(
       context: context,
       builder: (_) => _TaskDialog(children: children, initialChildIds: {if (filtered != null) filtered}, suggest: suggest),
     );
     if (result == null || !mounted) return;
-    final (title, due, childIds) = result;
+    final (:title, :date, :time, :childIds, :reminder) = result;
+    // With a time the task is due at that minute; without one it is due on the day.
+    final due = date == null || time == null ? date : DateTime(date.year, date.month, date.day, time.hour, time.minute);
+    final allDay = time == null;
     if (suggest) {
       // A caregiver's task waits for a parent; it becomes a real task once approved.
       await sendSuggestion(context, ref, familyId, ChangeKind.taskCreate, body: {
         'task': {
           'title': title,
-          'dueAt': due == null ? null : DateTime(due.year, due.month, due.day).toUtc().toIso8601String(),
-          'allDay': due != null,
+          'dueAt': due == null ? null : (allDay ? DateTime(due.year, due.month, due.day) : due).toUtc().toIso8601String(),
+          'allDay': due != null && allDay,
           'childIds': childIds,
         },
       });
       return;
     }
     try {
-      await ref.read(planningRepositoryProvider).createTask(familyId, title: title, dueDate: due, childIds: childIds);
+      final task = await ref.read(planningRepositoryProvider).createTask(familyId, title: title, dueDate: due, allDay: allDay, childIds: childIds);
       ref.invalidate(tasksProvider((familyId, 'Open')));
       ref.invalidate(todayProvider(familyId));
+      if (due != null && !allDay && reminder != null) await _remind(messenger, l10n, familyId, task.id, reminder, due);
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
     }
   }
+
+  /// The reminder picked with a new task. Best effort: the task is already saved.
+  Future<void> _remind(
+      ScaffoldMessengerState messenger, AppLocalizations l10n, String familyId, String taskId, ReminderPreset preset, DateTime dueAt) async {
+    final fireAt = eventReminderTime(preset, dueAt, DateTime.now());
+    if (fireAt == null) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.taskReminderSkipped)));
+      return;
+    }
+    try {
+      await ref.read(notificationsRepositoryProvider).createReminder(familyId, target: 'Task', targetId: taskId, fireAt: fireAt, forEveryone: false);
+      messenger.showSnackBar(SnackBar(content: Text(l10n.eventReminderSet(DateFormat.Hm().format(fireAt)))));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.taskReminderFailed)));
+    }
+  }
 }
+
+typedef _NewTask = ({String title, DateTime? date, TimeOfDay? time, List<String> childIds, ReminderPreset? reminder});
 
 /// Owns its controller so it is disposed only after the dialog's exit animation.
 class _TaskDialog extends StatefulWidget {
@@ -317,6 +341,10 @@ class _TaskDialog extends StatefulWidget {
 class _TaskDialogState extends State<_TaskDialog> {
   final _title = TextEditingController();
   DateTime? _due;
+  TimeOfDay? _time;
+  // A task with a time gets a reminder by default, like a new event; "Hatırlatma yok" turns it off.
+  ReminderPreset? _reminder = ReminderPreset.fifteenBefore;
+  static const _reminderChoices = <ReminderPreset?>[null, ReminderPreset.atStart, ReminderPreset.fifteenBefore, ReminderPreset.hourBefore];
   late Set<String> _childIds = widget.initialChildIds;
 
   @override
@@ -338,9 +366,21 @@ class _TaskDialogState extends State<_TaskDialog> {
         children: [
           TextField(key: const Key('task.title'), controller: _title, autofocus: true, maxLength: 200),
           ListTile(
+            key: const Key('task.date'),
             contentPadding: EdgeInsets.zero,
             leading: const Icon(HallyIcons.calendarBlank),
             title: Text(_due == null ? l10n.taskNoDate : DateFormat.yMMMEd(locale).format(_due!)),
+            trailing: _due == null
+                ? null
+                : IconButton(
+                    key: const Key('task.clearDate'),
+                    tooltip: l10n.taskClearDate,
+                    icon: const Icon(HallyIcons.x),
+                    onPressed: () => setState(() {
+                      _due = null;
+                      _time = null;
+                    }),
+                  ),
             onTap: () async {
               final picked = await showDatePicker(
                 context: context,
@@ -351,6 +391,50 @@ class _TaskDialogState extends State<_TaskDialog> {
               if (picked != null) setState(() => _due = picked);
             },
           ),
+          // The time comes after the day, as in the task and event editors.
+          if (_due != null)
+            ListTile(
+              key: const Key('task.time'),
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(HallyIcons.clock),
+              title: Text(_time?.format(context) ?? l10n.reviewAllDay),
+              trailing: _time == null
+                  ? null
+                  : IconButton(
+                      key: const Key('task.allDay'),
+                      tooltip: l10n.reviewAllDay,
+                      icon: const Icon(HallyIcons.x),
+                      onPressed: () => setState(() => _time = null),
+                    ),
+              onTap: () async {
+                final picked = await showHallyTimePicker(context: context, initialTime: _time ?? const TimeOfDay(hour: 9, minute: 0));
+                if (picked != null) setState(() => _time = picked);
+              },
+            ),
+          // A caregiver's suggestion is not a task yet, so it cannot carry a reminder.
+          if (_due != null && _time != null && !widget.suggest)
+            Padding(
+              padding: const EdgeInsets.only(top: HallySpace.sm),
+              child: DropdownButtonFormField<ReminderPreset?>(
+                key: const Key('task.reminder'),
+                isExpanded: true,
+                initialValue: _reminder,
+                decoration: InputDecoration(labelText: l10n.reminderTitle, prefixIcon: const Icon(HallyIcons.alarm)),
+                items: [
+                  for (final r in _reminderChoices)
+                    DropdownMenuItem(
+                      value: r,
+                      child: Text(switch (r) {
+                        null => l10n.reminderNone,
+                        ReminderPreset.atStart => l10n.reminderAtStart,
+                        ReminderPreset.hourBefore => l10n.reminderHourBefore,
+                        _ => l10n.reminder15Before,
+                      }),
+                    ),
+                ],
+                onChanged: (r) => setState(() => _reminder = r),
+              ),
+            ),
           ChildPicker(children: widget.children, selected: _childIds, onChanged: (ids) => setState(() => _childIds = ids)),
         ],
       ),
@@ -361,7 +445,13 @@ class _TaskDialogState extends State<_TaskDialog> {
           onPressed: () {
             final title = _title.text.trim();
             if (title.isEmpty) return;
-            Navigator.pop(context, (title, _due, _childIds.toList()));
+            Navigator.pop<_NewTask>(context, (
+              title: title,
+              date: _due,
+              time: _due == null ? null : _time,
+              childIds: _childIds.toList(),
+              reminder: _time != null && !widget.suggest ? _reminder : null,
+            ));
           },
           child: Text(widget.suggest ? l10n.changeSend : l10n.eventSave),
         ),

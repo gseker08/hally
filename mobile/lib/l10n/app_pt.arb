@@ -200,6 +200,8 @@
   "eventReminderSet": "Lembrete para {time}",
   "eventReminderSkipped": "Sem lembrete: o evento já começou",
   "eventReminderFailed": "Evento salvo, mas não foi possível criar o lembrete",
+  "taskReminderSkipped": "O horário da tarefa já passou, então nenhum lembrete foi criado",
+  "taskReminderFailed": "Tarefa salva, mas não foi possível criar o lembrete",
   "notificationsTitle": "Notificações",
   "notificationsEmpty": "Nenhuma notificação ainda",
   "notificationsEmptyBody": "Seus lembretes e resumos da noite aparecem aqui.",

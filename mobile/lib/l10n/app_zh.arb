@@ -200,6 +200,8 @@
   "eventReminderSet": "已设置 {time} 的提醒",
   "eventReminderSkipped": "未设置提醒：日程已经开始",
   "eventReminderFailed": "日程已保存，但提醒设置失败",
+  "taskReminderSkipped": "任务时间已过，未设置提醒",
+  "taskReminderFailed": "任务已保存，但提醒设置失败",
   "notificationsTitle": "通知",
   "notificationsEmpty": "暂无通知",
   "notificationsEmptyBody": "你的提醒和晚间总结会显示在这里。",

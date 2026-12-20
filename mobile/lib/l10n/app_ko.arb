@@ -200,6 +200,8 @@
   "eventReminderSet": "{time}에 알림 설정",
   "eventReminderSkipped": "알림 없음: 일정이 이미 시작됐어요",
   "eventReminderFailed": "일정은 저장했지만 알림을 설정하지 못했어요",
+  "taskReminderSkipped": "할 일 시간이 지나서 알림을 설정하지 않았어요",
+  "taskReminderFailed": "할 일은 저장했지만 알림을 설정하지 못했어요",
   "notificationsTitle": "알림",
   "notificationsEmpty": "아직 알림이 없어요",
   "notificationsEmptyBody": "알림과 저녁 요약이 여기에 표시돼요.",

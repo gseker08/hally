@@ -200,6 +200,8 @@
   "eventReminderSet": "Reminder set for {time}",
   "eventReminderSkipped": "No reminder: the event has already started",
   "eventReminderFailed": "Event saved, but the reminder couldn't be set",
+  "taskReminderSkipped": "The task's time has passed, so no reminder was set",
+  "taskReminderFailed": "Task saved, but the reminder couldn't be set",
   "notificationsTitle": "Notifications",
   "notificationsEmpty": "No notifications yet",
   "notificationsEmptyBody": "Your reminders and evening summaries show up here.",

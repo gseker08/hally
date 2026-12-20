@@ -200,6 +200,8 @@
   "eventReminderSet": "{time}にリマインダーを設定しました",
   "eventReminderSkipped": "リマインダーなし：予定はすでに始まっています",
   "eventReminderFailed": "予定は保存しましたが、リマインダーを設定できませんでした",
+  "taskReminderSkipped": "タスクの時刻を過ぎているため、リマインダーは設定されませんでした",
+  "taskReminderFailed": "タスクは保存しましたが、リマインダーを設定できませんでした",
   "notificationsTitle": "通知",
   "notificationsEmpty": "まだ通知はありません",
   "notificationsEmptyBody": "リマインダーや夜のまとめがここに表示されます。",

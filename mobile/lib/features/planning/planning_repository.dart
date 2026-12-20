@@ -153,7 +153,9 @@ abstract interface class PlanningRepository {
   Future<void> completeTask(String familyId, String taskId);
   Future<void> reopenTask(String familyId, String taskId);
   Future<List<TaskItem>> tasks(String familyId, {required String state});
-  Future<TaskItem> createTask(String familyId, {required String title, DateTime? dueDate, List<String> childIds = const [], String? assigneeUserId});
+  /// [dueDate] is a day when [allDay] is true, otherwise the exact local time the task is due.
+  Future<TaskItem> createTask(String familyId,
+      {required String title, DateTime? dueDate, bool allDay = true, List<String> childIds = const [], String? assigneeUserId});
 
   /// Saves edits to an open or done task. Every field is sent, so pass the unchanged ones through.
   Future<TaskItem> updateTask(String familyId, String taskId,
@@ -222,12 +224,15 @@ class ApiPlanningRepository implements PlanningRepository {
       });
 
   @override
-  Future<TaskItem> createTask(String familyId, {required String title, DateTime? dueDate, List<String> childIds = const [], String? assigneeUserId}) =>
+  Future<TaskItem> createTask(String familyId,
+      {required String title, DateTime? dueDate, bool allDay = true, List<String> childIds = const [], String? assigneeUserId}) =>
       _guard(() async {
         final res = await _api.dio.post<Map<String, dynamic>>('/api/v1/families/$familyId/tasks', data: {
           'title': title,
-          'dueAt': dueDate == null ? null : DateTime(dueDate.year, dueDate.month, dueDate.day).toUtc().toIso8601String(),
-          'allDay': dueDate != null,
+          'dueAt': dueDate == null
+              ? null
+              : (allDay ? DateTime(dueDate.year, dueDate.month, dueDate.day) : dueDate).toUtc().toIso8601String(),
+          'allDay': dueDate != null && allDay,
           'childIds': childIds,
           if (assigneeUserId != null) 'assigneeUserId': assigneeUserId,
         });

@@ -70,7 +70,8 @@ class _Plan extends Fake implements PlanningRepository {
   final created = <(String, List<String>, String?)>[];
 
   @override
-  Future<TaskItem> createTask(String familyId, {required String title, DateTime? dueDate, List<String> childIds = const [], String? assigneeUserId}) async {
+  Future<TaskItem> createTask(String familyId,
+      {required String title, DateTime? dueDate, bool allDay = true, List<String> childIds = const [], String? assigneeUserId}) async {
     created.add((title, childIds, assigneeUserId));
     return TaskItem(id: 't1', title: title, allDay: true, state: 'Open', childIds: childIds);
   }

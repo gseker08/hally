@@ -200,6 +200,8 @@
   "eventReminderSet": "Erinnerung für {time} gesetzt",
   "eventReminderSkipped": "Keine Erinnerung: Der Termin hat schon begonnen",
   "eventReminderFailed": "Termin gespeichert, aber die Erinnerung konnte nicht gesetzt werden",
+  "taskReminderSkipped": "Die Zeit der Aufgabe ist vorbei, daher wurde keine Erinnerung gesetzt",
+  "taskReminderFailed": "Aufgabe gespeichert, aber die Erinnerung konnte nicht gesetzt werden",
   "notificationsTitle": "Mitteilungen",
   "notificationsEmpty": "Noch keine Mitteilungen",
   "notificationsEmptyBody": "Deine Erinnerungen und Abendübersichten erscheinen hier.",
