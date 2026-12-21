@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import '../family/family_photos.dart';
 import '../../core/analytics/analytics.dart';
 import '../../core/auth/auth_repository.dart';
+import '../../core/design/time_picker.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -185,7 +186,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     }
     final (_, suggested) = _suggestion(p);
     final parts = suggested.split(':');
-    final picked = await showTimePicker(context: context, initialTime: TimeOfDay(hour: int.parse(parts[0]), minute: int.parse(parts[1])));
+    final picked = await showHallyTimePicker(context: context, initialTime: TimeOfDay(hour: int.parse(parts[0]), minute: int.parse(parts[1])));
     if (picked != null) {
       setState(() => _edit(p.id).time = '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}');
     }

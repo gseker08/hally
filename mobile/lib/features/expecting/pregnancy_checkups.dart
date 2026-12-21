@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../core/api/api_client.dart';
 import '../../core/auth/auth_repository.dart';
 import '../../core/design/icons.dart';
+import '../../core/design/time_picker.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -678,7 +679,7 @@ class _CheckupFormState extends ConsumerState<_CheckupForm> {
                     subtitle: Text(_time == null ? '--:--' : _time!.format(context),
                         style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
                     onTap: () async {
-                      final t = await showTimePicker(context: context, initialTime: _time ?? const TimeOfDay(hour: 9, minute: 0));
+                      final t = await showHallyTimePicker(context: context, initialTime: _time ?? const TimeOfDay(hour: 9, minute: 0));
                       if (t != null) setState(() => _time = t);
                     },
                   ),
