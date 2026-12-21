@@ -253,7 +253,7 @@ class _TimeChip extends StatelessWidget {
         label: Text(at == null ? l10n.feedingNow : _hm(context, at!)),
         onPressed: () async {
           final now = DateTime.now();
-          final t = await showHallyTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(at ?? now), title: l10n.feedingTime);
+          final t = await showHallyTimePicker(minuteStep: 1, context: context, initialTime: TimeOfDay.fromDateTime(at ?? now), title: l10n.feedingTime);
           if (t == null) return;
           var picked = DateTime(now.year, now.month, now.day, t.hour, t.minute);
           // A time later than now means last night.

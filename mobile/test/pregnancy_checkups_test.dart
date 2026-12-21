@@ -346,7 +346,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('checkupForm.time')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Tamam'));
+    await tester.tap(find.byKey(const Key('timePicker.done')));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const Key('checkupForm.save')));
     await tester.tap(find.byKey(const Key('checkupForm.save')));
@@ -497,6 +497,11 @@ void main() {
       await tester.enterText(find.byKey(const Key('checkupForm.doctor')), 'Dr. Kaya');
       await tester.pumpAndSettle();
       await _shot(tester, '3-kontrol-ekle$suffix');
+      await tester.tap(find.byKey(const Key('checkupForm.time')));
+      await tester.pumpAndSettle();
+      await _shot(tester, '3-kontrol-saati$suffix');
+      Navigator.of(tester.element(find.byKey(const Key('timePicker.done')))).pop();
+      await tester.pumpAndSettle();
       Navigator.of(tester.element(find.byKey(const Key('checkupForm.save')))).pop();
       await tester.pumpAndSettle();
 

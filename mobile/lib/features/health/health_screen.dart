@@ -590,7 +590,7 @@ class _AppointmentSheetState extends _SheetState<_AppointmentSheet> {
         onTap: () async {
           final day = await showDatePicker(context: context, initialDate: _at, firstDate: DateTime(now.year, now.month, now.day), lastDate: now.add(const Duration(days: 400)));
           if (day == null || !context.mounted) return;
-          final time = await showHallyTimePicker(minuteStep: 1, context: context, initialTime: TimeOfDay.fromDateTime(_at));
+          final time = await showHallyTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(_at));
           if (time == null) return;
           setState(() => _at = DateTime(day.year, day.month, day.day, time.hour, time.minute));
         },
