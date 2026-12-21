@@ -200,6 +200,8 @@
   "eventReminderSet": "{time} के लिए रिमाइंडर सेट",
   "eventReminderSkipped": "कोई रिमाइंडर नहीं: इवेंट शुरू हो चुका है",
   "eventReminderFailed": "इवेंट सहेजा गया, पर रिमाइंडर सेट नहीं हो सका",
+  "taskReminderSkipped": "काम का समय निकल चुका है, इसलिए रिमाइंडर सेट नहीं हुआ",
+  "taskReminderFailed": "काम सहेजा गया, पर रिमाइंडर सेट नहीं हो सका",
   "notificationsTitle": "सूचनाएँ",
   "notificationsEmpty": "अभी कोई सूचना नहीं",
   "notificationsEmptyBody": "आपके रिमाइंडर और शाम के सारांश यहाँ दिखेंगे।",

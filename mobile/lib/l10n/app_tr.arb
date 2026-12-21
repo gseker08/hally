@@ -322,6 +322,8 @@
   },
   "eventReminderSkipped": "Etkinliğin saati geçtiği için hatırlatma kurulmadı",
   "eventReminderFailed": "Etkinlik kaydedildi ama hatırlatma kurulamadı",
+  "taskReminderSkipped": "Görevin saati geçtiği için hatırlatma kurulmadı",
+  "taskReminderFailed": "Görev kaydedildi ama hatırlatma kurulamadı",
   "notificationsTitle": "Bildirimler",
   "notificationsEmpty": "Henüz bildirim yok",
   "notificationsEmptyBody": "Kurduğun hatırlatmalar ve akşam özetleri burada görünür.",
