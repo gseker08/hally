@@ -16,7 +16,7 @@ public record ChildItemBody(Guid Id, string Kind, string Title, int Cherries, st
 public record ChildRewardBody(Guid Id, string Title, int Cost, int? ScreenMinutes);
 public record ChildScreenStatusBody(DateOnly Day, int? GoalMinutes, int BonusMinutes, int? LimitMinutes, int UsedSeconds, bool Locked);
 
-public record DeviceScreenBody(int Devices, DateTimeOffset? LastReportAt);
+public record DeviceScreenBody(int Devices, DateTimeOffset? LastReportAt, int IosDevices = 0);
 public record AppRuleBody(string Package, string Rule);
 public record AppRulesBody(List<AppRuleBody> Rules);
 public record WebRulesBody(bool Safe, bool AllowListOnly, List<string> Blocked, List<string> Allowed);
@@ -28,7 +28,7 @@ public record ChildHomeBody(ChildProfileBody Child, string FamilyName, int Balan
     bool RequireApproval, List<ChildItemBody> Today, List<ChildRewardBody> Rewards, ChildScreenStatusBody Screen, string? TodayMood = null,
     int Earned = 0, List<string>? Badges = null);
 public record ClaimBody(Guid Id, Guid ChildId, string ChildName, string Kind, string Title, int Cherries, DateOnly Day);
-public record ChildDeviceBody(Guid Id, string? Name);
+public record ChildDeviceBody(Guid Id, string? Name, string? Platform = null);
 
 [Collection(ApiCollection.Name)]
 public class ChildModeTests(HallyApiFactory api)
@@ -57,6 +57,30 @@ public class ChildModeTests(HallyApiFactory api)
         var kid = api.CreateClient();
         kid.DefaultRequestHeaders.Add("X-Hally-Child", paired.Token);
         return (parent, family.Id, child.Id, kid, paired.Token);
+    }
+
+    [Fact]
+    public async Task The_parents_see_an_ipad_whose_controls_are_android_only()
+    {
+        var (parent, familyId, childId, kid, _) = await PairedAsync();
+        var f = $"/api/v1/families/{familyId}";
+
+        // An app from before the header: platform unknown, no note.
+        (await kid.GetAsync("/api/v1/child/home")).EnsureSuccessStatusCode();
+        (await parent.GetFromJsonAsync<List<ChildDeviceBody>>($"{f}/children/{childId}/devices"))!.Single().Platform.Should().BeNull();
+
+        kid.DefaultRequestHeaders.Add("X-Hally-Platform", "ios");
+        (await kid.GetAsync("/api/v1/child/home")).EnsureSuccessStatusCode();
+        (await parent.GetFromJsonAsync<List<ChildDeviceBody>>($"{f}/children/{childId}/devices"))!.Single().Platform.Should().Be("ios");
+        var screen = (await parent.GetFromJsonAsync<DeviceScreenBody>($"{f}/children/{childId}/device-screen"))!;
+        screen.Devices.Should().Be(1);
+        screen.IosDevices.Should().Be(1);
+
+        // Anything else is ignored.
+        kid.DefaultRequestHeaders.Remove("X-Hally-Platform");
+        kid.DefaultRequestHeaders.Add("X-Hally-Platform", "windows");
+        (await kid.GetAsync("/api/v1/child/home")).EnsureSuccessStatusCode();
+        (await parent.GetFromJsonAsync<List<ChildDeviceBody>>($"{f}/children/{childId}/devices"))!.Single().Platform.Should().Be("ios");
     }
 
     [Fact]

@@ -3493,5 +3493,17 @@
   "checkupsCalendarOn": "Termine zum Handykalender hinzugefügt",
   "checkupsCalendarOff": "Termine aus dem Handykalender entfernt",
   "checkupsCalendarNoAccess": "Ohne Kalenderzugriff geht das nicht. Du kannst ihn Hally in den Handy-Einstellungen erlauben.",
-  "calendarCheckupOf": "Schwangerschaftstermin · {name}"
+  "calendarCheckupOf": "Schwangerschaftstermin · {name}",
+  "childIosNoteTitle": "Auf iPad und iPhone noch nicht verfügbar",
+  "childIosNoteBody": "App- und Seitensperre sowie die Zeitsperre funktionieren vorerst nur auf Android-Handys und -Tablets. Apple erlaubt Hally noch nicht, Apps auf iPad oder iPhone zu sehen oder zu schließen.",
+  "childIosNoteHow": "Wie schränke ich ein iPad ein?",
+  "childIosHowTitle": "Mit Apples Bildschirmzeit",
+  "childIosHowBody": "Bis Hally das auf dem iPad kann, hilft die Bildschirmzeit auf dem iPad deines Kindes:",
+  "childIosStep1": "Öffne auf dem iPad deines Kindes Einstellungen > Bildschirmzeit und lege einen Bildschirmzeit-Code fest, den dein Kind nicht kennt.",
+  "childIosStep2": "Beschränkungen > Inhaltsbeschränkungen > Webinhalte > Websites für Erwachsene beschränken: Füge die Seiten (z. B. youtube.com) unter \"Nie erlauben\" hinzu.",
+  "childIosStep3": "App-Limits > Limit hinzufügen, um einer App (z. B. YouTube) eine tägliche Zeit zu geben.",
+  "childIosStep4": "Aktiviere Auszeit für Nacht- oder Lernzeiten.",
+  "childIosHowNote": "Menünamen können je nach iPadOS-Version leicht abweichen.",
+  "screenDeviceIos": "Noch keine Zeitsperre auf dem iPad",
+  "screenDeviceIosBody": "Die Zeitsperre funktioniert vorerst nur auf Android. Nutze auf dem iPad Einstellungen > Bildschirmzeit."
 }

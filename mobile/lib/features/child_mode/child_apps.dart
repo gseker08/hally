@@ -13,6 +13,7 @@ import '../family/children.dart';
 import '../screen_time/screen_time_repository.dart' show formatScreenDuration;
 import '../billing/paywall_screen.dart';
 import 'package:hally/core/design/icons.dart';
+import 'child_mode_repository.dart' show childDevicesProvider;
 
 /// What the parents decided for one app on a child's devices.
 enum AppRule {
@@ -182,19 +183,124 @@ class ChildAppsScreen extends StatelessWidget {
               title: Text(child == null ? l10n.childControlTitle : '${child.firstName} · ${l10n.childControlTitle}'),
               bottom: TabBar(tabs: [Tab(key: const Key('control.apps'), text: l10n.childAppsTitle), Tab(key: const Key('control.web'), text: l10n.childWebTab)]),
             ),
-            body: familyId == null ? const HallyLoading() : TabBarView(children: [_AppsTab(familyId: familyId, childId: childId), _SitesTab(familyId: familyId, childId: childId)]),
+            body: familyId == null
+                ? const HallyLoading()
+                : TabBarView(children: [
+                    _AppsTab(familyId: familyId, childId: childId, ios: _hasIos(ref, familyId)),
+                    _SitesTab(familyId: familyId, childId: childId, ios: _hasIos(ref, familyId)),
+                  ]),
           );
         },
       ),
     );
   }
+
+  /// One of the child's paired devices is an iPad or iPhone.
+  bool _hasIos(WidgetRef ref, String familyId) => ref.watch(childDevicesProvider((familyId, childId))).value?.any((d) => d.isIos) ?? false;
+}
+
+/// Says plainly that these controls don't work on an iPad or iPhone yet, and how to do it with Apple's Screen Time.
+class ChildIosNote extends StatelessWidget {
+  const ChildIosNote({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final brightness = theme.brightness;
+    final ink = HallyColors.readableOn(HallyColors.apricot, brightness);
+    return Container(
+      key: const Key('control.iosNote'),
+      margin: const EdgeInsets.only(bottom: HallySpace.sm),
+      padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.sm, HallySpace.xs),
+      decoration: BoxDecoration(color: HallyColors.softOf(HallyColors.apricot, brightness), borderRadius: BorderRadius.circular(HallyRadius.lg)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(padding: const EdgeInsets.only(top: 2), child: Icon(HallyIcons.info, color: ink, size: 20)),
+              const SizedBox(width: HallySpace.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l10n.childIosNoteTitle, style: theme.textTheme.titleSmall?.copyWith(color: ink)),
+                    const SizedBox(height: 2),
+                    Text(l10n.childIosNoteBody, style: theme.textTheme.bodySmall),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton(
+              key: const Key('control.iosHow'),
+              onPressed: () => _showHow(context),
+              child: Text(l10n.childIosNoteHow, style: TextStyle(color: ink)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static void _showHow(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (context) {
+        final theme = Theme.of(context);
+        final steps = [l10n.childIosStep1, l10n.childIosStep2, l10n.childIosStep3, l10n.childIosStep4];
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(HallySpace.lg, 0, HallySpace.lg, HallySpace.lg),
+            child: Column(
+              key: const Key('control.iosSteps'),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.childIosHowTitle, style: theme.textTheme.titleLarge),
+                const SizedBox(height: HallySpace.xs),
+                Text(l10n.childIosHowBody, style: theme.textTheme.bodyMedium),
+                const SizedBox(height: HallySpace.md),
+                for (final (i, step) in steps.indexed)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: HallySpace.sm),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        CircleAvatar(
+                          radius: 13,
+                          backgroundColor: HallyColors.softOf(HallyColors.apricot, theme.brightness),
+                          child: Text('${i + 1}', style: theme.textTheme.labelMedium?.copyWith(color: HallyColors.readableOn(HallyColors.apricot, theme.brightness))),
+                        ),
+                        const SizedBox(width: HallySpace.sm),
+                        Expanded(child: Text(step, style: theme.textTheme.bodyMedium)),
+                      ],
+                    ),
+                  ),
+                Text(l10n.childIosHowNote, style: theme.textTheme.bodySmall),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
 }
 
 class _AppsTab extends ConsumerStatefulWidget {
-  const _AppsTab({required this.familyId, required this.childId});
+  const _AppsTab({required this.familyId, required this.childId, this.ios = false});
 
   final String familyId;
   final String childId;
+
+  /// Show [ChildIosNote]: the app list comes only from Android devices.
+  final bool ios;
 
   @override
   ConsumerState<_AppsTab> createState() => _AppsTabState();
@@ -225,6 +331,10 @@ class _AppsTabState extends ConsumerState<_AppsTab> {
       error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(childAppsProvider(key))),
       data: (loaded) {
         final apps = _apps ?? loaded;
+        if (apps.isEmpty && widget.ios) {
+          // Apple doesn't let Hally see an iPad's apps, so "they appear here once the lock runs" would never come true.
+          return ListView(padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.md, HallySpace.xxl), children: const [ChildIosNote()]);
+        }
         if (apps.isEmpty) {
           return HallyEmptyState(icon: HallyIcons.squaresFour, title: l10n.childAppsTitle, body: l10n.childAppsEmpty);
         }
@@ -237,6 +347,7 @@ class _AppsTabState extends ConsumerState<_AppsTab> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.md, HallySpace.xxl),
             children: [
+              if (widget.ios) const ChildIosNote(),
               Text(l10n.childAppsBody, style: theme.textTheme.bodySmall),
               const SizedBox(height: HallySpace.sm),
               for (final app in apps.where((a) => a.pending)) _NewAppCard(app: app, onDecide: (rule) => _set(familyId, app, rule)),
@@ -354,10 +465,13 @@ class _NewAppCard extends StatelessWidget {
 }
 
 class _SitesTab extends ConsumerStatefulWidget {
-  const _SitesTab({required this.familyId, required this.childId});
+  const _SitesTab({required this.familyId, required this.childId, this.ios = false});
 
   final String familyId;
   final String childId;
+
+  /// Show [ChildIosNote]: the site filter runs only on Android devices.
+  final bool ios;
 
   @override
   ConsumerState<_SitesTab> createState() => _SitesTabState();
@@ -424,6 +538,7 @@ class _SitesTabState extends ConsumerState<_SitesTab> {
             return ListView(
               padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.md, HallySpace.xxl),
               children: [
+                if (widget.ios) const ChildIosNote(),
                 Card(
                   child: Column(
                     children: [

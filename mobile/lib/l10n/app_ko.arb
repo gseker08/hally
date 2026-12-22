@@ -3493,5 +3493,17 @@
   "checkupsCalendarOn": "검진을 휴대폰 캘린더에 추가했어요",
   "checkupsCalendarOff": "검진을 휴대폰 캘린더에서 뺐어요",
   "checkupsCalendarNoAccess": "캘린더 권한이 없으면 추가할 수 없어요. 휴대폰 설정에서 Hally에 권한을 줄 수 있어요.",
-  "calendarCheckupOf": "임신 검진 · {name}"
+  "calendarCheckupOf": "임신 검진 · {name}",
+  "childIosNoteTitle": "iPad와 iPhone에서는 아직 작동하지 않아요",
+  "childIosNoteBody": "앱·사이트 차단과 시간 잠금은 현재 Android 휴대폰과 태블릿에서만 작동해요. Apple은 아직 Hally가 iPad나 iPhone의 앱을 보거나 닫는 것을 허용하지 않아요.",
+  "childIosNoteHow": "iPad는 어떻게 제한하나요?",
+  "childIosHowTitle": "Apple 스크린 타임으로 제한하기",
+  "childIosHowBody": "Hally가 iPad에서 이 기능을 지원할 때까지 아이 iPad의 스크린 타임을 사용하세요:",
+  "childIosStep1": "아이의 iPad에서 설정 > 스크린 타임을 열고 아이가 모르는 스크린 타임 암호를 설정하세요.",
+  "childIosStep2": "콘텐츠 및 개인정보 보호 제한 > 콘텐츠 제한 > 웹 콘텐츠 > 성인 웹 사이트 제한: 차단할 사이트(예: youtube.com)를 '허용 안 함'에 추가하세요.",
+  "childIosStep3": "앱 시간 제한 > 제한 추가로 앱(예: YouTube)에 하루 사용 시간을 정하세요.",
+  "childIosStep4": "밤이나 공부 시간에는 다운타임을 켜세요.",
+  "childIosHowNote": "메뉴 이름은 iPadOS 버전에 따라 조금 다를 수 있어요.",
+  "screenDeviceIos": "iPad에는 아직 시간 잠금이 없어요",
+  "screenDeviceIosBody": "시간 잠금은 현재 Android에서만 작동해요. iPad에서는 설정 > 스크린 타임을 사용하세요."
 }

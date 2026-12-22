@@ -3493,5 +3493,17 @@
   "calSyncOpenInCalendar": "Buka di kalender",
   "calSyncBusy": "{name} sedang sibuk",
   "calSyncOnlyYou": "Hanya kamu",
-  "calSyncFamilySees": "Keluarga bisa melihat"
+  "calSyncFamilySees": "Keluarga bisa melihat",
+  "childIosNoteTitle": "Belum berfungsi di iPad dan iPhone",
+  "childIosNoteBody": "Blokir aplikasi dan situs serta kunci waktu untuk saat ini hanya berfungsi di ponsel dan tablet Android. Apple belum mengizinkan Hally melihat atau menutup aplikasi di iPad atau iPhone.",
+  "childIosNoteHow": "Bagaimana membatasi iPad?",
+  "childIosHowTitle": "Gunakan Durasi Layar Apple",
+  "childIosHowBody": "Sampai Hally bisa melakukannya di iPad, Durasi Layar di iPad anak bisa membantu:",
+  "childIosStep1": "Di iPad anak, buka Pengaturan > Durasi Layar dan buat kode sandi Durasi Layar yang tidak diketahui anak.",
+  "childIosStep2": "Pembatasan Konten & Privasi > Pembatasan Konten > Konten Web > Batasi Situs Web Dewasa: tambahkan situs yang ingin diblokir (mis. youtube.com) di bawah \"Jangan Pernah Izinkan\".",
+  "childIosStep3": "Batas App > Tambah Batas untuk memberi waktu harian pada aplikasi (mis. YouTube).",
+  "childIosStep4": "Nyalakan Waktu Henti untuk malam atau jam belajar.",
+  "childIosHowNote": "Nama menu bisa sedikit berbeda tergantung versi iPadOS.",
+  "screenDeviceIos": "Belum ada kunci waktu di iPad",
+  "screenDeviceIosBody": "Kunci waktu saat ini hanya berfungsi di Android. Di iPad, gunakan Pengaturan > Durasi Layar."
 }

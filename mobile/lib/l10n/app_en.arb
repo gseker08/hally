@@ -3565,5 +3565,17 @@
   "checkupsCalendarOn": "Check-ups added to your phone calendar",
   "checkupsCalendarOff": "Check-ups removed from your phone calendar",
   "checkupsCalendarNoAccess": "I can't add them without calendar access. You can allow it for Hally in your phone settings.",
-  "calendarCheckupOf": "Pregnancy check-up · {name}"
+  "calendarCheckupOf": "Pregnancy check-up · {name}",
+  "childIosNoteTitle": "Not working on iPad and iPhone yet",
+  "childIosNoteBody": "App and site blocking and the time lock only work on Android phones and tablets for now. Apple doesn't yet let Hally see or close apps on an iPad or iPhone.",
+  "childIosNoteHow": "How do I limit an iPad?",
+  "childIosHowTitle": "Use Apple Screen Time",
+  "childIosHowBody": "Until Hally can do this on iPad, Screen Time on your child's iPad does the job:",
+  "childIosStep1": "On your child's iPad, open Settings > Screen Time and set a Screen Time passcode your child doesn't know.",
+  "childIosStep2": "Content & Privacy Restrictions > Content Restrictions > Web Content > Limit Adult Websites: add the sites you want to block (e.g. youtube.com) under \"Never Allow\".",
+  "childIosStep3": "App Limits > Add Limit to give an app (e.g. YouTube) a daily time.",
+  "childIosStep4": "Turn on Downtime for night or study hours.",
+  "childIosHowNote": "Menu names can differ slightly between iPadOS versions.",
+  "screenDeviceIos": "No time lock on iPad yet",
+  "screenDeviceIosBody": "The time lock only works on Android for now. On iPad, use Settings > Screen Time."
 }

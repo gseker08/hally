@@ -3493,5 +3493,17 @@
   "calSyncOpenInCalendar": "Abrir no calendário",
   "calSyncBusy": "{name} está ocupado(a)",
   "calSyncOnlyYou": "Só você",
-  "calSyncFamilySees": "A família pode ver"
+  "calSyncFamilySees": "A família pode ver",
+  "childIosNoteTitle": "Ainda não funciona no iPad e iPhone",
+  "childIosNoteBody": "O bloqueio de apps e sites e o limite de tempo funcionam por enquanto apenas em celulares e tablets Android. A Apple ainda não permite que o Hally veja ou feche apps no iPad ou iPhone.",
+  "childIosNoteHow": "Como limito um iPad?",
+  "childIosHowTitle": "Use o Tempo de Uso da Apple",
+  "childIosHowBody": "Até o Hally conseguir fazer isso no iPad, o Tempo de Uso no iPad da criança resolve:",
+  "childIosStep1": "No iPad da criança, abra Ajustes > Tempo de Uso e defina um código do Tempo de Uso que a criança não saiba.",
+  "childIosStep2": "Conteúdo e Privacidade > Restrições de Conteúdo > Conteúdo da Web > Limitar Sites Adultos: adicione os sites que quer bloquear (ex.: youtube.com) em \"Nunca Permitir\".",
+  "childIosStep3": "Limites de Apps > Adicionar Limite para dar um tempo diário a um app (ex.: YouTube).",
+  "childIosStep4": "Ative o Tempo Inativo para a noite ou o horário de estudo.",
+  "childIosHowNote": "Os nomes dos menus podem variar um pouco conforme a versão do iPadOS.",
+  "screenDeviceIos": "Ainda sem limite de tempo no iPad",
+  "screenDeviceIosBody": "O limite de tempo só funciona no Android por enquanto. No iPad, use Ajustes > Tempo de Uso."
 }
