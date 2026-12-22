@@ -318,8 +318,10 @@ public class FamiliesController(HallyDbContext db, IAnalytics analytics, IDocume
 
         var photoKey = child.PhotoKey;
         // Chats with the child's phone go with the child (cascade): their photos and recordings are removed from storage too.
+        // So do the child's sibling chats and what the child wrote in the "Kardeşler" group.
         var chatFiles = await db.FamilyMessages
-            .Where(m => (m.PhotoKey != null || m.VoiceKey != null) && db.MessageThreads.Any(t => t.Id == m.ThreadId && t.ChildId == childId))
+            .Where(m => (m.PhotoKey != null || m.VoiceKey != null) &&
+                        (m.SenderChildId == childId || db.MessageThreads.Any(t => t.Id == m.ThreadId && (t.ChildId == childId || t.ChildBId == childId))))
             .Select(m => new { m.PhotoKey, m.VoiceKey }).ToListAsync(ct);
         db.Children.Remove(child);
         await db.SaveChangesAsync(ct);

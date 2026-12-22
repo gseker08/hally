@@ -265,6 +265,7 @@
   "medication.slot.body": "Dosis {time} · Tandai di aplikasi setelah diberikan.",
   "medication.taken.body": "{person} sudah minum · {time}",
   "message.familyChat": "Obrolan keluarga",
+  "message.siblingsChat": "Saudara",
   "message.photo": "Foto",
   "message.voice": "Pesan suara",
   "mood.reason.Down": "Saya sedih",

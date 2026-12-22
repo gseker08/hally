@@ -52,6 +52,7 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
     public DbSet<UsedOffer> UsedOffers => Set<UsedOffer>();
     public DbSet<Hally.Domain.Privacy.ConsentRecord> ConsentRecords => Set<Hally.Domain.Privacy.ConsentRecord>();
     public DbSet<MessageThread> MessageThreads => Set<MessageThread>();
+    public DbSet<ChildReadState> ChildReadStates => Set<ChildReadState>();
     public DbSet<FamilyMessage> FamilyMessages => Set<FamilyMessage>();
     public DbSet<MessageReadState> MessageReadStates => Set<MessageReadState>();
     public DbSet<AlbumPhoto> AlbumPhotos => Set<AlbumPhoto>();
@@ -431,6 +432,14 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.Property(x => x.Key).HasMaxLength(80).IsRequired();
             e.HasIndex(x => new { x.FamilyId, x.Key }).IsUnique();
             e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildBId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<ChildReadState>(e =>
+        {
+            e.HasKey(x => new { x.ThreadId, x.ChildId });
+            e.HasOne<MessageThread>().WithMany().HasForeignKey(x => x.ThreadId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);
         });
 

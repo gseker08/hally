@@ -3002,6 +3002,10 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("require_child_approval");
 
+                    b.Property<bool>("SiblingChat")
+                        .HasColumnType("boolean")
+                        .HasColumnName("sibling_chat");
+
                     b.Property<string>("TimeZoneId")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -4552,6 +4556,29 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.ToTable("album_photos", (string)null);
                 });
 
+            modelBuilder.Entity("Hally.Domain.Messaging.ChildReadState", b =>
+                {
+                    b.Property<Guid>("ThreadId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("thread_id");
+
+                    b.Property<Guid>("ChildId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("child_id");
+
+                    b.Property<DateTimeOffset>("LastReadAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_read_at");
+
+                    b.HasKey("ThreadId", "ChildId")
+                        .HasName("pk_child_read_states");
+
+                    b.HasIndex("ChildId")
+                        .HasDatabaseName("ix_child_read_states_child_id");
+
+                    b.ToTable("child_read_states", (string)null);
+                });
+
             modelBuilder.Entity("Hally.Domain.Messaging.FamilyMessage", b =>
                 {
                     b.Property<Guid>("Id")
@@ -4680,6 +4707,10 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid?>("ChildBId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("child_b_id");
+
                     b.Property<Guid?>("ChildId")
                         .HasColumnType("uuid")
                         .HasColumnName("child_id");
@@ -4722,6 +4753,9 @@ namespace Hally.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_message_threads");
+
+                    b.HasIndex("ChildBId")
+                        .HasDatabaseName("ix_message_threads_child_b_id");
 
                     b.HasIndex("ChildId")
                         .HasDatabaseName("ix_message_threads_child_id");
@@ -8234,6 +8268,23 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_album_photos_family_messages_message_id");
                 });
 
+            modelBuilder.Entity("Hally.Domain.Messaging.ChildReadState", b =>
+                {
+                    b.HasOne("Hally.Domain.Families.Child", null)
+                        .WithMany()
+                        .HasForeignKey("ChildId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_child_read_states_children_child_id");
+
+                    b.HasOne("Hally.Domain.Messaging.MessageThread", null)
+                        .WithMany()
+                        .HasForeignKey("ThreadId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_child_read_states_message_threads_thread_id");
+                });
+
             modelBuilder.Entity("Hally.Domain.Messaging.FamilyMessage", b =>
                 {
                     b.HasOne("Hally.Domain.Planning.CalendarEvent", null)
@@ -8287,6 +8338,12 @@ namespace Hally.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Hally.Domain.Messaging.MessageThread", b =>
                 {
+                    b.HasOne("Hally.Domain.Families.Child", null)
+                        .WithMany()
+                        .HasForeignKey("ChildBId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_message_threads_children_child_b_id");
+
                     b.HasOne("Hally.Domain.Families.Child", null)
                         .WithMany()
                         .HasForeignKey("ChildId")

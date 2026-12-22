@@ -19,8 +19,9 @@ import 'chats_screen.dart' show chatPollInterval, chatTime;
 import 'messages_repository.dart';
 import 'package:hally/core/design/icons.dart';
 
-/// The child's phone: chats with the adults the parents allow (the same people the child can call).
-/// A chat is addressed by the adult's user id.
+/// The child's phone: chats with the adults the parents allow (the same people the child can call), and with brothers
+/// and sisters who have a paired phone. A chat is addressed by the adult's user id, or `sib:<siblingId>` / `sib:all`
+/// for the sibling chats (the parents can read those).
 abstract interface class KidChatsApi {
   Future<ChatList> chats();
   Future<List<FamilyChatMessage>> messages(String userId, {DateTime? after});
@@ -37,6 +38,9 @@ class DioKidChatsApi implements KidChatsApi {
 
   final Dio _dio;
   static const _base = '/api/v1/child/chats';
+
+  /// Adults' chats live under /child/chats, the sibling chats under /child/siblings.
+  static String _url(String id) => id.startsWith('sib:') ? '/api/v1/child/siblings/${id.substring(4)}' : '$_base/$id';
 
   Future<T> _call<T>(Future<T> Function() f) async {
     try {
@@ -58,17 +62,17 @@ class DioKidChatsApi implements KidChatsApi {
   @override
   Future<List<FamilyChatMessage>> messages(String userId, {DateTime? after}) => _call(() async {
         final res =
-            await _dio.get<List<dynamic>>('$_base/$userId/messages', queryParameters: {if (after != null) 'after': after.toUtc().toIso8601String()});
+            await _dio.get<List<dynamic>>('${_url(userId)}/messages', queryParameters: {if (after != null) 'after': after.toUtc().toIso8601String()});
         return [for (final m in res.data!) FamilyChatMessage.fromJson(m as Map<String, dynamic>)];
       });
 
   @override
   Future<FamilyChatMessage> send(String userId, String body) =>
-      _call(() async => FamilyChatMessage.fromJson((await _dio.post<Map<String, dynamic>>('$_base/$userId/messages', data: {'body': body})).data!));
+      _call(() async => FamilyChatMessage.fromJson((await _dio.post<Map<String, dynamic>>('${_url(userId)}/messages', data: {'body': body})).data!));
 
   @override
   Future<FamilyChatMessage> sendPhoto(String userId, List<int> bytes, String fileName, String contentType, {String? caption}) => _call(() async {
-        final res = await _dio.post<Map<String, dynamic>>('$_base/$userId/photos',
+        final res = await _dio.post<Map<String, dynamic>>('${_url(userId)}/photos',
             data: FormData.fromMap({
               'file': MultipartFile.fromBytes(bytes, filename: fileName, contentType: DioMediaType.parse(contentType)),
               if (caption != null && caption.trim().isNotEmpty) 'caption': caption.trim(),
@@ -80,7 +84,7 @@ class DioKidChatsApi implements KidChatsApi {
 
   @override
   Future<Uint8List> photo(String userId, String messageId) => _photos[messageId] ??= _call(() async {
-        final res = await _dio.get<List<int>>('$_base/$userId/messages/$messageId/photo', options: Options(responseType: ResponseType.bytes));
+        final res = await _dio.get<List<int>>('${_url(userId)}/messages/$messageId/photo', options: Options(responseType: ResponseType.bytes));
         return Uint8List.fromList(res.data!);
       })
         ..catchError((Object _) {
@@ -90,13 +94,13 @@ class DioKidChatsApi implements KidChatsApi {
 
   @override
   Future<FamilyChatMessage> sendVoice(String userId, List<int> bytes, Duration duration, String waveform) => _call(() async =>
-      FamilyChatMessage.fromJson((await _dio.post<Map<String, dynamic>>('$_base/$userId/voice', data: voiceForm(bytes, duration, waveform))).data!));
+      FamilyChatMessage.fromJson((await _dio.post<Map<String, dynamic>>('${_url(userId)}/voice', data: voiceForm(bytes, duration, waveform))).data!));
 
   final _voices = LinkedHashMap<String, Future<Uint8List>>();
 
   @override
   Future<Uint8List> voice(String userId, String messageId) => _voices[messageId] ??= _call(() async {
-        final res = await _dio.get<List<int>>('$_base/$userId/messages/$messageId/voice', options: Options(responseType: ResponseType.bytes));
+        final res = await _dio.get<List<int>>('${_url(userId)}/messages/$messageId/voice', options: Options(responseType: ResponseType.bytes));
         return Uint8List.fromList(res.data!);
       })
         ..catchError((Object _) {
@@ -105,7 +109,7 @@ class DioKidChatsApi implements KidChatsApi {
         });
 
   @override
-  Future<void> markRead(String userId) => _call(() => _dio.post<void>('$_base/$userId/read'));
+  Future<void> markRead(String userId) => _call(() => _dio.post<void>('${_url(userId)}/read'));
 }
 
 final kidChatsApiProvider = Provider<KidChatsApi>((ref) => DioKidChatsApi(ChildCallsApi.childDio(ref.watch(childSessionStorageProvider))));
@@ -132,7 +136,22 @@ class KidFamilyPage extends ConsumerWidget {
           skipLoadingOnRefresh: true,
           loading: () => [const Padding(padding: EdgeInsets.all(HallySpace.xl), child: HallyLoading())],
           error: (e, _) => [HallyErrorState(error: e, onRetry: () => ref.invalidate(kidChatListProvider))],
-          data: (list) => list.chats.isEmpty ? [Text(l10n.callNoOne)] : [for (final c in list.chats) _KidContact(chat: c)],
+          data: (list) {
+            final adults = list.chats.where((c) => !c.isSiblings).toList();
+            final siblings = list.chats.where((c) => c.isSiblings).toList();
+            return [
+              if (adults.isEmpty && siblings.isEmpty) Text(l10n.callNoOne),
+              for (final c in adults) _KidContact(chat: c),
+              if (siblings.isNotEmpty) ...[
+                Padding(
+                  key: const Key('kid.siblings'),
+                  padding: const EdgeInsets.fromLTRB(4, HallySpace.sm, 4, HallySpace.sm),
+                  child: Text(l10n.kidSiblingsTitle, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+                ),
+                for (final c in siblings) _KidContact(chat: c),
+              ],
+            ];
+          },
         ),
         Container(
           margin: const EdgeInsets.only(top: HallySpace.sm),
@@ -154,13 +173,17 @@ class _KidContact extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final name = chat.otherName ?? '';
-    final userId = chat.otherUserId ?? chat.key;
+    final name = chat.isSiblingGroup ? l10n.kidSiblingsGroup : chat.otherName ?? '';
+    final userId = chat.isSiblings ? chat.key : chat.otherUserId ?? chat.key;
     final last = chat.lastMessage;
     Future<void> write() async {
-      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => KidChatScreen(userId: userId, name: name)));
+      await Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => KidChatScreen(userId: userId, name: name, sibling: chat.isSiblings, group: chat.isSiblingGroup)));
       ref.invalidate(kidChatListProvider);
     }
+
+    // In the group, say who wrote last ("Ela: …").
+    final lastText = last == null ? null : chatPreview(last, photo: l10n.chatPhoto, voice: l10n.chatVoice);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: HallySpace.sm + 6),
@@ -178,7 +201,9 @@ class _KidContact extends ConsumerWidget {
                 isLabelVisible: chat.unread > 0,
                 label: Text('${chat.unread}'),
                 backgroundColor: HallyColors.cherry,
-                child: HallyAvatar(name: name, size: 64),
+                child: chat.isSiblingGroup
+                    ? const HallyIconBadge(key: Key('kid.siblings.group'), icon: HallyIcons.usersThree, color: HallyColors.sky, size: 64)
+                    : HallyAvatar(name: name, size: 64),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -190,7 +215,7 @@ class _KidContact extends ConsumerWidget {
                     child: Text(name.split(' ').first, maxLines: 1, style: const TextStyle(fontFamily: HallyFonts.display, fontWeight: FontWeight.w700, fontSize: 21)),
                   ),
                   if (last != null)
-                    Text(chatPreview(last, photo: l10n.chatPhoto, voice: l10n.chatVoice),
+                    Text(chat.isSiblingGroup && last.senderName != null ? '${last.senderName!.split(' ').first}: $lastText' : lastText!,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodyMedium
@@ -204,6 +229,8 @@ class _KidContact extends ConsumerWidget {
                 filled: false,
                 onTap: write,
               ),
+              // Brothers and sisters write to each other; calls stay with the grown-ups.
+              if (!chat.isSiblings) ...[
               const SizedBox(width: 10),
               _BigButton(
                 key: Key('kid.call.$userId'),
@@ -212,6 +239,7 @@ class _KidContact extends ConsumerWidget {
                 filled: true,
                 onTap: () => ref.read(callControllerProvider.notifier).start(userId, video: true),
               ),
+              ],
             ]),
           ),
         ),
@@ -250,10 +278,14 @@ class _BigButton extends StatelessWidget {
 
 /// One chat on the child's phone: big bubbles, ready answers, a photo button and a video call button. No deleting.
 class KidChatScreen extends ConsumerStatefulWidget {
-  const KidChatScreen({super.key, required this.userId, required this.name});
+  const KidChatScreen({super.key, required this.userId, required this.name, this.sibling = false, this.group = false});
 
   final String userId;
   final String name;
+
+  /// A chat with a brother or sister ([group]: the "Kardeşler" group): no calls, the parents can read it.
+  final bool sibling;
+  final bool group;
 
   @override
   ConsumerState<KidChatScreen> createState() => _KidChatScreenState();
@@ -343,8 +375,8 @@ class _KidChatScreenState extends ConsumerState<KidChatScreen> {
       setState(() {
         if (!_messages.any((m) => m.id == sent.id)) _messages.add(sent);
       });
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).errorGeneric)));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_errorText(e))));
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -392,19 +424,31 @@ class _KidChatScreenState extends ConsumerState<KidChatScreen> {
     }
   }
 
+  /// Time ran out or it is bedtime while the chat was open: sibling chats wait until the screen opens again.
+  String _errorText(Object e) {
+    final l10n = AppLocalizations.of(context);
+    return e is ApiException && e.code == 'sibling.locked' ? l10n.kidSiblingsLocked : l10n.errorGeneric;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final quick = [l10n.kidQuickHome, l10n.kidQuickPickUp, l10n.kidQuickOk, l10n.kidQuickLove];
+    final quick = widget.sibling
+        ? [l10n.kidQuickPlay, l10n.kidQuickWhere, l10n.kidQuickOk, l10n.kidQuickLaugh]
+        : [l10n.kidQuickHome, l10n.kidQuickPickUp, l10n.kidQuickOk, l10n.kidQuickLove];
+    final myChildId = ref.watch(childSessionProvider).value?.childId;
     return Scaffold(
       appBar: AppBar(
         title: Row(children: [
-          HallyAvatar(name: widget.name, size: 36),
+          widget.group
+              ? const HallyIconBadge(icon: HallyIcons.usersThree, color: HallyColors.sky, size: 36)
+              : HallyAvatar(name: widget.name, size: 36),
           const SizedBox(width: 10),
-          Flexible(child: Text(widget.name.split(' ').first, overflow: TextOverflow.ellipsis)),
+          Flexible(child: Text(widget.group ? widget.name : widget.name.split(' ').first, overflow: TextOverflow.ellipsis)),
         ]),
         actions: [
+          if (!widget.sibling)
           IconButton(
             key: const Key('kid.chat.video'),
             tooltip: l10n.callVideo,
@@ -414,6 +458,20 @@ class _KidChatScreenState extends ConsumerState<KidChatScreen> {
         ],
       ),
       body: Column(children: [
+        // Children know the parents can read along: no secret watching.
+        if (widget.sibling)
+          Container(
+            key: const Key('kid.chat.parentsSee'),
+            width: double.infinity,
+            margin: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.md, 0),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(color: HallyColors.softOf(HallyColors.sage, theme.brightness), borderRadius: BorderRadius.circular(16)),
+            child: Row(children: [
+              const Icon(HallyIcons.eye, size: 20),
+              const SizedBox(width: 8),
+              Expanded(child: Text(l10n.kidSiblingsParentsSee, style: theme.textTheme.bodyMedium)),
+            ]),
+          ),
         Expanded(
           child: _loading
               ? const HallyLoading()
@@ -427,8 +485,12 @@ class _KidChatScreenState extends ConsumerState<KidChatScreen> {
                           padding: const EdgeInsets.all(HallySpace.md),
                           itemCount: _messages.length,
                           itemBuilder: (context, i) {
-                            final m = _messages[_messages.length - 1 - i];
-                            final mine = m.senderChildId != null;
+                            final index = _messages.length - 1 - i;
+                            final m = _messages[index];
+                            final mine = widget.sibling ? m.senderChildId == myChildId : m.senderChildId != null;
+                            // In the group, a sibling's first bubble in a row carries their name.
+                            final showName =
+                                widget.group && !mine && (index == 0 || _messages[index - 1].senderChildId != m.senderChildId) && m.senderName != null;
                             return Align(
                               alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
                               child: Container(
@@ -442,6 +504,9 @@ class _KidChatScreenState extends ConsumerState<KidChatScreen> {
                                   borderRadius: BorderRadius.circular(20),
                                 ),
                                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  if (showName)
+                                    Text(m.senderName!.split(' ').first,
+                                        style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700, color: theme.colorScheme.primary)),
                                   if (m.hasPhoto) _KidPhoto(userId: widget.userId, messageId: m.id),
                                   if (m.isVoice)
                                     VoiceMessageView(

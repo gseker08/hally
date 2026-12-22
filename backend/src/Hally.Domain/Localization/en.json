@@ -265,6 +265,7 @@
   "medication.slot.body": "{time} dose · Mark it in the app once given.",
   "medication.taken.body": "{person} took it · {time}",
   "message.familyChat": "Family chat",
+  "message.siblingsChat": "Siblings",
   "message.photo": "Photo",
   "message.voice": "Voice message",
   "mood.reason.Down": "I feel down",

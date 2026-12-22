@@ -41,10 +41,15 @@ public class Family : Entity
     public static readonly TimeOnly ChildQuietFrom = new(22, 0);
     public static readonly TimeOnly ChildQuietUntil = new(7, 0);
 
-    public void SetCallSettings(bool caregiverCanCallChildren, bool childQuietHours)
+    /// <summary>Messages: children with a paired phone may write to each other (1:1 and the "Kardeşler" group). On by default;
+    /// the parents can read these chats.</summary>
+    public bool SiblingChat { get; private set; } = true;
+
+    public void SetCallSettings(bool caregiverCanCallChildren, bool childQuietHours, bool? siblingChat = null)
     {
         CaregiverCanCallChildren = caregiverCanCallChildren;
         ChildCallQuietHours = childQuietHours;
+        SiblingChat = siblingChat ?? SiblingChat;
     }
 
     /// <summary>Whether an adult and a child may call and message each other (both directions). Parents always; a family

@@ -265,6 +265,7 @@
   "medication.slot.body": "{time} की खुराक · देने के बाद ऐप में निशान लगाएँ।",
   "medication.taken.body": "{person} ने खुद लिया · {time}",
   "message.familyChat": "परिवार की चैट",
+  "message.siblingsChat": "भाई-बहन",
   "message.photo": "फ़ोटो",
   "message.voice": "वॉइस मैसेज",
   "mood.reason.Down": "मन उदास है",

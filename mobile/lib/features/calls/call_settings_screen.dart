@@ -43,6 +43,7 @@ class _CallSettingsScreenState extends ConsumerState<CallSettingsScreen> {
     final parents = family?.members.where((m) => m.role != 'Caregiver').toList() ?? const [];
     final caregivers = family?.members.where((m) => m.role == 'Caregiver' && !m.isRelative).toList() ?? const [];
     final relatives = family?.members.where((m) => m.isRelative).toList() ?? const [];
+    final kids = family?.children ?? const <ChildProfile>[];
 
     Widget row(String name, String rule, String badge, Color tint) => ListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: HallySpace.md),
@@ -69,8 +70,16 @@ class _CallSettingsScreenState extends ConsumerState<CallSettingsScreen> {
                   row(c.displayName, s.caregiverCanCallChildren ? l10n.callSettingsParents : l10n.callSettingsCaregiver, l10n.callRoleCaregiver,
                       HallyColors.mist),
                 for (final r in relatives) row(r.displayName, l10n.callSettingsRelative, l10n.roleRelative, HallyColors.mist),
-                for (final k in family?.children ?? const <ChildProfile>[])
-                  row(k.firstName, relatives.isEmpty ? l10n.callSettingsChild : l10n.callSettingsChildFamily, l10n.callRoleChild, HallyColors.peach),
+                for (final k in kids)
+                  row(
+                      k.firstName,
+                      relatives.isNotEmpty
+                          ? l10n.callSettingsChildFamily
+                          : s.siblingChat && kids.length > 1
+                              ? l10n.callSettingsChildSiblings
+                              : l10n.callSettingsChild,
+                      l10n.callRoleChild,
+                      HallyColors.peach),
               ]),
             ),
             const SizedBox(height: HallySpace.md),
@@ -83,7 +92,7 @@ class _CallSettingsScreenState extends ConsumerState<CallSettingsScreen> {
                   title: Text(l10n.callSettingsCaregiverKids),
                   onChanged: _saving
                       ? null
-                      : (v) => _save(familyId, CallSettings(caregiverCanCallChildren: v, childQuietHours: s.childQuietHours)),
+                      : (v) => _save(familyId, s.copyWith(caregiverCanCallChildren: v)),
                 ),
                 SwitchListTile(
                   key: const Key('callSettings.quiet'),
@@ -91,7 +100,14 @@ class _CallSettingsScreenState extends ConsumerState<CallSettingsScreen> {
                   title: Text(l10n.callSettingsQuiet),
                   onChanged: _saving
                       ? null
-                      : (v) => _save(familyId, CallSettings(caregiverCanCallChildren: s.caregiverCanCallChildren, childQuietHours: v)),
+                      : (v) => _save(familyId, s.copyWith(childQuietHours: v)),
+                ),
+                SwitchListTile(
+                  key: const Key('callSettings.siblings'),
+                  value: s.siblingChat,
+                  title: Text(l10n.callSettingsSiblings),
+                  subtitle: Text(l10n.callSettingsSiblingsBody),
+                  onChanged: _saving ? null : (v) => _save(familyId, s.copyWith(siblingChat: v)),
                 ),
               ]),
             ),

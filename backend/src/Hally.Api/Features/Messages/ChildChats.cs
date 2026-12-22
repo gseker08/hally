@@ -42,6 +42,7 @@ public static class ChildChatPush
 /// The child's phone (child mode) chats with the adults who may reach the child: the parents always, a family member
 /// in whose scope the child is, a caregiver only when the parents allow it (<see cref="Family.MayReachChild(FamilyMember, Guid, DateTimeOffset)"/>).
 /// A chat is addressed by the adult's user id. The child sends text, photos and voice messages, and cannot delete messages.
+/// The list also holds the sibling chats (keys "sib:{childId}" and "sib:all"), served by <see cref="SiblingChatsController"/>.
 /// </summary>
 [ApiController]
 [Authorize(Policy = ChildDeviceAuth.Policy)]
@@ -74,6 +75,9 @@ public class ChildChatsController(HallyDbContext db, MessagePush push, ChatRealt
 
             chats.Add(new ChatSummaryDto(adult.UserId.ToString(), nameof(MessageThreadKind.Child), adult.UserId, adult.Name, last, unread, ChildId));
         }
+
+        // Then brothers and sisters with a paired phone (and the "Kardeşler" group from three), see SiblingChatsController.
+        chats.AddRange(await SiblingRoster.ChatsAsync(db, FamilyId, ChildId, ct));
 
         return new ChatListDto(chats, chats.Sum(c => c.Unread));
     }
