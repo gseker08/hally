@@ -57,6 +57,7 @@
   "allowance.request.title": "{name} asks for pocket money",
   "ask.answered.no": "{name} said no",
   "ask.answered.yes": "{name} said yes",
+  "ask.appPicks": "Change the app choices on the iPad?",
   "ask.moreScreen": "{minutes} more minutes of screen time",
   "ask.new.title": "{name} is asking for something",
   "ask.openApp": "Can {app} be opened?",

@@ -57,6 +57,7 @@
   "allowance.request.title": "{name} जेबखर्च माँग रहे हैं",
   "ask.answered.no": "{name} ने ना कहा",
   "ask.answered.yes": "{name} ने हाँ कहा",
+  "ask.appPicks": "iPad पर ऐप का चुनाव बदलें?",
   "ask.moreScreen": "{minutes} मिनट और स्क्रीन टाइम",
   "ask.new.title": "{name} कुछ माँग रहा है",
   "ask.openApp": "क्या {app} खोल सकते हैं?",

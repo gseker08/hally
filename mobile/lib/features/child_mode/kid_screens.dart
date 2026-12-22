@@ -1452,18 +1452,37 @@ class _IosLockSetup extends ConsumerWidget {
         'managed' => l10n.kidLockIosManaged,
         _ => l10n.kidLockIosUnavailable,
       })));
+      return ref.invalidate(childLockStatusProvider);
     }
     ref.invalidate(childLockStatusProvider);
+    // The parent is still holding the device: the three app picks follow each other (until one is cancelled).
+    for (final kind in const ['counted', 'free', 'blocked']) {
+      if (!context.mounted || await _open(ref, kind) != true) break;
+    }
+  }
+
+  /// Apple's picker for [kind]: whether the parent saved, or null when a parent has to allow it first (or it failed).
+  Future<bool?> _open(WidgetRef ref, String kind, {VoidCallback? onLocked, VoidCallback? onFailed}) async {
+    final token = (await ref.read(childSessionProvider.future))?.token;
+    if (token == null) return null;
+    try {
+      final saved = await ref.read(childLockProvider).pick(kind, token);
+      if (saved) ref.invalidate(childLockStatusProvider);
+      return saved;
+    } on PlatformException catch (e) {
+      (e.code == 'needsApproval' ? onLocked : onFailed)?.call();
+      return null;
+    }
   }
 
   Future<void> _pick(BuildContext context, WidgetRef ref, String kind) async {
-    final saved = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => _IosPickPinSheet(kind: kind),
-    );
-    if (saved == true) ref.invalidate(childLockStatusProvider);
+    final l10n = AppLocalizations.of(context);
+    void failed() => hallyMessengerKey.currentState?.showSnackBar(SnackBar(content: Text(l10n.kidLockIosUnavailable)));
+    var locked = false;
+    await _open(ref, kind, onLocked: () => locked = true, onFailed: failed);
+    if (!locked || !context.mounted) return;
+    final approved = await showModalBottomSheet<bool>(context: context, showDragHandle: true, isScrollControlled: true, builder: (_) => const _IosApprovalSheet());
+    if (approved == true && context.mounted) await _open(ref, kind, onLocked: failed, onFailed: failed);
   }
 
   @override
@@ -1543,45 +1562,64 @@ class _IosLockSetup extends ConsumerWidget {
   }
 }
 
-/// The parents' exit PIN before Apple's app picker opens on the child's device.
-class _IosPickPinSheet extends ConsumerStatefulWidget {
-  const _IosPickPinSheet({required this.kind});
-
-  final String kind;
+/// "Bir ebeveynden onay bekleniyor": asks the parents' phones and closes with true once one of them says yes.
+class _IosApprovalSheet extends ConsumerStatefulWidget {
+  const _IosApprovalSheet();
 
   @override
-  ConsumerState<_IosPickPinSheet> createState() => _IosPickPinSheetState();
+  ConsumerState<_IosApprovalSheet> createState() => _IosApprovalSheetState();
 }
 
-class _IosPickPinSheetState extends ConsumerState<_IosPickPinSheet> {
-  final _pad = GlobalKey<PinPadState>();
-  String? _error;
+class _IosApprovalSheetState extends ConsumerState<_IosApprovalSheet> {
+  AppPicksState _state = AppPicksState.pending;
+  bool _failed = false;
   bool _busy = false;
+  Timer? _timer;
 
-  Future<void> _submit(String pin) async {
-    final l10n = AppLocalizations.of(context);
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_ask());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _ask() async {
+    _timer?.cancel();
     setState(() {
-      _busy = true;
-      _error = null;
+      _state = AppPicksState.pending;
+      _failed = false;
     });
+    await _load((lock, token) => lock.askPicks(token), first: true);
+    if (mounted && !_failed && _state == AppPicksState.pending) {
+      _timer = Timer.periodic(const Duration(seconds: 3), (_) => _load((lock, token) => lock.picksState(token)));
+    }
+  }
+
+  Future<void> _load(Future<AppPicksState> Function(ChildLockController lock, String token) call, {bool first = false}) async {
+    if (_busy) return;
+    _busy = true;
     try {
-      final session = await ref.read(childSessionProvider.future);
-      if (session == null) return;
-      final saved = await ref.read(childLockProvider).pick(widget.kind, pin: pin, token: session.token);
-      if (mounted) Navigator.of(context).pop(saved);
-    } on ChildExitException catch (e) {
-      HapticFeedback.vibrate();
-      setState(() => _error = e.wrong
-          ? l10n.kidExitWrong(e.triesLeft ?? 0)
-          : e.blocked
-              ? l10n.kidExitBlocked
-              : l10n.kidExitNoPin);
-      _pad.currentState?.clear();
+      final token = (await ref.read(childSessionProvider.future))?.token;
+      if (token == null) return;
+      final state = await call(ref.read(childLockProvider), token);
+      if (!mounted) return;
+      if (state == AppPicksState.approved) {
+        _timer?.cancel();
+        Navigator.of(context).pop(true);
+        return;
+      }
+      if (state == AppPicksState.refused) _timer?.cancel();
+      setState(() => _state = state);
     } on PlatformException {
-      setState(() => _error = l10n.kidLockIosUnavailable);
-      _pad.currentState?.clear();
+      // A lost connection while waiting: the next check tries again.
+      if (first && mounted) setState(() => _failed = true);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      _busy = false;
     }
   }
 
@@ -1589,17 +1627,27 @@ class _IosPickPinSheetState extends ConsumerState<_IosPickPinSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final refused = _state == AppPicksState.refused;
+    final (title, body) = _failed
+        ? (l10n.kidLockIosApproveTitle, l10n.kidLockIosApproveFailed)
+        : refused
+            ? (l10n.kidLockIosApproveNo, l10n.kidLockIosApproveNoBody)
+            : (l10n.kidLockIosApproveTitle, l10n.kidLockIosApproveBody);
     return SafeArea(
       child: SingleChildScrollView(
+        key: const Key('kid.approval'),
         padding: const EdgeInsets.fromLTRB(HallySpace.lg, 0, HallySpace.lg, HallySpace.lg),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(l10n.kidLockIosPinTitle, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 6),
-            Text(l10n.kidLockIosPinBody, textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            const HallyIconBadge(icon: HallyIcons.lock, color: HallyColors.cherry, size: 56),
             const SizedBox(height: HallySpace.md),
-            PinPad(key: _pad, enabled: !_busy, error: _error, onComplete: _submit),
+            Text(title, textAlign: TextAlign.center, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            Text(body, textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            const SizedBox(height: HallySpace.md),
+            if (_failed || refused) FilledButton(key: const Key('kid.approval.again'), onPressed: _ask, child: Text(l10n.kidLockIosApproveAgain)),
+            TextButton(key: const Key('kid.approval.cancel'), onPressed: () => Navigator.of(context).pop(), child: Text(l10n.cancel)),
           ],
         ),
       ),

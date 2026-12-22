@@ -57,6 +57,7 @@
   "allowance.request.title": "{name} harçlık istiyor",
   "ask.answered.no": "{name} hayır dedi",
   "ask.answered.yes": "{name} onayladı",
+  "ask.appPicks": "iPad'deki uygulama seçimi değiştirilsin mi?",
   "ask.moreScreen": "{minutes} dk daha ekran",
   "ask.new.title": "{name} bir şey istiyor",
   "ask.openApp": "{app} açılsın mı?",

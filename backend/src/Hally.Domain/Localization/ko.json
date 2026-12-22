@@ -57,6 +57,7 @@
   "allowance.request.title": "{name}이(가) 용돈을 부탁해요",
   "ask.answered.no": "{name}님이 안 된다고 했어요",
   "ask.answered.yes": "{name}님이 좋다고 했어요",
+  "ask.appPicks": "iPad의 앱 선택을 바꿀까요?",
   "ask.moreScreen": "스크린 타임 {minutes}분 더",
   "ask.new.title": "{name}이(가) 부탁이 있어요",
   "ask.openApp": "{app} 열어도 돼요?",

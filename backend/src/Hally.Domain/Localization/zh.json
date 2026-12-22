@@ -57,6 +57,7 @@
   "allowance.request.title": "{name} 想要零花钱",
   "ask.answered.no": "{name} 拒绝了",
   "ask.answered.yes": "{name} 同意了",
+  "ask.appPicks": "要更改 iPad 上的应用选择吗？",
   "ask.moreScreen": "再要 {minutes} 分钟屏幕时间",
   "ask.new.title": "{name} 有个请求",
   "ask.openApp": "可以打开{app}吗？",
