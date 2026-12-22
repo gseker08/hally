@@ -3493,17 +3493,5 @@
   "checkupsCalendarOn": "健診を電話のカレンダーに追加しました",
   "checkupsCalendarOff": "健診を電話のカレンダーから削除しました",
   "checkupsCalendarNoAccess": "カレンダーへのアクセスがないと追加できません。電話の設定でHallyに許可できます。",
-  "calendarCheckupOf": "妊婦健診 · {name}",
-  "childIosNoteTitle": "iPad・iPhoneではまだ使えません",
-  "childIosNoteBody": "アプリとサイトのブロック、時間ロックは現在Androidのスマホとタブレットでのみ動作します。AppleはまだHallyがiPadやiPhoneのアプリを確認したり閉じたりすることを許可していません。",
-  "childIosNoteHow": "iPadを制限するには？",
-  "childIosHowTitle": "Appleのスクリーンタイムで制限",
-  "childIosHowBody": "HallyがiPadに対応するまでは、お子さまのiPadのスクリーンタイムを使えます：",
-  "childIosStep1": "お子さまのiPadで設定 > スクリーンタイムを開き、お子さまが知らないスクリーンタイム・パスコードを設定します。",
-  "childIosStep2": "コンテンツとプライバシーの制限 > コンテンツ制限 > Webコンテンツ > 成人向けWebサイトを制限：ブロックしたいサイト（例：youtube.com）を「常に許可しない」に追加します。",
-  "childIosStep3": "App使用時間の制限 > 制限を追加で、アプリ（例：YouTube）に1日の時間を設定します。",
-  "childIosStep4": "夜や勉強の時間には休止時間をオンにします。",
-  "childIosHowNote": "メニュー名はiPadOSのバージョンにより少し異なる場合があります。",
-  "screenDeviceIos": "iPadではまだ時間ロックがありません",
-  "screenDeviceIosBody": "時間ロックは現在Androidでのみ動作します。iPadでは設定 > スクリーンタイムを使ってください。"
+  "calendarCheckupOf": "妊婦健診 · {name}"
 }

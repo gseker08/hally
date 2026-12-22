@@ -3493,17 +3493,5 @@
   "calSyncOpenInCalendar": "कैलेंडर में खोलें",
   "calSyncBusy": "{name} व्यस्त हैं",
   "calSyncOnlyYou": "सिर्फ़ आप",
-  "calSyncFamilySees": "परिवार देख सकता है",
-  "childIosNoteTitle": "iPad और iPhone पर अभी काम नहीं करता",
-  "childIosNoteBody": "ऐप और साइट ब्लॉक तथा समय लॉक अभी केवल Android फ़ोन और टैबलेट पर काम करते हैं। Apple अभी Hally को iPad या iPhone पर ऐप देखने या बंद करने की अनुमति नहीं देता।",
-  "childIosNoteHow": "iPad को कैसे सीमित करूँ?",
-  "childIosHowTitle": "Apple स्क्रीन टाइम से सीमित करें",
-  "childIosHowBody": "जब तक Hally iPad पर यह नहीं कर सकता, बच्चे के iPad का स्क्रीन टाइम काम आएगा:",
-  "childIosStep1": "बच्चे के iPad पर सेटिंग्ज़ > स्क्रीन टाइम खोलें और ऐसा स्क्रीन टाइम पासकोड सेट करें जो बच्चे को पता न हो।",
-  "childIosStep2": "कंटेंट और गोपनीयता प्रतिबंध > कंटेंट प्रतिबंध > वेब कंटेंट > वयस्क वेबसाइट सीमित करें: जिन साइटों को ब्लॉक करना है (जैसे youtube.com) उन्हें \"कभी अनुमति न दें\" में जोड़ें।",
-  "childIosStep3": "ऐप सीमाएँ > सीमा जोड़ें से किसी ऐप (जैसे YouTube) को रोज़ का समय दें।",
-  "childIosStep4": "रात या पढ़ाई के समय के लिए डाउनटाइम चालू करें।",
-  "childIosHowNote": "iPadOS संस्करण के अनुसार मेनू के नाम थोड़े अलग हो सकते हैं।",
-  "screenDeviceIos": "iPad पर अभी समय लॉक नहीं है",
-  "screenDeviceIosBody": "समय लॉक अभी केवल Android पर काम करता है। iPad पर सेटिंग्ज़ > स्क्रीन टाइम का उपयोग करें।"
+  "calSyncFamilySees": "परिवार देख सकता है"
 }

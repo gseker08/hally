@@ -3493,17 +3493,5 @@
   "checkupsCalendarOn": "产检已添加到手机日历",
   "checkupsCalendarOff": "产检已从手机日历移除",
   "checkupsCalendarNoAccess": "没有日历权限无法添加。可在手机设置中允许 Hally 访问日历。",
-  "calendarCheckupOf": "产检 · {name}",
-  "childIosNoteTitle": "iPad 和 iPhone 上暂不可用",
-  "childIosNoteBody": "应用和网站拦截以及时间锁目前仅在 Android 手机和平板上有效。Apple 暂不允许 Hally 查看或关闭 iPad 或 iPhone 上的应用。",
-  "childIosNoteHow": "如何限制 iPad？",
-  "childIosHowTitle": "使用 Apple 屏幕使用时间",
-  "childIosHowBody": "在 Hally 支持 iPad 之前，可以使用孩子 iPad 上的屏幕使用时间：",
-  "childIosStep1": "在孩子的 iPad 上打开 设置 > 屏幕使用时间，并设置一个孩子不知道的屏幕使用时间密码。",
-  "childIosStep2": "内容和隐私访问限制 > 内容访问限制 > 网页内容 > 限制成人网站：将要拦截的网站（如 youtube.com）添加到“永不允许”。",
-  "childIosStep3": "App 限额 > 添加限额，为某个应用（如 YouTube）设置每日时长。",
-  "childIosStep4": "在夜间或学习时间开启停用时间。",
-  "childIosHowNote": "菜单名称可能因 iPadOS 版本略有不同。",
-  "screenDeviceIos": "iPad 上暂无时间锁",
-  "screenDeviceIosBody": "时间锁目前仅在 Android 上有效。在 iPad 上请使用 设置 > 屏幕使用时间。"
+  "calendarCheckupOf": "产检 · {name}"
 }

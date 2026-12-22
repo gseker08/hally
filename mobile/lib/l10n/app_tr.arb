@@ -7671,17 +7671,5 @@
   "checkupsCalendarOff": "Kontroller telefon takviminden kaldırıldı",
   "checkupsCalendarNoAccess": "Takvim izni olmadan ekleyemem. Telefonun ayarlarından Hally'ye takvim izni verebilirsin.",
   "calendarCheckupOf": "Gebelik kontrolü · {name}",
-  "@calendarCheckupOf": {"placeholders": {"name": {"type": "String"}}},
-  "childIosNoteTitle": "iPad ve iPhone'da henüz çalışmıyor",
-  "childIosNoteBody": "Uygulama ve site engeli ile süre kilidi şimdilik yalnızca Android telefon ve tabletlerde çalışır. Apple, Hally'nin iPad ve iPhone'daki uygulamaları görmesine ve kapatmasına henüz izin vermiyor.",
-  "childIosNoteHow": "iPad'de nasıl kısıtlarım?",
-  "childIosHowTitle": "Apple Ekran Süresi ile kısıtlayın",
-  "childIosHowBody": "Hally bunu iPad'de yapabilene kadar çocuğun iPad'indeki Ekran Süresi işi görür:",
-  "childIosStep1": "Çocuğun iPad'inde Ayarlar > Ekran Süresi'ni açın ve çocuğun bilmediği bir Ekran Süresi parolası belirleyin.",
-  "childIosStep2": "İçerik ve Gizlilik Sınırlamaları > İçerik Sınırlamaları > Web İçeriği > Yetişkin Web Sitelerini Sınırla: engellemek istediğiniz siteleri (ör. youtube.com) \"Hiçbir Zaman İzin Verme\" altına ekleyin.",
-  "childIosStep3": "Uygulama Limitleri > Limit Ekle ile bir uygulamaya (ör. YouTube) günlük süre verin.",
-  "childIosStep4": "Gece ya da ders saatleri için Kapalı Kalma Süresi'ni açın.",
-  "childIosHowNote": "Menü adları iPadOS sürümüne göre biraz farklı olabilir.",
-  "screenDeviceIos": "iPad'de süre kilidi henüz yok",
-  "screenDeviceIosBody": "Süre kilidi şimdilik yalnızca Android'de çalışır. iPad için Ayarlar > Ekran Süresi'ni kullanın."
+  "@calendarCheckupOf": {"placeholders": {"name": {"type": "String"}}}
 }
