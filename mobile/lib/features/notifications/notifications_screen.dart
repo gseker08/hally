@@ -60,6 +60,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         .showSnackBar(SnackBar(
           content: Text(ids.length == 1 ? l10n.notificationDeleted : l10n.notificationsDeletedCount(ids.length)),
           action: SnackBarAction(key: const Key('notifications.undo'), label: l10n.notificationsUndo, onPressed: () {}),
+          // A snackbar with an action stays until tapped by default; this one must go, or the delete never reaches the server.
+          persist: false,
+          duration: const Duration(seconds: 5),
         ))
         .closed
         .then((reason) {
@@ -140,6 +143,13 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                     key: const Key('notifications.selectAll'),
                     onPressed: () => setState(() => allSelected ? _selected.clear() : _selected.addAll(visible.map((n) => n.id))),
                     child: Text(allSelected ? l10n.notificationsSelectNone : l10n.notificationsSelectAll),
+                  ),
+                  // Sil next to Tümünü seç too, so it is in sight right after choosing (the big button stays at the bottom).
+                  IconButton(
+                    key: const Key('notifications.deleteSelectedTop'),
+                    tooltip: l10n.notificationsDelete,
+                    onPressed: selectedCount == 0 ? null : () => _deleteSelected(visible),
+                    icon: const Icon(HallyIcons.trash),
                   ),
                   const SizedBox(width: HallySpace.xs),
                 ],
