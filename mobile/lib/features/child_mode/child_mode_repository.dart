@@ -147,6 +147,7 @@ class ChildScreen {
     this.bedtime = false,
     this.lockPaused = false,
     this.devices = 0,
+    this.iosDevices = 0,
     this.lastReportAt,
     this.bonuses = const [],
   });
@@ -160,6 +161,7 @@ class ChildScreen {
         bedtime: j['bedtime'] as bool? ?? false,
         lockPaused: j['lockPaused'] as bool? ?? false,
         devices: j['devices'] as int? ?? 0,
+        iosDevices: j['iosDevices'] as int? ?? 0,
         lastReportAt: DateTime.tryParse(j['lastReportAt'] as String? ?? ''),
         bonuses: [for (final b in (j['bonuses'] as List? ?? const [])) ScreenBonus.fromJson(b as Map<String, dynamic>)],
       );
@@ -182,6 +184,9 @@ class ChildScreen {
   /// The child's paired phones and tablets.
   final int devices;
 
+  /// Of those, iPads and iPhones: the lock doesn't run there yet.
+  final int iosDevices;
+
   /// When a paired device's lock last reported (null: today, none did: the lock isn't set up or the device is off).
   final DateTime? lastReportAt;
 
@@ -200,6 +205,7 @@ class ChildScreen {
       bedtime: bedtime,
       lockPaused: lockPaused,
       devices: devices,
+      iosDevices: iosDevices,
       lastReportAt: lastReportAt,
       bonuses: bonuses,
     );
@@ -595,17 +601,24 @@ class PairingCode {
 }
 
 class ChildDevice {
-  const ChildDevice({required this.id, this.name, required this.pairedAt, required this.lastSeenAt});
+  const ChildDevice({required this.id, this.name, required this.pairedAt, required this.lastSeenAt, this.platform});
 
   factory ChildDevice.fromJson(Map<String, dynamic> j) => ChildDevice(
         id: j['id'] as String,
         name: j['name'] as String?,
         pairedAt: DateTime.parse(j['pairedAt'] as String).toLocal(),
         lastSeenAt: DateTime.parse(j['lastSeenAt'] as String).toLocal(),
+        platform: j['platform'] as String?,
       );
 
   final String id;
   final String? name;
+
+  /// 'android' or 'ios' (null: an app from before the device said so).
+  final String? platform;
+
+  /// An iPad or iPhone: the lock and the app and site controls don't run there yet.
+  bool get isIos => platform == 'ios';
   final DateTime pairedAt;
   final DateTime lastSeenAt;
 }

@@ -36,6 +36,23 @@ public class ChildDevice : Entity
         VoipToken = null;
     }
 
+    /// <summary>"android" or "ios", from the app's X-Hally-Platform header (null: an app from before it was sent).
+    /// The lock, app and site controls only work on Android, so parents see a note for an iPad or iPhone.</summary>
+    public string? Platform { get; private set; }
+
+    /// <summary>Keeps a known platform; true when it changed.</summary>
+    public bool SetPlatform(string? platform)
+    {
+        var p = platform?.Trim().ToLowerInvariant();
+        if (p is not ("android" or "ios") || p == Platform)
+        {
+            return false;
+        }
+
+        Platform = p;
+        return true;
+    }
+
     /// <summary>FCM token of the child's phone, so a parent's call can ring it.</summary>
     public string? PushToken { get; private set; }
 
