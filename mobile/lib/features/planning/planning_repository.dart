@@ -1,6 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/locale/app_language.dart';
+import '../../l10n/gen/app_localizations.dart';
+import 'task_alarms.dart';
 import '../messages/chat_realtime.dart';
 import '../capture/capture_models.dart';
 
@@ -310,7 +313,11 @@ class ApiPlanningRepository implements PlanningRepository {
       );
 }
 
-final planningRepositoryProvider = Provider<PlanningRepository>((ref) => ApiPlanningRepository(ref.watch(apiClientProvider)));
+final planningRepositoryProvider = Provider<PlanningRepository>((ref) => AlarmAwarePlanningRepository(
+      ApiPlanningRepository(ref.watch(apiClientProvider)),
+      ref.watch(taskAlarmsProvider),
+      () => lookupAppLocalizations(ref.read(languageProvider).locale ?? resolveDeviceLocale(ref.read(deviceLocaleProvider))),
+    ));
 
 final todayProvider = FutureProvider.autoDispose.family<TodayData, String>((ref, familyId) => ref.watch(planningRepositoryProvider).today(familyId));
 

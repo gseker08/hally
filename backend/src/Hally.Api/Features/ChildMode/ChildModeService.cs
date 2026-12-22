@@ -40,9 +40,10 @@ public record ScreenBonusDto(int Minutes, string Source, string? ByName, DateTim
 /// <param name="LockPaused">Time is up but the lock stays open today: the free plan's lock days for this week are used
 /// (the device must not close on its own count either).</param>
 /// <param name="Bonuses">Today's extra time grants, newest first.</param>
+/// <param name="IosDevices">Paired iPads and iPhones, where the lock doesn't run yet.</param>
 public record ChildScreenDto(DateOnly Day, int? GoalMinutes, int BonusMinutes, int? LimitMinutes, int UsedSeconds, bool Locked,
     bool Bedtime = false, int Devices = 0, DateTimeOffset? LastReportAt = null, bool LockPaused = false,
-    IReadOnlyList<ScreenBonusDto>? Bonuses = null)
+    IReadOnlyList<ScreenBonusDto>? Bonuses = null, int IosDevices = 0)
 {
     /// <summary>Minutes left today; null without a limit.</summary>
     public int? LeftMinutes => LimitMinutes is { } l ? Math.Max(0, (l * 60 - UsedSeconds + 59) / 60) : null;
@@ -429,7 +430,9 @@ public class ChildModeService(
         // Taking the larger, not the sum, keeps a timed tablet session from counting twice.
         var timer = (await screenTime.StatusAsync(child.FamilyId, child.Id, ct)).TodaySeconds;
         var used = Math.Max(usage?.Seconds ?? 0, timer);
-        var devices = await db.ChildDevices.AsNoTracking().CountAsync(d => d.ChildId == child.Id && d.RevokedAt == null, ct);
+        var platforms = await db.ChildDevices.AsNoTracking().Where(d => d.ChildId == child.Id && d.RevokedAt == null).Select(d => d.Platform).ToListAsync(ct);
+        var devices = platforms.Count;
+        var iosDevices = platforms.Count(p => p == "ios");
         // Today's grants, newest first, so the parents see each one (when, how much, who).
         var grants = await db.ScreenBonuses.AsNoTracking().Where(b => b.ChildId == child.Id && b.Day == today)
             .GroupJoin(db.Users.AsNoTracking(), b => b.ByUserId, u => u.Id, (b, us) => new { b, us })
@@ -446,7 +449,7 @@ public class ChildModeService(
         // The free plan locks on a few days a week; on the others time still counts and the parents still hear.
         var paused = timeUp && !night && !await entitlements.LockAllowedAsync(child.FamilyId, child.Id, today, ct);
         return new ChildScreenDto(today, child.DailyScreenMinutes, bonus, limit, used, night || (timeUp && !paused), night,
-            devices, usage?.UpdatedAt, paused, bonuses);
+            devices, usage?.UpdatedAt, paused, bonuses, iosDevices);
     }
 
     /// <summary>Adds the claim's cherries (and the habit tick) unless a parent already ticked it, then the streak bonus

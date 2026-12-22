@@ -15,6 +15,10 @@
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
+    <!-- "Alarm çalsın" on a task (task_alarms.dart): rings at the exact minute (AlarmManager.setAlarmClock). The user
+         allows it under "Alarmlar ve hatırlatıcılar"; without it the alarm may be a few minutes late. Not
+         USE_EXACT_ALARM: Play keeps that one for alarm-clock and calendar apps only. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <!-- Calendar sync: read the calendars the parent picks and write the separate "Hally" calendar. -->
     <uses-permission android:name="android.permission.READ_CALENDAR"/>
@@ -102,6 +106,16 @@
         </activity>
         <!-- Buttons on notifications ("Durdur", "Verdim"), handled in Dart without opening the app. -->
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver"/>
+        <!-- Task alarms set on this phone: ring at their minute, and come back after a reboot or an app update. -->
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"/>
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON"/>
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
+            </intent-filter>
+        </receiver>
         <!-- Home screen "Today" widget (TodayWidgetProvider.kt). -->
         <receiver android:name=".TodayWidgetProvider" android:exported="false">
             <intent-filter>

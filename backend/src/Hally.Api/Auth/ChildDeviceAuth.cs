@@ -18,6 +18,9 @@ public static class ChildDeviceAuth
 {
     public const string Scheme = "child-device";
     public const string Header = "X-Hally-Child";
+
+    /// <summary>"android" or "ios": every Hally app sends it, so parents know which devices the Android-only controls miss.</summary>
+    public const string PlatformHeader = "X-Hally-Platform";
     public const string Policy = "child-device";
 
     /// <summary>A child's phone only, not a relative's Kolay mod phone (which shares the pairing and this scheme). Chores,
@@ -58,9 +61,15 @@ public class ChildDeviceAuthHandler(
         }
 
         var now = clock.GetUtcNow();
+        var changed = device.SetPlatform(Request.Headers[ChildDeviceAuth.PlatformHeader].ToString());
         if (now - device.LastSeenAt > TimeSpan.FromMinutes(5))
         {
             device.Seen(now);
+            changed = true;
+        }
+
+        if (changed)
+        {
             await db.SaveChangesAsync(Context.RequestAborted);
         }
 

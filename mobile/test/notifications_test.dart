@@ -232,6 +232,44 @@ void main() {
     expect(repo.deleted, ['a']);
   });
 
+  testWidgets('after Tümünü seç, Sil is right there at the top too; the undo bar goes by itself and the delete is sent', (tester) async {
+    final repo = _FakeNotifications()..items = unreadInbox();
+    await tester.pumpWidget(_app(const NotificationsScreen(), [notificationsRepositoryProvider.overrideWithValue(repo)]));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('notifications.select')));
+    await tester.pumpAndSettle();
+    final top = find.byKey(const Key('notifications.deleteSelectedTop'));
+    expect(tester.widget<IconButton>(top).onPressed, isNull, reason: 'nothing chosen yet');
+    await tester.tap(find.byKey(const Key('notifications.selectAll')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<IconButton>(top).onPressed, isNotNull);
+    expect(find.text('Tümünü sil (5)'), findsOneWidget);
+
+    await tester.tap(top);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('notifications.deleteAllConfirm')));
+    await tester.pumpAndSettle();
+    expect(find.text('5 bildirim silindi'), findsOneWidget);
+
+    // No manual close: the "Geri al" bar times out on its own and the delete goes to the server.
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
+    expect(repo.deleteAllCalls, 1);
+  });
+
+  testWidgets('a swiped notification is deleted on the server once the undo bar times out', (tester) async {
+    final repo = _FakeNotifications()..items = unreadInbox();
+    await tester.pumpWidget(_app(const NotificationsScreen(), [notificationsRepositoryProvider.overrideWithValue(repo)]));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byKey(const Key('notifications.item.a')), const Offset(-600, 0));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(repo.deleted, ['a']);
+  });
+
   testWidgets('long-press starts choosing; the chosen ones are deleted together', (tester) async {
     final repo = _FakeNotifications()..items = unreadInbox();
     await tester.pumpWidget(_app(const NotificationsScreen(), [notificationsRepositoryProvider.overrideWithValue(repo)]));
@@ -327,6 +365,11 @@ void main() {
       await _shot(tester, '5-tumunu-sil-$tag');
       await tester.tap(find.text('Vazgeç').last);
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('notifications.select')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('notifications.selectAll')));
+      await tester.pumpAndSettle();
+      await _shot(tester, '6-tumunu-sec-$tag');
       await tester.pumpWidget(const SizedBox());
     }
   });

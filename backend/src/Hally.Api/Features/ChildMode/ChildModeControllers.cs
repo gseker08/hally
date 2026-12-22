@@ -21,7 +21,7 @@ public record PairRequest(string Code, string? DeviceName);
 /// <param name="Kind">"Child" opens child mode; "Elder" opens Kolay mod for a relative.</param>
 public record PairResultDto(string Token, Guid FamilyId, ChildProfileDto Child, string Kind = "Child");
 
-public record ChildDeviceDto(Guid Id, string? Name, DateTimeOffset PairedAt, DateTimeOffset LastSeenAt);
+public record ChildDeviceDto(Guid Id, string? Name, DateTimeOffset PairedAt, DateTimeOffset LastSeenAt, string? Platform = null);
 
 /// <param name="HasExitPin">Read only: whether the parents set the PIN that takes a child's phone out of child mode.</param>
 public record ChildModeSettingsDto(bool RequireApproval, bool HasExitPin = false);
@@ -164,7 +164,7 @@ public class ChildModeController(HallyDbContext db, ChildModeService childMode, 
     {
         await EnsureChild(familyId, childId, ct);
         return await db.ChildDevices.AsNoTracking().Where(d => d.ChildId == childId && d.RevokedAt == null).OrderBy(d => d.CreatedAt)
-            .Select(d => new ChildDeviceDto(d.Id, d.Name, d.CreatedAt, d.LastSeenAt)).ToListAsync(ct);
+            .Select(d => new ChildDeviceDto(d.Id, d.Name, d.CreatedAt, d.LastSeenAt, d.Platform)).ToListAsync(ct);
     }
 
     /// <summary>Unpairs a phone: it stops working at its next request and goes back to the pairing screen.</summary>
