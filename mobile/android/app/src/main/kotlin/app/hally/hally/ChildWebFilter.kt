@@ -40,7 +40,40 @@ object ChildWebFilter {
     val ESSENTIAL = listOf(
         "lusnikaapps.com", "googleapis.com", "gstatic.com", "google.com", "googleusercontent.com", "firebaseio.com",
         "firebaseinstallations.googleapis.com", "android.com", "gvt1.com", "gvt2.com", "ggpht.com", "app-measurement.com",
-        "googlevideo.com", "cloudflare-dns.com", "time.android.com",
+        "googlevideo.com", "time.android.com",
+    )
+
+    /**
+     * A site's apps and players use more names than the one a parent types: the YouTube app talks to
+     * youtubei.googleapis.com and streams from googlevideo.com, never asking for youtube.com. Blocking the key also
+     * blocks these.
+     */
+    val RELATED = mapOf(
+        "youtube.com" to listOf(
+            "youtu.be", "yt.be", "youtube-nocookie.com", "ytimg.com", "googlevideo.com", "youtubei.googleapis.com",
+            "youtube.googleapis.com", "youtubeembeddedplayer.googleapis.com", "yt3.ggpht.com", "youtube.googleusercontent.com",
+        ),
+        "tiktok.com" to listOf("tiktokv.com", "tiktokcdn.com", "tiktokcdn-us.com", "tiktokv.us", "byteoversea.com", "ibytedtos.com", "musical.ly"),
+        "instagram.com" to listOf("cdninstagram.com", "instagr.am", "ig.me"),
+        "facebook.com" to listOf("fb.com", "fbcdn.net", "facebook.net", "fb.me", "messenger.com"),
+        "twitter.com" to listOf("x.com", "twimg.com", "t.co"),
+        "x.com" to listOf("twitter.com", "twimg.com", "t.co"),
+        "twitch.tv" to listOf("ttvnw.net", "jtvnw.net", "twitchcdn.net"),
+        "roblox.com" to listOf("rbxcdn.com", "roblox.cn"),
+        "discord.com" to listOf("discord.gg", "discordapp.com", "discordapp.net", "discord.media"),
+    )
+
+    /**
+     * Encrypted DNS (DNS over HTTPS) inside a browser would skip this filter. "No such site" for these names makes
+     * Chrome, Firefox and Edge fall back to the phone's DNS, which is this filter. use-application-dns.net is
+     * Firefox's own signal to turn its automatic encrypted DNS off.
+     */
+    val ENCRYPTED_DNS = listOf(
+        "use-application-dns.net", "dns.google", "dns.google.com", "cloudflare-dns.com", "one.one.one.one",
+        "dns.quad9.net", "dns9.quad9.net", "dns10.quad9.net", "dns11.quad9.net", "doh.opendns.com", "doh.familyshield.opendns.com",
+        "dns.adguard.com", "dns.adguard-dns.com", "dns-family.adguard.com", "family.adguard-dns.com", "dns.nextdns.io",
+        "doh.cleanbrowsing.org", "doh.mullvad.net", "dns.mullvad.net", "doh.dns.sb", "dns.controld.com", "freedns.controld.com",
+        "doh.libredns.gr", "dns.alidns.com", "doh.pub", "dns.yandex.ru", "chrome.cloudflare-dns.com", "mozilla.cloudflare-dns.com",
     )
 
     /** Safe search: these names get the addresses of the safe search hosts. */
@@ -93,11 +126,24 @@ object ChildWebFilter {
     /** "youtube.com" covers "m.youtube.com" too. */
     fun matches(name: String, domains: Collection<String>) = domains.any { name == it || name.endsWith(".$it") }
 
+    /** The parents' blocked sites plus the names their apps use ([RELATED]). "www.youtube.com" counts as youtube.com. */
+    fun withRelated(blocked: Collection<String>): Set<String> {
+        val out = HashSet<String>()
+        for (raw in blocked) {
+            val d = raw.lowercase().trim().trimEnd('.').removePrefix("www.")
+            if (d.isEmpty()) continue
+            out.add(d)
+            RELATED[d]?.let { out.addAll(it) }
+        }
+        return out
+    }
+
     /** True: the answer is "no such site". */
     fun blocked(context: Context, name: String): Boolean {
         val p = prefs(context)
         val n = name.lowercase().trimEnd('.')
-        if (matches(n, p.getStringSet("blocked", emptySet()) ?: emptySet())) return true
+        if (matches(n, ENCRYPTED_DNS)) return true
+        if (matches(n, withRelated(p.getStringSet("blocked", emptySet()) ?: emptySet()))) return true
         if (p.getBoolean("allowListOnly", false)) {
             val allowed = (p.getStringSet("allowed", emptySet()) ?: emptySet()) + ESSENTIAL
             return !matches(n, allowed)
