@@ -1,0 +1,211 @@
+import FamilyControls
+import Flutter
+import SwiftUI
+import UIKit
+
+/// `hally/child_lock` on iPhone/iPad: the same channel as Android's ChildLock.kt, backed by Apple's Screen Time API
+/// (see HallyChild/ChildControls.swift). Methods:
+/// - `status` → supported, authorized, running, counted/free/blocked (how many apps or categories each pick holds)
+/// - `authorize` → asks for Screen Time access; on a child account in Family Sharing a parent approves with their
+///   Apple ID. Errors: `notChild` (the device isn't signed in with a child account), `denied`, `unavailable`.
+/// - `pick` {kind: counted|free|blocked, pin, token, baseUrl} → checks the parents' PIN (`POST /api/v1/child/pin-check`),
+///   then Apple's app picker; true when saved. A wrong PIN is a FlutterError with the server's code
+///   (`child.exit_pin_wrong` with details = tries left, `child.exit_blocked`, `child.exit_no_pin`).
+/// - `start` {token, baseUrl}, `stop`, `sync`, `used` (today's counted seconds)
+enum ChildLockChannel {
+  static func register(with messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(name: "hally/child_lock", binaryMessenger: messenger)
+    channel.setMethodCallHandler { call, result in
+      guard #available(iOS 16.0, *), ChildControls.builtIn else {
+        if call.method == "status" {
+          result(["supported": false, "ios": true])
+        } else {
+          result(FlutterError(code: "unavailable", message: "Screen Time is not in this build", details: nil))
+        }
+        return
+      }
+      handle(call, result)
+    }
+  }
+
+  @available(iOS 16.0, *)
+  private static func handle(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
+    let args = call.arguments as? [String: Any] ?? [:]
+    switch call.method {
+    case "status":
+      result(status())
+    case "authorize":
+      Task { @MainActor in
+        do {
+          try await AuthorizationCenter.shared.requestAuthorization(for: .child)
+          result(true)
+        } catch let error as FamilyControlsError {
+          switch error {
+          case .invalidAccountType, .restricted:
+            result(FlutterError(code: "notChild", message: "\(error)", details: nil))
+          case .authorizationCanceled:
+            result(FlutterError(code: "denied", message: "\(error)", details: nil))
+          default:
+            result(FlutterError(code: "unavailable", message: "\(error)", details: nil))
+          }
+        } catch {
+          result(FlutterError(code: "unavailable", message: "\(error)", details: nil))
+        }
+      }
+    case "pick":
+      guard let kind = (args["kind"] as? String).flatMap(ChildControls.Pick.init(rawValue:)) else {
+        result(FlutterError(code: "args", message: "kind", details: nil))
+        return
+      }
+      // Only a parent changes the apps: the family's exit PIN is checked by the server first.
+      Task { @MainActor in
+        if let refusal = await checkPin(args) {
+          result(refusal)
+          return
+        }
+        present(kind) { saved in
+          if saved {
+            if kind == .counted { ChildControls.startMonitoring() }
+            ChildControls.apply()
+          }
+          result(saved)
+        }
+      }
+    case "start":
+      ChildControls.token = args["token"] as? String
+      ChildControls.baseUrl = args["baseUrl"] as? String
+      ChildControls.enabled = true
+      Task {
+        await ChildControls.sync()
+        ChildControls.startMonitoring()
+        ChildControls.apply()
+        await MainActor.run { result(nil) }
+      }
+    case "sync":
+      Task {
+        await ChildControls.sync()
+        await MainActor.run { result(nil) }
+      }
+    case "stop":
+      ChildControls.stop()
+      result(nil)
+    case "used":
+      result(ChildControls.enabled ? ChildControls.usedMinutes * 60 : nil)
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  /// nil when the PIN is right; otherwise the error to return.
+  private static func checkPin(_ args: [String: Any]) async -> FlutterError? {
+    guard let pin = args["pin"] as? String, let token = args["token"] as? String, let base = args["baseUrl"] as? String,
+          let url = URL(string: base.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + "/api/v1/child/pin-check") else {
+      return FlutterError(code: "args", message: "pin", details: nil)
+    }
+    var request = URLRequest(url: url, timeoutInterval: 15)
+    request.httpMethod = "POST"
+    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    request.setValue(token, forHTTPHeaderField: "X-Hally-Child")
+    request.setValue("ios", forHTTPHeaderField: "X-Hally-Platform")
+    request.setValue(UUID().uuidString, forHTTPHeaderField: "Idempotency-Key")
+    request.httpBody = try? JSONSerialization.data(withJSONObject: ["pin": pin])
+    guard let (data, response) = try? await URLSession.shared.data(for: request) else {
+      return FlutterError(code: "offline", message: nil, details: nil)
+    }
+    let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+    if (200..<300).contains(code) { return nil }
+    let body = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+    return FlutterError(code: body?["code"] as? String ?? "http\(code)", message: nil, details: body?["triesLeft"])
+  }
+
+  @available(iOS 16.0, *)
+  private static func status() -> [String: Any] {
+    func count(_ p: ChildControls.Pick) -> Int {
+      let s = ChildControls.selection(p)
+      return s.applicationTokens.count + s.categoryTokens.count + s.webDomainTokens.count
+    }
+    return [
+      "supported": true,
+      "ios": true,
+      "authorized": AuthorizationCenter.shared.authorizationStatus == .approved,
+      "running": ChildControls.enabled,
+      "counted": count(.counted),
+      "free": count(.free),
+      "blocked": count(.blocked),
+    ]
+  }
+
+  @available(iOS 16.0, *)
+  private static func present(_ kind: ChildControls.Pick, done: @escaping (Bool) -> Void) {
+    guard let top = topController() else {
+      done(false)
+      return
+    }
+    var host: UIViewController?
+    let view = PickerSheet(selection: ChildControls.selection(kind), kind: kind) { picked in
+      if let picked { ChildControls.save(picked, for: kind) }
+      host?.dismiss(animated: true)
+      done(picked != nil)
+    }
+    let controller = UIHostingController(rootView: view)
+    controller.isModalInPresentation = true
+    host = controller
+    top.present(controller, animated: true)
+  }
+
+  private static func topController() -> UIViewController? {
+    let window = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.windows.first { $0.isKeyWindow } }.first
+    var top = window?.rootViewController
+    while let next = top?.presentedViewController { top = next }
+    return top
+  }
+}
+
+/// Apple's FamilyActivityPicker with Hally's title and Vazgeç / Kaydet.
+@available(iOS 16.0, *)
+private struct PickerSheet: View {
+  @State var selection: FamilyActivitySelection
+  let kind: ChildControls.Pick
+  let finish: (FamilyActivitySelection?) -> Void
+
+  private var turkish: Bool { Locale.preferredLanguages.first?.hasPrefix("tr") ?? false }
+
+  private var title: String {
+    switch kind {
+    case .counted: return turkish ? "Süreye sayılacaklar" : "Apps that count"
+    case .free: return turkish ? "Süre bitince de açık" : "Always open"
+    case .blocked: return turkish ? "Her zaman kapalı" : "Always closed"
+    }
+  }
+
+  private var hint: String {
+    switch kind {
+    case .counted:
+      return turkish ? "Hepsini saymak için her kategorinin yanındaki daireye dokun." : "Tap the circle next to each category to count everything."
+    case .free:
+      return turkish ? "Hally, Telefon, Mesajlar ve okul uygulamaları gibi." : "Like Hally, Phone, Messages and school apps."
+    case .blocked:
+      return turkish ? "Örneğin YouTube. Web sitelerini Hally'deki Siteler sayfasından engelle." : "For example YouTube. Block websites on Hally's Sites page."
+    }
+  }
+
+  var body: some View {
+    NavigationView {
+      VStack(spacing: 0) {
+        Text(hint).font(.footnote).foregroundColor(.secondary).padding(.horizontal).padding(.vertical, 8)
+        FamilyActivityPicker(selection: $selection)
+      }
+      .navigationTitle(title)
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) {
+          Button(turkish ? "Vazgeç" : "Cancel") { finish(nil) }
+        }
+        ToolbarItem(placement: .confirmationAction) {
+          Button(turkish ? "Kaydet" : "Save") { finish(selection) }.foregroundColor(Color(red: 0xAD / 255, green: 0x52 / 255, blue: 0x68 / 255))
+        }
+      }
+    }
+    .navigationViewStyle(.stack)
+  }
+}

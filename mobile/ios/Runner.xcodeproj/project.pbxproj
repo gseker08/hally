@@ -18,7 +18,9 @@
 		55D6B7BF60BE5747A83C745B /* HallyWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA32537A66CEF617EA102450 /* HallyWidgetsBundle.swift */; };
 		565D522BB23E572DB37147EF /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = E7DA3B03FBCDFBB887D18BA0 /* InfoPlist.strings */; };
 		5A11B5E3E48090A9B7BB9861 /* HallyWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5212FFB362A2252A113840E8 /* HallyWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		60264C0A36A7D5F44053FAC7 /* ChildControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4BC58604FBC543C09DF97FB /* ChildControls.swift */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
+		75B16D1138C856FE0F67CC7E /* ChildLockChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77BF3A4AF1A43AD1A60540DE /* ChildLockChannel.swift */; };
 		7642EDCD876EC7049A774B28 /* ShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 898671DFAC5ABB9883B538DE /* ShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
@@ -106,6 +108,7 @@
 		74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Runner-Bridging-Header.h"; sourceTree = "<group>"; };
 		74858FAE1ED2DC5600515810 /* AppDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		75A4E17341887DC9FA3D2077 /* ShareViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
+		77BF3A4AF1A43AD1A60540DE /* ChildLockChannel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ChildLockChannel.swift; sourceTree = "<group>"; };
 		7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Release.xcconfig; path = Flutter/Release.xcconfig; sourceTree = "<group>"; };
@@ -122,6 +125,7 @@
 		9DCFB8A8D7934CB7940C2145 /* ko */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = ko; path = ko.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		A53B12917186366DE1F78CFF /* BackgroundDart.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BackgroundDart.swift; sourceTree = "<group>"; };
 		A552286AB6434DE4E01EA877 /* HallyTimerAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HallyTimerAttributes.swift; sourceTree = "<group>"; };
+		B4BC58604FBC543C09DF97FB /* ChildControls.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ChildControls.swift; sourceTree = "<group>"; };
 		BD6AC8E477E75EA480238F17 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		C0D32C3BE1D74EF8AD3B62E4 /* ja */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		C90D3873B10A5205FAB6303D /* HallyShared.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HallyShared.swift; sourceTree = "<group>"; };
@@ -159,6 +163,15 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		0EDAE72F92A06B8BC8149EFF /* HallyChild */ = {
+			isa = PBXGroup;
+			children = (
+				B4BC58604FBC543C09DF97FB /* ChildControls.swift */,
+			);
+			name = HallyChild;
+			path = HallyChild;
+			sourceTree = "<group>";
+		};
 		319F8FFE8E4AE275A36F1A65 /* HallyWidgets */ = {
 			isa = PBXGroup;
 			children = (
@@ -214,6 +227,7 @@
 				83998BEF676514FC941218AE /* ShareExtension */,
 				99E22C26A7F29059B39A069A /* HallyShared */,
 				319F8FFE8E4AE275A36F1A65 /* HallyWidgets */,
+				0EDAE72F92A06B8BC8149EFF /* HallyChild */,
 			);
 			sourceTree = "<group>";
 		};
@@ -245,6 +259,7 @@
 				A53B12917186366DE1F78CFF /* BackgroundDart.swift */,
 				59572D83B4E17AE92039D62C /* LiveActivities.swift */,
 				52E311A6DC8FAB89341A7FFE /* CallKitBridge.swift */,
+				77BF3A4AF1A43AD1A60540DE /* ChildLockChannel.swift */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -516,6 +531,8 @@
 				9996094A9A78D2EF71790844 /* HallyTimerAttributes.swift in Sources */,
 				0A1949FD702C5162A2162994 /* StopTimerIntent.swift in Sources */,
 				B49425C70723D5E996FA8761 /* CallKitBridge.swift in Sources */,
+				60264C0A36A7D5F44053FAC7 /* ChildControls.swift in Sources */,
+				75B16D1138C856FE0F67CC7E /* ChildLockChannel.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

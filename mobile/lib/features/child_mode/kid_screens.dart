@@ -168,6 +168,8 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
       if (!_foreground) return;
       ref.read(callControllerProvider.notifier).poll();
       unawaited(_readDeviceUsed());
+      // iPad/iPhone: extra minutes, bedtime and new site rules from the parents (Android's lock asks every 30 s itself).
+      if (t.tick % 15 == 0) unawaited(ref.read(childLockProvider).sync());
       // New messages without push (no Google services, or push not allowed): check now and then.
       if (t.tick % 5 == 0) ref.invalidate(kidChatListProvider);
       // Something waits for a parent's approval: its cherries show up without pulling the page down.
@@ -231,7 +233,7 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
     _foreground = state == AppLifecycleState.resumed;
     if (state == AppLifecycleState.resumed) {
       ref.read(callControllerProvider.notifier).poll();
-      unawaited(_readDeviceUsed());
+      unawaited(ref.read(childLockProvider).sync().then((_) => _readDeviceUsed()));
       ref.invalidate(childHomeProvider);
       ref.invalidate(kidChatListProvider);
       // Bedtime steps open again each time the app comes back while they wait.
@@ -1331,14 +1333,17 @@ class _KidLockViewState extends ConsumerState<KidLockView> {
   static String _duration(AppLocalizations l10n, int minutes) => minutes >= 60 ? l10n.kidHoursMinutes(minutes ~/ 60, minutes % 60) : l10n.kidMinutes(minutes);
 }
 
-/// Android: the two permissions the screen lock needs, set up once by a parent on the child's phone.
+/// Android: the permissions the screen lock needs; iPad/iPhone: Screen Time access and the apps a parent picks. Set up
+/// once by a parent on the child's device.
 class _LockSetupCard extends ConsumerWidget {
   const _LockSetupCard();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final status = ref.watch(childLockStatusProvider).value;
-    if (status == null || !status.supported || status.complete) return const SizedBox.shrink();
+    if (status == null || !status.supported) return const SizedBox.shrink();
+    if (status.ios) return _IosLockSetup(status: status);
+    if (status.complete) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final lock = ref.read(childLockProvider);
@@ -1365,6 +1370,176 @@ class _LockSetupCard extends ConsumerWidget {
             step(const Key('kid.lockSetup.overlay'), l10n.kidLockSetupOverlay, status.overlay, lock.openOverlay),
             step(const Key('kid.lockSetup.web'), l10n.kidLockSetupWeb, status.web, lock.startWeb, subtitle: l10n.kidLockSetupWebBody),
             step(const Key('kid.lockSetup.admin'), l10n.kidLockSetupAdmin, status.admin, lock.requestAdmin, subtitle: l10n.kidLockSetupAdminBody),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// iPad/iPhone child lock setup (Apple's Screen Time API): the parent approves Hally's access with their Apple ID, then
+/// picks the apps that count, stay open and are always closed (each behind the family's exit PIN). Once done only a
+/// small "change apps" link stays.
+class _IosLockSetup extends ConsumerWidget {
+  const _IosLockSetup({required this.status});
+
+  final ChildLockStatus status;
+
+  Future<void> _authorize(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    try {
+      await ref.read(childLockProvider).authorize();
+    } on PlatformException catch (e) {
+      if (e.code == 'denied') return;
+      hallyMessengerKey.currentState?.showSnackBar(SnackBar(content: Text(e.code == 'notChild' ? l10n.kidLockIosNotChild : l10n.kidLockIosUnavailable)));
+    }
+    ref.invalidate(childLockStatusProvider);
+  }
+
+  Future<void> _pick(BuildContext context, WidgetRef ref, String kind) async {
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _IosPickPinSheet(kind: kind),
+    );
+    if (saved == true) ref.invalidate(childLockStatusProvider);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final complete = status.complete && status.free > 0;
+    if (complete) {
+      return Align(
+        alignment: Alignment.centerRight,
+        child: TextButton.icon(
+          key: const Key('kid.lockSetup.ios.edit'),
+          onPressed: () => _showChoices(context, ref),
+          icon: const Icon(HallyIcons.lock, size: 18),
+          label: Text(l10n.kidLockIosEdit),
+        ),
+      );
+    }
+    return Card(
+      key: const Key('kid.lockSetup'),
+      margin: const EdgeInsets.only(bottom: HallySpace.md),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.md, HallySpace.sm, HallySpace.sm),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.kidLockSetupTitle, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            Text(l10n.kidLockSetupBody, style: theme.textTheme.bodySmall),
+            _step(context, const Key('kid.lockSetup.ios.access'), l10n.kidLockIosAccess, l10n.kidLockIosAccessBody, status.authorized,
+                l10n.kidLockSetupOpen, () => _authorize(context, ref), changeable: false),
+            if (status.authorized) ..._pickSteps(context, ref),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _pickSteps(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return [
+      _step(context, const Key('kid.lockSetup.ios.counted'), l10n.kidLockIosCounted, l10n.kidLockIosCountedBody, status.counted > 0,
+          l10n.kidLockIosChoose, () => _pick(context, ref, 'counted')),
+      _step(context, const Key('kid.lockSetup.ios.free'), l10n.kidLockIosFree, l10n.kidLockIosFreeBody, status.free > 0, l10n.kidLockIosChoose,
+          () => _pick(context, ref, 'free')),
+      _step(context, const Key('kid.lockSetup.ios.blocked'), l10n.kidLockIosBlocked, l10n.kidLockIosBlockedBody, status.blocked > 0,
+          l10n.kidLockIosChoose, () => _pick(context, ref, 'blocked'), optional: true),
+    ];
+  }
+
+  Widget _step(BuildContext context, Key key, String title, String subtitle, bool done, String action, VoidCallback onTap, {bool optional = false, bool changeable = true}) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    return ListTile(
+      key: key,
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(done ? HallyIcons.checkCircle : HallyIcons.circle, color: done ? HallyColors.accent(HallyColors.sage, theme.brightness) : null),
+      title: Text(title),
+      subtitle: Text(subtitle),
+      trailing: done && !changeable ? null : TextButton(onPressed: onTap, child: Text(done || optional ? l10n.kidLockIosChange : action)),
+    );
+  }
+
+  void _showChoices(BuildContext context, WidgetRef ref) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(HallySpace.md, 0, HallySpace.md, HallySpace.md),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            for (final step in _pickSteps(sheet, ref)) step,
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// The parents' exit PIN before Apple's app picker opens on the child's device.
+class _IosPickPinSheet extends ConsumerStatefulWidget {
+  const _IosPickPinSheet({required this.kind});
+
+  final String kind;
+
+  @override
+  ConsumerState<_IosPickPinSheet> createState() => _IosPickPinSheetState();
+}
+
+class _IosPickPinSheetState extends ConsumerState<_IosPickPinSheet> {
+  final _pad = GlobalKey<PinPadState>();
+  String? _error;
+  bool _busy = false;
+
+  Future<void> _submit(String pin) async {
+    final l10n = AppLocalizations.of(context);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final session = await ref.read(childSessionProvider.future);
+      if (session == null) return;
+      final saved = await ref.read(childLockProvider).pick(widget.kind, pin: pin, token: session.token);
+      if (mounted) Navigator.of(context).pop(saved);
+    } on ChildExitException catch (e) {
+      HapticFeedback.vibrate();
+      setState(() => _error = e.wrong
+          ? l10n.kidExitWrong(e.triesLeft ?? 0)
+          : e.blocked
+              ? l10n.kidExitBlocked
+              : l10n.kidExitNoPin);
+      _pad.currentState?.clear();
+    } on PlatformException {
+      setState(() => _error = l10n.kidLockIosUnavailable);
+      _pad.currentState?.clear();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(HallySpace.lg, 0, HallySpace.lg, HallySpace.lg),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(l10n.kidLockIosPinTitle, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            Text(l10n.kidLockIosPinBody, textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            const SizedBox(height: HallySpace.md),
+            PinPad(key: _pad, enabled: !_busy, error: _error, onComplete: _submit),
           ],
         ),
       ),
