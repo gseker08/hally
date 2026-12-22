@@ -19,10 +19,12 @@ import 'package:livekit_client/livekit_client.dart' show Room;
 
 const _me = Me(id: 'u1', displayName: 'Elif', locale: 'tr', families: [FamilyRef(id: 'f1', name: 'Yılmaz')]);
 
-CallInfo _call({String id = 'c1', String status = 'Ringing', String caller = 'u:u2', String callerName = 'Ayşe Babaanne', bool video = true}) => CallInfo(
+CallInfo _call(
+        {String id = 'c1', String status = 'Ringing', String caller = 'u:u2', String callerName = 'Ayşe Babaanne', bool video = true, String kind = 'Direct'}) =>
+    CallInfo(
       id: id,
       familyId: 'f1',
-      kind: 'Direct',
+      kind: kind,
       video: video,
       status: status,
       caller: CallParty(identity: caller, name: callerName, kind: 'Parent', userId: 'u2'),
@@ -38,6 +40,9 @@ class _FakeCalls implements CallsApi {
   final left = <String>[];
   final started = <(String, bool)>[];
   List<CallInfo> ringing = [];
+
+  /// Calls the server has already closed (the other side hung up and the live channel missed it).
+  final closed = <String>{};
 
   CallJoin _join(CallInfo c) => CallJoin(call: c, url: 'wss://rtc.test', token: 't', room: 'hally-${c.id}', identity: 'u:u1');
 
@@ -62,7 +67,7 @@ class _FakeCalls implements CallsApi {
   }
 
   @override
-  Future<CallInfo> get(String callId) async => _call(id: callId);
+  Future<CallInfo> get(String callId) async => _call(id: callId, status: closed.contains(callId) ? 'Ended' : 'Active');
 
   @override
   Future<CallInfo> leave(String callId) async {
@@ -191,6 +196,77 @@ void main() {
     expect(find.text('Görüşme bitti'), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
     expect(find.text('Görüşme bitti'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the call screen closes when the server says the call ended, even without the live event', (tester) async {
+    _phone(tester);
+    final calls = _FakeCalls()..ringing = [_call()];
+    await tester.pumpWidget(_app(const Scaffold(body: Text('Bugün')), calls));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('call.accept')));
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(tester.element(find.text('Bugün')));
+    expect(container.read(callControllerProvider).phase, CallPhase.inCall);
+
+    // Still open: the screen stays.
+    await tester.pump(CallController.watchEvery);
+    await tester.pump();
+    expect(container.read(callControllerProvider).phase, CallPhase.inCall);
+
+    // The other side hung up.
+    calls.closed.add('c1');
+    await tester.pump(CallController.watchEvery);
+    await tester.pump();
+    expect(find.text('Görüşme bitti'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    expect(container.read(callControllerProvider).phase, CallPhase.idle);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('in a direct call, the other person leaving the room ends the call here too', (tester) async {
+    _phone(tester);
+    final calls = _FakeCalls()..ringing = [_call()];
+    await tester.pumpWidget(_app(const Scaffold(body: Text('Bugün')), calls));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('call.accept')));
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(tester.element(find.text('Bugün')));
+    final controller = container.read(callControllerProvider.notifier);
+
+    // Nobody in the room yet (still ringing on their side): no hang up.
+    controller.peersChanged(0);
+    await tester.pump();
+    expect(container.read(callControllerProvider).phase, CallPhase.inCall);
+
+    controller.peersChanged(1);
+    controller.peersChanged(0);
+    await tester.pump();
+    await tester.pump();
+    expect(calls.left, ['c1']);
+    expect(find.text('Görüşme bitti'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a family call stays open when the room empties (others may still join)', (tester) async {
+    _phone(tester);
+    final calls = _FakeCalls()..ringing = [_call(kind: 'Family')];
+    await tester.pumpWidget(_app(const Scaffold(body: Text('Bugün')), calls));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('call.accept')));
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(tester.element(find.text('Bugün')));
+    final controller = container.read(callControllerProvider.notifier);
+    // accept() reports the call as direct in the fake; put the family call back.
+    controller.onCallChanged(_call(kind: 'Family', status: 'Active'));
+    controller.peersChanged(1);
+    controller.peersChanged(0);
+    await tester.pump();
+    expect(calls.left, isEmpty);
+    expect(container.read(callControllerProvider).phase, CallPhase.inCall);
+    await controller.hangUp();
+    await tester.pump(const Duration(seconds: 3));
     await tester.pumpWidget(const SizedBox());
   });
 

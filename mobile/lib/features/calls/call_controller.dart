@@ -198,6 +198,13 @@ final callContactsProvider = FutureProvider.autoDispose<Set<String>>((ref) async
 class CallController extends Notifier<CallState> {
   Timer? _ringTimeout;
   Timer? _endedTimer;
+
+  /// In a call: asks the server every few seconds whether it is still open, so the screen closes even when the live
+  /// channel missed the "ended" event (child's phones have none, and a phone back from the background may have lost it).
+  Timer? _watch;
+
+  /// The other person has been in the room of this direct call; when they are gone again, the call is over.
+  bool _peerSeen = false;
   StreamSubscription<Map<String, dynamic>>? _live;
   StreamSubscription<CallKitEvent>? _callKit;
   final _declined = <String>{};
@@ -223,6 +230,7 @@ class CallController extends Notifier<CallState> {
       _live?.cancel();
       _ringTimeout?.cancel();
       _endedTimer?.cancel();
+      _watch?.cancel();
     });
     return const CallState();
   }
@@ -396,7 +404,11 @@ class CallController extends Notifier<CallState> {
         return;
       }
       room?.addListener(_onRoomChanged);
+      _peerSeen = false;
       state = state.copyWith(phase: CallPhase.inCall, room: room);
+      _watch?.cancel();
+      _watch = Timer.periodic(watchEvery, (_) => unawaited(_checkStillOpen()));
+      if (room != null) peersChanged(room.remoteParticipants.length);
     } catch (e) {
       debugPrint('call: connect failed ($e)');
       try {
@@ -406,16 +418,49 @@ class CallController extends Notifier<CallState> {
     }
   }
 
+  /// How often a phone in a call checks that the call is still open.
+  @visibleForTesting
+  static Duration watchEvery = const Duration(seconds: 4);
+
   void _onRoomChanged() {
     final room = state.room;
-    if (room != null && room.connectionState == ConnectionState.disconnected && state.phase == CallPhase.inCall) {
+    if (room == null || state.phase != CallPhase.inCall) return;
+    if (room.connectionState == ConnectionState.disconnected) {
       unawaited(hangUp());
+    } else {
+      peersChanged(room.remoteParticipants.length);
+    }
+  }
+
+  /// The number of other people in the room changed. In a direct call, the other person leaving the room (hung up,
+  /// app closed, phone lost the connection for good) ends the call here too, without waiting for the server.
+  @visibleForTesting
+  void peersChanged(int others) {
+    final call = state.call;
+    if (state.phase != CallPhase.inCall || call == null || call.isFamily) return;
+    if (others > 0) {
+      _peerSeen = true;
+    } else if (_peerSeen) {
+      _peerSeen = false;
+      unawaited(hangUp());
+    }
+  }
+
+  Future<void> _checkStillOpen() async {
+    final id = state.call?.id;
+    if (id == null || state.phase != CallPhase.inCall) return;
+    try {
+      final call = await _api?.get(id);
+      if (call != null && !call.isOpen) onCallChanged(call);
+    } catch (_) {
+      // Offline for a moment: the next check tries again.
     }
   }
 
   Future<void> hangUp() async {
     final call = state.call;
     _ringTimeout?.cancel();
+    _watch?.cancel();
     _releaseLight();
     final room = state.room;
     room?.removeListener(_onRoomChanged);
@@ -495,6 +540,7 @@ class CallController extends Notifier<CallState> {
 
   void _finish(CallInfo call, {bool missed = false}) {
     _ringTimeout?.cancel();
+    _watch?.cancel();
     _releaseLight();
     _endCallKit(call.id);
     final room = state.room;
@@ -518,6 +564,7 @@ class CallController extends Notifier<CallState> {
 
   void _fail(String code) {
     _ringTimeout?.cancel();
+    _watch?.cancel();
     _releaseLight();
     _endCallKit(state.call?.id);
     state = CallState(phase: CallPhase.ended, call: state.call, identity: state.identity, error: code);
