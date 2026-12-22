@@ -90,6 +90,7 @@ public class ChildModeService(
     Hally.Api.Features.Expecting.PregnancyService pregnancies,
     ScreenTimeService screenTime,
     ChildDevicePush devicePush,
+    ExtraTime extraTime,
     Billing.EntitlementService entitlements,
     ILogger<ChildModeService> logger)
 {
@@ -330,7 +331,7 @@ public class ChildModeService(
             db.PointEntries.Add(PointEntry.ForReward(reward, childId, balance, null, today, now));
             if (reward.ScreenMinutes is { } minutes)
             {
-                db.ScreenBonuses.Add(new ScreenBonus(familyId, childId, today, minutes, BonusSource.Reward, null, now));
+                await extraTime.AddAsync(familyId, childId, today, minutes, BonusSource.Reward, null, now, ct);
             }
 
             await db.SaveChangesAsync(ct);
@@ -404,7 +405,7 @@ public class ChildModeService(
         var tz = await db.Families.AsNoTracking().Where(f => f.Id == familyId).Select(f => f.TimeZoneId).FirstAsync(ct);
         var now = clock.GetUtcNow();
         var today = FamilyTimeZone.LocalDate(now, tz);
-        db.ScreenBonuses.Add(new ScreenBonus(familyId, childId, today, minutes, BonusSource.Parent, userId, now));
+        await extraTime.AddAsync(familyId, childId, today, minutes, BonusSource.Parent, userId, now, ct);
         await db.SaveChangesAsync(ct);
         // Extra time answers the child's waiting "more time" request, so the next "Süre iste" is a new request.
         await db.ChildAsks.Where(a => a.ChildId == childId && a.Day == today && a.Status == Hally.Domain.Asks.AskStatus.Pending && a.ScreenMinutes != null)
@@ -438,11 +439,14 @@ public class ChildModeService(
             .GroupJoin(db.Users.AsNoTracking(), b => b.ByUserId, u => u.Id, (b, us) => new { b, us })
             .SelectMany(x => x.us.DefaultIfEmpty(), (x, u) => new { x.b.Minutes, x.b.Source, x.b.CreatedAt, Name = u == null ? null : u.DisplayName })
             .ToListAsync(ct);
-        var bonus = grants.Sum(g => g.Minutes);
-        var bonuses = grants.OrderByDescending(g => g.CreatedAt)
+        // Catch-up minutes (time already used past the limit when extra time came) count toward the limit but are not
+        // extra time anyone gave, so "Bugün verilen ek süre" and the list leave them out.
+        var bonus = grants.Where(g => g.Source != BonusSource.CatchUp).Sum(g => g.Minutes);
+        var catchUp = grants.Where(g => g.Source == BonusSource.CatchUp).Sum(g => g.Minutes);
+        var bonuses = grants.Where(g => g.Source != BonusSource.CatchUp).OrderByDescending(g => g.CreatedAt)
             .Select(g => new ScreenBonusDto(g.Minutes, g.Source.ToString(), g.Name?.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault(), g.CreatedAt))
             .ToList();
-        int? limit = child.DailyScreenMinutes is { } goal ? goal + bonus : null;
+        int? limit = child.DailyScreenMinutes is { } goal ? goal + bonus + catchUp : null;
         var tz = await db.Families.AsNoTracking().Where(f => f.Id == child.FamilyId).Select(f => f.TimeZoneId).FirstAsync(ct);
         var night = await bedtime.NightLockedAsync(child.Id, tz, ct);
         var timeUp = limit is { } l && used >= l * 60;
