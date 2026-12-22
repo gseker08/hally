@@ -13,6 +13,7 @@ import '../family/family_repository.dart';
 import '../../core/design/time_picker.dart';
 import '../notifications/notifications_repository.dart';
 import '../notifications/reminder_sheet.dart';
+import 'task_alarms.dart';
 import '../points/cherry_chores_today.dart';
 import '../points/points_repository.dart' show pointsBoardProvider;
 import '../sharing/helper_share_sheet.dart';
@@ -276,10 +277,11 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
     final suggest = ref.read(editModeProvider) == EditMode.suggest;
     final result = await showDialog<_NewTask>(
       context: context,
-      builder: (_) => _TaskDialog(children: children, initialChildIds: {if (filtered != null) filtered}, suggest: suggest),
+      builder: (_) => _TaskDialog(
+          children: children, initialChildIds: {if (filtered != null) filtered}, suggest: suggest, alarms: ref.read(taskAlarmsProvider)),
     );
     if (result == null || !mounted) return;
-    final (:title, :date, :time, :childIds, :reminder) = result;
+    final (:title, :date, :time, :childIds, :reminder, :alarm) = result;
     // With a time the task is due at that minute; without one it is due on the day.
     final due = date == null || time == null ? date : DateTime(date.year, date.month, date.day, time.hour, time.minute);
     final allDay = time == null;
@@ -299,9 +301,21 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
       final task = await ref.read(planningRepositoryProvider).createTask(familyId, title: title, dueDate: due, allDay: allDay, childIds: childIds);
       ref.invalidate(tasksProvider((familyId, 'Open')));
       ref.invalidate(todayProvider(familyId));
+      // The alarm first: it is set on this phone and does not wait for the server.
+      if (due != null && !allDay && alarm) await _setAlarm(messenger, l10n, familyId, task, due);
       if (due != null && !allDay && reminder != null) await _remind(messenger, l10n, familyId, task.id, reminder, due);
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
+    }
+  }
+
+  /// "Alarm çalsın" on a new task: rings on this phone at the task's minute. Best effort: the task is already saved.
+  Future<void> _setAlarm(ScaffoldMessengerState messenger, AppLocalizations l10n, String familyId, TaskItem task, DateTime at) async {
+    try {
+      final set = await ref.read(taskAlarmsProvider).set(familyId: familyId, taskId: task.id, title: task.title, at: at, l10n: l10n);
+      messenger.showSnackBar(SnackBar(content: Text(set ? l10n.taskAlarmSet(DateFormat.Hm().format(at)) : l10n.taskAlarmPast)));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.taskAlarmFailed)));
     }
   }
 
@@ -322,17 +336,20 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
   }
 }
 
-typedef _NewTask = ({String title, DateTime? date, TimeOfDay? time, List<String> childIds, ReminderPreset? reminder});
+typedef _NewTask = ({String title, DateTime? date, TimeOfDay? time, List<String> childIds, ReminderPreset? reminder, bool alarm});
 
 /// Owns its controller so it is disposed only after the dialog's exit animation.
 class _TaskDialog extends StatefulWidget {
-  const _TaskDialog({required this.children, required this.initialChildIds, this.suggest = false});
+  const _TaskDialog({required this.children, required this.initialChildIds, this.suggest = false, required this.alarms});
 
   final List<ChildProfile> children;
   final Set<String> initialChildIds;
 
   /// A caregiver's task: "Onaya gönder" instead of "Ekle".
   final bool suggest;
+
+  /// Asks for "Alarmlar ve hatırlatıcılar" when "Alarm çalsın" is turned on.
+  final TaskAlarms alarms;
 
   @override
   State<_TaskDialog> createState() => _TaskDialogState();
@@ -346,6 +363,50 @@ class _TaskDialogState extends State<_TaskDialog> {
   ReminderPreset? _reminder = ReminderPreset.fifteenBefore;
   static const _reminderChoices = <ReminderPreset?>[null, ReminderPreset.atStart, ReminderPreset.fifteenBefore, ReminderPreset.hourBefore];
   late Set<String> _childIds = widget.initialChildIds;
+
+  /// "Alarm çalsın": off by default; on needs a time, which it asks for.
+  bool _alarm = false;
+
+  /// Android said exact alarms are off: the alarm may ring a few minutes late.
+  bool _alarmLate = false;
+
+  Future<void> _turnAlarm(bool on) async {
+    if (!on) {
+      setState(() => _alarm = false);
+      return;
+    }
+    final l10n = AppLocalizations.of(context);
+    var time = _time;
+    if (time == null) {
+      final soon = TimeOfDay.fromDateTime(DateTime.now().add(const Duration(hours: 1)));
+      time = await showHallyTimePicker(
+          context: context, title: l10n.taskAlarmPickTime, initialTime: TimeOfDay(hour: soon.hour, minute: soon.minute - soon.minute % 5));
+      if (time == null || !mounted) return;
+    }
+    final now = DateTime.now();
+    setState(() {
+      _due ??= DateTime(now.year, now.month, now.day);
+      _time = time;
+      _alarm = true;
+    });
+    if (await widget.alarms.canRingOnTime() || !mounted) return;
+    final open = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.taskAlarmExactTitle),
+        content: Text(l10n.taskAlarmExactBody),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l10n.taskAlarmExactLater)),
+          FilledButton(key: const Key('task.alarmExact'), onPressed: () => Navigator.pop(context, true), child: Text(l10n.taskAlarmExactOpen)),
+        ],
+      ),
+    );
+    final onTime = open == true ? await widget.alarms.askToRingOnTime() : false;
+    if (mounted) setState(() => _alarmLate = !onTime);
+  }
+
+  /// The minute a new task is due, when it has one.
+  DateTime? get _dueAt => _due == null || _time == null ? null : DateTime(_due!.year, _due!.month, _due!.day, _time!.hour, _time!.minute);
 
   @override
   void dispose() {
@@ -379,6 +440,7 @@ class _TaskDialogState extends State<_TaskDialog> {
                     onPressed: () => setState(() {
                       _due = null;
                       _time = null;
+                      _alarm = false;
                     }),
                   ),
             onTap: () async {
@@ -404,7 +466,10 @@ class _TaskDialogState extends State<_TaskDialog> {
                       key: const Key('task.allDay'),
                       tooltip: l10n.reviewAllDay,
                       icon: const Icon(HallyIcons.x),
-                      onPressed: () => setState(() => _time = null),
+                      onPressed: () => setState(() {
+                        _time = null;
+                        _alarm = false;
+                      }),
                     ),
               onTap: () async {
                 final picked = await showHallyTimePicker(context: context, initialTime: _time ?? const TimeOfDay(hour: 9, minute: 0));
@@ -435,6 +500,26 @@ class _TaskDialogState extends State<_TaskDialog> {
                 onChanged: (r) => setState(() => _reminder = r),
               ),
             ),
+          // "Alarm çalsın" is always there (not only after a time): turning it on asks for the time.
+          // A caregiver's suggestion is not a task yet, so it cannot ring either.
+          if (!widget.suggest)
+            SwitchListTile(
+              key: const Key('task.alarm'),
+              contentPadding: EdgeInsets.zero,
+              secondary: const Icon(HallyIcons.bellRinging),
+              title: Text(l10n.taskAlarmSwitch),
+              subtitle: Text(
+                !_alarm || _dueAt == null
+                    ? l10n.taskAlarmSwitchOff
+                    : _dueAt!.isBefore(DateTime.now())
+                        ? l10n.taskAlarmPast
+                        : _alarmLate
+                            ? l10n.taskAlarmSwitchLate(_time!.format(context))
+                            : l10n.taskAlarmSwitchOn(_time!.format(context)),
+              ),
+              value: _alarm,
+              onChanged: _turnAlarm,
+            ),
           ChildPicker(children: widget.children, selected: _childIds, onChanged: (ids) => setState(() => _childIds = ids)),
         ],
       ),
@@ -451,6 +536,7 @@ class _TaskDialogState extends State<_TaskDialog> {
               time: _due == null ? null : _time,
               childIds: _childIds.toList(),
               reminder: _time != null && !widget.suggest ? _reminder : null,
+              alarm: _alarm && _time != null && !widget.suggest,
             ));
           },
           child: Text(widget.suggest ? l10n.changeSend : l10n.eventSave),

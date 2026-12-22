@@ -83,6 +83,7 @@ import 'features/exams/exam_screens.dart';
 import 'features/special_days/special_days_screen.dart';
 import 'features/school/school_screens.dart';
 import 'features/sharing/weekly_card_screen.dart';
+import 'features/planning/task_alarm_screen.dart';
 import 'features/planning/calendar_screen.dart';
 import 'features/planning/tasks_screen.dart';
 import 'features/onboarding/trust_screen.dart';
@@ -287,6 +288,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/map/me', builder: (_, __) => const MyLocationScreen()),
       GoRoute(path: '/map/place', builder: (_, s) => PlaceEditScreen(place: s.extra as SavedPlace?)),
       GoRoute(path: '/medications', builder: (_, __) => const MedicationsScreen()),
+      GoRoute(path: '/task-alarm', builder: (_, s) => TaskAlarmScreen(taskId: s.uri.queryParameters['task'] ?? '')),
       GoRoute(path: '/help', builder: (_, s) => HelpCallScreen(helpId: s.uri.queryParameters['id'] ?? '')),
       GoRoute(path: '/elder', builder: (_, s) => ElderProfileScreen(elderId: s.uri.queryParameters['id'])),
       GoRoute(path: '/screen-time', builder: (_, s) => ScreenTimeScreen(focusChildId: s.uri.queryParameters['child'])),

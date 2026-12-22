@@ -121,8 +121,8 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Opened by the ringing call's full-screen notification on a locked phone: show the call over the lock screen
-        // straight away, before Flutter has started. Flutter turns it off again if the call is already over.
+        // Opened by the ringing call's (or task alarm's) full-screen notification on a locked phone: show it over the lock
+        // screen straight away, before Flutter has started. Flutter turns it off again once it is over.
         if (isCallNotification(intent)) showOverLock(true)
         super.onCreate(savedInstanceState)
     }
@@ -133,8 +133,12 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     // flutter_local_notifications puts the notification's payload (NotificationTarget JSON) in the "payload" extra.
-    private fun isCallNotification(intent: Intent?): Boolean =
-        intent?.getStringExtra("payload")?.contains("\"type\":\"call\"") == true
+    // A ringing call and a ringing task alarm ("Alarm çalsın") both show over the lock screen; the alarm page
+    // (task_alarm_screen.dart) turns it off again once it is answered.
+    private fun isCallNotification(intent: Intent?): Boolean {
+        val payload = intent?.getStringExtra("payload") ?: return false
+        return payload.contains("\"type\":\"call\"") || payload.contains("\"type\":\"alarm\"")
+    }
 
     private fun showOverLock(on: Boolean) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
