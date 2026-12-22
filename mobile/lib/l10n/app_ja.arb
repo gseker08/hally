@@ -3523,6 +3523,8 @@
   "kidLockIosUnavailable": "今はスクリーンタイムを開けません。少し後でもう一度試してください。",
   "kidLockIosPinTitle": "保護者の PIN",
   "kidLockIosPinBody": "アプリは保護者が選びます。",
+  "kidLockIosPinCreateTitle": "保護者用PINを作成",
+  "kidLockIosPinCreateBody": "このPINは、アプリの選択と子どもモードの終了を保護します。お子さまには教えないでください。",
   "kidLockIosEdit": "アプリの選択",
   "taskAlarmSwitch": "アラームを鳴らす",
   "taskAlarmSwitchOff": "タスクの時刻にこの端末がアラームのように鳴ります",

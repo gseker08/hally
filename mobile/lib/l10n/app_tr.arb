@@ -7701,6 +7701,8 @@
   "kidLockIosUnavailable": "Ekran Süresi şu an açılamadı. Biraz sonra tekrar dene.",
   "kidLockIosPinTitle": "Ebeveyn PIN'i",
   "kidLockIosPinBody": "Uygulamaları annen ya da baban seçer.",
+  "kidLockIosPinCreateTitle": "Ebeveyn PIN'i oluştur",
+  "kidLockIosPinCreateBody": "Uygulama seçimini ve çocuk modundan çıkışı bu PIN korur. Çocuğun bilmemeli.",
   "kidLockIosEdit": "Uygulama seçimi",
   "taskAlarmSwitch": "Alarm çalsın",
   "taskAlarmSwitchOff": "Görevin saatinde alarm sesiyle çalar",

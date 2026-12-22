@@ -3523,6 +3523,8 @@
   "kidLockIosUnavailable": "Bildschirmzeit lässt sich gerade nicht öffnen. Versuch es gleich noch einmal.",
   "kidLockIosPinTitle": "Eltern-PIN",
   "kidLockIosPinBody": "Deine Eltern wählen die Apps aus.",
+  "kidLockIosPinCreateTitle": "Eltern-PIN erstellen",
+  "kidLockIosPinCreateBody": "Diese PIN schützt die App-Auswahl und das Verlassen des Kindermodus. Dein Kind sollte sie nicht kennen.",
   "kidLockIosEdit": "App-Auswahl",
   "taskAlarmSwitch": "Wecker klingeln lassen",
   "taskAlarmSwitchOff": "Zur Uhrzeit der Aufgabe klingelt dieses Handy wie ein Wecker",

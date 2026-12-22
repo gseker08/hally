@@ -1454,9 +1454,38 @@ class _IosLockSetup extends ConsumerWidget {
       })));
     }
     ref.invalidate(childLockStatusProvider);
+    // The parent is still holding the device: the first PIN and all three app picks follow each other.
+    if (context.mounted) await _createPinThenPick(context, ref, const ['counted', 'free', 'blocked']);
+  }
+
+  /// With no parent PIN yet, right after the parent's Apple approval: makes the PIN here, then opens [kinds] in turn
+  /// (until one is cancelled) without asking for it again. False when the PIN can't be made on this device now.
+  Future<bool> _createPinThenPick(BuildContext context, WidgetRef ref, List<String> kinds) async {
+    final l10n = AppLocalizations.of(context);
+    final lock = ref.read(childLockProvider);
+    final token = (await ref.read(childSessionProvider.future))?.token;
+    if (token == null || !await lock.canCreatePin(token)) return false;
+    if (!context.mounted) return true;
+    final pin = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _IosCreatePinSheet(token: token),
+    );
+    if (pin == null) return true;
+    try {
+      for (final kind in kinds) {
+        if (!await lock.pick(kind, pin: pin, token: token)) break;
+      }
+    } catch (_) {
+      hallyMessengerKey.currentState?.showSnackBar(SnackBar(content: Text(l10n.kidLockIosUnavailable)));
+    }
+    if (context.mounted) ref.invalidate(childLockStatusProvider);
+    return true;
   }
 
   Future<void> _pick(BuildContext context, WidgetRef ref, String kind) async {
+    if (await _createPinThenPick(context, ref, [kind]) || !context.mounted) return;
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -1537,6 +1566,73 @@ class _IosLockSetup extends ConsumerWidget {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             for (final step in _pickSteps(sheet, ref)) step,
           ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// The family's first parent PIN, made on the iPad and typed twice. Pops with the PIN.
+class _IosCreatePinSheet extends ConsumerStatefulWidget {
+  const _IosCreatePinSheet({required this.token});
+
+  final String token;
+
+  @override
+  ConsumerState<_IosCreatePinSheet> createState() => _IosCreatePinSheetState();
+}
+
+class _IosCreatePinSheetState extends ConsumerState<_IosCreatePinSheet> {
+  final _pad = GlobalKey<PinPadState>();
+  String? _first;
+  String? _error;
+  bool _busy = false;
+
+  void _restart(String? first, {String? error}) {
+    setState(() {
+      _first = first;
+      _error = error;
+      _busy = false;
+    });
+    _pad.currentState?.clear();
+  }
+
+  Future<void> _entered(String pin) async {
+    final l10n = AppLocalizations.of(context);
+    if (_first == null) return _restart(pin);
+    if (pin != _first) return _restart(null, error: l10n.exitPinMismatch);
+    setState(() => _busy = true);
+    try {
+      await ref.read(childLockProvider).createPin(pin, widget.token);
+      if (mounted) Navigator.of(context).pop(pin);
+    } on PlatformException catch (e) {
+      if (!mounted) return;
+      // Too late, or a parent set one on their phone meanwhile: from here on it is the usual PIN question.
+      if (e.code == 'needsApproval' || e.code == 'child.exit_pin_exists') return Navigator.of(context).pop();
+      _restart(null, error: l10n.kidLockIosUnavailable);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final repeat = _first != null;
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(HallySpace.lg, 0, HallySpace.lg, HallySpace.lg),
+        child: Column(
+          key: const Key('kid.createPin'),
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(repeat ? l10n.exitPinRepeat : l10n.kidLockIosPinCreateTitle,
+                key: const Key('pin.title'), textAlign: TextAlign.center, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            Text(l10n.kidLockIosPinCreateBody,
+                textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            const SizedBox(height: HallySpace.md),
+            PinPad(key: _pad, enabled: !_busy, error: _error, hint: repeat ? null : l10n.exitPinNewHint, onComplete: _entered),
+          ],
         ),
       ),
     );

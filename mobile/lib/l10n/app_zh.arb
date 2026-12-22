@@ -3523,6 +3523,8 @@
   "kidLockIosUnavailable": "现在无法打开屏幕使用时间，请稍后再试。",
   "kidLockIosPinTitle": "家长 PIN",
   "kidLockIosPinBody": "应用由家长选择。",
+  "kidLockIosPinCreateTitle": "创建家长 PIN",
+  "kidLockIosPinCreateBody": "此 PIN 用于保护应用选择和退出儿童模式。请不要告诉孩子。",
   "kidLockIosEdit": "应用选择",
   "taskAlarmSwitch": "响铃提醒",
   "taskAlarmSwitchOff": "到任务时间时，这部手机会像闹钟一样响铃",

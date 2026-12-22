@@ -3523,6 +3523,8 @@
   "kidLockIosUnavailable": "Durasi Layar tidak bisa dibuka sekarang. Coba lagi sebentar lagi.",
   "kidLockIosPinTitle": "PIN orang tua",
   "kidLockIosPinBody": "Orang tuamu yang memilih aplikasinya.",
+  "kidLockIosPinCreateTitle": "Buat PIN orang tua",
+  "kidLockIosPinCreateBody": "PIN ini melindungi pilihan aplikasi dan keluar dari mode anak. Anak sebaiknya tidak mengetahuinya.",
   "kidLockIosEdit": "Pilihan aplikasi",
   "taskAlarmSwitch": "Bunyikan alarm",
   "taskAlarmSwitchOff": "Pada waktu tugas, ponsel ini berbunyi seperti jam alarm",

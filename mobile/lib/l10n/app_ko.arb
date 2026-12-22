@@ -3523,6 +3523,8 @@
   "kidLockIosUnavailable": "지금은 스크린 타임을 열 수 없어요. 잠시 후 다시 시도하세요.",
   "kidLockIosPinTitle": "부모님 PIN",
   "kidLockIosPinBody": "앱은 부모님이 골라요.",
+  "kidLockIosPinCreateTitle": "부모 PIN 만들기",
+  "kidLockIosPinCreateBody": "이 PIN은 앱 선택과 어린이 모드 종료를 보호해요. 아이에게는 알려 주지 마세요.",
   "kidLockIosEdit": "앱 선택",
   "taskAlarmSwitch": "알람 울리기",
   "taskAlarmSwitchOff": "할 일 시간에 이 휴대폰이 알람처럼 울립니다",

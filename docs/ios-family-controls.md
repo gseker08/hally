@@ -52,6 +52,8 @@ entitlement would break the Codemagic build. So:
    Team settings → Code signing identities → iOS provisioning profiles fetch/refresh App Store profiles for the three ids.
 4. `HALLY_FAMILY_CONTROLS: "true"` in codemagic.yaml `vars` (on since 2026-12-22; set "false" to build without the child lock).
 5. On the child's iPad: open Hally in child mode → "Ekran kilidini aç" card → Ekran Süresi izni (parent's Apple ID),
-   then the three app picks (parent PIN).
+   then, if the family has no parent PIN yet, create it there (typed twice), then the three app picks
+   open one after another. Later changes ask for the PIN. If the PIN step is skipped for 10 minutes or Hally is closed,
+   the PIN is set on a parent's phone (Aile → child → Telefon ekranı).
 
 Test on a real device (the Screen Time API doesn't work in the Simulator).

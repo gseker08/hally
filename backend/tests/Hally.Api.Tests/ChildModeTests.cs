@@ -358,6 +358,18 @@ public class ChildModeTests(HallyApiFactory api)
         (await kid.PostAsJsonAsync("/api/v1/child/pin-check", new { pin = "1234" })).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         (await kid.PostAsJsonAsync("/api/v1/child/pin-check", new { pin = "4321" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
+        // An existing PIN is never replaced from a child's device, and only an iPad may make the first one.
+        (await kid.GetStringAsync("/api/v1/child/pin")).Should().Contain("true");
+        (await kid.PostAsJsonAsync("/api/v1/child/pin", new { pin = "1111" })).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        kid.DefaultRequestHeaders.Add("X-Hally-Platform", "ios");
+        (await kid.PostAsJsonAsync("/api/v1/child/pin", new { pin = "1111" })).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await kid.PostAsJsonAsync("/api/v1/child/pin-check", new { pin = "4321" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await parent.PutAsJsonAsync($"{f}/child-mode/exit-pin", new { pin = (string?)null, currentPin = "4321" });
+        (await kid.GetStringAsync("/api/v1/child/pin")).Should().Contain("false");
+        (await kid.PostAsJsonAsync("/api/v1/child/pin", new { pin = "12a4" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await kid.PostAsJsonAsync("/api/v1/child/pin", new { pin = "2468" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await kid.PostAsJsonAsync("/api/v1/child/pin-check", new { pin = "2468" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
         // Turning the filter off on the device tells the parents once a day.
         (await kid.PostAsJsonAsync("/api/v1/child/protection-off", new { what = "web" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
         await kid.PostAsJsonAsync("/api/v1/child/protection-off", new { what = "web" });

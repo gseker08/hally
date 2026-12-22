@@ -3523,6 +3523,8 @@
   "kidLockIosUnavailable": "Não foi possível abrir o Tempo de Uso agora. Tente de novo daqui a pouco.",
   "kidLockIosPinTitle": "PIN dos pais",
   "kidLockIosPinBody": "Seus pais escolhem os apps.",
+  "kidLockIosPinCreateTitle": "Criar PIN dos responsáveis",
+  "kidLockIosPinCreateBody": "Este PIN protege a escolha dos apps e a saída do modo infantil. A criança não deve saber.",
   "kidLockIosEdit": "Escolha de apps",
   "taskAlarmSwitch": "Tocar alarme",
   "taskAlarmSwitchOff": "No horário da tarefa, este celular toca como um despertador",

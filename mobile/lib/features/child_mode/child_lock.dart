@@ -107,6 +107,21 @@ class ChildLockController {
     }
   }
 
+  /// iOS: whether the family's first parent PIN may be made on this device: a parent approved the access with their
+  /// Apple ID a moment ago and no PIN exists yet.
+  Future<bool> canCreatePin(String token) async {
+    try {
+      return await _channel.invokeMethod<bool>('canCreatePin', {'token': token, 'baseUrl': AppConfig.apiBaseUrl}) ?? false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  /// iOS: saves that first PIN. Throws [PlatformException].
+  Future<void> createPin(String pin, String token) => _channel.invokeMethod<void>('createPin', {'pin': pin, 'token': token, 'baseUrl': AppConfig.apiBaseUrl});
+
   /// iOS: sends today's count and takes the parents' newest limit, bedtime and site rules.
   Future<void> sync() async {
     if (!isIos) return;

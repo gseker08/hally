@@ -12,8 +12,21 @@ import UIKit
 /// - `pick` {kind: counted|free|blocked, pin, token, baseUrl} → checks the parents' PIN (`POST /api/v1/child/pin-check`),
 ///   then Apple's app picker; true when saved. A wrong PIN is a FlutterError with the server's code
 ///   (`child.exit_pin_wrong` with details = tries left, `child.exit_blocked`, `child.exit_no_pin`).
+/// - `canCreatePin` {token, baseUrl} → true when a parent approved the access in the last minutes and the family has no
+///   PIN yet: only then may the first PIN be made on this device (a child must not be able to set their own).
+/// - `createPin` {pin, token, baseUrl} → saves that first PIN; errors like `pick`, or `needsApproval`.
 /// - `start` {token, baseUrl}, `stop`, `sync`, `used` (today's counted seconds)
 enum ChildLockChannel {
+  /// When a parent approved the access for the first time on this installation (kept in memory only).
+  private static var approvedAt: Date?
+  private static let pinWindow: TimeInterval = 10 * 60
+  /// Access was already seen as approved: `requestAuthorization` then returns without asking a parent.
+  private static let approvedKey = "child.approvedBefore"
+
+  private static var freshlyApproved: Bool {
+    approvedAt.map { Date().timeIntervalSince($0) < pinWindow } ?? false
+  }
+
   static func register(with messenger: FlutterBinaryMessenger) {
     let channel = FlutterMethodChannel(name: "hally/child_lock", binaryMessenger: messenger)
     channel.setMethodCallHandler { call, result in
@@ -38,7 +51,10 @@ enum ChildLockChannel {
     case "authorize":
       Task { @MainActor in
         do {
+          let before = AuthorizationCenter.shared.authorizationStatus == .approved || ChildControls.defaults.bool(forKey: approvedKey)
           try await AuthorizationCenter.shared.requestAuthorization(for: .child)
+          if !before { approvedAt = Date() }
+          ChildControls.defaults.set(true, forKey: approvedKey)
           result(true)
         } catch let error as FamilyControlsError {
           switch error {
@@ -55,6 +71,25 @@ enum ChildLockChannel {
           result(FlutterError(code: "unavailable", message: "\(error)", details: nil))
         }
       }
+    case "canCreatePin":
+      guard freshlyApproved else {
+        result(false)
+        return
+      }
+      Task { @MainActor in
+        let (code, body) = await send("/api/v1/child/pin", args)
+        result(code == 200 && body?["isSet"] as? Bool == false)
+      }
+    case "createPin":
+      guard freshlyApproved else {
+        result(FlutterError(code: "needsApproval", message: nil, details: nil))
+        return
+      }
+      Task { @MainActor in
+        let refusal = await postPin("/api/v1/child/pin", args)
+        if refusal == nil { approvedAt = nil }
+        result(refusal)
+      }
     case "pick":
       guard let kind = (args["kind"] as? String).flatMap(ChildControls.Pick.init(rawValue:)) else {
         result(FlutterError(code: "args", message: "kind", details: nil))
@@ -62,7 +97,7 @@ enum ChildLockChannel {
       }
       // Only a parent changes the apps: the family's exit PIN is checked by the server first.
       Task { @MainActor in
-        if let refusal = await checkPin(args) {
+        if let refusal = await postPin("/api/v1/child/pin-check", args) {
           result(refusal)
           return
         }
@@ -99,26 +134,29 @@ enum ChildLockChannel {
     }
   }
 
-  /// nil when the PIN is right; otherwise the error to return.
-  private static func checkPin(_ args: [String: Any]) async -> FlutterError? {
-    guard let pin = args["pin"] as? String, let token = args["token"] as? String, let base = args["baseUrl"] as? String,
-          let url = URL(string: base.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + "/api/v1/child/pin-check") else {
-      return FlutterError(code: "args", message: "pin", details: nil)
-    }
+  /// Sends the typed PIN to `path`; nil when the server accepted it, otherwise the error to return.
+  private static func postPin(_ path: String, _ args: [String: Any]) async -> FlutterError? {
+    guard let pin = args["pin"] as? String else { return FlutterError(code: "args", message: "pin", details: nil) }
+    let (code, body) = await send(path, args, body: ["pin": pin])
+    if (200..<300).contains(code) { return nil }
+    return FlutterError(code: body?["code"] as? String ?? (code == 0 ? "offline" : "http\(code)"), message: nil, details: body?["triesLeft"])
+  }
+
+  /// A call as this child device (GET without a body, otherwise POST). Status 0 = no answer.
+  private static func send(_ path: String, _ args: [String: Any], body: [String: Any]? = nil) async -> (Int, [String: Any]?) {
+    guard let token = args["token"] as? String, let base = args["baseUrl"] as? String,
+          let url = URL(string: base.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + path) else { return (0, nil) }
     var request = URLRequest(url: url, timeoutInterval: 15)
-    request.httpMethod = "POST"
-    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
     request.setValue(token, forHTTPHeaderField: "X-Hally-Child")
     request.setValue("ios", forHTTPHeaderField: "X-Hally-Platform")
-    request.setValue(UUID().uuidString, forHTTPHeaderField: "Idempotency-Key")
-    request.httpBody = try? JSONSerialization.data(withJSONObject: ["pin": pin])
-    guard let (data, response) = try? await URLSession.shared.data(for: request) else {
-      return FlutterError(code: "offline", message: nil, details: nil)
+    if let body {
+      request.httpMethod = "POST"
+      request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+      request.setValue(UUID().uuidString, forHTTPHeaderField: "Idempotency-Key")
+      request.httpBody = try? JSONSerialization.data(withJSONObject: body)
     }
-    let code = (response as? HTTPURLResponse)?.statusCode ?? 0
-    if (200..<300).contains(code) { return nil }
-    let body = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-    return FlutterError(code: body?["code"] as? String ?? "http\(code)", message: nil, details: body?["triesLeft"])
+    guard let (data, response) = try? await URLSession.shared.data(for: request) else { return (0, nil) }
+    return ((response as? HTTPURLResponse)?.statusCode ?? 0, (try? JSONSerialization.jsonObject(with: data)) as? [String: Any])
   }
 
   @available(iOS 16.0, *)
@@ -127,10 +165,12 @@ enum ChildLockChannel {
       let s = ChildControls.selection(p)
       return s.applicationTokens.count + s.categoryTokens.count + s.webDomainTokens.count
     }
+    let approved = AuthorizationCenter.shared.authorizationStatus == .approved
+    if approved { ChildControls.defaults.set(true, forKey: approvedKey) }
     return [
       "supported": true,
       "ios": true,
-      "authorized": AuthorizationCenter.shared.authorizationStatus == .approved,
+      "authorized": approved,
       "running": ChildControls.enabled,
       "counted": count(.counted),
       "free": count(.free),
@@ -147,8 +187,8 @@ enum ChildLockChannel {
     var host: UIViewController?
     let view = PickerSheet(selection: ChildControls.selection(kind), kind: kind) { picked in
       if let picked { ChildControls.save(picked, for: kind) }
-      host?.dismiss(animated: true)
-      done(picked != nil)
+      // After the picker is gone, so the next one can open.
+      host?.dismiss(animated: true) { done(picked != nil) }
     }
     let controller = UIHostingController(rootView: view)
     controller.isModalInPresentation = true

@@ -142,12 +142,41 @@ const _family = FamilyDetails(
   children: [ChildProfile(id: 'c1', firstName: 'Ela')],
 );
 
-Widget _app(Widget home, {ChildApi? kid, ChildModeRepository? parent, ChildLockStatus? lock, DeviceAuthenticator? auth, int? deviceUsed}) => ProviderScope(
+/// The iPad's native side: a parent just approved, the family has no PIN.
+class _IpadLock extends ChildLockController {
+  _IpadLock({this.fresh = true});
+
+  bool fresh;
+  String? pin;
+  final picked = <String>[];
+
+  @override
+  Future<void> authorize() async {}
+
+  @override
+  Future<bool> canCreatePin(String token) async => fresh && pin == null;
+
+  @override
+  Future<void> createPin(String pin, String token) async => this.pin = pin;
+
+  @override
+  Future<bool> pick(String kind, {required String pin, required String token}) async {
+    expect(pin, this.pin);
+    picked.add(kind);
+    return true;
+  }
+}
+
+Widget _app(Widget home, {ChildLockController? ipad, ChildApi? kid, ChildModeRepository? parent, ChildLockStatus? lock, DeviceAuthenticator? auth, int? deviceUsed}) => ProviderScope(
       overrides: [
         if (deviceUsed != null) childDeviceUsedProvider.overrideWith((ref) => deviceUsed),
         if (auth != null) ...[
           deviceAuthenticatorProvider.overrideWithValue(auth),
           parentLockStoreProvider.overrideWithValue(MemoryLockStore()),
+        ],
+        if (ipad != null) ...[
+          childLockProvider.overrideWithValue(ipad),
+          childSessionProvider.overrideWith((ref) async => const ChildSession(token: 't', childId: 'c1', firstName: 'Ela', familyId: 'f1')),
         ],
         if (lock != null) childLockStatusProvider.overrideWith((ref) async => lock),
         if (kid != null) childApiProvider.overrideWithValue(kid),
@@ -508,6 +537,47 @@ void main() {
     expect(find.byKey(const Key('kid.lockSetup.ios.counted')), findsNothing);
     expect(find.text('Kullanım erişimi'), findsNothing);
     expect(find.text('Site filtresi (VPN)'), findsNothing);
+  });
+
+  testWidgets('on an iPad the first parent PIN is made right after the Apple approval, then the picks open', (tester) async {
+    _phone(tester);
+    final ipad = _IpadLock();
+    await tester.pumpWidget(_app(const KidShell(), kid: _KidApi(_home()), ipad: ipad, lock: const ChildLockStatus(supported: true, ios: true)));
+    await tester.pumpAndSettle();
+    Future<void> type(String pin) async {
+      for (final d in pin.split('')) {
+        await tester.tap(find.byKey(Key('pin.$d')));
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+    }
+
+    await tester.tap(find.descendant(of: find.byKey(const Key('kid.lockSetup.ios.access')), matching: find.text('Aç')));
+    await tester.pumpAndSettle();
+    expect(find.text("Ebeveyn PIN'i oluştur"), findsOneWidget);
+    await type('1234');
+    expect(find.text("PIN'i tekrar gir"), findsOneWidget);
+    await type('1235');
+    expect(find.text("PIN'ler aynı değil, baştan girin."), findsOneWidget);
+    expect(ipad.pin, isNull);
+    await type('1234');
+    await type('1234');
+    expect(ipad.pin, '1234');
+    expect(ipad.picked, ['counted', 'free', 'blocked']);
+    expect(find.byKey(const Key('kid.createPin')), findsNothing);
+  });
+
+  testWidgets('without a fresh approval the iPad asks for the PIN and never offers to make one', (tester) async {
+    _phone(tester);
+    final ipad = _IpadLock(fresh: false);
+    await tester.pumpWidget(_app(const KidShell(), kid: _KidApi(_home()), ipad: ipad, lock: const ChildLockStatus(supported: true, ios: true, authorized: true)));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byKey(const Key('kid.lockSetup.ios.access')), const Offset(0, -250));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byKey(const Key('kid.lockSetup.ios.counted')), matching: find.text('Seç')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('kid.createPin')), findsNothing);
+    expect(find.text("Ebeveyn PIN'i"), findsOneWidget);
   });
 
   testWidgets('on an iPad with access the parent picks the apps that count and stay open', (tester) async {

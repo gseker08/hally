@@ -3595,6 +3595,8 @@
   "kidLockIosUnavailable": "Screen Time can't be opened right now. Try again in a moment.",
   "kidLockIosPinTitle": "Parent PIN",
   "kidLockIosPinBody": "Your parent chooses the apps.",
+  "kidLockIosPinCreateTitle": "Create a parent PIN",
+  "kidLockIosPinCreateBody": "This PIN protects the app choices and leaving child mode. Your child shouldn't know it.",
   "kidLockIosEdit": "App choices",
   "taskAlarmSwitch": "Ring an alarm",
   "taskAlarmSwitchOff": "Rings like an alarm clock at the task's time",
