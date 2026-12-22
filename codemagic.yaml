@@ -24,6 +24,9 @@ workflows:
         # The iOS OAuth client "Hally iOS" (Google Cloud → Google Auth Platform → Clients). Not secret.
         HALLY_GOOGLE_IOS_CLIENT_ID: 450227942754-13r23vlinvp9u0nmuq316jsg86g9ol3b.apps.googleusercontent.com
         GOOGLE_REVERSED_CLIENT_ID: com.googleusercontent.apps.450227942754-13r23vlinvp9u0nmuq316jsg86g9ol3b
+        # iPad/iPhone child lock (Screen Time). Apple assigned Family Controls (Distribution) on 2026-12-22; the profiles of
+        # app.hally, app.hally.HallyActivity and app.hally.HallyShield carry it. Set to false to build without it.
+        HALLY_FAMILY_CONTROLS: "true"
     scripts:
       - name: Write the secret files
         script: |
@@ -56,8 +59,7 @@ workflows:
       - name: iPad/iPhone child lock (Screen Time)
         script: |
           # Only once Apple has approved "Family Controls (Distribution)" for app.hally, app.hally.HallyActivity and
-          # app.hally.HallyShield, and their profiles are in Codemagic: then set HALLY_FAMILY_CONTROLS=true in the
-          # hally_ios group. Without the approval signing fails, so the default build leaves the child lock out.
+          # app.hally.HallyShield, and their profiles are in Codemagic: then HALLY_FAMILY_CONTROLS=true (vars above). Without the approval signing fails, so the default build leaves the child lock out.
           if [ "${HALLY_FAMILY_CONTROLS:-false}" = "true" ]; then
             cd mobile/ios && ruby scripts/family_controls.rb
           else

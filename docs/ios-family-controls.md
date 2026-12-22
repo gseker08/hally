@@ -35,7 +35,7 @@ entitlement would break the Codemagic build. So:
   Info.plist to the checkout. The default project doesn't have them; the Swift in Runner compiles either way and the app
   reports "not supported" without the Info.plist flag.
 - CI (`.github/workflows/ci.yml`, no signing) always runs the script, so the Swift stays compiled and green.
-- Codemagic runs it only when `HALLY_FAMILY_CONTROLS=true` is set in the `hally_ios` environment group.
+- Codemagic runs it only when `HALLY_FAMILY_CONTROLS` is "true" (codemagic.yaml `vars`).
 
 ## Turning it on (account holder, no Mac needed)
 
@@ -47,7 +47,7 @@ entitlement would break the Codemagic build. So:
    in the project files.
 3. When Apple has approved all three: on `app.hally` enable Family Controls in the Capabilities tab, then in Codemagic →
    Team settings → Code signing identities → iOS provisioning profiles fetch/refresh App Store profiles for the three ids.
-4. Codemagic → hally_ios group → add `HALLY_FAMILY_CONTROLS` = `true`, start a build.
+4. `HALLY_FAMILY_CONTROLS: "true"` in codemagic.yaml `vars` (on since 2026-12-22; set "false" to build without the child lock).
 5. On the child's iPad: open Hally in child mode → "Ekran kilidini aç" card → Ekran Süresi izni (parent's Apple ID),
    then the three app picks (parent PIN).
 
