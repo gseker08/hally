@@ -1434,7 +1434,7 @@ class _IosLockSetup extends ConsumerWidget {
             const SizedBox(height: 4),
             Text(l10n.kidLockSetupBody, style: theme.textTheme.bodySmall),
             _step(context, const Key('kid.lockSetup.ios.access'), l10n.kidLockIosAccess, l10n.kidLockIosAccessBody, status.authorized,
-                l10n.kidLockSetupOpen, () => _authorize(context, ref)),
+                l10n.kidLockSetupOpen, () => _authorize(context, ref), changeable: false),
             if (status.authorized) ..._pickSteps(context, ref),
           ],
         ),
@@ -1454,7 +1454,7 @@ class _IosLockSetup extends ConsumerWidget {
     ];
   }
 
-  Widget _step(BuildContext context, Key key, String title, String subtitle, bool done, String action, VoidCallback onTap, {bool optional = false}) {
+  Widget _step(BuildContext context, Key key, String title, String subtitle, bool done, String action, VoidCallback onTap, {bool optional = false, bool changeable = true}) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
     return ListTile(
@@ -1463,7 +1463,7 @@ class _IosLockSetup extends ConsumerWidget {
       leading: Icon(done ? HallyIcons.checkCircle : HallyIcons.circle, color: done ? HallyColors.accent(HallyColors.sage, theme.brightness) : null),
       title: Text(title),
       subtitle: Text(subtitle),
-      trailing: TextButton(onPressed: onTap, child: Text(done || optional ? l10n.kidLockIosChange : action)),
+      trailing: done && !changeable ? null : TextButton(onPressed: onTap, child: Text(done || optional ? l10n.kidLockIosChange : action)),
     );
   }
 
