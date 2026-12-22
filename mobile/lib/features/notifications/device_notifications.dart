@@ -25,6 +25,7 @@ import '../elder/elder_care_repository.dart' show ApiElderCareRepository;
 import '../rides/rides.dart' show ApiRidesRepository;
 import '../shopping/shopping_repository.dart' show ApiShoppingRepository;
 import '../study/study_repository.dart' show ApiStudyRepository;
+import '../planning/task_alarms.dart' show alarmCategory, dismissAlarmAction, handleAlarmAction, snoozeAlarmAction;
 
 /// What a notification belongs to and what its buttons act on. Travels as the notification payload (JSON), so
 /// the action handler also works in the background isolate, with the app closed.
@@ -56,6 +57,7 @@ class NotificationTarget {
         'ride' => '/today',
         'need' => '/shopping',
         'help' => '/help?id=$id',
+        'alarm' => '/task-alarm?task=$id',
         'push' when id.startsWith('/') => id,
         _ => '/notifications',
       };
@@ -227,6 +229,8 @@ class LocalDeviceNotifications implements DeviceNotifications {
       if (payload == null) return;
       if (r.actionId == null) {
         onTap(NotificationTarget.fromPayload(payload));
+      } else if (r.actionId == snoozeAlarmAction || r.actionId == dismissAlarmAction) {
+        unawaited(handleAlarmAction(r.actionId!, payload, background: false));
       } else if (r.actionId == acceptCallAction) {
         // "Kabul et" on the ringing call: join straight away instead of asking again on the call screen.
         callToAcceptOnOpen = NotificationTarget.fromPayload(payload).id;
@@ -505,6 +509,7 @@ class IosDeviceNotifications implements DeviceNotifications {
         void open(NotificationResponse r) {
           final payload = r.payload;
           if (payload != null && r.actionId == null) onTap(NotificationTarget.fromPayload(payload));
+          if (r.actionId == snoozeAlarmAction || r.actionId == dismissAlarmAction) unawaited(handleAlarmAction(r.actionId!, payload, background: false));
         }
 
         await _plugin.initialize(
@@ -526,6 +531,10 @@ class IosDeviceNotifications implements DeviceNotifications {
                   DarwinNotificationAction.plain(finishStudyAction, l10n.studyNoticeFinish),
                 ]),
                 DarwinNotificationCategory(helpCategory, actions: [DarwinNotificationAction.plain(takeHelpAction, l10n.helpTake)]),
+                DarwinNotificationCategory(alarmCategory, actions: [
+                  DarwinNotificationAction.plain(snoozeAlarmAction, l10n.taskAlarmSnooze),
+                  DarwinNotificationAction.plain(dismissAlarmAction, l10n.taskAlarmDismiss),
+                ]),
               ],
             ),
           ),
@@ -949,6 +958,8 @@ Future<void> hallyNotificationAction(NotificationResponse response) async {
   final actionId = response.actionId;
   final payload = response.payload;
   if (actionId == null || payload == null) return;
+  // A task alarm's Ertele / Kapat: on this phone only, no server.
+  if (await handleAlarmAction(actionId, payload)) return;
   final target = NotificationTarget.fromPayload(payload);
   if (target.type == 'call') {
     if (actionId == declineCallAction) await declineCallFromNotification(target);
