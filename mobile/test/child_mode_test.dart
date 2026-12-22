@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -142,29 +143,33 @@ const _family = FamilyDetails(
   children: [ChildProfile(id: 'c1', firstName: 'Ela')],
 );
 
-/// The iPad's native side: a parent just approved, the family has no PIN.
+/// The iPad's native side. [fresh]: a parent approved with their Apple ID a moment ago.
 class _IpadLock extends ChildLockController {
   _IpadLock({this.fresh = true});
 
   bool fresh;
-  String? pin;
+  AppPicksState state = AppPicksState.none;
+  int asked = 0;
   final picked = <String>[];
 
   @override
   Future<void> authorize() async {}
 
   @override
-  Future<bool> canCreatePin(String token) async => fresh && pin == null;
-
-  @override
-  Future<void> createPin(String pin, String token) async => this.pin = pin;
-
-  @override
-  Future<bool> pick(String kind, {required String pin, required String token}) async {
-    expect(pin, this.pin);
+  Future<bool> pick(String kind, String token) async {
+    if (!fresh && state != AppPicksState.approved) throw PlatformException(code: 'needsApproval');
     picked.add(kind);
     return true;
   }
+
+  @override
+  Future<AppPicksState> askPicks(String token) async {
+    asked++;
+    return state = AppPicksState.pending;
+  }
+
+  @override
+  Future<AppPicksState> picksState(String token) async => state;
 }
 
 Widget _app(Widget home, {ChildLockController? ipad, ChildApi? kid, ChildModeRepository? parent, ChildLockStatus? lock, DeviceAuthenticator? auth, int? deviceUsed}) => ProviderScope(
@@ -539,35 +544,18 @@ void main() {
     expect(find.text('Site filtresi (VPN)'), findsNothing);
   });
 
-  testWidgets('on an iPad the first parent PIN is made right after the Apple approval, then the picks open', (tester) async {
+  testWidgets('on an iPad the three app picks open right after the Apple approval, without a PIN', (tester) async {
     _phone(tester);
     final ipad = _IpadLock();
     await tester.pumpWidget(_app(const KidShell(), kid: _KidApi(_home()), ipad: ipad, lock: const ChildLockStatus(supported: true, ios: true)));
     await tester.pumpAndSettle();
-    Future<void> type(String pin) async {
-      for (final d in pin.split('')) {
-        await tester.tap(find.byKey(Key('pin.$d')));
-        await tester.pump();
-      }
-      await tester.pumpAndSettle();
-    }
-
     await tester.tap(find.descendant(of: find.byKey(const Key('kid.lockSetup.ios.access')), matching: find.text('Aç')));
     await tester.pumpAndSettle();
-    expect(find.text("Ebeveyn PIN'i oluştur"), findsOneWidget);
-    await type('1234');
-    expect(find.text("PIN'i tekrar gir"), findsOneWidget);
-    await type('1235');
-    expect(find.text("PIN'ler aynı değil, baştan girin."), findsOneWidget);
-    expect(ipad.pin, isNull);
-    await type('1234');
-    await type('1234');
-    expect(ipad.pin, '1234');
     expect(ipad.picked, ['counted', 'free', 'blocked']);
-    expect(find.byKey(const Key('kid.createPin')), findsNothing);
+    expect(ipad.asked, 0);
   });
 
-  testWidgets('without a fresh approval the iPad asks for the PIN and never offers to make one', (tester) async {
+  testWidgets('later the app choices open only after a parent says yes on their phone', (tester) async {
     _phone(tester);
     final ipad = _IpadLock(fresh: false);
     await tester.pumpWidget(_app(const KidShell(), kid: _KidApi(_home()), ipad: ipad, lock: const ChildLockStatus(supported: true, ios: true, authorized: true)));
@@ -576,8 +564,24 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.descendant(of: find.byKey(const Key('kid.lockSetup.ios.counted')), matching: find.text('Seç')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('kid.createPin')), findsNothing);
-    expect(find.text("Ebeveyn PIN'i"), findsOneWidget);
+    expect(find.text('Telefonundan onayla'), findsOneWidget);
+    expect(ipad.asked, 1);
+    expect(ipad.picked, isEmpty);
+
+    ipad.state = AppPicksState.refused;
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(find.text('Onay verilmedi'), findsOneWidget);
+    expect(ipad.picked, isEmpty);
+
+    await tester.tap(find.byKey(const Key('kid.approval.again')));
+    await tester.pumpAndSettle();
+    expect(ipad.asked, 2);
+    ipad.state = AppPicksState.approved;
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('kid.approval')), findsNothing);
+    expect(ipad.picked, ['counted']);
   });
 
   testWidgets('on an iPad with access the parent picks the apps that count and stay open', (tester) async {

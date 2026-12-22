@@ -104,6 +104,38 @@ public class AskTests(HallyApiFactory api)
     }
 
     [Fact]
+    public async Task Changing_the_app_choices_on_the_ipad_waits_for_a_parents_yes()
+    {
+        var (ayse, _, zeynep, f, _, kid, ayseToken, mehmetToken) = await FamilyAsync();
+        const string picks = "/api/v1/child/asks/app-picks";
+        (await kid.GetStringAsync(picks)).Should().Contain("None");
+
+        // The child's own three open requests don't hold a parent up.
+        foreach (var text in new[] { "Bir", "İki", "Üç" })
+        {
+            await kid.PostAsJsonAsync("/api/v1/child/asks", new { text });
+        }
+
+        var before = api.Push.Sent.Count;
+        (await (await kid.PostAsync(picks, null)).Content.ReadAsStringAsync()).Should().Contain("Pending");
+        api.Push.Sent.Skip(before).Select(p => p.Token).Should().BeEquivalentTo([ayseToken, mehmetToken]);
+
+        // Asking again keeps the one request; only a parent can answer it.
+        await kid.PostAsync(picks, null);
+        var ask = (await ayse.GetFromJsonAsync<List<AskBody>>($"{f}/asks"))!.Where(a => a.Title.Contains("iPad")).Should().ContainSingle().Which;
+        (await zeynep.PostAsJsonAsync($"{f}/asks/{ask.Id}/answer", new { yes = true })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await kid.GetStringAsync(picks)).Should().Contain("Pending");
+
+        await ayse.PostAsJsonAsync($"{f}/asks/{ask.Id}/answer", new { yes = false });
+        (await kid.GetStringAsync(picks)).Should().Contain("Refused");
+
+        (await (await kid.PostAsync(picks, null)).Content.ReadAsStringAsync()).Should().Contain("Pending");
+        ask = (await ayse.GetFromJsonAsync<List<AskBody>>($"{f}/asks"))!.Single(a => a.Title.Contains("iPad") && a.Status == "Pending");
+        await ayse.PostAsJsonAsync($"{f}/asks/{ask.Id}/answer", new { yes = true });
+        (await kid.GetStringAsync(picks)).Should().Contain("Approved");
+    }
+
+    [Fact]
     public async Task A_yes_to_more_game_time_really_opens_the_lock()
     {
         var (ayse, _, _, f, childId, kid, _, _) = await FamilyAsync();

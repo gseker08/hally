@@ -148,6 +148,12 @@ public class ChildAsk : Entity
     public static ChildAsk ForApp(Guid familyId, Guid childId, string title, string package, DateOnly day, DateTimeOffset now) =>
         new(familyId, childId, null, "📱", title, null, null, day, now) { AppPackage = package };
 
+    /// <summary>Stands in <see cref="AppPackage"/> for "change the app choices on the iPad": Apple keeps the app names on
+    /// the device, so a yes opens Apple's picker there for <see cref="PicksOpenFor"/>.</summary>
+    public const string PicksPackage = "ios:picks";
+
+    public static readonly TimeSpan PicksOpenFor = TimeSpan.FromMinutes(10);
+
     /// <summary>The family-local day it was asked; an unanswered request ends with that day.</summary>
     public DateOnly Day { get; private set; }
 

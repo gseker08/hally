@@ -11,7 +11,7 @@ approves the entitlement.
 | --- | --- |
 | Usage access + lock overlay at the limit | `HallyActivity` extension (`ios/HallyActivity`): daily `DeviceActivitySchedule` with an event every 5 minutes of use in the apps that count (up to 8 h, plus one at the limit; iOS 17.4+ also counts time before the schedule started). Each event saves the minutes, shields apps when the limit is reached and reports to `POST /api/v1/child/screen` |
 | "Süren doldu" page | `HallyShield` extension (`ios/HallyShield`): Apple's shield with Hally's colours, cherry icon and "Süren doldu" / "Uyku vakti" / "Bu uygulama kapalı" |
-| Kapalı / Serbest apps | A parent picks apps on the child's device in Apple's `FamilyActivityPicker` behind the family's exit PIN (server `POST /api/v1/child/pin-check`): *counted*, *free* (stay open when time is up) and *blocked* (always closed). Tokens stay on the device; Hally never sees app names, so the parents' "Uygulamalar" list stays Android-only |
+| Kapalı / Serbest apps | A parent picks apps on the child's device in Apple's `FamilyActivityPicker` right after the Apple approval, later behind a parent's yes on their phone (`/api/v1/child/asks/app-picks`): *counted*, *free* (stay open when time is up) and *blocked* (always closed). Tokens stay on the device; Hally never sees app names, so the parents' "Uygulamalar" list stays Android-only |
 | Site filter (VPN) | `ManagedSettingsStore.webContent.blockedByFilter` from `GET /api/v1/child/apps` → `web`: `.auto(blocked, except: allowed)` when "harmful sites" is on, `.all(except: allowed)` for allow-only, `.specific(blocked)` otherwise (Apple allows 50 domains per list). Works in every browser and in apps' web views |
 | Uninstall protection | `application.denyAppRemoval = true` |
 | Settings PIN guard | Not needed: with `.child` authorization only the parent's Apple ID can remove Hally's Screen Time access |
@@ -52,8 +52,8 @@ entitlement would break the Codemagic build. So:
    Team settings → Code signing identities → iOS provisioning profiles fetch/refresh App Store profiles for the three ids.
 4. `HALLY_FAMILY_CONTROLS: "true"` in codemagic.yaml `vars` (on since 2026-12-22; set "false" to build without the child lock).
 5. On the child's iPad: open Hally in child mode → "Ekran kilidini aç" card → Ekran Süresi izni (parent's Apple ID),
-   then, if the family has no parent PIN yet, create it there (typed twice), then the three app picks
-   open one after another. Later changes ask for the PIN. If the PIN step is skipped for 10 minutes or Hally is closed,
-   the PIN is set on a parent's phone (Aile → child → Telefon ekranı).
+   the three app picks then open one after another. Later changes ("Uygulama seçimi") need a parent's Evet on their phone:
+   `POST /api/v1/child/asks/app-picks` makes a normal child request (Evet/Hayır on the notification), a yes opens the
+   picker on the iPad for 10 minutes. No PIN.
 
 Test on a real device (the Screen Time API doesn't work in the Simulator).

@@ -28,9 +28,6 @@ public record ProtectionOffRequest(string? What);
 
 public record PinCheckRequest(string? Pin);
 
-/// <param name="IsSet">Whether the family already has a parent PIN.</param>
-public record ChildPinStateDto(bool IsSet);
-
 public class SiteRequestValidator : AbstractValidator<SiteRequest>
 {
     public SiteRequestValidator() => RuleFor(x => x.Domain).NotEmpty().MaximumLength(500);
@@ -166,35 +163,6 @@ public class ChildProtectionController(HallyDbContext db, NotificationPublisher 
         }
 
         return NoContent();
-    }
-
-    /// <summary>Whether a parent PIN exists, so an iPad knows if the first one has to be made on it.</summary>
-    [HttpGet("pin")]
-    public async Task<ChildPinStateDto> PinState(CancellationToken ct)
-    {
-        var familyId = User.ChildFamilyId();
-        return new ChildPinStateDto(await db.Families.AsNoTracking().AnyAsync(f => f.Id == familyId && f.ChildExitPinHash != null, ct));
-    }
-
-    /// <summary>
-    /// The family's first parent PIN, made on the child's iPad right after a parent approved Screen Time access with
-    /// their Apple account (the app checks that; other devices are refused). An existing PIN is never replaced from a
-    /// child's device: 422 <c>child.exit_pin_exists</c>.
-    /// </summary>
-    [HttpPost("pin")]
-    public async Task<IActionResult> CreatePin(PinCheckRequest request, CancellationToken ct)
-    {
-        var device = await db.ChildDevices.AsNoTracking().FirstAsync(d => d.Id == User.ChildDeviceId(), ct);
-        if (device.Platform != "ios")
-        {
-            throw new DomainException("child.pin_not_here", "Set the parent PIN on a parent's phone.");
-        }
-
-        var hash = Crypto.HashPin(request.Pin!);
-        // One statement, so a PIN a parent sets at the same moment is never overwritten.
-        var created = await db.Families.Where(f => f.Id == device.FamilyId && f.ChildExitPinHash == null)
-            .ExecuteUpdateAsync(u => u.SetProperty(f => f.ChildExitPinHash, hash), ct);
-        return created == 1 ? NoContent() : throw new DomainException("child.exit_pin_exists", "A parent PIN is already set.");
     }
 
     /// <summary>The device's site filter or uninstall protection was turned off: the parents hear about it (once a

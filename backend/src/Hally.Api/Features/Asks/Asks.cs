@@ -45,6 +45,9 @@ public record NewAskRequest(Guid? PresetId, string? Text, string? Detail);
 
 public record AnswerAskRequest(bool Yes, string? Note);
 
+/// <param name="State">None, Pending, Approved (for <see cref="ChildAsk.PicksOpenFor"/> after the yes) or Refused.</param>
+public record AppPicksDto(string State);
+
 public record AskPresetsRequest(IReadOnlyList<AskPresetDto> Presets);
 
 public class AskService(HallyDbContext db, NotificationPublisher publisher, IHubContext<ChatHub, IChatClient> hub, TimeProvider clock, ILogger<AskService> logger,
@@ -153,13 +156,7 @@ public class AskService(HallyDbContext db, NotificationPublisher publisher, IHub
             .OrderByDescending(a => a.CreatedAt).FirstOrDefaultAsync(ct);
         if (waiting is not null)
         {
-            var last = await db.Notifications.AsNoTracking().Where(n => n.TargetId == waiting.Id && n.Kind == NotificationKind.ChildAsk)
-                .MaxAsync(n => (DateTimeOffset?)n.CreatedAt, ct) ?? waiting.CreatedAt;
-            if (now - last >= RemindEvery)
-            {
-                await NotifyAsync(waiting, ct, $":{now.ToUnixTimeSeconds()}");
-            }
-
+            await RemindAsync(waiting, now, ct);
             return;
         }
 
@@ -198,6 +195,60 @@ public class AskService(HallyDbContext db, NotificationPublisher publisher, IHub
         }
     }
 
+    /// <summary>Whether a parent lets the app choices on the child's iPad be changed now.</summary>
+    public async Task<AppPicksDto> PicksAsync(Guid childId, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        var last = await db.ChildAsks.AsNoTracking().Where(a => a.ChildId == childId && a.AppPackage == ChildAsk.PicksPackage)
+            .OrderByDescending(a => a.CreatedAt).Select(a => new { a.Status, a.AnsweredAt, a.CreatedAt }).FirstOrDefaultAsync(ct);
+        return new AppPicksDto(last switch
+        {
+            { Status: AskStatus.Yes } when now - last.AnsweredAt < ChildAsk.PicksOpenFor => "Approved",
+            { Status: AskStatus.No } when now - last.AnsweredAt < ChildAsk.PicksOpenFor => "Refused",
+            { Status: AskStatus.Pending } when now - last.CreatedAt < TimeSpan.FromDays(1) => "Pending",
+            _ => "None",
+        });
+    }
+
+    /// <summary>"Uygulama seçimi" on the child's iPad: the parents get a request with Evet/Hayır. Asking again while it
+    /// waits reminds them (at most every <see cref="RemindEvery"/>). 422 <c>ask.too_many</c> after
+    /// <see cref="ChildAsk.MaxPerDay"/> requests in a day.</summary>
+    public async Task<AppPicksDto> AskPicksAsync(Guid familyId, Guid childId, CancellationToken ct)
+    {
+        if ((await PicksAsync(childId, ct)).State == "Approved")
+        {
+            return new AppPicksDto("Approved");
+        }
+
+        var tz = await db.Families.AsNoTracking().Where(f => f.Id == familyId).Select(f => f.TimeZoneId).FirstAsync(ct);
+        var now = clock.GetUtcNow();
+        var today = FamilyTimeZone.LocalDate(now, tz);
+        var waiting = await db.ChildAsks.AsNoTracking()
+            .Where(a => a.ChildId == childId && a.Day == today && a.Status == AskStatus.Pending && a.AppPackage == ChildAsk.PicksPackage)
+            .FirstOrDefaultAsync(ct);
+        if (waiting is null)
+        {
+            var title = Texts.Get(await ParentsLanguageAsync(familyId, ct), "ask.appPicks");
+            await AddAsync(ChildAsk.ForApp(familyId, childId, title, ChildAsk.PicksPackage, today, now), ct);
+        }
+        else
+        {
+            await RemindAsync(waiting, now, ct);
+        }
+
+        return new AppPicksDto("Pending");
+    }
+
+    private async Task RemindAsync(ChildAsk waiting, DateTimeOffset now, CancellationToken ct)
+    {
+        var last = await db.Notifications.AsNoTracking().Where(n => n.TargetId == waiting.Id && n.Kind == NotificationKind.ChildAsk)
+            .MaxAsync(n => (DateTimeOffset?)n.CreatedAt, ct) ?? waiting.CreatedAt;
+        if (now - last >= RemindEvery)
+        {
+            await NotifyAsync(waiting, ct, $":{now.ToUnixTimeSeconds()}");
+        }
+    }
+
     private async Task<ChildAsk> AddAsync(ChildAsk ask, CancellationToken ct)
     {
         var mine = await db.ChildAsks.AsNoTracking().Where(a => a.ChildId == ask.ChildId && a.Day == ask.Day).Select(a => new { a.Status, a.PresetId, a.Title }).ToListAsync(ct);
@@ -206,7 +257,9 @@ public class AskService(HallyDbContext db, NotificationPublisher publisher, IHub
             throw new DomainException("ask.already_pending", "This request is still waiting for an answer.");
         }
 
-        if (mine.Count(a => a.Status == AskStatus.Pending) >= ChildAsk.MaxPending || mine.Count >= ChildAsk.MaxPerDay)
+        // A parent standing at the iPad isn't held up by the child's own open requests.
+        var pendingFull = ask.AppPackage != ChildAsk.PicksPackage && mine.Count(a => a.Status == AskStatus.Pending) >= ChildAsk.MaxPending;
+        if (pendingFull || mine.Count >= ChildAsk.MaxPerDay)
         {
             throw new DomainException("ask.too_many", "Wait for an answer before asking more.");
         }
@@ -406,4 +459,12 @@ public class ChildAsksController(AskService asks) : ControllerBase
         await asks.AskAsync(User.ChildFamilyId(), User.ChildId(), request, ct);
         return await Get(lang, ct);
     }
+
+    /// <summary>Whether the app choices on this iPad may be changed now; the app asks before it opens Apple's picker.</summary>
+    [HttpGet("app-picks")]
+    public Task<AppPicksDto> Picks(CancellationToken ct) => asks.PicksAsync(User.ChildId(), ct);
+
+    /// <summary>Asks the parents to let the app choices on this iPad be changed.</summary>
+    [HttpPost("app-picks")]
+    public Task<AppPicksDto> AskPicks(CancellationToken ct) => asks.AskPicksAsync(User.ChildFamilyId(), User.ChildId(), ct);
 }

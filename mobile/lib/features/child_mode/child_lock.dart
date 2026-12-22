@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
 import '../../core/config/app_config.dart';
-import 'child_mode_repository.dart' show ChildExitException;
 
 /// What the child lock needs and whether it runs: Android (`ChildLock.kt`) or iPad/iPhone (Apple's Screen Time API,
 /// `ios/Runner/ChildLockChannel.swift`).
@@ -55,6 +54,9 @@ class ChildLockStatus {
   bool get complete => ios ? ready && running : ready && web && admin;
 }
 
+/// A parent's answer to changing the app choices on the iPad; a yes counts for ten minutes.
+enum AppPicksState { none, pending, approved, refused }
+
 /// The child device's screen lock: Android (`ChildLock.kt`) and iPad/iPhone (Screen Time API). On iOS builds without
 /// Apple's Family Controls approval `status` says not supported and nothing else is called.
 class ChildLockController {
@@ -96,31 +98,21 @@ class ChildLockController {
   /// `notChild` when the device isn't signed in with a child account in Family Sharing, `denied` when cancelled.
   Future<void> authorize() => _channel.invokeMethod<void>('authorize');
 
-  /// iOS: checks the parents' exit [pin] on the server, then opens Apple's app picker for `counted`, `free` or
-  /// `blocked`; true when the parent saved. A wrong PIN throws [ChildExitException].
-  Future<bool> pick(String kind, {required String pin, required String token}) async {
-    try {
-      return await _channel.invokeMethod<bool>('pick', {'kind': kind, 'pin': pin, 'token': token, 'baseUrl': AppConfig.apiBaseUrl}) ?? false;
-    } on PlatformException catch (e) {
-      if (e.code.startsWith('child.exit_')) throw ChildExitException(e.code, triesLeft: (e.details as num?)?.toInt());
-      rethrow;
-    }
-  }
+  /// iOS: opens Apple's app picker for `counted`, `free` or `blocked`; true when the parent saved. Throws
+  /// [PlatformException] `needsApproval` unless a parent approved a moment ago (with their Apple ID here, or [askPicks]).
+  Future<bool> pick(String kind, String token) async =>
+      await _channel.invokeMethod<bool>('pick', {'kind': kind, 'token': token, 'baseUrl': AppConfig.apiBaseUrl}) ?? false;
 
-  /// iOS: whether the family's first parent PIN may be made on this device: a parent approved the access with their
-  /// Apple ID a moment ago and no PIN exists yet.
-  Future<bool> canCreatePin(String token) async {
-    try {
-      return await _channel.invokeMethod<bool>('canCreatePin', {'token': token, 'baseUrl': AppConfig.apiBaseUrl}) ?? false;
-    } on PlatformException {
-      return false;
-    } on MissingPluginException {
-      return false;
-    }
-  }
+  /// iOS: asks the parents' phones to let the app choices be changed (Evet / Hayır there).
+  Future<AppPicksState> askPicks(String token) => _picks('askPicks', token);
 
-  /// iOS: saves that first PIN. Throws [PlatformException].
-  Future<void> createPin(String pin, String token) => _channel.invokeMethod<void>('createPin', {'pin': pin, 'token': token, 'baseUrl': AppConfig.apiBaseUrl});
+  /// iOS: how that request stands.
+  Future<AppPicksState> picksState(String token) => _picks('picksState', token);
+
+  Future<AppPicksState> _picks(String method, String token) async {
+    final state = await _channel.invokeMethod<String>(method, {'token': token, 'baseUrl': AppConfig.apiBaseUrl});
+    return AppPicksState.values.firstWhere((s) => s.name == state?.toLowerCase(), orElse: () => AppPicksState.none);
+  }
 
   /// iOS: sends today's count and takes the parents' newest limit, bedtime and site rules.
   Future<void> sync() async {

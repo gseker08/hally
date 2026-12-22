@@ -57,6 +57,7 @@
   "allowance.request.title": "{name} pede mesada",
   "ask.answered.no": "{name} disse não",
   "ask.answered.yes": "{name} disse sim",
+  "ask.appPicks": "Mudar a escolha de apps no iPad?",
   "ask.moreScreen": "Mais {minutes} minutos de tela",
   "ask.new.title": "{name} está pedindo uma coisa",
   "ask.openApp": "Posso abrir {app}?",

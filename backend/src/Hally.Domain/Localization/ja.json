@@ -57,6 +57,7 @@
   "allowance.request.title": "{name}がおこづかいをお願いしています",
   "ask.answered.no": "{name}が「だめ」と答えました",
   "ask.answered.yes": "{name}が「いいよ」と答えました",
+  "ask.appPicks": "iPadのアプリの選択を変更しますか？",
   "ask.moreScreen": "スクリーンタイムをあと{minutes}分",
   "ask.new.title": "{name}からおねがいがあります",
   "ask.openApp": "{app}を開いてもいい？",

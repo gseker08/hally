@@ -13,7 +13,6 @@ A child's own phone runs Hally in child mode. There is no child account: a paren
 There is no exit button a child could find. Holding the greeting ("Merhaba Ela!", on the lock and night pages the cherry or "İyi geceler") for three seconds opens a PIN pad.
 
 - A parent sets a four-digit family PIN on their own phone: `PUT /api/v1/families/{f}/child-mode/exit-pin { pin }` (null removes it). `GET .../child-mode` returns `hasExitPin`. Only a salted PBKDF2 hash is stored (`families.child_exit_pin_hash`).
-- On an iPad the *first* PIN can also be made on the child's device, only within 10 minutes of a parent approving Screen Time access with their Apple ID: `GET /api/v1/child/pin` → `{ isSet }`, `POST /api/v1/child/pin { pin }` → 204, 422 `child.exit_pin_exists` (never replaced from a child's device) or `child.pin_not_here` (not an iPad/iPhone).
 - The child's phone sends it: `POST /api/v1/child/exit { pin }` → 204, the device is unpaired (same as a parent's "Bağlantıyı kaldır"), the screen lock stops and the app returns to the start screen. Parents get a notification (`ChildDeviceExited`).
 - 422 `child.exit_pin_wrong` with `triesLeft`; after five wrong PINs in a row `child.exit_blocked` for 15 minutes (per device); `child.exit_no_pin` when no PIN is set (then a parent unpairs from their own phone).
 
