@@ -1,6 +1,7 @@
 import 'dart:io' show HttpException, SocketException;
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
@@ -63,6 +64,8 @@ BaseOptions hallyApiOptions() => BaseOptions(
       baseUrl: AppConfig.apiBaseUrl,
       connectTimeout: const Duration(seconds: 15),
       receiveTimeout: const Duration(seconds: 75),
+      // The server notes a child's iPad or iPhone, where the lock and the app and site controls don't run yet.
+      headers: {if (!kIsWeb) 'X-Hally-Platform': defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android'},
     );
 
 /// Dio client: attaches the bearer token, adds Idempotency-Key to POSTs, refreshes once on 401.

@@ -1447,6 +1447,11 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(60)")
                         .HasColumnName("name");
 
+                    b.Property<string>("Platform")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("platform");
+
                     b.Property<string>("PushToken")
                         .HasMaxLength(4096)
                         .HasColumnType("character varying(4096)")

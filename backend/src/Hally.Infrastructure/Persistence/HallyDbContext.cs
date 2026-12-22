@@ -778,6 +778,7 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.Property(x => x.Name).HasMaxLength(60);
             e.Property(x => x.PushToken).HasMaxLength(4096);
             e.Property(x => x.VoipToken).HasMaxLength(200);
+            e.Property(x => x.Platform).HasMaxLength(10);
             e.HasIndex(x => x.TokenHash).IsUnique();
             e.HasIndex(x => x.ChildId);
             e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
