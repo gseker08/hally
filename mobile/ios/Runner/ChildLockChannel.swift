@@ -7,7 +7,8 @@ import UIKit
 /// (see HallyChild/ChildControls.swift). Methods:
 /// - `status` → supported, authorized, running, counted/free/blocked (how many apps or categories each pick holds)
 /// - `authorize` → asks for Screen Time access; on a child account in Family Sharing a parent approves with their
-///   Apple ID. Errors: `notChild` (the device isn't signed in with a child account), `denied`, `unavailable`.
+///   Apple ID. Errors: `notChild` (the device isn't signed in with a child account),
+///   `managed` (a school's or company's device management forbids it), `denied`, `unavailable`.
 /// - `pick` {kind: counted|free|blocked, pin, token, baseUrl} → checks the parents' PIN (`POST /api/v1/child/pin-check`),
 ///   then Apple's app picker; true when saved. A wrong PIN is a FlutterError with the server's code
 ///   (`child.exit_pin_wrong` with details = tries left, `child.exit_blocked`, `child.exit_no_pin`).
@@ -41,7 +42,9 @@ enum ChildLockChannel {
           result(true)
         } catch let error as FamilyControlsError {
           switch error {
-          case .invalidAccountType, .restricted:
+          case .restricted:
+            result(FlutterError(code: "managed", message: "\(error)", details: nil))
+          case .invalidAccountType:
             result(FlutterError(code: "notChild", message: "\(error)", details: nil))
           case .authorizationCanceled:
             result(FlutterError(code: "denied", message: "\(error)", details: nil))
@@ -65,7 +68,7 @@ enum ChildLockChannel {
         }
         present(kind) { saved in
           if saved {
-            if kind == .counted { ChildControls.startMonitoring() }
+            if kind != .blocked { ChildControls.startMonitoring() }
             ChildControls.apply()
           }
           result(saved)

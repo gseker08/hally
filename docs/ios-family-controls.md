@@ -17,6 +17,9 @@ approves the entitlement.
 | Settings PIN guard | Not needed: with `.child` authorization only the parent's Apple ID can remove Hally's Screen Time access |
 | Server lock (bedtime, parent timer, extra time) | `sync()` every minute while Hally is open, when it comes back to the front and at each extension event |
 
+Hally itself never counts and stays open when the time is up: the always-open apps are left out of the counted ones, and on iOS
+the child screen shows "Ekran süren doldu" on Today instead of the full lock page (bedtime still closes it).
+
 Shared code: `ios/HallyChild/ChildControls.swift` (app + both extensions, state in app group `group.app.hally`).
 Flutter: method channel `hally/child_lock` (`ios/Runner/ChildLockChannel.swift`, `lib/features/child_mode/child_lock.dart`),
 setup card `_IosLockSetup` in `kid_screens.dart`.

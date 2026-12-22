@@ -6,6 +6,7 @@ import 'package:hally/core/api/api_client.dart';
 import 'package:hally/core/auth/auth_repository.dart';
 import 'package:hally/core/design/theme.dart';
 import 'package:hally/core/security/parent_lock.dart';
+import 'package:hally/features/bedtime/bedtime_screens.dart' show KidNightView;
 import 'package:hally/features/child_mode/child_lock.dart';
 import 'package:hally/features/child_mode/child_mode_repository.dart';
 import 'package:hally/features/child_mode/kid_screens.dart';
@@ -526,5 +527,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('kid.lockSetup')), findsNothing);
     expect(find.byKey(const Key('kid.lockSetup.ios.edit')), findsOneWidget);
+  });
+
+  testWidgets('on an iPad Hally stays open when time is up and the child can ask for more', (tester) async {
+    _phone(tester);
+    final api = _KidApi(_home(screen: const ChildScreen(goalMinutes: 60, limitMinutes: 60, usedSeconds: 3600, locked: true)));
+    await tester.pumpWidget(_app(const KidShell(), kid: api, lock: const ChildLockStatus(ios: true)));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('kid.lock')), findsNothing);
+    expect(find.byKey(const Key('kid.nav')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('kid.timeUp.ask')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('kid.timeUp.ask')));
+    await tester.pumpAndSettle();
+    expect(api.calls, ['ask 15']);
+  });
+
+  testWidgets('on an iPad bedtime still closes the day in Hally', (tester) async {
+    _phone(tester);
+    final api = _KidApi(_home(screen: const ChildScreen(goalMinutes: 60, limitMinutes: 60, locked: true, bedtime: true)));
+    await tester.pumpWidget(_app(const KidShell(), kid: api, lock: const ChildLockStatus(ios: true)));
+    // The night page breathes for ever, so no pumpAndSettle.
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(KidNightView), findsOneWidget);
   });
 }

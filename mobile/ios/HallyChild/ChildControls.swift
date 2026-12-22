@@ -101,9 +101,12 @@ enum ChildControls {
         defaults.set(used, forKey: "child.used")
     }
 
-    static func resetDay() {
+    static func startDayIfNew() {
+        guard defaults.string(forKey: "child.usedDay") != today() else { return }
         defaults.set(today(), forKey: "child.usedDay")
         defaults.set(0, forKey: "child.used")
+        defaults.set(0, forKey: "child.countBase")
+        serverLocked = false
     }
 
     static var timeUp: Bool {
@@ -115,7 +118,7 @@ enum ChildControls {
     static func selection(_ pick: Pick) -> FamilyActivitySelection {
         guard let data = defaults.data(forKey: "child.pick.\(pick.rawValue)"),
               let value = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data) else {
-            return FamilyActivitySelection()
+            return FamilyActivitySelection(includeEntireCategory: pick != .blocked)
         }
         return value
     }
@@ -199,34 +202,51 @@ enum ChildControls {
     static func startMonitoring() {
         let center = DeviceActivityCenter()
         center.stopMonitoring([activity])
-        monitoredLimit = limitMinutes
         guard enabled else { return }
         let counted = selection(.counted)
         guard !isEmpty(counted) else { return }
+        startDayIfNew()
+        // Hally and the other always-open apps never use up screen time. The picker lists the single apps of a chosen
+        // category too (includeEntireCategory), so they can be left out; a category as a whole would count them.
+        let apps = counted.applicationTokens.subtracting(selection(.free).applicationTokens)
+        let categories = counted.applicationTokens.isEmpty ? counted.categoryTokens : []
 
+        // Before iOS 17.4 a restarted schedule counts from zero again, so its events add to what was already used.
+        let base: Int
+        if #available(iOS 17.4, *) { base = 0 } else { base = usedMinutes }
+        defaults.set(base, forKey: "child.countBase")
         var marks = Set(stride(from: step, through: countUpTo, by: step))
-        if limitMinutes > 0 { marks.insert(min(limitMinutes, countUpTo)) }
+        if limitMinutes > base { marks.insert(limitMinutes - base) }
         var events: [DeviceActivityEvent.Name: DeviceActivityEvent] = [:]
         for m in marks {
             let threshold = DateComponents(hour: m / 60, minute: m % 60)
             let event: DeviceActivityEvent
             if #available(iOS 17.4, *) {
                 // Counts today's minutes from midnight even when the schedule starts later in the day.
-                event = DeviceActivityEvent(applications: counted.applicationTokens, categories: counted.categoryTokens,
+                event = DeviceActivityEvent(applications: apps, categories: categories,
                                             webDomains: counted.webDomainTokens, threshold: threshold, includesPastActivity: true)
             } else {
-                event = DeviceActivityEvent(applications: counted.applicationTokens, categories: counted.categoryTokens,
+                event = DeviceActivityEvent(applications: apps, categories: categories,
                                             webDomains: counted.webDomainTokens, threshold: threshold)
             }
             events[DeviceActivityEvent.Name("m\(m)")] = event
         }
         let day = DeviceActivitySchedule(intervalStart: DateComponents(hour: 0, minute: 0),
                                          intervalEnd: DateComponents(hour: 23, minute: 59, second: 59), repeats: true)
-        try? center.startMonitoring(activity, during: day, events: events)
+        do {
+            try center.startMonitoring(activity, during: day, events: events)
+            monitoredLimit = limitMinutes
+        } catch {
+            // The next sync (a minute later while Hally is open) tries again.
+            monitoredLimit = Int.min
+            NSLog("Hally child lock: counting did not start: \(error)")
+        }
     }
 
-    /// Minutes in an event name ("m25" → 25).
-    static func minutes(of event: DeviceActivityEvent.Name) -> Int? { Int(event.rawValue.dropFirst()) }
+    /// Today's minutes when an event fires ("m25" → 25, plus what was used before the schedule was restarted).
+    static func usedMinutes(at event: DeviceActivityEvent.Name) -> Int? {
+        Int(event.rawValue.dropFirst()).map { $0 + defaults.integer(forKey: "child.countBase") }
+    }
 
     // MARK: - Server
 

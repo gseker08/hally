@@ -265,7 +265,10 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
           data: (server) {
             final h = server.withScreen(server.screen.withDeviceUsed(ref.watch(childDeviceUsedProvider)));
             if (h.screen.locked && h.screen.bedtime) return KidNightView(home: h);
-            if (h.screen.locked) return KidLockView(home: h);
+            // iPad/iPhone: Hally's own use is not screen time and Apple's shield closes the other apps, so Hally stays open
+            // and Today says the time is up. (Android opens this page from its lock overlay.)
+            final ios = ref.watch(childLockStatusProvider).value?.ios ?? ChildLockController.isIos;
+            if (h.screen.locked && !ios) return KidLockView(home: h);
             final bed = h.bedtime;
             if (bed != null && bed.due && !ref.watch(bedtimeLaterProvider)) return KidBedtimeScreen(key: ValueKey(bed.done), bedtime: bed);
             if (bed != null && bed.finished && !_nightClosed && DateTime.now().difference(bed.finishedAt!).inHours < 2) {
@@ -470,6 +473,7 @@ class _KidToday extends ConsumerWidget {
         _CherryCard(home: home, next: next),
         const SizedBox(height: HallySpace.sm),
         _ScreenPanel(screen: home.screen),
+        if (home.screen.locked) _TimeUpActions(home: home),
         HallySectionHeader(title: l10n.kidMyTasks, count: todo),
         if (home.today.isEmpty)
           Padding(padding: const EdgeInsets.all(HallySpace.lg), child: Text(l10n.kidNoTasks, textAlign: TextAlign.center))
@@ -908,6 +912,58 @@ class _Panel extends StatelessWidget {
         decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(HallyRadius.md)),
         child: child,
       );
+}
+
+/// iPad/iPhone when today's time is up: ask for more, or buy minutes with cherries, without leaving Today.
+class _TimeUpActions extends ConsumerStatefulWidget {
+  const _TimeUpActions({required this.home});
+
+  final ChildHome home;
+
+  @override
+  ConsumerState<_TimeUpActions> createState() => _TimeUpActionsState();
+}
+
+class _TimeUpActionsState extends ConsumerState<_TimeUpActions> {
+  bool _asked = false;
+
+  Future<void> _ask() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(childApiProvider).requestTime(15);
+      if (mounted) setState(() => _asked = true);
+      messenger.showSnackBar(SnackBar(content: Text(l10n.kidLockAsked)));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final buy = widget.home.affordableScreenReward;
+    return Container(
+      key: const Key('kid.timeUp'),
+      margin: const EdgeInsets.only(top: HallySpace.sm),
+      padding: const EdgeInsets.all(HallySpace.md),
+      decoration: _kidCard(theme),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(l10n.kidLockTitle, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: HallySpace.sm),
+        OutlinedButton(key: const Key('kid.timeUp.ask'), onPressed: _asked ? null : _ask, child: Text(_asked ? l10n.kidLockAsked : l10n.kidLockAsk)),
+        if (buy != null) ...[
+          const SizedBox(height: HallySpace.sm),
+          OutlinedButton(
+            key: const Key('kid.timeUp.buy'),
+            onPressed: () => _act(context, ref, (api) => api.redeem(buy.id), (_) => l10n.kidBoughtScreen(buy.screenMinutes!)),
+            child: Text(l10n.kidLockBuy(buy.cost, buy.screenMinutes!)),
+          ),
+        ],
+      ]),
+    );
+  }
 }
 
 class _ScreenPanel extends StatelessWidget {
@@ -1391,7 +1447,11 @@ class _IosLockSetup extends ConsumerWidget {
       await ref.read(childLockProvider).authorize();
     } on PlatformException catch (e) {
       if (e.code == 'denied') return;
-      hallyMessengerKey.currentState?.showSnackBar(SnackBar(content: Text(e.code == 'notChild' ? l10n.kidLockIosNotChild : l10n.kidLockIosUnavailable)));
+      hallyMessengerKey.currentState?.showSnackBar(SnackBar(content: Text(switch (e.code) {
+        'notChild' => l10n.kidLockIosNotChild,
+        'managed' => l10n.kidLockIosManaged,
+        _ => l10n.kidLockIosUnavailable,
+      })));
     }
     ref.invalidate(childLockStatusProvider);
   }
