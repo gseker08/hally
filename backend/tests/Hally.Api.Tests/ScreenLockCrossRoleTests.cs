@@ -166,7 +166,7 @@ public class ScreenLockCrossRoleTests(HallyApiFactory api)
             s.Partner.PostAsJsonAsync($"{s.F}/children/{s.Ela}/screen-bonus", new { minutes = 15 }));
         bonuses.Should().OnlyContain(r => r.StatusCode == HttpStatusCode.OK);
         (await s.Kid.GetFromJsonAsync<ChildScreenStatusBody>("/api/v1/child/screen"))!
-            .Should().Match<ChildScreenStatusBody>(x => x.BonusMinutes == 30 && x.LimitMinutes == 60 && !x.Locked);
+            .Should().Match<ChildScreenStatusBody>(x => x.BonusMinutes == 30 && x.LimitMinutes >= 61 && x.LimitMinutes <= 62 && !x.Locked);
 
         // Both change the goal at the same moment: one wins, and the tablet and both parents see the same value.
         await Task.WhenAll(

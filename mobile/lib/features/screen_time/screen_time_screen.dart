@@ -140,7 +140,8 @@ class _ScreenTimeRowState extends ConsumerState<ScreenTimeRow> {
       builder: (context, now) {
         final seconds = status?.secondsAt(now) ?? 0;
         final goal = status?.dailyGoalMinutes;
-        final limit = goal == null ? null : goal + bonus;
+        // The device limit also holds minutes already used past the limit when extra time came (catch-up).
+        final limit = goal == null ? null : (bonus > 0 && device?.limitMinutes != null ? device!.limitMinutes! : goal + bonus);
         final progress = limit == null || limit == 0 ? status?.progressAt(now) : seconds / (limit * 60);
         final over = progress != null && progress >= 1 && (bonus == 0 || (device?.locked ?? true));
         final lang = langOf(context);

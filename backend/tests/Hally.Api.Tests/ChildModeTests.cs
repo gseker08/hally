@@ -417,7 +417,7 @@ public class ChildModeTests(HallyApiFactory api)
         }
 
         screen = (await (await parent.PostAsJsonAsync($"{f}/children/{childId}/screen-bonus", new { minutes = 15 })).Content.ReadFromJsonAsync<ChildScreenStatusBody>())!;
-        screen.Should().Match<ChildScreenStatusBody>(s => s.BonusMinutes == 15 && s.LimitMinutes == 45 && !s.Locked);
+        screen.Should().Match<ChildScreenStatusBody>(s => s.BonusMinutes == 15 && s.LimitMinutes == 46 && !s.Locked);
 
         // Cherries buy screen time too.
         await parent.PutAsJsonAsync($"{f}/child-mode", new { requireApproval = false });
@@ -429,7 +429,7 @@ public class ChildModeTests(HallyApiFactory api)
         await kid.PostAsync($"/api/v1/child/chores/{chore.Id}/done", null);
         var home = (await (await kid.PostAsync($"/api/v1/child/rewards/{reward.Id}/redeem", null)).Content.ReadFromJsonAsync<ChildHomeBody>())!;
         home.Balance.Should().Be(0);
-        home.Screen.LimitMinutes.Should().Be(60);
+        home.Screen.LimitMinutes.Should().Be(61);
     }
 
     [Fact]

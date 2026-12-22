@@ -115,7 +115,7 @@ public class AskTests(HallyApiFactory api)
         await ayse.PostAsJsonAsync($"{f}/asks/{ask.Id}/answer", new { yes = true });
 
         var screen = (await kid.GetFromJsonAsync<ChildScreenStatusBody>("/api/v1/child/screen"))!;
-        screen.Should().Match<ChildScreenStatusBody>(s => s.BonusMinutes == 15 && s.LimitMinutes == 45 && !s.Locked);
+        screen.Should().Match<ChildScreenStatusBody>(s => s.BonusMinutes == 15 && s.LimitMinutes == 46 && !s.Locked);
 
         // The lock screen's "15 dk daha iste" is a request too; asking twice while it waits sends one.
         await kid.PostAsJsonAsync("/api/v1/child/screen", new { usedSeconds = 46 * 60 });
@@ -169,6 +169,36 @@ public class AskTests(HallyApiFactory api)
         {
             api.Clock.Advance(TimeSpan.FromMinutes(-3));
         }
+    }
+
+    [Fact]
+    public async Task Extra_time_gives_all_its_minutes_even_when_the_child_went_past_the_limit()
+    {
+        var (ayse, _, _, f, childId, kid, _, _) = await FamilyAsync();
+        await ayse.PutAsJsonAsync($"{f}/children/{childId}/screen-time/goal", new { dailyMinutes = 30 });
+        // The phone counted 9 minutes past the 30 minute goal before the lock closed.
+        (await (await kid.PostAsJsonAsync("/api/v1/child/screen", new { usedSeconds = 39 * 60 })).Content.ReadFromJsonAsync<ChildScreenStatusBody>())!.Locked.Should().BeTrue();
+
+        // "Süre iste" + Evet: 15 minutes from now, not 6.
+        await kid.PostAsJsonAsync("/api/v1/child/screen/request", new { minutes = 15 });
+        var ask = (await ayse.GetFromJsonAsync<List<AskBody>>($"{f}/asks"))!.Single(a => a.Status == "Pending");
+        await ayse.PostAsJsonAsync($"{f}/asks/{ask.Id}/answer", new { yes = true });
+        var screen = (await kid.GetFromJsonAsync<ChildScreenStatusBody>("/api/v1/child/screen"))!;
+        screen.Should().Match<ChildScreenStatusBody>(s => !s.Locked && s.BonusMinutes == 15 && s.LimitMinutes == 54);
+
+        // Used up again with 2 minutes over: "Ekstra süre ver" +15 also gives all 15.
+        await kid.PostAsJsonAsync("/api/v1/child/screen", new { usedSeconds = 56 * 60 });
+        await ayse.PostAsJsonAsync($"{f}/children/{childId}/screen-bonus", new { minutes = 15 });
+        screen = (await kid.GetFromJsonAsync<ChildScreenStatusBody>("/api/v1/child/screen"))!;
+        screen.Should().Match<ChildScreenStatusBody>(s => !s.Locked && s.BonusMinutes == 30 && s.LimitMinutes == 71);
+
+        // The parents' list shows only what was given.
+        var device = await ayse.GetFromJsonAsync<System.Text.Json.JsonElement>($"{f}/children/{childId}/device-screen");
+        device.GetProperty("bonuses").GetArrayLength().Should().Be(2);
+
+        // With time left, nothing is added on top.
+        await ayse.PostAsJsonAsync($"{f}/children/{childId}/screen-bonus", new { minutes = 15 });
+        (await kid.GetFromJsonAsync<ChildScreenStatusBody>("/api/v1/child/screen"))!.LimitMinutes.Should().Be(86);
     }
 
     [Fact]

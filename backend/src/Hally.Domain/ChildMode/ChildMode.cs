@@ -237,6 +237,8 @@ public enum BonusSource
 {
     Parent,
     Reward,
+    /// <summary>Covers time already used past the limit when extra time is given, so the child gets all of it.</summary>
+    CatchUp,
 }
 
 /// <summary>Extra screen minutes for one day: given by a parent or bought with cherries.</summary>
