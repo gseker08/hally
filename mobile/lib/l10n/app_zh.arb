@@ -3519,6 +3519,7 @@
   "kidLockIosChoose": "选择",
   "kidLockIosChange": "更改",
   "kidLockIosNotChild": "这台 iPad 需要登录家人共享中的儿童 Apple 账户。在家长的 iPhone 上前往 设置 > 家人 添加儿童账户，然后在这台 iPad 上用该账户登录。",
+  "kidLockIosManaged": "这台 iPad 由学校或机构管理，因此无法授予屏幕使用时间权限。",
   "kidLockIosUnavailable": "现在无法打开屏幕使用时间，请稍后再试。",
   "kidLockIosPinTitle": "家长 PIN",
   "kidLockIosPinBody": "应用由家长选择。",

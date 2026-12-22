@@ -3519,6 +3519,7 @@
   "kidLockIosChoose": "Auswählen",
   "kidLockIosChange": "Ändern",
   "kidLockIosNotChild": "Dieses iPad muss mit einem Kinder-Apple-Account aus der Familienfreigabe angemeldet sein. Fügt auf dem iPhone der Eltern unter Einstellungen > Familie ein Kinderkonto hinzu und meldet euch damit auf diesem iPad an.",
+  "kidLockIosManaged": "Dieses iPad wird von einer Schule oder Organisation verwaltet. Deshalb ist der Bildschirmzeit-Zugriff nicht möglich.",
   "kidLockIosUnavailable": "Bildschirmzeit lässt sich gerade nicht öffnen. Versuch es gleich noch einmal.",
   "kidLockIosPinTitle": "Eltern-PIN",
   "kidLockIosPinBody": "Deine Eltern wählen die Apps aus.",

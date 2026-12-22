@@ -3519,6 +3519,7 @@
   "kidLockIosChoose": "Pilih",
   "kidLockIosChange": "Ubah",
   "kidLockIosNotChild": "iPad ini harus masuk dengan Akun Apple anak di Berbagi Keluarga. Di iPhone orang tua, tambahkan akun anak di Pengaturan > Keluarga, lalu masuk dengan akun itu di iPad ini.",
+  "kidLockIosManaged": "iPad ini dikelola oleh sekolah atau organisasi, jadi akses Durasi Layar tidak bisa diberikan.",
   "kidLockIosUnavailable": "Durasi Layar tidak bisa dibuka sekarang. Coba lagi sebentar lagi.",
   "kidLockIosPinTitle": "PIN orang tua",
   "kidLockIosPinBody": "Orang tuamu yang memilih aplikasinya.",
