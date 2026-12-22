@@ -1,50 +1,54 @@
-# iPhone / iPad: Screen Time control (FamilyControls)
+# iPhone / iPad: child lock with Apple's Screen Time API (FamilyControls)
 
-The Android child lock (`ChildLock.kt`, site filter, uninstall protection) can't be copied to iOS: iOS apps can't
-see which app is in front, draw over other apps or run a VPN for parental control. Apple's only way is the
-**Screen Time API** (FamilyControls + ManagedSettings + DeviceActivity). This file is what to do once there is an
-Apple Developer account and a Mac.
+The Android child lock (`ChildLock.kt`, VPN site filter, device admin) can't be copied to iOS: iOS apps can't see
+which app is in front, draw over other apps or run a VPN for parental control. Apple's way is the **Screen Time API**
+(FamilyControls + ManagedSettings + DeviceActivity). It is built, but switched off in release builds until Apple
+approves the entitlement.
 
-## 1. Ask Apple for the entitlement (account holder, no Mac needed)
+## What is built
 
-`com.apple.developer.family-controls` works in development builds at once, but App Store / TestFlight builds need
-Apple's approval: <https://developer.apple.com/contact/request/family-controls-distribution>. It's asked once
-for the main app and once more for each extension's bundle id (Apple approves them per bundle id).
-
-Suggested answer for "How will your app use Family Controls?":
-
-> Hally is a family organiser for parents. In child mode, installed on a child's own iPhone or iPad and paired by
-> a parent, parents set a daily screen time limit, block or allow apps and websites, and get a full-screen
-> "time is up" shield when the limit is reached. The child's device shows at all times that it is managed by the
-> family. We use FamilyControls (individual authorization by the parent on the child's device), ManagedSettings
-> (shields, web content filter) and DeviceActivity (daily limit). No usage data leaves the device except today's
-> total minutes; app and site choices are made by the parent in Apple's own picker and are opaque tokens.
-
-## 2. What to build (needs Xcode on a Mac)
-
-| Android today | iOS equivalent |
+| Android | iPad / iPhone |
 | --- | --- |
-| Usage access + lock overlay at the limit | `DeviceActivityMonitor` extension with a daily schedule and a `DeviceActivityEvent` threshold = the goal; at `eventDidReachThreshold` set `ManagedSettingsStore().shield.applicationCategories = .all(except: freeApps)` |
-| "Süren doldu" lock page | `ShieldConfigurationDataSource` extension (title, cherry colour, "Hally'yi aç" button). The shield can't be fully custom; text + icon + two buttons |
-| Kapalı / Serbest apps | Parents pick apps in `FamilyActivityPicker` **on the child's device** (tokens are device-local); store `FamilyActivitySelection` in the app group `group.app.hally` |
-| Site filter | `ManagedSettingsStore().webContent.blockedByFilter = .auto(blocked, except: allowed)` (adult filter + own list) or `.specific(allowed)` for allow-only mode |
-| Uninstall protection | `ManagedSettingsStore().application.denyAppRemoval = true` |
-| Settings PIN guard | Not needed: with individual authorization the child can't turn off Screen Time for Hally without the parent's Apple ID / device passcode |
-| "Açılmasını iste" | `ShieldActionDelegate` extension: the secondary button posts a child ask (`POST /api/v1/child/apps/ask`) through the shared keychain token |
+| Usage access + lock overlay at the limit | `HallyActivity` extension (`ios/HallyActivity`): daily `DeviceActivitySchedule` with an event every 5 minutes of use in the apps that count (up to 8 h, plus one at the limit; iOS 17.4+ also counts time before the schedule started). Each event saves the minutes, shields apps when the limit is reached and reports to `POST /api/v1/child/screen` |
+| "Süren doldu" page | `HallyShield` extension (`ios/HallyShield`): Apple's shield with Hally's colours, cherry icon and "Süren doldu" / "Uyku vakti" / "Bu uygulama kapalı" |
+| Kapalı / Serbest apps | A parent picks apps on the child's device in Apple's `FamilyActivityPicker` behind the family's exit PIN (server `POST /api/v1/child/pin-check`): *counted*, *free* (stay open when time is up) and *blocked* (always closed). Tokens stay on the device; Hally never sees app names, so the parents' "Uygulamalar" list stays Android-only |
+| Site filter (VPN) | `ManagedSettingsStore.webContent.blockedByFilter` from `GET /api/v1/child/apps` → `web`: `.auto(blocked, except: allowed)` when "harmful sites" is on, `.all(except: allowed)` for allow-only, `.specific(blocked)` otherwise (Apple allows 50 domains per list). Works in every browser and in apps' web views |
+| Uninstall protection | `application.denyAppRemoval = true` |
+| Settings PIN guard | Not needed: with `.child` authorization only the parent's Apple ID can remove Hally's Screen Time access |
+| Server lock (bedtime, parent timer, extra time) | `sync()` every minute while Hally is open, when it comes back to the front and at each extension event |
 
-Constraint: app names aren't visible to Hally on iOS (tokens only), so the parent's "Uygulamalar" list stays
-Android-only; on iPhone the parent opens Apple's picker from the child's device in child mode ("Uygulamaları
-seç", behind the exit PIN).
+Shared code: `ios/HallyChild/ChildControls.swift` (app + both extensions, state in app group `group.app.hally`).
+Flutter: method channel `hally/child_lock` (`ios/Runner/ChildLockChannel.swift`, `lib/features/child_mode/child_lock.dart`),
+setup card `_IosLockSetup` in `kid_screens.dart`.
 
-## 3. Steps on the Mac
+**Requirement:** the child's device must be signed in with a **child Apple Account in the parent's Family Sharing**.
+`AuthorizationCenter.requestAuthorization(for: .child)` then asks the parent's Apple ID on the child's device. Apple says
+`.individual` is not for parental control (the child could turn it off), so Hally doesn't offer it.
 
-1. Xcode → Runner target → Signing & Capabilities → **+ Family Controls**; add the same to the new extensions.
-2. File → New → Target: **Device Activity Monitor Extension** (`HallyActivity`), **Shield Configuration
-   Extension** (`HallyShield`), **Shield Action Extension** (`HallyShieldAction`); all in app group
-   `group.app.hally` (already used by `HallyWidgets`).
-3. Flutter side: a `hally/child_lock` MethodChannel implementation in `AppDelegate.swift` with the methods
-   Android has (`status`, `start`, `stop`, `token`, `baseUrl`; `openUsageAccess` / `openOverlay` / `startWeb` /
-   `requestAdmin` become no-ops), calling
-   `AuthorizationCenter.shared.requestAuthorization(for: .individual)` on first start.
-4. Test on a real device (the Screen Time API doesn't work in the Simulator), then TestFlight once Apple has
-   approved the distribution entitlement for every bundle id.
+## Why it's off in release builds
+
+`com.apple.developer.family-controls` works in development builds, but App Store / TestFlight signing needs Apple's
+**Family Controls (Distribution)** approval for every bundle id that uses it. Until then the extensions and the
+entitlement would break the Codemagic build. So:
+
+- `ios/scripts/family_controls.rb` adds the two extension targets, the entitlement and `HallyFamilyControls = true` in
+  Info.plist to the checkout. The default project doesn't have them; the Swift in Runner compiles either way and the app
+  reports "not supported" without the Info.plist flag.
+- CI (`.github/workflows/ci.yml`, no signing) always runs the script, so the Swift stays compiled and green.
+- Codemagic runs it only when `HALLY_FAMILY_CONTROLS` is "true" (codemagic.yaml `vars`).
+
+## Turning it on (account holder, no Mac needed)
+
+1. developer.apple.com → Certificates, Identifiers & Profiles → Identifiers → **+** → App IDs → App: create
+   `app.hally.HallyActivity` and `app.hally.HallyShield` (description "Hally Activity" / "Hally Shield"), each with
+   **App Groups** (`group.app.hally`) and **Family Controls**.
+2. On `app.hally`, `app.hally.HallyActivity` and `app.hally.HallyShield`: **Capability Requests** tab → Family Controls
+   (Distribution) → Request. Form text: `/mnt/project-files/hally/ipad-ekran-suresi/apple-family-controls-basvuru.md`
+   in the project files.
+3. When Apple has approved all three: on `app.hally` enable Family Controls in the Capabilities tab, then in Codemagic →
+   Team settings → Code signing identities → iOS provisioning profiles fetch/refresh App Store profiles for the three ids.
+4. `HALLY_FAMILY_CONTROLS: "true"` in codemagic.yaml `vars` (on since 2026-12-22; set "false" to build without the child lock).
+5. On the child's iPad: open Hally in child mode → "Ekran kilidini aç" card → Ekran Süresi izni (parent's Apple ID),
+   then the three app picks (parent PIN).
+
+Test on a real device (the Screen Time API doesn't work in the Simulator).

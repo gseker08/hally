@@ -102,5 +102,11 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter gen-l10n
+      # The iPad/iPhone child lock (Screen Time API) is compiled here too, so its Swift stays green before Apple approves
+      # the entitlement that release builds need (docs/ios-family-controls.md).
+      - name: Turn on the iOS child lock
+        run: |
+          gem list -i xcodeproj > /dev/null || gem install --user-install --no-document xcodeproj
+          cd ios && ruby scripts/family_controls.rb
       - name: Build iOS (no codesign)
         run: flutter build ios --release --no-codesign
