@@ -265,6 +265,7 @@
   "medication.slot.body": "Dosis {time} · Bitte in der App markieren, wenn gegeben.",
   "medication.taken.body": "{person} hat es genommen · {time}",
   "message.familyChat": "Familienchat",
+  "message.siblingsChat": "Geschwister",
   "message.photo": "Foto",
   "message.voice": "Sprachnachricht",
   "mood.reason.Down": "Ich bin bedrückt",

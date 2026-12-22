@@ -124,15 +124,26 @@ class CallContact {
 }
 
 class CallSettings {
-  const CallSettings({required this.caregiverCanCallChildren, required this.childQuietHours});
+  const CallSettings({required this.caregiverCanCallChildren, required this.childQuietHours, this.siblingChat = true});
 
-  factory CallSettings.fromJson(Map<String, dynamic> j) =>
-      CallSettings(caregiverCanCallChildren: j['caregiverCanCallChildren'] as bool, childQuietHours: j['childQuietHours'] as bool);
+  factory CallSettings.fromJson(Map<String, dynamic> j) => CallSettings(
+      caregiverCanCallChildren: j['caregiverCanCallChildren'] as bool,
+      childQuietHours: j['childQuietHours'] as bool,
+      siblingChat: j['siblingChat'] as bool? ?? true);
 
   final bool caregiverCanCallChildren;
   final bool childQuietHours;
 
-  Map<String, dynamic> toJson() => {'caregiverCanCallChildren': caregiverCanCallChildren, 'childQuietHours': childQuietHours};
+  /// Children's phones may write to each other (the parents can read those chats).
+  final bool siblingChat;
+
+  CallSettings copyWith({bool? caregiverCanCallChildren, bool? childQuietHours, bool? siblingChat}) => CallSettings(
+      caregiverCanCallChildren: caregiverCanCallChildren ?? this.caregiverCanCallChildren,
+      childQuietHours: childQuietHours ?? this.childQuietHours,
+      siblingChat: siblingChat ?? this.siblingChat);
+
+  Map<String, dynamic> toJson() =>
+      {'caregiverCanCallChildren': caregiverCanCallChildren, 'childQuietHours': childQuietHours, 'siblingChat': siblingChat};
 }
 
 /// The call endpoints, for an adult in a family or for a child's phone. Errors come as [ApiException]

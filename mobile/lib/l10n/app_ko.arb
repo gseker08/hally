@@ -3493,5 +3493,19 @@
   "checkupsCalendarOn": "검진을 휴대폰 캘린더에 추가했어요",
   "checkupsCalendarOff": "검진을 휴대폰 캘린더에서 뺐어요",
   "checkupsCalendarNoAccess": "캘린더 권한이 없으면 추가할 수 없어요. 휴대폰 설정에서 Hally에 권한을 줄 수 있어요.",
-  "calendarCheckupOf": "임신 검진 · {name}"
+  "calendarCheckupOf": "임신 검진 · {name}",
+  "kidSiblingsTitle": "내 형제자매",
+  "kidSiblingsGroup": "형제자매",
+  "kidSiblingsParentsSee": "엄마 아빠도 이 대화를 볼 수 있어요.",
+  "kidSiblingsLocked": "화면이 다시 열리면 형제자매에게 쓸 수 있어요.",
+  "kidQuickPlay": "같이 놀래? 🎲",
+  "kidQuickWhere": "어디야? 👀",
+  "kidQuickLaugh": "😂😂",
+  "chatsSiblings": "아이들끼리의 대화",
+  "chatsSiblingsBody": "읽을 수는 있지만 쓸 수는 없어요. 아이들도 알고 있어요.",
+  "chatSiblingsGroup": "형제자매 그룹",
+  "chatSiblingsReadOnly": "아이들의 대화예요. 읽을 수는 있지만 쓸 수는 없어요. 아이들은 부모님도 볼 수 있다는 걸 알아요.",
+  "callSettingsSiblings": "형제자매끼리 메시지 보내기",
+  "callSettingsSiblingsBody": "연결된 휴대폰이 있는 아이들이 서로 메시지, 사진, 음성 메시지를 보내요. 부모님도 읽을 수 있어요.",
+  "callSettingsChildSiblings": "부모님; 형제자매에게도 쓸 수 있어요"
 }

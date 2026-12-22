@@ -36,7 +36,8 @@ public record ChildStartCallRequest(Guid To, bool Video = true);
 /// <param name="Reason">Why this person cannot be called right now (e.g. <c>quiet_hours</c>); null when they can.</param>
 public record CallContactDto(string To, CallPartyDto Party, string? Reason);
 
-public record CallSettingsDto(bool CaregiverCanCallChildren, bool ChildQuietHours);
+/// <param name="SiblingChat">Children's phones may write to each other; null (older apps) keeps the current setting.</param>
+public record CallSettingsDto(bool CaregiverCanCallChildren, bool ChildQuietHours, bool? SiblingChat = null);
 
 public record ChildPushTokenRequest(string? Token, string? VoipToken = null);
 
@@ -258,15 +259,15 @@ public class CallService(HallyDbContext db, LiveKitTokens tokens, IPushSender pu
     public async Task<CallSettingsDto> SettingsAsync(Guid familyId, CancellationToken ct)
     {
         var f = await db.Families.AsNoTracking().FirstAsync(f => f.Id == familyId, ct);
-        return new CallSettingsDto(f.CaregiverCanCallChildren, f.ChildCallQuietHours);
+        return new CallSettingsDto(f.CaregiverCanCallChildren, f.ChildCallQuietHours, f.SiblingChat);
     }
 
     public async Task<CallSettingsDto> SaveSettingsAsync(Guid familyId, CallSettingsDto request, CancellationToken ct)
     {
         var f = await db.Families.FirstAsync(f => f.Id == familyId, ct);
-        f.SetCallSettings(request.CaregiverCanCallChildren, request.ChildQuietHours);
+        f.SetCallSettings(request.CaregiverCanCallChildren, request.ChildQuietHours, request.SiblingChat);
         await db.SaveChangesAsync(ct);
-        return new CallSettingsDto(f.CaregiverCanCallChildren, f.ChildCallQuietHours);
+        return new CallSettingsDto(f.CaregiverCanCallChildren, f.ChildCallQuietHours, f.SiblingChat);
     }
 
     /// <summary>The media server reports a participant left (app killed, network gone) or the room closed.</summary>

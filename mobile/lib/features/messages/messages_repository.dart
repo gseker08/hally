@@ -12,6 +12,12 @@ const familyChatKey = 'family';
 /// The chat with a child's phone.
 String childChatKey(String childId) => 'child:$childId';
 
+/// The children's own chats with each other, as a parent sees them (read-only): "siblings" for the group,
+/// `sib:<childId>:<childId>` for two children. On a child's phone: `sib:<siblingId>` and `sib:all`.
+const siblingsChatKey = 'siblings';
+
+bool isSiblingChatKey(String key) => key == siblingsChatKey || key.startsWith('sib:');
+
 class FamilyChatMessage {
   const FamilyChatMessage({
     required this.id,
@@ -93,7 +99,10 @@ class ChatSummary {
       {required this.key,
       required this.isFamily,
       this.isChild = false,
+      this.isSibling = false,
+      this.isSiblingGroup = false,
       this.childId,
+      this.childBId,
       this.paired = true,
       this.otherUserId,
       this.otherName,
@@ -104,7 +113,10 @@ class ChatSummary {
         key: j['key'] as String,
         isFamily: j['kind'] == 'Family',
         isChild: j['kind'] == 'Child',
+        isSibling: j['kind'] == 'Sibling',
+        isSiblingGroup: j['kind'] == 'Siblings',
         childId: j['childId'] as String?,
+        childBId: j['childBId'] as String?,
         paired: j['paired'] as bool? ?? true,
         otherUserId: j['otherUserId'] as String?,
         otherName: j['otherName'] as String?,
@@ -117,7 +129,20 @@ class ChatSummary {
 
   /// A chat between an adult and a child's phone. On the child's phone every chat is one.
   final bool isChild;
+
+  /// A chat between two children (on a child's phone: with this sibling; for a parent: read-only).
+  final bool isSibling;
+
+  /// The "Kardeşler" group of all children with a paired phone.
+  final bool isSiblingGroup;
+
+  bool get isSiblings => isSibling || isSiblingGroup;
+
+  /// Child chats: the child. A sibling chat: the sibling (child's phone) or the first child (parent).
   final String? childId;
+
+  /// A parent's view of a sibling chat: the second child.
+  final String? childBId;
 
   /// Child chats: the child has a paired phone, so messages and calls reach them.
   final bool paired;

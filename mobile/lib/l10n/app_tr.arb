@@ -7671,5 +7671,19 @@
   "checkupsCalendarOff": "Kontroller telefon takviminden kaldırıldı",
   "checkupsCalendarNoAccess": "Takvim izni olmadan ekleyemem. Telefonun ayarlarından Hally'ye takvim izni verebilirsin.",
   "calendarCheckupOf": "Gebelik kontrolü · {name}",
-  "@calendarCheckupOf": {"placeholders": {"name": {"type": "String"}}}
+  "@calendarCheckupOf": {"placeholders": {"name": {"type": "String"}}},
+  "kidSiblingsTitle": "Kardeşlerim",
+  "kidSiblingsGroup": "Kardeşler",
+  "kidSiblingsParentsSee": "Annen ve baban da bu sohbeti görebilir.",
+  "kidSiblingsLocked": "Ekranın açılınca kardeşlerine yazabilirsin.",
+  "kidQuickPlay": "Oynayalım mı? 🎲",
+  "kidQuickWhere": "Neredesin? 👀",
+  "kidQuickLaugh": "😂😂",
+  "chatsSiblings": "Çocukların kendi sohbetleri",
+  "chatsSiblingsBody": "Okuyabilirsiniz, yazamazsınız. Çocuklarınız bunu bilir.",
+  "chatSiblingsGroup": "Kardeşler grubu",
+  "chatSiblingsReadOnly": "Bu sohbet çocuklarınızın. Okuyabilirsiniz ama yazamazsınız; çocuklarınız sizin de gördüğünüzü bilir.",
+  "callSettingsSiblings": "Kardeşler birbirine yazabilsin",
+  "callSettingsSiblingsBody": "Eşleşmiş telefonu olan çocuklar birbirine mesaj, fotoğraf ve sesli mesaj gönderir. Siz de okuyabilirsiniz.",
+  "callSettingsChildSiblings": "Ebeveynleri; kardeşlerine de yazabilir"
 }

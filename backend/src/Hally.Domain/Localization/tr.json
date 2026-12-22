@@ -265,6 +265,7 @@
   "medication.slot.body": "{time} dozu · Verdiyseniz uygulamada işaretleyin.",
   "medication.taken.body": "{person} kendisi aldı · {time}",
   "message.familyChat": "Aile sohbeti",
+  "message.siblingsChat": "Kardeşler",
   "message.photo": "Fotoğraf",
   "message.voice": "Sesli mesaj",
   "mood.reason.Down": "Canım sıkkın",

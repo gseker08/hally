@@ -12,6 +12,13 @@ public enum MessageThreadKind
 
     /// <summary>Between an adult (<see cref="MessageThread.UserA"/>) and a child's paired phone (<see cref="MessageThread.ChildId"/>).</summary>
     Child,
+
+    /// <summary>Between two children's paired phones (<see cref="MessageThread.ChildId"/> and <see cref="MessageThread.ChildBId"/>).
+    /// The parents can read it; nobody else.</summary>
+    Sibling,
+
+    /// <summary>One per family: every child with a paired phone ("Kardeşler"). The parents can read it.</summary>
+    Siblings,
 }
 
 /// <summary>A conversation between the adults of a family. Created on first use.</summary>
@@ -48,6 +55,40 @@ public class MessageThread : Entity
     public static MessageThread WithChild(Guid familyId, Guid userId, Guid childId, DateTimeOffset now) =>
         new(familyId, MessageThreadKind.Child, ChildKey(userId, childId), userId, null, now) { ChildId = childId };
 
+    public const string SiblingsKey = "siblings";
+
+    public static MessageThread BetweenSiblings(Guid familyId, Guid one, Guid other, DateTimeOffset now)
+    {
+        if (one == other)
+        {
+            throw new DomainException("messages.self_chat", "A sibling chat needs two different children.");
+        }
+
+        var (a, b) = one.CompareTo(other) < 0 ? (one, other) : (other, one);
+        return new(familyId, MessageThreadKind.Sibling, SiblingKey(a, b), null, null, now) { ChildId = a, ChildBId = b };
+    }
+
+    public static MessageThread ForSiblings(Guid familyId, DateTimeOffset now) =>
+        new(familyId, MessageThreadKind.Siblings, SiblingsKey, null, null, now);
+
+    /// <summary>Stable key of the chat between two children, whatever the order.</summary>
+    public static string SiblingKey(Guid one, Guid other)
+    {
+        var (a, b) = one.CompareTo(other) < 0 ? (one, other) : (other, one);
+        return $"s{a:N}:{b:N}";
+    }
+
+    public bool IsSiblingChat => Kind is MessageThreadKind.Sibling or MessageThreadKind.Siblings;
+
+    /// <summary>Whether a child's phone writes in this chat (the group: every child; the caller checks who may).</summary>
+    public bool IncludesChild(Guid childId) => Kind switch
+    {
+        MessageThreadKind.Child => ChildId == childId,
+        MessageThreadKind.Sibling => ChildId == childId || ChildBId == childId,
+        MessageThreadKind.Siblings => true,
+        _ => false,
+    };
+
     /// <summary>Key of the chat between an adult and a child.</summary>
     public static string ChildKey(Guid userId, Guid childId) => $"{userId:N}:c{childId:N}";
 
@@ -68,8 +109,11 @@ public class MessageThread : Entity
     public Guid? UserB { get; private set; }
     public DateTimeOffset? LastMessageAt { get; private set; }
 
-    /// <summary>Child chats: the child's side of the chat.</summary>
+    /// <summary>Child chats: the child's side of the chat. Sibling chats: the first of the two children.</summary>
     public Guid? ChildId { get; private set; }
+
+    /// <summary>Sibling chats: the second child.</summary>
+    public Guid? ChildBId { get; private set; }
 
     /// <summary>Child chats: how far the child has read (children have no user, so no <see cref="MessageReadState"/>).</summary>
     public DateTimeOffset? ChildReadAt { get; private set; }
@@ -103,9 +147,21 @@ public class FamilyMessage : Entity
     /// <summary>A message from the child's phone in a child chat (text, photo or voice, no links).</summary>
     public static FamilyMessage FromChild(MessageThread thread, string? body, DateTimeOffset now, MessagePhoto? photo = null, MessageVoice? voice = null)
     {
-        if (thread.ChildId is not { } childId)
+        if (thread.Kind != MessageThreadKind.Child || thread.ChildId is not { } childId)
         {
             throw new DomainException("message.not_child_chat", "Only a child chat takes messages from a child.");
+        }
+
+        return new FamilyMessage(thread, body, null, null, now, photo, voice) { SenderChildId = childId };
+    }
+
+    /// <summary>A message from a child's phone in a chat between siblings.</summary>
+    public static FamilyMessage FromSibling(MessageThread thread, Guid childId, string? body, DateTimeOffset now, MessagePhoto? photo = null,
+        MessageVoice? voice = null)
+    {
+        if (!thread.IsSiblingChat || !thread.IncludesChild(childId))
+        {
+            throw new DomainException("message.not_sibling_chat", "Only the children of a sibling chat write in it.");
         }
 
         return new FamilyMessage(thread, body, null, null, now, photo, voice) { SenderChildId = childId };
@@ -230,6 +286,31 @@ public record MessageVoice(string StorageKey, string ContentType, int DurationMs
 
         var digits = new string(waveform.Where(char.IsAsciiDigit).Take(WaveformBars).ToArray());
         return digits.Length == 0 ? null : digits;
+    }
+}
+
+/// <summary>How far a child's phone has read a sibling chat (children have no user, so no <see cref="MessageReadState"/>).</summary>
+public class ChildReadState
+{
+    private ChildReadState() { }
+
+    public ChildReadState(Guid threadId, Guid childId, DateTimeOffset at)
+    {
+        ThreadId = threadId;
+        ChildId = childId;
+        LastReadAt = at;
+    }
+
+    public Guid ThreadId { get; private set; }
+    public Guid ChildId { get; private set; }
+    public DateTimeOffset LastReadAt { get; private set; }
+
+    public void MarkRead(DateTimeOffset at)
+    {
+        if (at > LastReadAt)
+        {
+            LastReadAt = at;
+        }
     }
 }
 

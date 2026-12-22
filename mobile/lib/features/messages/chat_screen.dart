@@ -257,7 +257,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   Future<void> _actions(FamilyChatMessage m, bool mine) async {
     final familyId = _familyId;
     final l10n = AppLocalizations.of(context);
-    final toAlbum = m.hasPhoto && widget.chatKey != familyChatKey;
+    final toAlbum = m.hasPhoto && widget.chatKey != familyChatKey && !isSiblingChatKey(widget.chatKey);
     if (familyId == null || (!toAlbum && !mine)) return;
     final action = await showModalBottomSheet<String>(
       context: context,
@@ -314,6 +314,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final l10n = AppLocalizations.of(context);
     final myId = ref.watch(meProvider).value?.id;
     final isFamily = widget.chatKey == familyChatKey;
+    // The children's own chat: parents read along, the children write.
+    final siblings = isSiblingChatKey(widget.chatKey);
     final title = widget.title ?? (isFamily ? l10n.chatFamily : l10n.chatsTitle);
     final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     final callsKey = familyId == null ? null : (familyId: familyId, chatKey: widget.chatKey);
@@ -335,9 +337,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       appBar: AppBar(
         title: isFamily ? _FamilyTitle(title: title) : Text(title),
         actions: [
-          if (!isFamily && canCall)
+          if (!isFamily && !siblings && canCall)
             IconButton(key: const Key('chat.voiceCall'), tooltip: l10n.callVoice, onPressed: () => call(false), icon: const Icon(HallyIcons.phone)),
-          if ((!isFamily && canCall) || canFamilyCall)
+          if ((!isFamily && !siblings && canCall) || canFamilyCall)
             IconButton(
                 key: const Key('chat.videoCall'),
                 tooltip: isFamily ? l10n.callFamily : l10n.callVideo,
@@ -384,7 +386,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                               final before = index > 0 ? timeline[index - 1] : null;
                               final previous = before is FamilyChatMessage ? before : null;
                               final mine = m.senderUserId == myId;
-                              final showName = isFamily && !mine && previous?.senderUserId != m.senderUserId;
+                              final showName = (isFamily || siblings) &&
+                                  !mine &&
+                                  (previous?.senderUserId != m.senderUserId || previous?.senderChildId != m.senderChildId);
                               return GestureDetector(
                                 key: Key('chat.message.${m.id}'),
                                 onLongPress: () => _actions(m, mine),
@@ -405,6 +409,24 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                             },
                           ),
           ),
+          if (siblings)
+            SafeArea(
+              top: false,
+              child: Container(
+                key: const Key('chat.siblingsReadOnly'),
+                width: double.infinity,
+                margin: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.xs, HallySpace.md, HallySpace.md),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                    color: HallyColors.softOf(HallyColors.sage, Theme.of(context).brightness), borderRadius: BorderRadius.circular(HallyRadius.md)),
+                child: Row(children: [
+                  const Icon(HallyIcons.eye, size: 22),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(l10n.chatSiblingsReadOnly, style: Theme.of(context).textTheme.bodyMedium)),
+                ]),
+              ),
+            )
+          else
           SafeArea(
             top: false,
             child: Padding(

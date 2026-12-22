@@ -3493,5 +3493,19 @@
   "calSyncOpenInCalendar": "कैलेंडर में खोलें",
   "calSyncBusy": "{name} व्यस्त हैं",
   "calSyncOnlyYou": "सिर्फ़ आप",
-  "calSyncFamilySees": "परिवार देख सकता है"
+  "calSyncFamilySees": "परिवार देख सकता है",
+  "kidSiblingsTitle": "मेरे भाई-बहन",
+  "kidSiblingsGroup": "भाई-बहन",
+  "kidSiblingsParentsSee": "मम्मी-पापा भी यह चैट देख सकते हैं।",
+  "kidSiblingsLocked": "स्क्रीन फिर से खुलने पर तुम भाई-बहनों को लिख सकते हो।",
+  "kidQuickPlay": "खेलें? 🎲",
+  "kidQuickWhere": "कहाँ हो? 👀",
+  "kidQuickLaugh": "😂😂",
+  "chatsSiblings": "बच्चों की आपसी चैट",
+  "chatsSiblingsBody": "आप पढ़ सकते हैं, लिख नहीं सकते। बच्चों को यह पता है।",
+  "chatSiblingsGroup": "भाई-बहन ग्रुप",
+  "chatSiblingsReadOnly": "यह चैट आपके बच्चों की है। आप पढ़ सकते हैं पर लिख नहीं सकते; बच्चों को पता है कि आप भी देख सकते हैं।",
+  "callSettingsSiblings": "भाई-बहन एक-दूसरे को लिख सकें",
+  "callSettingsSiblingsBody": "जोड़े गए फ़ोन वाले बच्चे एक-दूसरे को संदेश, फ़ोटो और वॉइस मैसेज भेजते हैं। आप भी पढ़ सकते हैं।",
+  "callSettingsChildSiblings": "माता-पिता; भाई-बहनों को भी लिख सकता है"
 }

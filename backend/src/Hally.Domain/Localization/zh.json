@@ -265,6 +265,7 @@
   "medication.slot.body": "{time}的剂量 · 给药后请在应用中标记。",
   "medication.taken.body": "{person}已自行服用 · {time}",
   "message.familyChat": "家庭聊天",
+  "message.siblingsChat": "兄弟姐妹",
   "message.photo": "照片",
   "message.voice": "语音消息",
   "mood.reason.Down": "我心情低落",

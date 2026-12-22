@@ -77,8 +77,9 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
         loading: () => const HallyLoading(),
         error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(chatListProvider(familyId))),
         data: (list) {
-          final adults = list.chats.where((c) => !c.isFamily && !c.isChild).toList();
+          final adults = list.chats.where((c) => !c.isFamily && !c.isChild && !c.isSiblings).toList();
           final kids = list.chats.where((c) => c.isChild).toList();
+          final siblings = list.chats.where((c) => c.isSiblings).toList();
           return RefreshIndicator(
             onRefresh: () => ref.refresh(chatListProvider(familyId).future),
             child: ListView(
@@ -92,6 +93,11 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
                 if (kids.isNotEmpty) ...[
                   _Section(key: const Key('chats.children'), title: l10n.chatsChildren),
                   for (final c in kids) _ChatTile(chat: c, myId: me.id),
+                ],
+                // What the children write to each other: the parents read along (the children know it).
+                if (siblings.isNotEmpty) ...[
+                  _Section(key: const Key('chats.siblings'), title: l10n.chatsSiblings, subtitle: l10n.chatsSiblingsBody),
+                  for (final c in siblings) _ChatTile(chat: c, myId: me.id),
                 ],
                 if (adults.isEmpty)
                   Padding(
@@ -116,15 +122,22 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
 }
 
 class _Section extends StatelessWidget {
-  const _Section({super.key, required this.title});
+  const _Section({super.key, required this.title, this.subtitle});
 
   final String title;
+  final String? subtitle;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, HallySpace.md, 4, HallySpace.xs),
-        child: Text(title, style: Theme.of(context).textTheme.titleMedium),
-      );
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, HallySpace.md, 4, HallySpace.xs),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title, style: theme.textTheme.titleMedium),
+        if (subtitle != null) Text(subtitle!, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+      ]),
+    );
+  }
 }
 
 /// A small 📞 or 🎥 button on a chat row: calls without opening the chat.
@@ -172,7 +185,11 @@ class _ChatTile extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final last = chat.lastMessage;
-    final title = chat.isFamily ? l10n.chatFamily : (chat.otherName ?? l10n.chatFormerMember);
+    final title = chat.isFamily
+        ? l10n.chatFamily
+        : chat.isSiblingGroup
+            ? l10n.chatSiblingsGroup
+            : (chat.otherName ?? l10n.chatFormerMember);
     final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     final family = familyId == null ? null : ref.watch(familyProvider(familyId)).value;
     final isCaregiver = ref.watch(isCaregiverProvider);
@@ -184,7 +201,7 @@ class _ChatTile extends ConsumerWidget {
             ? (chat.isFamily ? l10n.chatFamilyEmpty : l10n.chatDirectEmpty)
             : last.senderUserId == myId
                 ? l10n.chatYou(text)
-                : chat.isFamily
+                : chat.isFamily || chat.isSiblings
                     ? '${_firstName(last.senderName ?? l10n.chatFormerMember)}: $text'
                     : text;
     // Adults' rows say who they are: Ebeveyn, Bakıcı or Aile üyesi.
@@ -197,7 +214,7 @@ class _ChatTile extends ConsumerWidget {
                 ? l10n.callRoleCaregiver
                 : l10n.callRoleParent;
     final callable = ref.watch(callContactsProvider).value;
-    final canCall = (chat.isFamily ? !isCaregiver : chat.paired && (chat.isChild || member != null)) &&
+    final canCall = !chat.isSiblings && (chat.isFamily ? !isCaregiver : chat.paired && (chat.isChild || member != null)) &&
         (callable?.contains(chat.isFamily ? familyChatKey : chat.key) ?? false);
     Future<void> open() async {
       await context.push('/chats/${chat.key}', extra: title);
@@ -210,7 +227,11 @@ class _ChatTile extends ConsumerWidget {
         contentPadding: const EdgeInsets.only(left: HallySpace.md, right: 10),
         leading: chat.isFamily
             ? _FamilyChatBadge(photoUrl: family?.photoUrl)
-            : chat.isChild
+            : chat.isSiblingGroup
+                ? const HallyIconBadge(icon: HallyIcons.usersThree, color: HallyColors.sky)
+                : chat.isSibling
+                    ? _PairAvatar(names: (chat.otherName ?? '?').split(' & '))
+                : chat.isChild
                 ? HallyAvatar(name: chat.otherName ?? '?', size: 44)
                 : MemberAvatar(name: chat.otherName ?? '?', photoUrl: ref.watch(memberPhotoUrlProvider(chat.otherUserId)), size: 44),
         title: Text(title, style: theme.textTheme.titleMedium),
@@ -249,6 +270,23 @@ class _ChatTile extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Two children's chat: their two avatars, one behind the other.
+class _PairAvatar extends StatelessWidget {
+  const _PairAvatar({required this.names});
+
+  final List<String> names;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: 44,
+        height: 44,
+        child: Stack(children: [
+          Positioned(left: 0, top: 0, child: HallyAvatar(name: names.first, size: 30)),
+          Positioned(right: 0, bottom: 0, child: HallyAvatar(name: names.last, size: 30)),
+        ]),
+      );
 }
 
 String _firstName(String name) => name.trim().split(' ').first;

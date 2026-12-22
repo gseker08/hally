@@ -3493,5 +3493,19 @@
   "calSyncOpenInCalendar": "Abrir no calendário",
   "calSyncBusy": "{name} está ocupado(a)",
   "calSyncOnlyYou": "Só você",
-  "calSyncFamilySees": "A família pode ver"
+  "calSyncFamilySees": "A família pode ver",
+  "kidSiblingsTitle": "Meus irmãos",
+  "kidSiblingsGroup": "Irmãos",
+  "kidSiblingsParentsSee": "Sua mãe e seu pai também podem ver esta conversa.",
+  "kidSiblingsLocked": "Você pode escrever para seus irmãos quando a tela abrir de novo.",
+  "kidQuickPlay": "Vamos brincar? 🎲",
+  "kidQuickWhere": "Onde você está? 👀",
+  "kidQuickLaugh": "😂😂",
+  "chatsSiblings": "Conversas entre as crianças",
+  "chatsSiblingsBody": "Você pode ler, mas não escrever. Seus filhos sabem disso.",
+  "chatSiblingsGroup": "Grupo dos irmãos",
+  "chatSiblingsReadOnly": "Esta conversa é dos seus filhos. Você pode ler, mas não escrever; eles sabem que você também vê.",
+  "callSettingsSiblings": "Irmãos podem conversar entre si",
+  "callSettingsSiblingsBody": "Crianças com celular pareado enviam mensagens, fotos e áudios umas às outras. Você também pode ler.",
+  "callSettingsChildSiblings": "Os pais; também pode escrever para os irmãos"
 }

@@ -3493,5 +3493,19 @@
   "checkupsCalendarOn": "产检已添加到手机日历",
   "checkupsCalendarOff": "产检已从手机日历移除",
   "checkupsCalendarNoAccess": "没有日历权限无法添加。可在手机设置中允许 Hally 访问日历。",
-  "calendarCheckupOf": "产检 · {name}"
+  "calendarCheckupOf": "产检 · {name}",
+  "kidSiblingsTitle": "我的兄弟姐妹",
+  "kidSiblingsGroup": "兄弟姐妹",
+  "kidSiblingsParentsSee": "爸爸妈妈也能看到这个聊天。",
+  "kidSiblingsLocked": "屏幕重新打开后，你就可以给兄弟姐妹发消息了。",
+  "kidQuickPlay": "一起玩吗？🎲",
+  "kidQuickWhere": "你在哪儿？👀",
+  "kidQuickLaugh": "😂😂",
+  "chatsSiblings": "孩子们之间的聊天",
+  "chatsSiblingsBody": "你可以阅读，但不能发言。孩子们知道这一点。",
+  "chatSiblingsGroup": "兄弟姐妹群",
+  "chatSiblingsReadOnly": "这是孩子们的聊天。你可以阅读但不能发言；孩子们知道你也能看到。",
+  "callSettingsSiblings": "兄弟姐妹可以互相发消息",
+  "callSettingsSiblingsBody": "已配对手机的孩子可以互发消息、照片和语音。家长也能阅读。",
+  "callSettingsChildSiblings": "父母；也可以给兄弟姐妹发消息"
 }

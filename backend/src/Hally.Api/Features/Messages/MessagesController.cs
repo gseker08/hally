@@ -20,8 +20,9 @@ namespace Hally.Api.Features.Messages;
 /// <param name="OtherName">Direct and child chats only. Null for the family chat.</param>
 /// <param name="ChildId">Child chats: the child.</param>
 /// <param name="Paired">Child chats: the child has a paired phone (child mode), so messages reach them.</param>
+/// <param name="ChildBId">A parent's view of a chat between two children: the second child (<c>ChildId</c> is the first).</param>
 public record ChatSummaryDto(string Key, string Kind, Guid? OtherUserId, string? OtherName, MessageDto? LastMessage, int Unread,
-    Guid? ChildId = null, bool Paired = true);
+    Guid? ChildId = null, bool Paired = true, Guid? ChildBId = null);
 public record ChatListDto(IReadOnlyList<ChatSummaryDto> Chats, int TotalUnread);
 
 /// <param name="SenderUserId">Null for a message from a child's phone (then <c>SenderChildId</c> is set).</param>
@@ -75,6 +76,13 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
         var threads = await db.MessageThreads.AsNoTracking()
             .Where(t => t.FamilyId == familyId && (t.Kind == MessageThreadKind.Family || t.UserA == me || t.UserB == me))
             .ToListAsync(ct);
+        // Parents read what the children write to each other (read-only); only chats that have started are listed.
+        var siblingThreads = HttpContext.IsParent()
+            ? await db.MessageThreads.AsNoTracking()
+                .Where(t => t.FamilyId == familyId && (t.Kind == MessageThreadKind.Sibling || t.Kind == MessageThreadKind.Siblings) && t.LastMessageAt != null)
+                .OrderByDescending(t => t.LastMessageAt).ToListAsync(ct)
+            : [];
+        threads.AddRange(siblingThreads);
         var threadIds = threads.Select(t => t.Id).ToList();
         var names = Names(members, kids);
 
@@ -129,7 +137,30 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
             chats.Add(new ChatSummaryDto(ChatRealtime.ChildChatKey(kid.Id), nameof(MessageThreadKind.Child), null, kid.Name, stats.Last, stats.Unread, kid.Id, kid.Paired));
         }
 
-        return new ChatListDto(chats, chats.Sum(c => c.Unread));
+        // The children's own chats come last and do not count toward the badge: the parents look in, nobody waits for their answer.
+        var badge = chats.Sum(c => c.Unread);
+        foreach (var t in siblingThreads)
+        {
+            var stats = Stats(t);
+            chats.Add(t.Kind == MessageThreadKind.Siblings
+                ? new ChatSummaryDto(MessageThread.SiblingsKey, nameof(MessageThreadKind.Siblings), null, null, stats.Last, stats.Unread)
+                : new ChatSummaryDto(ParentSiblingKey(t.ChildId!.Value, t.ChildBId!.Value), nameof(MessageThreadKind.Sibling), null,
+                    $"{names.GetValueOrDefault(t.ChildId!.Value)} & {names.GetValueOrDefault(t.ChildBId!.Value)}", stats.Last, stats.Unread, t.ChildId, ChildBId: t.ChildBId));
+        }
+
+        return new ChatListDto(chats, badge);
+    }
+
+    /// <summary>How a parent addresses the chat between two children: "sib:{childId}:{childId}".</summary>
+    public static string ParentSiblingKey(Guid a, Guid b) => $"{SiblingRoster.Prefix}{a}:{b}";
+
+    /// <summary>Sibling chats are the children's: parents read them but do not write in them.</summary>
+    private static void EnsureWritable(string key)
+    {
+        if (key == MessageThread.SiblingsKey || key.StartsWith(SiblingRoster.Prefix, StringComparison.Ordinal))
+        {
+            throw new ForbiddenException("sibling.read_only", "Parents can read the children's chats with each other, not write in them.");
+        }
     }
 
     /// <summary>A page of messages, oldest first. <c>after</c> returns what arrived since (for polling);
@@ -177,6 +208,7 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
     [ProducesResponseType<MessageDto>(201)]
     public async Task<IActionResult> Send(Guid familyId, string key, SendMessageRequest request, CancellationToken ct)
     {
+        EnsureWritable(key);
         var me = User.UserId();
         var members = await Members(familyId, ct);
         if (request.TaskId is { } taskId && !await db.Tasks.AnyAsync(t => t.FamilyId == familyId && t.Id == taskId, ct))
@@ -201,10 +233,11 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
     [ProducesResponseType<MessageDto>(201)]
     public async Task<IActionResult> SendPhoto(Guid familyId, string key, IFormFile? file, [FromForm] string? caption, CancellationToken ct)
     {
+        EnsureWritable(key);
         var me = User.UserId();
         var members = await Members(familyId, ct);
         var kids = await ReachableChildren(familyId, me, ct);
-        ThreadKey(me, key, members, kids); // 404 before reading the upload for a chat that is not the caller's
+        ThreadKey(me, key, members, kids, HttpContext.IsParent()); // 404 before reading the upload for a chat that is not the caller's
         await VoiceUpload.EnsureDailyLimitAsync(db, familyId, me, null, clock.GetUtcNow(), ct);
         if (caption?.Trim().Length > FamilyMessage.MaxLength)
         {
@@ -244,10 +277,11 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
     public async Task<IActionResult> SendVoice(Guid familyId, string key, IFormFile? file, [FromForm] int durationMs, [FromForm] string? waveform,
         CancellationToken ct)
     {
+        EnsureWritable(key);
         var me = User.UserId();
         var members = await Members(familyId, ct);
         var kids = await ReachableChildren(familyId, me, ct);
-        ThreadKey(me, key, members, kids); // 404 before reading the upload for a chat that is not the caller's
+        ThreadKey(me, key, members, kids, HttpContext.IsParent()); // 404 before reading the upload for a chat that is not the caller's
         var (bytes, contentType) = await VoiceUpload.ReadAsync(file, durationMs, ct);
         var storageKey = await store.SaveAsync(familyId, bytes, ct);
         try
@@ -454,15 +488,29 @@ public class MessagesController(HallyDbContext db, MessagePush push, ChatRealtim
     /// <summary>The thread behind a key, or null when nobody has written yet. Throws 404 for a key that is not a chat of the caller.</summary>
     private async Task<MessageThread?> FindThread(Guid familyId, Guid me, string key, List<Member> members, List<Kid> kids, CancellationToken ct)
     {
-        var threadKey = ThreadKey(me, key, members, kids);
+        var threadKey = ThreadKey(me, key, members, kids, HttpContext.IsParent());
         return await db.MessageThreads.AsNoTracking().FirstOrDefaultAsync(t => t.FamilyId == familyId && t.Key == threadKey, ct);
     }
 
-    private static string ThreadKey(Guid me, string key, List<Member> members, List<Kid> kids)
+    private static string ThreadKey(Guid me, string key, List<Member> members, List<Kid> kids, bool parent)
     {
         if (key == MessageThread.FamilyKey)
         {
             return MessageThread.FamilyKey;
+        }
+
+        if (key == MessageThread.SiblingsKey)
+        {
+            return parent ? MessageThread.SiblingsKey : throw new NotFoundException("chat.not_found", "Chat not found.");
+        }
+
+        if (key.StartsWith(SiblingRoster.Prefix, StringComparison.Ordinal))
+        {
+            var parts = key[SiblingRoster.Prefix.Length..].Split(':');
+            return parent && parts.Length == 2 && Guid.TryParse(parts[0], out var a) && Guid.TryParse(parts[1], out var b) && a != b
+                   && kids.Any(k => k.Id == a) && kids.Any(k => k.Id == b)
+                ? MessageThread.SiblingKey(a, b)
+                : throw new NotFoundException("chat.not_found", "Chat not found.");
         }
 
         if (ChildIdOf(key) is { } childId)

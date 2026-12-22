@@ -265,6 +265,7 @@
   "medication.slot.body": "{time}の服用 · 済んだらアプリで記録してください。",
   "medication.taken.body": "{person}さんが服用 · {time}",
   "message.familyChat": "家族チャット",
+  "message.siblingsChat": "きょうだい",
   "message.photo": "写真",
   "message.voice": "ボイスメッセージ",
   "mood.reason.Down": "気分が沈む",
