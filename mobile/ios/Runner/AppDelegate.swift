@@ -41,6 +41,10 @@ import flutter_local_notifications
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "HallyTextReader") {
       TextReader.register(with: registrar.messenger())
     }
+    // Child mode on iPad/iPhone: screen time lock, app blocking and site filter (Apple's Screen Time API).
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "HallyChildLock") {
+      ChildLockChannel.register(with: registrar.messenger())
+    }
   }
 
   /// "Verdim" on the medication reminder push (category `hally.med`, see PushSender.cs). The push comes from the

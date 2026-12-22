@@ -1,0 +1,38 @@
+import DeviceActivity
+import Foundation
+import ManagedSettings
+
+/// Runs while Hally is closed. The daily schedule (ChildControls.startMonitoring) fires an event every few minutes of
+/// use in the apps that count; each one updates today's count, closes the apps when the parents' limit is reached and
+/// tells the server, so the parents see the minutes and extra time or bedtime arrives without opening Hally.
+class HallyActivityMonitor: DeviceActivityMonitor {
+    override func intervalDidStart(for activity: DeviceActivityName) {
+        super.intervalDidStart(for: activity)
+        guard #available(iOS 16.0, *) else { return }
+        // A new day: the count starts again and yesterday's "time is up" opens.
+        ChildControls.resetDay()
+        ChildControls.serverLocked = false
+        ChildControls.apply()
+        syncNow()
+    }
+
+    override func eventDidReachThreshold(_ event: DeviceActivityEvent.Name, activity: DeviceActivityName) {
+        super.eventDidReachThreshold(event, activity: activity)
+        guard #available(iOS 16.0, *), let minutes = ChildControls.minutes(of: event) else { return }
+        ChildControls.recordUsed(minutes)
+        // Close at once, before asking the server (which can be slow or offline).
+        ChildControls.apply()
+        syncNow()
+    }
+
+    /// The extension may be stopped soon after a callback returns, so it waits (at most ~20 s) for the server.
+    private func syncNow() {
+        guard #available(iOS 16.0, *) else { return }
+        let done = DispatchSemaphore(value: 0)
+        Task {
+            await ChildControls.sync()
+            done.signal()
+        }
+        _ = done.wait(timeout: .now() + 20)
+    }
+}

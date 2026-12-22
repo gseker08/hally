@@ -6,8 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
 import '../../core/config/app_config.dart';
+import 'child_mode_repository.dart' show ChildExitException;
 
-/// What the Android screen lock needs and whether it runs.
+/// What the child lock needs and whether it runs: Android (`ChildLock.kt`) or iPad/iPhone (Apple's Screen Time API,
+/// `ios/Runner/ChildLockChannel.swift`).
 class ChildLockStatus {
   const ChildLockStatus({
     this.supported = false,
@@ -16,9 +18,26 @@ class ChildLockStatus {
     this.running = false,
     this.web = false,
     this.admin = false,
+    this.ios = false,
+    this.authorized = false,
+    this.counted = 0,
+    this.free = 0,
+    this.blocked = 0,
   });
 
   final bool supported;
+
+  /// iPad/iPhone: Screen Time access ([authorized]) and the apps a parent picked on this device replace the Android
+  /// permissions; the site filter and uninstall protection come with the access.
+  final bool ios;
+
+  /// iOS: a parent approved Hally's Screen Time access (Family Sharing).
+  final bool authorized;
+
+  /// iOS: apps or categories picked in Apple's picker (that count / stay open when the time is up / are always closed).
+  final int counted;
+  final int free;
+  final int blocked;
   final bool usageAccess;
   final bool overlay;
   final bool running;
@@ -29,33 +48,75 @@ class ChildLockStatus {
   /// The uninstall protection (device admin) is on.
   final bool admin;
 
-  /// The two permissions the time lock and app control need.
-  bool get ready => usageAccess && overlay;
+  /// The two permissions the time lock and app control need (iOS: the Screen Time access and the apps that count).
+  bool get ready => ios ? authorized && counted > 0 : usageAccess && overlay;
 
   /// Everything on: the setup card goes away.
-  bool get complete => ready && web && admin;
+  bool get complete => ios ? ready && running : ready && web && admin;
 }
 
-/// The child phone's screen lock (Android, `ChildLock.kt`). On other platforms nothing happens yet: iPhone needs
-/// Apple's Screen Time API, which comes later.
+/// The child device's screen lock: Android (`ChildLock.kt`) and iPad/iPhone (Screen Time API). On iOS builds without
+/// Apple's Family Controls approval `status` says not supported and nothing else is called.
 class ChildLockController {
   ChildLockController([MethodChannel? channel]) : _channel = channel ?? const MethodChannel('hally/child_lock');
 
   final MethodChannel _channel;
 
-  static bool get supported => !kIsWeb && Platform.isAndroid;
+  static bool get supported => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+
+  static bool get isIos => !kIsWeb && Platform.isIOS;
 
   Future<ChildLockStatus> status() async {
     if (!supported) return const ChildLockStatus();
-    final s = await _channel.invokeMapMethod<String, bool>('status') ?? const {};
+    final Map<String, Object?> s;
+    try {
+      s = await _channel.invokeMapMethod<String, Object?>('status') ?? const {};
+    } on MissingPluginException {
+      return const ChildLockStatus();
+    }
+    bool flag(String key) => s[key] == true;
+    int count(String key) => (s[key] as num?)?.toInt() ?? 0;
     return ChildLockStatus(
-      supported: true,
-      usageAccess: s['usageAccess'] ?? false,
-      overlay: s['overlay'] ?? false,
-      running: s['running'] ?? false,
-      web: s['web'] ?? false,
-      admin: s['admin'] ?? false,
+      // Android always has the lock; iOS only in builds signed with Apple's Family Controls approval.
+      supported: isIos ? flag('supported') : true,
+      usageAccess: flag('usageAccess'),
+      overlay: flag('overlay'),
+      running: flag('running'),
+      web: flag('web'),
+      admin: flag('admin'),
+      ios: flag('ios'),
+      authorized: flag('authorized'),
+      counted: count('counted'),
+      free: count('free'),
+      blocked: count('blocked'),
     );
+  }
+
+  /// iOS: asks for Screen Time access; a parent approves with their Apple ID. Throws [PlatformException] with code
+  /// `notChild` when the device isn't signed in with a child account in Family Sharing, `denied` when cancelled.
+  Future<void> authorize() => _channel.invokeMethod<void>('authorize');
+
+  /// iOS: checks the parents' exit [pin] on the server, then opens Apple's app picker for `counted`, `free` or
+  /// `blocked`; true when the parent saved. A wrong PIN throws [ChildExitException].
+  Future<bool> pick(String kind, {required String pin, required String token}) async {
+    try {
+      return await _channel.invokeMethod<bool>('pick', {'kind': kind, 'pin': pin, 'token': token, 'baseUrl': AppConfig.apiBaseUrl}) ?? false;
+    } on PlatformException catch (e) {
+      if (e.code.startsWith('child.exit_')) throw ChildExitException(e.code, triesLeft: (e.details as num?)?.toInt());
+      rethrow;
+    }
+  }
+
+  /// iOS: sends today's count and takes the parents' newest limit, bedtime and site rules.
+  Future<void> sync() async {
+    if (!isIos) return;
+    try {
+      await _channel.invokeMethod<void>('sync');
+    } on PlatformException {
+      // Builds without the Screen Time approval.
+    } on MissingPluginException {
+      // Tests.
+    }
   }
 
   /// Today's screen time as this phone's lock counted it (seconds); null when the lock doesn't run here.
@@ -83,7 +144,14 @@ class ChildLockController {
   Future<void> start(String token) => _channel.invokeMethod<void>('start', {'token': token, 'baseUrl': AppConfig.apiBaseUrl});
 
   Future<void> stop() async {
-    if (supported) await _channel.invokeMethod<void>('stop');
+    if (!supported) return;
+    try {
+      await _channel.invokeMethod<void>('stop');
+    } on PlatformException {
+      // iOS builds without the Screen Time approval: nothing was locked.
+    } on MissingPluginException {
+      // Tests.
+    }
   }
 }
 

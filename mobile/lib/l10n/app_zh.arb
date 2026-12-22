@@ -3493,5 +3493,20 @@
   "checkupsCalendarOn": "产检已添加到手机日历",
   "checkupsCalendarOff": "产检已从手机日历移除",
   "checkupsCalendarNoAccess": "没有日历权限无法添加。可在手机设置中允许 Hally 访问日历。",
-  "calendarCheckupOf": "产检 · {name}"
+  "calendarCheckupOf": "产检 · {name}",
+  "kidLockIosAccess": "屏幕使用时间权限",
+  "kidLockIosAccessBody": "由家长用自己的 Apple 账户批准",
+  "kidLockIosCounted": "计入时间的应用",
+  "kidLockIosCountedBody": "最好全部选择",
+  "kidLockIosFree": "时间到了也能打开的应用",
+  "kidLockIosFreeBody": "如 Hally、电话和学校应用",
+  "kidLockIosBlocked": "始终关闭的应用",
+  "kidLockIosBlockedBody": "例如 YouTube",
+  "kidLockIosChoose": "选择",
+  "kidLockIosChange": "更改",
+  "kidLockIosNotChild": "这台 iPad 需要登录家人共享中的儿童 Apple 账户。在家长的 iPhone 上前往 设置 > 家人 添加儿童账户，然后在这台 iPad 上用该账户登录。",
+  "kidLockIosUnavailable": "现在无法打开屏幕使用时间，请稍后再试。",
+  "kidLockIosPinTitle": "家长 PIN",
+  "kidLockIosPinBody": "应用由家长选择。",
+  "kidLockIosEdit": "应用选择"
 }

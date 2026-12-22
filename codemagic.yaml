@@ -53,6 +53,16 @@ workflows:
           cd mobile
           flutter pub get
           flutter gen-l10n
+      - name: iPad/iPhone child lock (Screen Time)
+        script: |
+          # Only once Apple has approved "Family Controls (Distribution)" for app.hally, app.hally.HallyActivity and
+          # app.hally.HallyShield, and their profiles are in Codemagic: then set HALLY_FAMILY_CONTROLS=true in the
+          # hally_ios group. Without the approval signing fails, so the default build leaves the child lock out.
+          if [ "${HALLY_FAMILY_CONTROLS:-false}" = "true" ]; then
+            cd mobile/ios && ruby scripts/family_controls.rb
+          else
+            echo "Child lock on iPad/iPhone stays off (HALLY_FAMILY_CONTROLS is not true)"
+          fi
       - name: Signing profiles
         script: xcode-project use-profiles
       - name: Build the signed app
