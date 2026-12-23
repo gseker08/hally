@@ -184,7 +184,7 @@ class ChildScreen {
   /// The child's paired phones and tablets.
   final int devices;
 
-  /// Of those, iPads and iPhones: the lock doesn't run there yet.
+  /// Of those, iPads and iPhones: they report only while they are used or when the server asks.
   final int iosDevices;
 
   /// When a paired device's lock last reported (null: today, none did: the lock isn't set up or the device is off).
@@ -192,6 +192,10 @@ class ChildScreen {
 
   /// The lock on the child's device reported in the last few minutes.
   bool lockRunningAt(DateTime now) => lastReportAt != null && now.difference(lastReportAt!) < const Duration(minutes: 3);
+
+  /// Only iPads/iPhones, heard from less than three hours ago: not using it is no reason to worry.
+  bool ipadIdleAt(DateTime now) =>
+      devices > 0 && iosDevices == devices && lastReportAt != null && now.difference(lastReportAt!) < const Duration(hours: 3);
 
   /// The same status with this phone's own count since the last refresh (the lock service counts every 15 seconds). Only grows, and locks once the limit is used up, like the server would.
   ChildScreen withDeviceUsed(int? seconds) {

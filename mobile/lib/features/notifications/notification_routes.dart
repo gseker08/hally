@@ -29,7 +29,7 @@ String? notificationRoute(String? kind, {String? targetKind, String? targetId, S
       },
     // "Yarın: 2 etkinlik, 3 görev" is about tomorrow.
     'EveningPrep' => '/calendar?date=tomorrow',
-    'ScreenTimeGoal' || 'ChildTimeRequest' => withChild('/screen-time'),
+    'ScreenTimeGoal' || 'ChildTimeRequest' || 'ChildDeviceSilent' => withChild('/screen-time'),
     'MedicationDue' || 'MedicationMissed' || 'MedicationRefill' || 'MedicationGiven' => '/medications',
     'VaccineDue' => '/health',
     'NightTurn' || 'NightSwap' => '/night-rota',

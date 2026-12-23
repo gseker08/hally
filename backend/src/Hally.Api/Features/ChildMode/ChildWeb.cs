@@ -23,7 +23,7 @@ public record WebSettingsRequest(bool Safe, bool AllowListOnly);
 public record SiteRequest(string? Domain, bool Allowed);
 
 /// <param name="What">Which protection was turned off on the device: <c>web</c> (the site filter) or <c>admin</c>
-/// (the uninstall protection).</param>
+/// (the uninstall protection), or <c>screen</c>: Hally's Screen Time access on an iPad, without which nothing locks.</param>
 public record ProtectionOffRequest(string? What);
 
 public record PinCheckRequest(string? Pin);
@@ -35,7 +35,7 @@ public class SiteRequestValidator : AbstractValidator<SiteRequest>
 
 public class ProtectionOffRequestValidator : AbstractValidator<ProtectionOffRequest>
 {
-    public ProtectionOffRequestValidator() => RuleFor(x => x.What).Must(w => w is "web" or "admin");
+    public ProtectionOffRequestValidator() => RuleFor(x => x.What).Must(w => w is "web" or "admin" or "screen");
 }
 
 public class PinCheckRequestValidator : AbstractValidator<PinCheckRequest>
@@ -183,7 +183,7 @@ public class ChildProtectionController(HallyDbContext db, NotificationPublisher 
             foreach (var p in parents)
             {
                 var lang = Locales.Normalize(p.Locale);
-                any |= await publisher.AddAsync(p.Id, familyId, NotificationKind.ChildProtectionOff,
+                any |= await publisher.AddAsync(p.Id, familyId, request.What == "screen" ? NotificationKind.ChildDeviceSilent : NotificationKind.ChildProtectionOff,
                     Texts.Get(lang, $"child.protection.{request.What}.title", ("name", name)), Texts.Get(lang, $"child.protection.{request.What}.body"),
                     null, childId, $"prot:{childId:N}:{request.What}:{day:yyyyMMdd}:{p.Id:N}", ct);
             }

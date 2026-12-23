@@ -121,14 +121,14 @@ class _FakeRealtime implements ChatRealtime {
   Future<void> dispose() => screen.close();
 }
 
-Widget _app(Widget home, _FakeScreenTime repo, _FakeRealtime realtime) => ProviderScope(
+Widget _app(Widget home, _FakeScreenTime repo, _FakeRealtime realtime, {ChildScreen? device, Brightness brightness = Brightness.light}) => ProviderScope(
       overrides: [
         meProvider.overrideWith((ref) async => _me),
         screenTimeRepositoryProvider.overrideWithValue(repo),
         chatRealtimeProvider.overrideWithValue(realtime),
         familyProvider.overrideWith((ref, id) async => const FamilyDetails(id: 'f1', name: 'Yılmaz', timeZoneId: 'Europe/Istanbul', members: [], children: [_ela])),
         // Ela's tablet reported a minute ago: 70 of 90 minutes used.
-        childDeviceScreenProvider.overrideWith((ref, key) async => ChildScreen(
+        childDeviceScreenProvider.overrideWith((ref, key) async => device ?? ChildScreen(
               goalMinutes: 90,
               limitMinutes: 90,
               usedSeconds: 70 * 60,
@@ -137,7 +137,7 @@ Widget _app(Widget home, _FakeScreenTime repo, _FakeRealtime realtime) => Provid
             )),
       ],
       child: MaterialApp(
-        theme: buildHallyTheme(Brightness.light),
+        theme: buildHallyTheme(brightness),
         locale: const Locale('tr'),
         localizationsDelegates: const [
           AppLocalizations.delegate,
@@ -311,6 +311,34 @@ void _bonusTests() {
 }
 
 void _focusTests() {
+  testWidgets('an unused iPad is no alarm, a silent one is', (tester) async {
+    _phone(tester);
+    for (final (ago, text) in [
+      (const Duration(hours: 1), 'yalnızca kullanılırken haber gönderir'),
+      (const Duration(hours: 4), "iPad'den haber yok"),
+      (null, 'Bugün hiç haber gelmedi'),
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(_app(
+        const ScreenTimeScreen(),
+        _FakeScreenTime(),
+        _FakeRealtime(),
+        device: ChildScreen(
+          goalMinutes: 30,
+          limitMinutes: 30,
+          usedSeconds: 20 * 60,
+          devices: 1,
+          iosDevices: 1,
+          lastReportAt: ago == null ? null : DateTime.now().subtract(ago),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(text), findsOneWidget);
+      expect(find.text('Cihazdan haber yok'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   test('a timer opened from a notification or card puts that child first', () {
     const a = ChildProfile(id: 'a', firstName: 'Ela');
     const b = ChildProfile(id: 'b', firstName: 'Can');

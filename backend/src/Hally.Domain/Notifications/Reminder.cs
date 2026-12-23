@@ -311,6 +311,10 @@ public enum NotificationKind
 
     /// <summary>"Hasan'ın istediği Ekmek'i alan yok": orange, once per item (target = the item).</summary>
     ElderNeedOpen,
+
+    /// <summary>"Ela: cihaza ulaşılamıyor": a child's locked device went quiet, lost Hally or its Screen Time access
+    /// (target = the child).</summary>
+    ChildDeviceSilent,
 }
 
 /// <summary>An in-app inbox entry; the same content is pushed to the user's devices.

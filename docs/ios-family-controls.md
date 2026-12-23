@@ -66,3 +66,13 @@ entitlement would break the Codemagic build. So:
    picker on the iPad for 10 minutes. No PIN.
 
 Test on a real device (the Screen Time API doesn't work in the Simulator).
+
+## When the lock can be bypassed
+
+- **Offline:** the iPad keeps counting and closes the apps at the last limit it knows. Changes and minutes sync later.
+- **Deleting Hally:** Apple blocks it on a child account while a parent's approval stands; `denyAppRemoval` is set too.
+- `ChildSilenceJob` (server, every half hour, 7–21 family time) sends a silent push to locked devices that went quiet.
+  Parents get a `ChildDeviceSilent` notice when the push service no longer knows the device (Hally removed) or after
+  three hours without an answer (from 10:00, once per silence).
+- `ChildControls.reportAccess()` reports Screen Time access turned off in Settings (`protection-off`, `screen`), the next
+  time Hally runs.

@@ -333,13 +333,17 @@ class _DeviceStatus extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final lang = langOf(context);
-    final running = screen.lockRunningAt(DateTime.now());
+    final now = DateTime.now();
+    final ios = screen.devices > 0 && screen.iosDevices == screen.devices;
+    final idle = !screen.lockRunningAt(now) && screen.ipadIdleAt(now);
+    final running = screen.lockRunningAt(now) || idle;
+    final reported = screen.lastReportAt == null ? null : _clock(context, screen.lastReportAt!.toLocal());
     final left = screen.minutesLeft;
     final leftText = left == null ? null : formatScreenDuration(left * 60, lang: lang);
     // Past the goal and still open: the child is using the extra time a parent gave.
     final onBonus = screen.bonusMinutes > 0 && screen.goalMinutes != null && screen.usedSeconds >= screen.goalMinutes! * 60;
     final (Color dot, String title) = !running
-        ? (HallyColors.apricot, l10n.screenDeviceNotRunning)
+        ? (HallyColors.apricot, ios ? l10n.screenIpadSilent : l10n.screenDeviceNotRunning)
         : screen.locked
             ? (HallyColors.apricot, l10n.screenDeviceLocked)
             : onBonus && leftText != null
@@ -350,7 +354,13 @@ class _DeviceStatus extends StatelessWidget {
     final usedLine = screen.limitMinutes == null
         ? null
         : l10n.screenUsedOfLimit(formatScreenDuration(screen.usedSeconds, lang: lang), formatScreenDuration(screen.limitMinutes! * 60, lang: lang));
-    final detail = !running ? l10n.screenDeviceNotRunningBody : [usedLine, bonusLine].whereType<String>().join('\n');
+    final detail = !running
+        ? (!ios
+            ? l10n.screenDeviceNotRunningBody
+            : reported == null
+                ? l10n.screenIpadSilentToday
+                : l10n.screenIpadSilentSince(reported))
+        : [usedLine, bonusLine, if (idle) l10n.screenIpadIdle(reported!)].whereType<String>().join('\n');
     return Container(
       key: const Key('screenTime.device'),
       margin: const EdgeInsets.fromLTRB(HallySpace.sm, HallySpace.xs, HallySpace.sm, 0),

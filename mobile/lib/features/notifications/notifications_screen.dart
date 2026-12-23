@@ -287,7 +287,7 @@ String _timeLabel(DateTime at, InboxGroup group, String locale) => switch (group
 
 IconData _iconFor(InboxItem n) => switch (n.kind) {
       'EveningPrep' => HallyIcons.moonStars,
-      'ScreenTimeGoal' => HallyIcons.timer,
+      'ScreenTimeGoal' || 'ChildDeviceSilent' => HallyIcons.timer,
       'MedicationDue' || 'MedicationMissed' || 'MedicationRefill' => HallyIcons.pill,
       'VaccineDue' => HallyIcons.syringe,
       'NightTurn' || 'NightSwap' => HallyIcons.moonStars,
@@ -318,7 +318,7 @@ IconData _iconFor(InboxItem n) => switch (n.kind) {
 /// Each notification wears its module's pastel; nothing is red.
 Color _colorFor(InboxItem n) => switch (n.kind) {
       'EveningPrep' || 'SchoolBag' || 'PrepListsEvening' || 'PrepListDone' || 'StudyGoal' || 'ExamStudy' || 'ExamResult' => HallyModule.study,
-      'ScreenTimeGoal' => HallyModule.screenTime,
+      'ScreenTimeGoal' || 'ChildDeviceSilent' => HallyModule.screenTime,
       'MedicationDue' || 'MedicationMissed' || 'MedicationRefill' || 'MeasurementAlert' => HallyModule.medications,
       'HelpCall' || 'HelpHandled' || 'CheckInMissed' || 'ChildAsk' || 'ChildAskAnswered' => HallyModule.kids,
       'VisitTurn' || 'VisitOverdue' || 'RideMissing' || 'RideClaimed' => HallyModule.duties,

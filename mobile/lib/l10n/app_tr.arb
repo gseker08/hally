@@ -4411,6 +4411,24 @@
   "screenDeviceLocked": "Cihaz kilitli: süre doldu",
   "screenDeviceNotRunning": "Cihazdan haber yok",
   "screenDeviceNotRunningBody": "Çocuğun cihazında Hally'yi açın, iki izni verin ve internete bağlı tutun.",
+  "screenIpadIdle": "Son haber {time}. iPad yalnızca kullanılırken haber gönderir.",
+  "@screenIpadIdle": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "screenIpadSilent": "iPad'den haber yok",
+  "screenIpadSilentSince": "Son haber {time}. İnternet ya da iPad kapalı olabilir.",
+  "@screenIpadSilentSince": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "screenIpadSilentToday": "Bugün hiç haber gelmedi. iPad'de Hally'yi aç, Ekran Süresi iznini ver ve internete bağlı tut.",
   "screenBonusInUse": "Ek süre kullanılıyor · kalan {left}",
   "@screenBonusInUse": {
     "placeholders": {
@@ -7704,6 +7722,7 @@
   "kidLockIosNamed": "Telefonunda görünecek uygulamalar",
   "kidLockIosNamedBody": "Uygulamayı seç, adını yaz",
   "kidLockIosNamedSaved": "Kaydedildi. Uygulamalar artık telefonunda görünür.",
+  "kidLockIosNamedNone": "Henüz ad yazmadın, bu yüzden telefonunda uygulama görünmez. Seçtiklerin listede duruyor.",
   "kidLockIosNamedWaiting": "Bu iPad'e kaydedildi ama henüz telefonuna gönderilemedi. Hally açıkken kendiliğinden tekrar dener.",
   "kidLockIosChoose": "Seç",
   "kidLockIosChange": "Değiştir",

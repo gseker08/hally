@@ -49,6 +49,7 @@ public static class JobScheduling
         services.AddScoped<ChildMode.ExtraTime>();
         services.AddScoped<ChildMode.ChildAppService>();
         services.AddScoped<ScreenTime.ScreenTimeGoalJob>();
+        services.AddScoped<ChildMode.ChildSilenceJob>();
         services.AddScoped<Medications.MedicationService>();
         services.AddScoped<Health.EmergencyCardService>();
         services.AddScoped<Medications.MedicationDueJob>();
@@ -89,6 +90,7 @@ public static class JobScheduling
         jobs.AddOrUpdate<EveningPrepJob>("evening-prep", j => j.RunAsync(CancellationToken.None), "*/15 * * * *");
         jobs.AddOrUpdate<RetentionJob>("retention", j => j.RunAsync(CancellationToken.None), "30 3 * * *");
         jobs.AddOrUpdate<ScreenTime.ScreenTimeGoalJob>("screen-time-goals", j => j.RunAsync(CancellationToken.None), Cron.Minutely());
+        jobs.AddOrUpdate<ChildMode.ChildSilenceJob>("child-silence", j => j.RunAsync(CancellationToken.None), "*/30 * * * *");
         jobs.AddOrUpdate<Medications.MedicationDueJob>("medication-due", j => j.RunAsync(CancellationToken.None), Cron.Minutely());
         jobs.AddOrUpdate<Study.StudyCheckInJob>("study-checkins", j => j.RunAsync(CancellationToken.None), Cron.Minutely());
         jobs.AddOrUpdate<Medications.MedicationScheduleJob>("medication-schedule", j => j.RunAsync(CancellationToken.None), Cron.Minutely());

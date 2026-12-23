@@ -187,6 +187,15 @@ enum ChildControls {
         }
     }
 
+    /// Picked for the parents' phones but not named yet: only kept here, so the next visit to the list starts with them.
+    static var unnamed: [NamedApp] {
+        get { defaults.data(forKey: "child.unnamed").flatMap { try? JSONDecoder().decode([NamedApp].self, from: $0) } ?? [] }
+        set {
+            let fresh = newValue.map { app in var a = app; a.tellRule = true; return a }
+            defaults.set(try? JSONEncoder().encode(fresh), forKey: "child.unnamed")
+        }
+    }
+
     /// The server has the names and rules as they are now (false while a save waits for the connection).
     static var namedSent: Bool { !defaults.bool(forKey: "child.namedReport") }
 
@@ -445,6 +454,7 @@ enum ChildControls {
     /// rules stay. A 401 means a parent unpaired this device: everything opens again.
     static func sync() async {
         guard enabled else { return }
+        await reportAccess()
         if let r = request("/api/v1/child/screen", method: "POST", body: ["usedSeconds": usedMinutes * 60]) {
             let (code, body) = await send(r)
             if code == 401 {
@@ -468,6 +478,24 @@ enum ChildControls {
         if monitoredLimit != limitMinutes || !counting { startMonitoring() }
         monitorNamed()
         apply()
+    }
+
+    /// Tells the parents when Hally's Screen Time access was turned off in Settings, because nothing locks then. The
+    /// status can be wrong for a moment after launch, so only the second look, at least a minute later, counts.
+    private static func reportAccess() async {
+        let key = "child.accessLostAt"
+        guard AuthorizationCenter.shared.authorizationStatus != .approved else {
+            defaults.removeObject(forKey: key)
+            return
+        }
+        let now = Date().timeIntervalSince1970
+        let first = defaults.double(forKey: key)
+        if first == 0 {
+            defaults.set(now, forKey: key)
+        } else if now - first > 60, let r = request("/api/v1/child/protection-off", method: "POST", body: ["what": "screen"]) {
+            // The server tells them once a day.
+            _ = await send(r)
+        }
     }
 
     /// Sends the named apps with today's time in each and takes the parents' Açık / Kapalı / Serbest for them. The
