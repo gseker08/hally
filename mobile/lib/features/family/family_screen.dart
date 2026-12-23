@@ -7,7 +7,8 @@ import '../../core/design/faces.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../kids/child_day_card.dart';
-import '../kids/kids_screen.dart' show kidsSelectedProvider;
+import '../elder/elder.dart' show careProfileProvider;
+import '../kids/kids_screen.dart' show openChildPage;
 import '../../l10n/gen/app_localizations.dart';
 import '../care/departure_screens.dart';
 import '../messages/messages_repository.dart';
@@ -80,10 +81,7 @@ class FamilyScreen extends ConsumerWidget {
                                 familyId: f.id,
                                 child: c,
                                 width: f.children.length == 1 ? 220 : 150,
-                                onTap: () {
-                                  ref.read(kidsSelectedProvider.notifier).state = c.id;
-                                  context.go('/kids');
-                                },
+                                onTap: () => openChildPage(context, ref, c.id),
                               ),
                             ),
                         ],
@@ -344,8 +342,20 @@ class _FamilyHero extends ConsumerWidget {
                     children: [
                       for (final m in family.members)
                         _PersonCapsule(key: Key('family.capsule.${m.userId}'), name: m.displayName, look: m.look, photoUrl: m.photoUrl),
+                      // A child opens their page on the Kids tab; a relative opens their "Yakınım" page.
                       for (final c in family.people)
-                        _PersonCapsule(key: Key('family.capsule.${c.id}'), name: c.firstName, look: c.look, photoUrl: c.photoUrl),
+                        _PersonCapsule(
+                          key: Key('family.capsule.${c.id}'),
+                          name: c.firstName,
+                          look: c.look,
+                          photoUrl: c.photoUrl,
+                          onTap: c.isElder
+                              ? () {
+                                  ref.read(careProfileProvider.notifier).select(c.id);
+                                  context.go('/kids');
+                                }
+                              : () => openChildPage(context, ref, c.id),
+                        ),
                     ],
                   ),
                 ),
@@ -361,11 +371,12 @@ class _FamilyHero extends ConsumerWidget {
 /// One person on the family card: a tall rounded portrait with their name under it. A drawn look fills the capsule;
 /// a photo or the initial sits in a circle on a soft background.
 class _PersonCapsule extends StatelessWidget {
-  const _PersonCapsule({super.key, required this.name, required this.look, required this.photoUrl});
+  const _PersonCapsule({super.key, required this.name, required this.look, required this.photoUrl, this.onTap});
 
   final String name;
   final String? look;
   final String? photoUrl;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -393,22 +404,27 @@ class _PersonCapsule extends StatelessWidget {
       padding: const EdgeInsets.only(right: HallySpace.sm + 2),
       child: Semantics(
         label: name,
+        button: onTap != null,
+        onTap: onTap,
         child: ExcludeSemantics(
-          child: Column(
-            children: [
-              portrait,
-              const SizedBox(height: 6),
-              SizedBox(
-                width: w + 8,
-                child: Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600),
+          child: HallyPressable(
+            onTap: onTap,
+            child: Column(
+              children: [
+                portrait,
+                const SizedBox(height: 6),
+                SizedBox(
+                  width: w + 8,
+                  child: Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

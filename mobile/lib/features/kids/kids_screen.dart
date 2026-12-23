@@ -31,6 +31,14 @@ import 'package:hally/core/design/icons.dart';
 /// The child picked on the Kids tab. Null means "the first child".
 final kidsSelectedProvider = StateProvider<String?>((ref) => null);
 
+/// Opens [childId]'s page on the Kids tab. A "Yakınım" or "Bebeğimiz" profile picked in the switcher takes over that
+/// tab, so it switches back to the children's profile first; otherwise the tap would land on the relative's page.
+void openChildPage(BuildContext context, WidgetRef ref, String childId) {
+  if (ref.read(careProfileProvider).elderId != null) ref.read(careProfileProvider.notifier).select(null);
+  ref.read(kidsSelectedProvider.notifier).state = childId;
+  context.go('/kids');
+}
+
 /// The trackers a child can have, grouped on the Kids tab.
 enum Tracker { study, exams, timetable, habits, stars, screenTime, sleep, feeding, diaper, medications, health }
 

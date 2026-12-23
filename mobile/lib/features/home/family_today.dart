@@ -12,7 +12,7 @@ import '../family/children.dart';
 import '../family/family_photos.dart';
 import '../family/family_repository.dart';
 import '../family/kinship.dart';
-import '../kids/kids_screen.dart' show kidsSelectedProvider;
+import '../kids/kids_screen.dart' show openChildPage;
 import '../planning/planning_repository.dart';
 import '../points/cherry_chores_today.dart';
 
@@ -78,8 +78,7 @@ class FamilyTodayCard extends ConsumerWidget {
               ref.read(careProfileProvider.notifier).select(c.id);
               return;
             }
-            ref.read(kidsSelectedProvider.notifier).state = c.id;
-            context.go('/kids');
+            openChildPage(context, ref, c.id);
           },
         ),
     ];
