@@ -132,7 +132,7 @@ public class MinutesRequestValidator : AbstractValidator<MinutesRequest>
 [ApiController]
 [Authorize(Policy = Policies.FamilyMember)]
 [Route("api/v1/families/{familyId:guid}")]
-public class ChildModeController(HallyDbContext db, ChildModeService childMode, TimeProvider clock) : ControllerBase
+public class ChildModeController(HallyDbContext db, ChildModeService childMode, ChildAppService apps, TimeProvider clock) : ControllerBase
 {
     /// <summary>A six-digit code to type on the child's phone, valid for ten minutes and once. A new code replaces the
     /// child's previous unused one.</summary>
@@ -175,6 +175,7 @@ public class ChildModeController(HallyDbContext db, ChildModeService childMode, 
                      ?? throw new NotFoundException("device.not_found", "Device not found.");
         device.Revoke(clock.GetUtcNow());
         await db.SaveChangesAsync(ct);
+        await apps.ForgetDeviceAsync(childId, deviceId, ct);
         return NoContent();
     }
 
@@ -254,7 +255,7 @@ public class ChildModeController(HallyDbContext db, ChildModeService childMode, 
 [ApiController]
 [Authorize(Policy = ChildDeviceAuth.Policy)]
 [Route("api/v1/child")]
-public class ChildController(HallyDbContext db, ChildModeService childMode, Asks.AskService asks, PairGuard guard, TimeProvider clock) : ControllerBase
+public class ChildController(HallyDbContext db, ChildModeService childMode, Asks.AskService asks, ChildAppService apps, PairGuard guard, TimeProvider clock) : ControllerBase
 {
     public const string PairRateLimit = "child-pair";
 
@@ -319,6 +320,7 @@ public class ChildController(HallyDbContext db, ChildModeService childMode, Asks
 
         device.Revoke(now);
         await db.SaveChangesAsync(ct);
+        await apps.ForgetDeviceAsync(device.ChildId, device.Id, ct);
         await childMode.DeviceExitedAsync(device, ct);
         return NoContent();
     }

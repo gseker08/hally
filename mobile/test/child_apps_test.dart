@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hally/core/auth/auth_repository.dart';
 import 'package:hally/core/design/theme.dart';
 import 'package:hally/features/child_mode/child_apps.dart';
+import 'package:hally/features/child_mode/child_mode_repository.dart';
 import 'package:hally/features/family/family_repository.dart';
 import 'package:hally/features/notifications/push.dart';
 import 'package:hally/l10n/gen/app_localizations.dart';
@@ -58,10 +59,11 @@ class _FakeWeb implements ChildWebRepository {
   }
 }
 
-Widget _app(_FakeApps repo, {_FakeWeb? web, bool sites = false}) => ProviderScope(
+Widget _app(_FakeApps repo, {_FakeWeb? web, bool sites = false, ChildScreen screen = const ChildScreen(devices: 1)}) => ProviderScope(
       overrides: [
         meProvider.overrideWith((ref) async => _me),
         childAppsRepositoryProvider.overrideWithValue(repo),
+        childDeviceScreenProvider.overrideWith((ref, key) async => screen),
         childWebRepositoryProvider.overrideWithValue(web ?? _FakeWeb()),
         familyProvider.overrideWith((ref, id) async => const FamilyDetails(id: 'f1', name: 'Yılmaz', timeZoneId: 'Europe/Istanbul', members: [], children: [])),
       ],
@@ -83,6 +85,25 @@ void main() {
   test('a new app push opens the child\'s apps', () {
     expect(pushRoute({'kind': 'ChildAppInstalled', 'targetId': 'c1'}), '/child/c1/apps');
     expect(pushRoute({'kind': 'ChildProtectionOff', 'targetId': 'c1'}), '/child/c1/apps?tab=web');
+  });
+
+  testWidgets('an iPad\'s empty list says where to name the apps, a filled one drops the Android promises', (tester) async {
+    final repo = _FakeApps()..apps = [];
+    const ipad = ChildScreen(devices: 1, iosDevices: 1);
+    await tester.pumpWidget(_app(repo, screen: ipad));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('"Telefonunda görünecek uygulamalar"a dokun'), findsOneWidget);
+    expect(find.textContaining('kilit açılınca'), findsNothing);
+
+    repo.apps = [const ChildApp(package: 'ios:d:a1', label: 'Roblox', rule: AppRule.allowed, todaySeconds: 900)];
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(_app(repo, screen: ipad));
+    await tester.pumpAndSettle();
+    expect(find.textContaining("iPad'de adını yazdığın uygulamalar"), findsOneWidget);
+    expect(find.textContaining('30 saniyede'), findsNothing);
+    await tester.tap(find.byKey(const Key('apps.ios:d:a1.blocked')));
+    await tester.pumpAndSettle();
+    expect(repo.calls, ['ios:d:a1 Blocked']);
   });
 
   testWidgets('sites: harmful sites on by default, block and allow lists, allow-only mode', (tester) async {

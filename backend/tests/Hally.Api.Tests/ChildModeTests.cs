@@ -262,6 +262,60 @@ public class ChildModeTests(HallyApiFactory api)
     }
 
     [Fact]
+    public async Task Apps_named_on_an_ipad_show_their_time_to_the_parents_who_can_close_them()
+    {
+        var (parent, familyId, childId, kid, _) = await PairedAsync();
+        await parent.MakePlusAsync(familyId);
+        var f = $"/api/v1/families/{familyId}/children/{childId}";
+        async Task<List<AppRuleBody>> Report(params object[] apps)
+        {
+            var res = await kid.PostAsJsonAsync("/api/v1/child/apps/named", new { apps });
+            res.StatusCode.Should().Be(HttpStatusCode.OK);
+            return (await res.Content.ReadFromJsonAsync<AppRulesBody>())!.Rules;
+        }
+
+        // YouTube is already in the iPad's "always closed" pick, so it arrives closed; the game is open.
+        (await Report(new { id = "a1", label = "Roblox", seconds = 300 }, new { id = "b2", label = "YouTube", seconds = 0, rule = "Blocked" }))
+            .Should().ContainSingle().Which.Should().Be(new AppRuleBody("b2", "Blocked"));
+        var list = (await parent.GetFromJsonAsync<List<ChildAppBody>>($"{f}/apps"))!;
+        list.Should().HaveCount(2).And.OnlyContain(a => !a.Pending);
+        list[0].Should().Match<ChildAppBody>(a => a.Label == "Roblox" && a.TodaySeconds == 300 && a.Rule == "Allowed");
+
+        // A later app doesn't wait for a decision either, and nobody gets a "new app" notification.
+        await Report(new { id = "a1", label = "Roblox", seconds = 600 }, new { id = "b2", label = "YouTube", seconds = 0 }, new { id = "c3", label = "Minecraft", seconds = 0 });
+        list = (await parent.GetFromJsonAsync<List<ChildAppBody>>($"{f}/apps"))!;
+        list.Single(a => a.Label == "Minecraft").Should().Match<ChildAppBody>(a => !a.Pending && a.Rule == "Allowed");
+        list.Single(a => a.Label == "YouTube").Rule.Should().Be("Blocked", "a report without a rule keeps the parents' choice");
+        using (var scope = api.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<HallyDbContext>();
+            (await db.Notifications.AnyAsync(n => n.FamilyId == familyId && n.Kind == Domain.Notifications.NotificationKind.ChildAppInstalled)).Should().BeFalse();
+        }
+
+        // The parent closes the game on their own phone; the iPad hears it with its own id.
+        var roblox = list.Single(a => a.Label == "Roblox").Package;
+        (await parent.PutAsJsonAsync($"{f}/apps/{roblox}", new { rule = "Blocked" })).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await Report(new { id = "a1", label = "Roblox", seconds = 600 }, new { id = "b2", label = "YouTube", seconds = 0 }))
+            .Should().BeEquivalentTo([new AppRuleBody("a1", "Blocked"), new AppRuleBody("b2", "Blocked")]);
+
+        // The child's Android tablet has its own list: neither device removes or enforces the other's apps.
+        var tablet = (await (await kid.PostAsJsonAsync("/api/v1/child/apps", new { apps = new[] { new { package = "com.duolingo", label = "Duolingo", seconds = 0 } } }))
+            .Content.ReadFromJsonAsync<AppRulesBody>())!;
+        tablet.Rules.Should().BeEmpty();
+        (await parent.GetFromJsonAsync<List<ChildAppBody>>($"{f}/apps"))!.Select(a => a.Label).Should().BeEquivalentTo("Roblox", "YouTube", "Duolingo");
+
+        // An empty list means the parent took the last one off; an unpaired iPad's apps go too.
+        await Report();
+        (await parent.GetFromJsonAsync<List<ChildAppBody>>($"{f}/apps"))!.Should().ContainSingle(a => a.Label == "Duolingo");
+        await Report(new { id = "a1", label = "Roblox", seconds = 0 });
+        var device = (await parent.GetFromJsonAsync<List<ChildDeviceBody>>($"{f}/devices"))!.Single();
+        (await parent.DeleteAsync($"{f}/devices/{device.Id}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await parent.GetFromJsonAsync<List<ChildAppBody>>($"{f}/apps"))!.Should().ContainSingle(a => a.Label == "Duolingo");
+
+        (await kid.PostAsJsonAsync("/api/v1/child/apps/named", new { apps = Array.Empty<object>() })).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
     public async Task Apps_found_first_are_allowed_new_ones_wait_blocked_and_a_yes_to_the_childs_ask_opens_them()
     {
         var (parent, familyId, childId, kid, _) = await PairedAsync();

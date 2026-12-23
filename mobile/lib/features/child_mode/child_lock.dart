@@ -22,6 +22,7 @@ class ChildLockStatus {
     this.counted = 0,
     this.free = 0,
     this.blocked = 0,
+    this.named = 0,
   });
 
   final bool supported;
@@ -37,6 +38,9 @@ class ChildLockStatus {
   final int counted;
   final int free;
   final int blocked;
+
+  /// iOS: apps a parent named here, so they show in "Uygulamalar" on their phone.
+  final int named;
   final bool usageAccess;
   final bool overlay;
   final bool running;
@@ -91,6 +95,7 @@ class ChildLockController {
       counted: count('counted'),
       free: count('free'),
       blocked: count('blocked'),
+      named: count('named'),
     );
   }
 
@@ -98,7 +103,8 @@ class ChildLockController {
   /// `notChild` when the device isn't signed in with a child account in Family Sharing, `denied` when cancelled.
   Future<void> authorize() => _channel.invokeMethod<void>('authorize');
 
-  /// iOS: opens Apple's app picker for `counted`, `free` or `blocked`; true when the parent saved. Throws
+  /// iOS: opens Apple's app picker for `counted`, `free` or `blocked`, or with `named` the list of apps the parent
+  /// names for their phone; true when the parent saved. Throws
   /// [PlatformException] `needsApproval` unless a parent approved a moment ago (with their Apple ID here, or [askPicks]).
   Future<bool> pick(String kind, String token) async =>
       await _channel.invokeMethod<bool>('pick', {'kind': kind, 'token': token, 'baseUrl': AppConfig.apiBaseUrl}) ?? false;

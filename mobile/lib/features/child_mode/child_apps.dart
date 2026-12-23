@@ -10,6 +10,7 @@ import '../../core/design/widgets.dart';
 import '../../core/locale/units.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../family/children.dart';
+import 'child_mode_repository.dart';
 import '../screen_time/screen_time_repository.dart' show formatScreenDuration;
 import '../billing/paywall_screen.dart';
 import 'package:hally/core/design/icons.dart';
@@ -225,8 +226,16 @@ class _AppsTabState extends ConsumerState<_AppsTab> {
       error: (e, _) => HallyErrorState(error: e, onRetry: () => ref.invalidate(childAppsProvider(key))),
       data: (loaded) {
         final apps = _apps ?? loaded;
+        // An iPad shows only the apps a parent named there; a child may have both kinds of device.
+        final screen = ref.watch(childDeviceScreenProvider(key)).value;
+        final ios = (screen?.iosDevices ?? 0) > 0;
+        final android = !ios || screen!.devices > screen.iosDevices;
         if (apps.isEmpty) {
-          return HallyEmptyState(icon: HallyIcons.squaresFour, title: l10n.childAppsTitle, body: l10n.childAppsEmpty);
+          return HallyEmptyState(
+            icon: HallyIcons.squaresFour,
+            title: l10n.childAppsTitle,
+            body: [if (android) l10n.childAppsEmpty, if (ios) l10n.childAppsEmptyIos].join('\n\n'),
+          );
         }
         return RefreshIndicator(
           onRefresh: () async {
@@ -237,7 +246,7 @@ class _AppsTabState extends ConsumerState<_AppsTab> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.md, HallySpace.xxl),
             children: [
-              Text(l10n.childAppsBody, style: theme.textTheme.bodySmall),
+              Text([if (android) l10n.childAppsBody, if (ios) l10n.childAppsBodyIos].join('\n\n'), style: theme.textTheme.bodySmall),
               const SizedBox(height: HallySpace.sm),
               for (final app in apps.where((a) => a.pending)) _NewAppCard(app: app, onDecide: (rule) => _set(familyId, app, rule)),
               Card(

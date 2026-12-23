@@ -1,15 +1,18 @@
 import FamilyControls
 import Flutter
+import ManagedSettings
 import SwiftUI
 import UIKit
 
 /// `hally/child_lock` on iPhone/iPad: the same channel as Android's ChildLock.kt, backed by Apple's Screen Time API
 /// (see HallyChild/ChildControls.swift). Methods:
-/// - `status` → supported, authorized, running, counted/free/blocked (how many apps or categories each pick holds)
+/// - `status` → supported, authorized, running, counted/free/blocked (how many apps or categories each pick holds),
+///   named (how many apps show on the parents' phones)
 /// - `authorize` → asks for Screen Time access; on a child account in Family Sharing a parent approves with their
 ///   Apple ID. Errors: `notChild` (the device isn't signed in with a child account),
 ///   `managed` (a school's or company's device management forbids it), `denied`, `unavailable`.
-/// - `pick` {kind: counted|free|blocked, token, baseUrl} → Apple's app picker; true when saved. Only opens within minutes
+/// - `pick` {kind: counted|free|blocked|named, token, baseUrl} → Apple's app picker (`named`: the apps with the names a
+///   parent types); true when saved. Only opens within minutes
 ///   of the first Apple approval on this device, or after a parent said yes on their phone; otherwise `needsApproval`.
 /// - `askPicks` {token, baseUrl} → asks the parents' phones for that yes; `picksState` → how it stands. Both return
 ///   None, Pending, Approved or Refused (`GET`/`POST /api/v1/child/asks/app-picks`), or a FlutterError (`offline`...).
@@ -81,7 +84,8 @@ enum ChildLockChannel {
         }
       }
     case "pick":
-      guard let kind = (args["kind"] as? String).flatMap(ChildControls.Pick.init(rawValue:)) else {
+      let kind = (args["kind"] as? String).flatMap(ChildControls.Pick.init(rawValue:))
+      guard kind != nil || args["kind"] as? String == "named" else {
         result(FlutterError(code: "args", message: "kind", details: nil))
         return
       }
@@ -98,6 +102,16 @@ enum ChildLockChannel {
             return
           }
         }
+        guard let kind else {
+          presentNamed { saved in
+            guard saved else { return result(false) }
+            Task {
+              await ChildControls.sync()
+              await MainActor.run { result(true) }
+            }
+          }
+          return
+        }
         present(kind) { saved in
           if saved {
             if kind != .blocked { ChildControls.startMonitoring() }
@@ -107,9 +121,7 @@ enum ChildLockChannel {
         }
       }
     case "start":
-      ChildControls.token = args["token"] as? String
-      ChildControls.baseUrl = args["baseUrl"] as? String
-      ChildControls.enabled = true
+      ChildControls.start(token: args["token"] as? String, baseUrl: args["baseUrl"] as? String)
       Task {
         await ChildControls.sync()
         ChildControls.startMonitoring()
@@ -162,6 +174,7 @@ enum ChildLockChannel {
       "counted": count(.counted),
       "free": count(.free),
       "blocked": count(.blocked),
+      "named": ChildControls.named.count,
     ]
   }
 
@@ -173,14 +186,32 @@ enum ChildLockChannel {
     }
     var host: UIViewController?
     let view = PickerSheet(selection: ChildControls.selection(kind), kind: kind) { picked in
-      if let picked { ChildControls.save(picked, for: kind) }
+      if let picked { ChildControls.savePick(picked, for: kind) }
       // After the picker is gone, so the next one can open.
       host?.dismiss(animated: true) { done(picked != nil) }
     }
+    host = show(view, on: top)
+  }
+
+  @available(iOS 16.0, *)
+  private static func presentNamed(done: @escaping (Bool) -> Void) {
+    guard let top = topController() else {
+      done(false)
+      return
+    }
+    var host: UIViewController?
+    let view = NamedAppsSheet(apps: ChildControls.named) { apps in
+      if let apps { ChildControls.named = apps }
+      host?.dismiss(animated: true) { done(apps != nil) }
+    }
+    host = show(view, on: top)
+  }
+
+  private static func show<V: View>(_ view: V, on top: UIViewController) -> UIViewController {
     let controller = UIHostingController(rootView: view)
     controller.isModalInPresentation = true
-    host = controller
     top.present(controller, animated: true)
+    return controller
   }
 
   private static func topController() -> UIViewController? {
@@ -188,6 +219,123 @@ enum ChildLockChannel {
     var top = window?.rootViewController
     while let next = top?.presentedViewController { top = next }
     return top
+  }
+}
+
+/// A push about this child's limit or apps (`ChildScreen`, sent with content-available) applies the parents' change
+/// while Hally is in the background. Registered before firebase_messaging, which would keep the push to itself.
+final class ChildLockPush: NSObject, FlutterPlugin {
+  static func register(with registrar: FlutterPluginRegistrar) {
+    registrar.addApplicationDelegate(ChildLockPush())
+  }
+
+  func application(
+    _ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+    fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+  ) -> Bool {
+    guard #available(iOS 16.0, *), userInfo["kind"] as? String == "ChildScreen", ChildControls.builtIn, ChildControls.enabled else { return false }
+    // Keeps the app awake for the two short requests, whoever answers iOS first.
+    var work = UIBackgroundTaskIdentifier.invalid
+    let end = {
+      guard work != .invalid else { return }
+      application.endBackgroundTask(work)
+      work = .invalid
+    }
+    work = application.beginBackgroundTask(withName: "hally.childlock", expirationHandler: end)
+    Task { @MainActor in
+      await ChildControls.sync()
+      end()
+    }
+    return false
+  }
+}
+
+/// "Telefonda görünecekler": the parent picks apps and types a name for each. Apple shows the icon and name only here, on
+/// this device (`Label(token)`), so the typed name is what the parents' phones show.
+@available(iOS 16.0, *)
+private struct NamedAppsSheet: View {
+  @State var apps: [ChildControls.NamedApp]
+  let finish: ([ChildControls.NamedApp]?) -> Void
+  @State private var picking = false
+  @State private var picked = FamilyActivitySelection(includeEntireCategory: true)
+  @State private var tooMany = false
+
+  private let cherry = Color(red: 0xAD / 255, green: 0x52 / 255, blue: 0x68 / 255)
+  private var turkish: Bool { Locale.preferredLanguages.first?.hasPrefix("tr") ?? false }
+
+  private func clean(_ s: String) -> String { s.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+  var body: some View {
+    NavigationView {
+      List {
+        Section {
+          ForEach($apps) { $app in
+            HStack(spacing: 12) {
+              Label(app.token).labelStyle(.iconOnly)
+              VStack(alignment: .leading, spacing: 2) {
+                Label(app.token).labelStyle(.titleOnly).font(.caption).foregroundColor(.secondary)
+                TextField(turkish ? "Telefonda görünecek ad" : "Name on your phone", text: $app.label)
+                  .submitLabel(.done)
+              }
+              Button {
+                apps.removeAll { $0.id == app.id }
+              } label: {
+                Image(systemName: "xmark.circle.fill").foregroundColor(.secondary)
+              }
+              .buttonStyle(.borderless)
+              .accessibilityLabel(turkish ? "Listeden çıkar" : "Remove")
+            }
+          }
+          Button {
+            var s = FamilyActivitySelection(includeEntireCategory: true)
+            s.applicationTokens = Set(apps.map(\.token))
+            picked = s
+            picking = true
+          } label: {
+            Label(turkish ? "Uygulama seç" : "Choose apps", systemImage: "plus.circle.fill").foregroundColor(cherry)
+          }
+        } footer: {
+          Text(tooMany
+            ? (turkish ? "En fazla \(ChildControls.maxNamed) uygulama eklenebilir." : "Up to \(ChildControls.maxNamed) apps.")
+            : (turkish ? "Apple uygulama adlarını Hally'ye vermiyor. Üstteki gri adı kutuya yaz; telefonunda o ad ve süresi görünür."
+              : "Apple doesn't give Hally app names. Type the grey name into the box; your phone shows that name and its time."))
+        }
+      }
+      .navigationTitle(turkish ? "Telefonda görünecekler" : "Shown on your phone")
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) {
+          Button(turkish ? "Vazgeç" : "Cancel") { finish(nil) }
+        }
+        ToolbarItem(placement: .confirmationAction) {
+          Button(turkish ? "Kaydet" : "Save") {
+            finish(apps.map { app in
+              var a = app
+              a.label = String(clean(app.label).prefix(80))
+              return a
+            })
+          }
+          .foregroundColor(cherry)
+          .disabled(apps.contains { clean($0.label).isEmpty })
+        }
+      }
+      .familyActivityPicker(isPresented: $picking, selection: $picked)
+      .onChange(of: picking) { open in
+        if !open { take(picked.applicationTokens) }
+      }
+    }
+    .navigationViewStyle(.stack)
+  }
+
+  /// Keeps the names of the apps still chosen and adds the new ones without a name.
+  private func take(_ tokens: Set<ApplicationToken>) {
+    var next = apps.filter { tokens.contains($0.token) }
+    for token in tokens where !next.contains(where: { $0.token == token }) {
+      let id = UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(12).lowercased()
+      next.append(ChildControls.NamedApp(id: String(id), label: "", token: token))
+    }
+    tooMany = next.count > ChildControls.maxNamed
+    apps = Array(next.prefix(ChildControls.maxNamed))
   }
 }
 

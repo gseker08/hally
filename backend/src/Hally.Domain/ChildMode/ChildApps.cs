@@ -25,6 +25,14 @@ public class ChildApp : Entity
     public const int MaxPackageLength = 200;
     public const int MaxLabelLength = 80;
 
+    /// <summary>Apps a parent named on an iPad or iPhone (Apple never tells Hally app names): "ios:{device}:{id}".</summary>
+    public const string IosPrefix = "ios:";
+
+    /// <summary>Named apps one iPad or iPhone may have.</summary>
+    public const int MaxNamed = 15;
+
+    public const int MaxNamedIdLength = 32;
+
     /// <summary>Apps one report may carry.</summary>
     public const int MaxPerReport = 400;
 
@@ -47,6 +55,8 @@ public class ChildApp : Entity
         CreatedAt = now;
         LastSeenAt = now;
     }
+
+    public static string IosDevicePrefix(Guid deviceId) => $"{IosPrefix}{deviceId:N}:";
 
     public Guid FamilyId { get; private set; }
     public Guid ChildId { get; private set; }

@@ -34,6 +34,9 @@ import flutter_local_notifications
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "HallyCallKit") {
       CallKitBridge.register(with: registrar)
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "HallyChildLockPush") {
+      ChildLockPush.register(with: registrar)
+    }
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "HallyLiveActivities") {
       LiveActivities.register(with: registrar.messenger())
