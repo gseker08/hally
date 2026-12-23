@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/api/api_client.dart';
 import '../../core/auth/auth_repository.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
@@ -12,6 +13,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../family/children.dart';
 import '../family/family_repository.dart';
 import '../child_mode/child_mode_repository.dart';
+import '../child_mode/offline_code.dart' show CodeBoxes;
 import 'screen_time_repository.dart';
 import '../../core/locale/units.dart';
 import '../../core/api/api_error_text.dart';
@@ -612,37 +614,16 @@ class _WeekBars extends StatelessWidget {
 
 const _bonusChoices = [15, 30, 60];
 
-/// Extra minutes for today only; the child's device opens again at its next check and gets a notification.
+/// Extra minutes for today only; the child's device opens again at its next check and gets a notification. A device
+/// without internet can't hear that, so the sheet also makes a one-time code to read out.
 Future<void> _showBonusSheet(BuildContext context, WidgetRef ref, String familyId, ChildProfile child) async {
   final l10n = AppLocalizations.of(context);
-  final lang = langOf(context);
   final picked = await showModalBottomSheet<int>(
     context: context,
     useRootNavigator: true,
+    isScrollControlled: true,
     showDragHandle: true,
-    builder: (context) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(HallySpace.lg, 0, HallySpace.lg, HallySpace.lg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('${child.firstName} · ${l10n.screenTimeBonus}', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: HallySpace.xs),
-            Text(l10n.screenTimeBonusBody, style: Theme.of(context).textTheme.bodySmall),
-            const SizedBox(height: HallySpace.md),
-            Wrap(
-              spacing: HallySpace.sm,
-              runSpacing: HallySpace.sm,
-              children: [
-                for (final m in _bonusChoices)
-                  ActionChip(key: Key('screenTime.bonus.$m'), label: Text('+${formatScreenDuration(m * 60, lang: lang)}'), onPressed: () => Navigator.pop(context, m)),
-              ],
-            ),
-          ],
-        ),
-      ),
-    ),
+    builder: (_) => _BonusSheet(familyId: familyId, child: child),
   );
   if (picked == null || !context.mounted) return;
   try {
@@ -652,5 +633,116 @@ Future<void> _showBonusSheet(BuildContext context, WidgetRef ref, String familyI
     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.childPhoneGiven(picked))));
   } catch (e) {
     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
+  }
+}
+
+class _BonusSheet extends ConsumerStatefulWidget {
+  const _BonusSheet({required this.familyId, required this.child});
+
+  final String familyId;
+  final ChildProfile child;
+
+  @override
+  ConsumerState<_BonusSheet> createState() => _BonusSheetState();
+}
+
+class _BonusSheetState extends ConsumerState<_BonusSheet> {
+  int _minutes = 30;
+  bool _busy = false;
+  String? _code;
+  String? _error;
+
+  Future<void> _makeCode() async {
+    final l10n = AppLocalizations.of(context);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    String? code;
+    String? error;
+    try {
+      code = await ref.read(childModeRepositoryProvider).screenCode(widget.familyId, widget.child.id, _minutes);
+    } catch (e) {
+      error = e is ApiException && e.code == 'screen_code.daily_limit' ? l10n.screenCodeLimit : apiErrorText(l10n, e);
+    }
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _code = code;
+      _error = error;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final lang = langOf(context);
+    final theme = Theme.of(context);
+    final device = ref.watch(childDeviceScreenProvider((widget.familyId, widget.child.id))).value;
+    final ipad = device != null && device.devices > 0 && device.iosDevices == device.devices;
+    String duration(int m) => formatScreenDuration(m * 60, lang: lang);
+    final code = _code;
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(HallySpace.lg, 0, HallySpace.lg, HallySpace.lg),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: code != null
+              ? [
+                  Text(l10n.screenCodeTitle(widget.child.firstName, duration(_minutes)), style: theme.textTheme.titleLarge),
+                  const SizedBox(height: HallySpace.xs),
+                  Text(ipad ? l10n.screenCodeBodyIpad : l10n.screenCodeBody, style: theme.textTheme.bodySmall),
+                  const SizedBox(height: HallySpace.md),
+                  Semantics(label: code.split('').join(' '), excludeSemantics: true, child: CodeBoxes(key: const Key('screenTime.code'), code: code)),
+                  const SizedBox(height: HallySpace.md),
+                  Text(l10n.screenCodeNote, textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
+                  const SizedBox(height: HallySpace.md),
+                  FilledButton(
+                    key: const Key('screenTime.code.ok'),
+                    onPressed: () => Navigator.pop(context),
+                    child: Text(MaterialLocalizations.of(context).okButtonLabel),
+                  ),
+                ]
+              : [
+                  Text('${widget.child.firstName} · ${l10n.screenTimeBonus}', style: theme.textTheme.titleLarge),
+                  const SizedBox(height: HallySpace.xs),
+                  Text(l10n.screenTimeBonusBody, style: theme.textTheme.bodySmall),
+                  const SizedBox(height: HallySpace.md),
+                  Wrap(
+                    spacing: HallySpace.sm,
+                    runSpacing: HallySpace.sm,
+                    children: [
+                      for (final m in _bonusChoices)
+                        ChoiceChip(
+                          key: Key('screenTime.bonus.$m'),
+                          label: Text('+${duration(m)}'),
+                          selected: _minutes == m,
+                          onSelected: _busy ? null : (_) => setState(() => _minutes = m),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: HallySpace.md),
+                  FilledButton(
+                    key: const Key('screenTime.bonus.give'),
+                    onPressed: _busy ? null : () => Navigator.pop(context, _minutes),
+                    child: Text(l10n.screenCodeGive(duration(_minutes))),
+                  ),
+                  if (device != null && device.devices > 0) ...[
+                    const SizedBox(height: HallySpace.sm),
+                    OutlinedButton(
+                      key: const Key('screenTime.bonus.code'),
+                      onPressed: _busy ? null : _makeCode,
+                      child: Text(ipad ? l10n.screenCodeMakeIpad : l10n.screenCodeMake, textAlign: TextAlign.center),
+                    ),
+                  ],
+                  if (_error != null) ...[
+                    const SizedBox(height: HallySpace.sm),
+                    Text(_error!, textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.accent(HallyColors.apricot, theme.brightness))),
+                  ],
+                ],
+        ),
+      ),
+    );
   }
 }

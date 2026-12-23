@@ -114,6 +114,7 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
     public DbSet<Hally.Domain.ChildMode.ChildClaim> ChildClaims => Set<Hally.Domain.ChildMode.ChildClaim>();
     public DbSet<Hally.Domain.ChildMode.ScreenUsage> ScreenUsages => Set<Hally.Domain.ChildMode.ScreenUsage>();
     public DbSet<Hally.Domain.ChildMode.ScreenBonus> ScreenBonuses => Set<Hally.Domain.ChildMode.ScreenBonus>();
+    public DbSet<Hally.Domain.ChildMode.ScreenCode> ScreenCodes => Set<Hally.Domain.ChildMode.ScreenCode>();
     public DbSet<Hally.Domain.ChildMode.ChildApp> ChildApps => Set<Hally.Domain.ChildMode.ChildApp>();
     public DbSet<Hally.Domain.ChildMode.ChildSite> ChildSites => Set<Hally.Domain.ChildMode.ChildSite>();
     public DbSet<Habit> Habits => Set<Habit>();
@@ -859,6 +860,15 @@ public class HallyDbContext(DbContextOptions<HallyDbContext> options) : DbContex
             e.HasIndex(x => new { x.ChildId, x.Package }).IsUnique();
             e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<Hally.Domain.ChildMode.ScreenCode>(e =>
+        {
+            e.Property(x => x.Code).HasMaxLength(6).IsRequired();
+            e.HasIndex(x => new { x.ChildId, x.Day, x.Serial }).IsUnique();
+            e.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Child>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.ByUserId).OnDelete(DeleteBehavior.SetNull);
         });
 
         b.Entity<Hally.Domain.ChildMode.ScreenBonus>(e =>

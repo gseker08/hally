@@ -1634,6 +1634,66 @@ namespace Hally.Infrastructure.Persistence.Migrations
                     b.ToTable("screen_bonuses", (string)null);
                 });
 
+            modelBuilder.Entity("Hally.Domain.ChildMode.ScreenCode", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("ByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("by_user_id");
+
+                    b.Property<Guid>("ChildId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("child_id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(6)
+                        .HasColumnType("character varying(6)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date")
+                        .HasColumnName("day");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<int>("Minutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("minutes");
+
+                    b.Property<DateTimeOffset?>("RedeemedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("redeemed_at");
+
+                    b.Property<int>("Serial")
+                        .HasColumnType("integer")
+                        .HasColumnName("serial");
+
+                    b.HasKey("Id")
+                        .HasName("pk_screen_codes");
+
+                    b.HasIndex("ByUserId")
+                        .HasDatabaseName("ix_screen_codes_by_user_id");
+
+                    b.HasIndex("FamilyId")
+                        .HasDatabaseName("ix_screen_codes_family_id");
+
+                    b.HasIndex("ChildId", "Day", "Serial")
+                        .IsUnique()
+                        .HasDatabaseName("ix_screen_codes_child_id_day_serial");
+
+                    b.ToTable("screen_codes", (string)null);
+                });
+
             modelBuilder.Entity("Hally.Domain.ChildMode.ScreenUsage", b =>
                 {
                     b.Property<Guid>("Id")
@@ -7387,6 +7447,29 @@ namespace Hally.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_screen_bonuses_families_family_id");
+                });
+
+            modelBuilder.Entity("Hally.Domain.ChildMode.ScreenCode", b =>
+                {
+                    b.HasOne("Hally.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("ByUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_screen_codes_users_by_user_id");
+
+                    b.HasOne("Hally.Domain.Families.Child", null)
+                        .WithMany()
+                        .HasForeignKey("ChildId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_screen_codes_children_child_id");
+
+                    b.HasOne("Hally.Domain.Families.Family", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_screen_codes_families_family_id");
                 });
 
             modelBuilder.Entity("Hally.Domain.ChildMode.ScreenUsage", b =>

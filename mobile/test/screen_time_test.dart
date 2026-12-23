@@ -18,6 +18,25 @@ import 'package:hally/l10n/gen/app_localizations.dart';
 const _me = Me(id: 'u1', displayName: 'Ayşe', locale: 'tr', families: [FamilyRef(id: 'f1', name: 'Yılmaz')]);
 const _ela = ChildProfile(id: 'c1', firstName: 'Ela', color: 'sky');
 
+class _FakeChildMode implements ChildModeRepository {
+  final calls = <String>[];
+
+  @override
+  Future<ChildScreen> grant(String familyId, String childId, int minutes) async {
+    calls.add('grant $minutes');
+    return const ChildScreen();
+  }
+
+  @override
+  Future<String> screenCode(String familyId, String childId, int minutes) async {
+    calls.add('code $minutes');
+    return '482715';
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
 class _FakeScreenTime implements ScreenTimeRepository {
   final calls = <String>[];
   ChildScreenTime state = ChildScreenTime(childId: 'c1', todaySeconds: 600, dailyGoalMinutes: 60, receivedAt: DateTime.now());
@@ -121,8 +140,9 @@ class _FakeRealtime implements ChatRealtime {
   Future<void> dispose() => screen.close();
 }
 
-Widget _app(Widget home, _FakeScreenTime repo, _FakeRealtime realtime, {ChildScreen? device, Brightness brightness = Brightness.light}) => ProviderScope(
+Widget _app(Widget home, _FakeScreenTime repo, _FakeRealtime realtime, {ChildScreen? device, Brightness brightness = Brightness.light, ChildModeRepository? childMode}) => ProviderScope(
       overrides: [
+        if (childMode != null) childModeRepositoryProvider.overrideWithValue(childMode),
         meProvider.overrideWith((ref) async => _me),
         screenTimeRepositoryProvider.overrideWithValue(repo),
         chatRealtimeProvider.overrideWithValue(realtime),
@@ -192,6 +212,36 @@ void main() {
 
   test('the goal push opens the screen time page', () {
     expect(pushRoute({'kind': 'ScreenTimeGoal', 'targetId': 'c1'}), '/screen-time?child=c1');
+  });
+
+  testWidgets('extra time is given at once, or as a code for a device without internet', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final given = _FakeChildMode();
+    await tester.pumpWidget(_app(const ScreenTimeScreen(), _FakeScreenTime(), _FakeRealtime(), childMode: given,
+        device: ChildScreen(goalMinutes: 60, limitMinutes: 60, usedSeconds: 3600, locked: true, devices: 1, iosDevices: 1, lastReportAt: DateTime.now())));
+    await tester.pumpAndSettle();
+    Future<void> tap(String key) async {
+      await tester.ensureVisible(find.byKey(Key(key)));
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+    }
+
+    await tap('screenTime.bonus.c1');
+    await tap('screenTime.bonus.15');
+    await tap('screenTime.bonus.give');
+    expect(given.calls, ['grant 15']);
+
+    await tap('screenTime.bonus.c1');
+    expect(find.text('iPad internetsiz mi? Kod üret'), findsOneWidget);
+    await tap('screenTime.bonus.code');
+    expect(given.calls, ['grant 15', 'code 30']);
+    expect(find.text('Ela için +30 dk kodu'), findsOneWidget);
+    expect(find.byKey(const Key('screenTime.code')), findsOneWidget);
+    await tap('screenTime.code.ok');
+    expect(find.byKey(const Key('screenTime.code')), findsNothing);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('start and stop from the child row, and the other parent\'s tap arrives live', (tester) async {

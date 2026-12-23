@@ -16,6 +16,7 @@ import UIKit
 ///   of the first Apple approval on this device, or after a parent said yes on their phone; otherwise `needsApproval`.
 /// - `askPicks` {token, baseUrl} → asks the parents' phones for that yes; `picksState` → how it stands. Both return
 ///   None, Pending, Approved or Refused (`GET`/`POST /api/v1/child/asks/app-picks`), or a FlutterError (`offline`...).
+/// - `code` {code, minutes} → extra time from a code the app checked without internet; false when it can't be given now
 /// - `start` {token, baseUrl}, `stop`, `sync`, `used` (today's counted seconds)
 enum ChildLockChannel {
   /// When a parent approved the access for the first time on this installation (kept in memory only).
@@ -142,6 +143,9 @@ enum ChildLockChannel {
         await ChildControls.sync()
         await MainActor.run { result(nil) }
       }
+    case "code":
+      let args = call.arguments as? [String: Any]
+      result(ChildControls.addCode(args?["code"] as? String ?? "", minutes: args?["minutes"] as? Int ?? 0))
     case "stop":
       ChildControls.stop()
       result(nil)

@@ -47,6 +47,7 @@ public static class JobScheduling
         services.AddScoped<ChildMode.ChildModeService>();
         services.AddScoped<ChildMode.ChildDevicePush>();
         services.AddScoped<ChildMode.ExtraTime>();
+        services.AddScoped<ChildMode.ScreenCodes>();
         services.AddScoped<ChildMode.ChildAppService>();
         services.AddScoped<ScreenTime.ScreenTimeGoalJob>();
         services.AddScoped<ChildMode.ChildSilenceJob>();

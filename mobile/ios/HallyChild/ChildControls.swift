@@ -75,10 +75,40 @@ enum ChildControls {
         set { defaults.set(newValue, forKey: "child.baseUrl") }
     }
 
-    /// The parents' limit for today in minutes; -1 = no limit.
-    static var limitMinutes: Int {
+    /// The parents' limit for today in minutes as the server last said it; -1 = no limit.
+    private static var serverLimit: Int {
         get { defaults.object(forKey: "child.limit") as? Int ?? -1 }
         set { defaults.set(newValue, forKey: "child.limit") }
+    }
+
+    /// The limit that counts now: the server's plus the time given with codes it hasn't heard of yet; -1 = no limit.
+    static var limitMinutes: Int { serverLimit < 0 ? -1 : serverLimit + codeMinutes }
+
+    /// Minutes added today by codes typed without internet.
+    private static var codeMinutes: Int {
+        defaults.string(forKey: "child.codeDay") == today() ? defaults.integer(forKey: "child.codeMinutes") : 0
+    }
+
+    /// Codes typed without internet that the server hasn't heard of: `code` and the counted seconds at that moment.
+    private static var codes: [[String: Any]] {
+        get { defaults.array(forKey: "child.codes") as? [[String: Any]] ?? [] }
+        set { defaults.set(newValue, forKey: "child.codes") }
+    }
+
+    /// The app checked a parent's code (offline_code.dart): the child gets [minutes] from now on. The next [sync] that
+    /// reaches the server reports the code, and the server's limit then includes the time. False without a limit or at night.
+    static func addCode(_ code: String, minutes: Int) -> Bool {
+        startDayIfNew()
+        guard enabled, serverLimit >= 0, minutes > 0, !(bedtime && serverLocked) else { return false }
+        let used = usedMinutes
+        let extra = max(limitMinutes, used) + minutes - serverLimit
+        defaults.set(today(), forKey: "child.codeDay")
+        defaults.set(extra, forKey: "child.codeMinutes")
+        codes.append(["code": code, "usedSeconds": used * 60])
+        serverLocked = false
+        startMonitoring()
+        apply()
+        return true
     }
 
     /// The server says the device must be closed now (bedtime, or the parents' own timer counted past the limit).
@@ -455,14 +485,18 @@ enum ChildControls {
     static func sync() async {
         guard enabled else { return }
         await reportAccess()
-        if let r = request("/api/v1/child/screen", method: "POST", body: ["usedSeconds": usedMinutes * 60]) {
+        let sentCodes = codes
+        if let r = request("/api/v1/child/screen", method: "POST", body: ["usedSeconds": usedMinutes * 60, "codes": sentCodes]) {
             let (code, body) = await send(r)
             if code == 401 {
                 stop()
                 return
             }
-            if code == 200, let body {
-                limitMinutes = body["limitMinutes"] as? Int ?? -1
+            // A code typed while the request was under way: this answer doesn't know it, the next one will.
+            if code == 200, let body, codes.count == sentCodes.count {
+                codes = []
+                defaults.set(0, forKey: "child.codeMinutes")
+                serverLimit = body["limitMinutes"] as? Int ?? -1
                 serverLocked = body["locked"] as? Bool ?? false
                 bedtime = body["bedtime"] as? Bool ?? false
                 lockPaused = body["lockPaused"] as? Bool ?? false
@@ -554,6 +588,8 @@ enum ChildControls {
     static func stop() {
         enabled = false
         token = nil
+        codes = []
+        defaults.set(0, forKey: "child.codeMinutes")
         monitorNamed()
         DeviceActivityCenter().stopMonitoring([activity])
         store.clearAllSettings()

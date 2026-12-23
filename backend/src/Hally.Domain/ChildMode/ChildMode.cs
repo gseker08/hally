@@ -272,6 +272,36 @@ public class ScreenBonus : Entity
     public Guid? ByUserId { get; private set; }
 }
 
+/// <summary>A one-time extra-time code a parent made for a device without internet. It gives nothing by itself: the device
+/// reports it when it is online again, and then it becomes a <see cref="ScreenBonus"/>.</summary>
+public class ScreenCode : Entity
+{
+    private ScreenCode() { }
+
+    public ScreenCode(Guid familyId, Guid childId, DateOnly day, int serial, int minutes, string code, Guid? byUserId, DateTimeOffset now)
+    {
+        FamilyId = familyId;
+        ChildId = childId;
+        Day = day;
+        Serial = serial;
+        Minutes = minutes;
+        Code = code;
+        ByUserId = byUserId;
+        CreatedAt = now;
+    }
+
+    public Guid FamilyId { get; private set; }
+    public Guid ChildId { get; private set; }
+    public DateOnly Day { get; private set; }
+
+    /// <summary>The day's how-manieth code for this child (from 0); part of what the code is computed from.</summary>
+    public int Serial { get; private set; }
+    public int Minutes { get; private set; }
+    public string Code { get; private set; } = string.Empty;
+    public Guid? ByUserId { get; private set; }
+    public DateTimeOffset? RedeemedAt { get; private set; }
+}
+
 /// <summary>The cherry streak: days in a row (up to today) with at least one done chore or habit.</summary>
 public static class CherryStreak
 {

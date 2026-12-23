@@ -50,6 +50,7 @@ public record ChildScreenDto(DateOnly Day, int? GoalMinutes, int BonusMinutes, i
 }
 
 /// <param name="NextBonusIn">Days still needed for the next streak bonus.</param>
+/// <param name="OfflineKey">What the device checks a parent's extra-time code with while it has no internet (<see cref="ScreenCodes"/>).</param>
 public record ChildHomeDto(
     ChildProfileDto Child,
     string FamilyName,
@@ -69,7 +70,8 @@ public record ChildHomeDto(
     IReadOnlyList<Hally.Api.Features.Prep.PrepListDto>? Prep = null,
     int Earned = 0,
     IReadOnlyList<string>? Badges = null,
-    Hally.Api.Features.Expecting.SiblingCountdownDto? Sibling = null);
+    Hally.Api.Features.Expecting.SiblingCountdownDto? Sibling = null,
+    string? OfflineKey = null);
 
 public record ClaimDto(Guid Id, Guid ChildId, string ChildName, string Kind, string Title, int Cherries, DateOnly Day, DateTimeOffset At);
 
@@ -91,6 +93,7 @@ public class ChildModeService(
     ScreenTimeService screenTime,
     ChildDevicePush devicePush,
     ExtraTime extraTime,
+    ScreenCodes screenCodes,
     Billing.EntitlementService entitlements,
     ILogger<ChildModeService> logger)
 {
@@ -138,7 +141,8 @@ public class ChildModeService(
             await prep.ForChildAsync(familyId, childId, family.TimeZoneId, ct),
             ChildBadges.Earned(ledger),
             ChildBadges.Compute(ledger, activeDays),
-            child.IsElder ? null : await pregnancies.ForChildAsync(familyId, family.TimeZoneId, ct));
+            child.IsElder ? null : await pregnancies.ForChildAsync(familyId, family.TimeZoneId, ct),
+            child.IsElder ? null : screenCodes.Key(childId));
     }
 
     /// <summary>The child says "Yaptım!". With approval on it waits for a parent, otherwise the cherries land at once.
@@ -348,7 +352,7 @@ public class ChildModeService(
 
     /// <summary>The child's phone reports today's measured screen time. The first report at or over the limit tells
     /// the parents that the phone locked.</summary>
-    public async Task<ChildScreenDto> ReportUsageAsync(Guid familyId, Guid childId, int seconds, CancellationToken ct)
+    public async Task<ChildScreenDto> ReportUsageAsync(Guid familyId, Guid childId, int seconds, IReadOnlyList<UsedScreenCode> codes, CancellationToken ct)
     {
         var child = await db.Children.AsNoTracking().FirstAsync(c => c.Id == childId && c.FamilyId == familyId, ct);
         var tz = await db.Families.AsNoTracking().Where(f => f.Id == familyId).Select(f => f.TimeZoneId).FirstAsync(ct);
@@ -372,6 +376,8 @@ public class ChildModeService(
             db.ChangeTracker.Clear();
         }
 
+        // Before the lock is decided, so the device doesn't close on time a parent already gave with a code.
+        await screenCodes.RedeemAsync(familyId, childId, codes, today, ct);
         var screen = await ScreenAsync(child, today, ct);
         if (screen.Locked && !screen.Bedtime)
         {

@@ -27,7 +27,8 @@ public record WebBody(bool Safe, bool AllowListOnly, List<SiteBody> Sites);
 public record ChildAppBody(string Package, string Label, string Rule, bool Pending, int TodaySeconds);
 public record ChildHomeBody(ChildProfileBody Child, string FamilyName, int Balance, int WeekCherries, int StreakDays, int NextBonusIn,
     bool RequireApproval, List<ChildItemBody> Today, List<ChildRewardBody> Rewards, ChildScreenStatusBody Screen, string? TodayMood = null,
-    int Earned = 0, List<string>? Badges = null);
+    int Earned = 0, List<string>? Badges = null, string? OfflineKey = null);
+public record ScreenCodeBody(string Code, int Minutes);
 public record ClaimBody(Guid Id, Guid ChildId, string ChildName, string Kind, string Title, int Cherries, DateOnly Day);
 public record ChildDeviceBody(Guid Id, string? Name, string? Platform = null);
 
@@ -260,6 +261,53 @@ public class ChildModeTests(HallyApiFactory api)
 
         await parent.PutAsJsonAsync($"{f}/children/{childId}/screen-time/goal", new { dailyMinutes = (int?)null });
         Sent().Last().Body.Should().Be("Ayşe ekran süresi sınırını kaldırdı.");
+    }
+
+    [Fact]
+    public async Task A_code_used_without_internet_becomes_extra_time_once_the_device_is_online_again()
+    {
+        var (parent, familyId, childId, kid, _) = await PairedAsync();
+        var f = $"/api/v1/families/{familyId}/children/{childId}";
+        async Task<ChildScreenStatusBody> Report(int minutes, params object[] codes)
+        {
+            var res = await kid.PostAsJsonAsync("/api/v1/child/screen", new { usedSeconds = minutes * 60, codes });
+            res.StatusCode.Should().Be(HttpStatusCode.OK);
+            return (await res.Content.ReadFromJsonAsync<ChildScreenStatusBody>())!;
+        }
+
+        await parent.PutAsJsonAsync($"{f}/screen-time/goal", new { dailyMinutes = 60 });
+        (await Report(62)).Locked.Should().BeTrue();
+        var home = (await kid.GetFromJsonAsync<ChildHomeBody>("/api/v1/child/home"))!;
+
+        var first = (await (await parent.PostAsJsonAsync($"{f}/screen-code", new { minutes = 30 })).Content.ReadFromJsonAsync<ScreenCodeBody>())!;
+        var second = (await (await parent.PostAsJsonAsync($"{f}/screen-code", new { minutes = 30 })).Content.ReadFromJsonAsync<ScreenCodeBody>())!;
+        // The device can work the same codes out on its own.
+        first.Code.Should().Be(ScreenCodes.Compute(home.OfflineKey!, home.Screen.Day, 30, 0));
+        second.Code.Should().Be(ScreenCodes.Compute(home.OfflineKey!, home.Screen.Day, 30, 1));
+        // Made but not used: nothing given yet.
+        (await Report(62)).BonusMinutes.Should().Be(0);
+
+        // Typed at 62 minutes, reported at 80: the child got 30 minutes from 62 on, not from 80 on.
+        var used = new { code = first.Code, usedSeconds = 62 * 60 };
+        var screen = await Report(80, used);
+        screen.Locked.Should().BeFalse();
+        screen.BonusMinutes.Should().Be(30);
+        screen.LimitMinutes.Should().Be(92);
+        // The app and the lock both report it, and a made-up code gives nothing.
+        (await Report(80, used, new { code = "000000", usedSeconds = 0 })).LimitMinutes.Should().Be(92);
+
+        // Another family's parent and odd amounts are refused.
+        var stranger = (await PairedAsync()).Item1;
+        (await stranger.PostAsJsonAsync($"{f}/screen-code", new { minutes = 30 })).IsSuccessStatusCode.Should().BeFalse();
+        (await parent.PostAsJsonAsync($"{f}/screen-code", new { minutes = 45 })).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+    }
+
+    [Fact]
+    public void Offline_codes_match_the_ones_the_app_computes()
+    {
+        // The same numbers are in mobile/test/offline_code_test.dart.
+        var key = Convert.ToBase64String(Enumerable.Range(0, 32).Select(i => (byte)i).ToArray());
+        ScreenCodes.Compute(key, new DateOnly(2026, 12, 23), 30, 0).Should().Be("141175");
     }
 
     [Fact]
