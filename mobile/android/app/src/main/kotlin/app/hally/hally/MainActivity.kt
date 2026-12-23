@@ -77,6 +77,9 @@ class MainActivity : FlutterFragmentActivity() {
                         "running" to ChildLock.isEnabled(this),
                         "web" to (ChildWebFilter.isEnabled(this) && ChildWebFilter.isPrepared(this)),
                         "admin" to ChildAdminReceiver.isActive(this),
+                        "state" to ChildLock.state(this),
+                        "used" to (ChildLock.usedToday(this) ?: 0) / 60,
+                        "limit" to ChildLock.limitMinutes(this),
                     ),
                 )
                 // Today's count from the lock service, so the child's ring counts down while Hally is open.
@@ -107,6 +110,8 @@ class MainActivity : FlutterFragmentActivity() {
                     startActivity(ChildAdminReceiver.requestIntent(this))
                     result.success(null)
                 }
+                // Extra time from a parent's code the app checked without internet.
+                "code" -> result.success(ChildLock.addCode(this, call.argument<String>("code")!!, call.argument<Int>("minutes")!!))
                 "start" -> {
                     ChildLock.start(this, call.argument<String>("token")!!, call.argument<String>("baseUrl")!!)
                     result.success(null)

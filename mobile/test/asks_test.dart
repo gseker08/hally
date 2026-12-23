@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hally/core/api/api_client.dart';
 import 'package:hally/core/design/theme.dart';
@@ -94,6 +95,9 @@ Widget _app(Widget home, {ChildApi? kid, AsksRepository? repo}) => ProviderScope
     );
 
 void main() {
+  // Child mode reads its offline codes from the keystore: an empty one in memory.
+  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+
   testWidgets('the child picks a friend and the request waits for the parents', (tester) async {
     final api = _KidApi();
     await tester.pumpWidget(_app(const KidAsksScreen(), kid: api));

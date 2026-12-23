@@ -100,6 +100,57 @@ object ChildLock {
         return prefs.getInt("usedSeconds", 0)
     }
 
+    private fun today() = Calendar.getInstance().run { "${get(Calendar.YEAR)}-${get(Calendar.DAY_OF_YEAR)}" }
+
+    /** The limit that counts now: the server's plus the time given with codes it hasn't heard of yet; -1 = no limit. */
+    fun limitMinutes(context: Context): Int {
+        val prefs = prefs(context)
+        val limit = prefs.getInt("limitMinutes", -1)
+        return if (limit >= 0 && prefs.getString("codeDay", null) == today()) limit + prefs.getInt("codeMinutes", 0) else limit
+    }
+
+    /** The app checked a parent's code without internet (offline_code.dart): the child gets [minutes] from now on. The
+     * next report that reaches the server carries the code, and the server's limit then includes the time. False
+     * without a limit or at night. */
+    @Synchronized
+    fun addCode(context: Context, code: String, minutes: Int): Boolean {
+        val prefs = prefs(context)
+        val server = prefs.getInt("limitMinutes", -1)
+        if (!isEnabled(context) || server < 0 || minutes <= 0 || (prefs.getBoolean("locked", false) && prefs.getBoolean("bedtime", false))) return false
+        val used = usedToday(context) ?: 0
+        val codes = JSONArray(prefs.getString("codes", "[]")).put(JSONObject().put("code", code).put("usedSeconds", used))
+        prefs.edit().putString("codeDay", today())
+            .putInt("codeMinutes", maxOf(limitMinutes(context), (used + 59) / 60) + minutes - server)
+            .putString("codes", codes.toString()).putBoolean("locked", false).apply()
+        return true
+    }
+
+    /** The server answered a report that carried [sentCodes]. A code typed meanwhile is not in the answer yet, so that
+     * answer is dropped; the next report brings it. */
+    @Synchronized
+    fun saveScreen(context: Context, body: JSONObject, sentCodes: String) {
+        val prefs = prefs(context)
+        if (prefs.getString("codes", "[]") != sentCodes) return
+        prefs.edit().putInt("limitMinutes", if (body.isNull("limitMinutes")) -1 else body.getInt("limitMinutes"))
+            .putBoolean("locked", body.optBoolean("locked")).putBoolean("bedtime", body.optBoolean("bedtime"))
+            .putBoolean("lockPaused", body.optBoolean("lockPaused")).remove("codes").remove("codeMinutes").apply()
+    }
+
+    /** What the lock does right now, in the words the iPad uses (ChildControls.state). */
+    fun state(context: Context): String {
+        val prefs = prefs(context)
+        val limit = limitMinutes(context)
+        val locked = prefs.getBoolean("locked", false)
+        return when {
+            locked && prefs.getBoolean("bedtime", false) -> "bedtime"
+            locked -> "up"
+            limit < 0 -> "noLimit"
+            prefs.getBoolean("lockPaused", false) -> "paused"
+            (usedToday(context) ?: 0) >= limit * 60 -> "up"
+            else -> "open"
+        }
+    }
+
     /** The phone's Settings and the app installer: in child mode they open only with the parents' PIN, so the lock,
      * the site filter and the uninstall protection can't simply be turned off. */
     val GUARDED = setOf(
@@ -332,7 +383,7 @@ class ChildLockService : Service() {
                 // The app a permission dialog belongs to: the last one in front before the dialog came up.
                 if (inFront != null && inFront !in ChildLock.HIDES_OVERLAYS) beneath = inFront
                 val prefs = ChildLock.prefs(this)
-                val limit = prefs.getInt("limitMinutes", -1)
+                val limit = ChildLock.limitMinutes(this)
                 // The server also says "locked" when the parents' timer counted more than this device saw, and at
                 // bedtime. It answers every 30 seconds, so extra minutes from a parent open the lock quickly.
                 val serverLocked = prefs.getBoolean("locked", false)
@@ -432,13 +483,12 @@ class ChildLockService : Service() {
                 conn.setRequestProperty("Content-Type", "application/json")
                 conn.setRequestProperty("X-Hally-Child", token)
                 conn.setRequestProperty("Idempotency-Key", UUID.randomUUID().toString())
-                conn.outputStream.use { it.write("{\"usedSeconds\":$used}".toByteArray()) }
+                val codes = prefs.getString("codes", "[]") ?: "[]"
+                conn.outputStream.use { it.write("{\"usedSeconds\":$used,\"codes\":$codes}".toByteArray()) }
                 when (conn.responseCode) {
                     200 -> {
                         val body = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
-                        val limit = if (body.isNull("limitMinutes")) -1 else body.getInt("limitMinutes")
-                        prefs.edit().putInt("limitMinutes", limit).putBoolean("locked", body.optBoolean("locked"))
-                            .putBoolean("bedtime", body.optBoolean("bedtime")).putBoolean("lockPaused", body.optBoolean("lockPaused")).apply()
+                        ChildLock.saveScreen(this, body, codes)
                     }
                     // A parent unpaired this phone: stop locking it.
                     401 -> handler.post { ChildLock.stop(this) }

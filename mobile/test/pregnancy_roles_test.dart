@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hally/core/auth/auth_repository.dart';
@@ -338,6 +339,9 @@ Widget _kidApp(ChildHome home, {Brightness brightness = Brightness.light}) => Pr
     );
 
 void main() {
+  // Child mode reads its offline codes from the keystore: an empty one in memory.
+  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+
   setUpAll(_loadFonts);
 
   test('the child home reads the sibling countdown', () {

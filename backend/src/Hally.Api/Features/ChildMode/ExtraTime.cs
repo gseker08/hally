@@ -15,9 +15,9 @@ namespace Hally.Api.Features.ChildMode;
 public class ExtraTime(HallyDbContext db, ScreenTimeService screenTime)
 {
     public async Task AddAsync(Guid familyId, Guid childId, DateOnly today, int minutes, BonusSource source, Guid? byUserId,
-        DateTimeOffset now, CancellationToken ct)
+        DateTimeOffset now, CancellationToken ct, int? phoneSeconds = null)
     {
-        var over = await OverMinutesAsync(familyId, childId, today, ct);
+        var over = await OverMinutesAsync(familyId, childId, today, ct, phoneSeconds);
         if (over > 0)
         {
             db.ScreenBonuses.Add(new ScreenBonus(familyId, childId, today, Math.Min(over, ScreenBonus.MaxMinutes), BonusSource.CatchUp, byUserId, now));
@@ -26,8 +26,10 @@ public class ExtraTime(HallyDbContext db, ScreenTimeService screenTime)
         db.ScreenBonuses.Add(new ScreenBonus(familyId, childId, today, minutes, source, byUserId, now));
     }
 
+    /// <param name="phoneSeconds">What the device had counted when the time was given (a code used offline is reported
+    /// later); null = its last report.</param>
     /// <summary>Whole minutes used today beyond goal + extra time so far; 0 without a goal or when time is left.</summary>
-    public async Task<int> OverMinutesAsync(Guid familyId, Guid childId, DateOnly today, CancellationToken ct)
+    public async Task<int> OverMinutesAsync(Guid familyId, Guid childId, DateOnly today, CancellationToken ct, int? phoneSeconds = null)
     {
         var goal = await db.Children.AsNoTracking().Where(c => c.Id == childId && c.FamilyId == familyId).Select(c => c.DailyScreenMinutes).FirstOrDefaultAsync(ct);
         if (goal is not { } g)
@@ -36,7 +38,7 @@ public class ExtraTime(HallyDbContext db, ScreenTimeService screenTime)
         }
 
         var bonus = await db.ScreenBonuses.AsNoTracking().Where(b => b.ChildId == childId && b.Day == today).SumAsync(b => b.Minutes, ct);
-        var phone = await db.ScreenUsages.AsNoTracking().Where(u => u.ChildId == childId && u.Day == today).Select(u => (int?)u.Seconds).FirstOrDefaultAsync(ct) ?? 0;
+        var phone = phoneSeconds ?? await db.ScreenUsages.AsNoTracking().Where(u => u.ChildId == childId && u.Day == today).Select(u => (int?)u.Seconds).FirstOrDefaultAsync(ct) ?? 0;
         var timer = (await screenTime.StatusAsync(familyId, childId, ct)).TodaySeconds;
         var used = Math.Max(phone, timer);
         var overSeconds = used - (g + bonus) * 60;

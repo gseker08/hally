@@ -19,6 +19,7 @@ import '../special_days/special_days.dart';
 import '../goal/family_goal.dart';
 import '../messages/chat_realtime.dart';
 import 'child_lock.dart';
+import 'offline_code.dart';
 
 // ─── Child phone ──────────────────────────────────────────────────────────────
 
@@ -253,6 +254,7 @@ class ChildHome {
     this.earned = 0,
     this.badges = const [],
     this.sibling,
+    this.offlineKey,
   });
 
   factory ChildHome.fromJson(Map<String, dynamic> j) {
@@ -280,6 +282,7 @@ class ChildHome {
       earned: j['earned'] as int? ?? 0,
       badges: [for (final b in j['badges'] as List? ?? const []) b as String],
       sibling: j['sibling'] == null ? null : ChildSibling.fromJson(j['sibling'] as Map<String, dynamic>),
+      offlineKey: j['offlineKey'] as String?,
     );
   }
 
@@ -295,6 +298,9 @@ class ChildHome {
   final int streakDays;
   final int nextBonusIn;
   final bool requireApproval;
+
+  /// What this device checks a parent's extra-time code with while it has no internet (offline_code.dart).
+  final String? offlineKey;
   final List<ChildItem> today;
   final List<ChildReward> rewards;
   final ChildScreen screen;
@@ -373,7 +379,10 @@ abstract interface class ChildApi {
   Future<ChildHome> home();
   Future<ChildHome> markDone(ChildItem item);
   Future<ChildHome> redeem(String rewardId);
-  Future<ChildScreen> reportScreen(int usedSeconds);
+
+  /// Today's counted seconds, with the extra-time [codes] used while this device had no internet.
+  Future<ChildScreen> reportScreen(int usedSeconds, {List<Map<String, dynamic>> codes = const []});
+
   Future<void> requestTime(int minutes);
 
   /// "Bugün nasılsın?". Returns the cherries earned (1 the first time today, else 0).
@@ -527,8 +536,8 @@ class DioChildApi implements ChildApi {
   Future<ChildHome> redeem(String rewardId) => _call(() => _home(_dio.post<Map<String, dynamic>>('/api/v1/child/rewards/$rewardId/redeem')));
 
   @override
-  Future<ChildScreen> reportScreen(int usedSeconds) => _call(() async {
-        final res = await _dio.post<Map<String, dynamic>>('/api/v1/child/screen', data: {'usedSeconds': usedSeconds});
+  Future<ChildScreen> reportScreen(int usedSeconds, {List<Map<String, dynamic>> codes = const []}) => _call(() async {
+        final res = await _dio.post<Map<String, dynamic>>('/api/v1/child/screen', data: {'usedSeconds': usedSeconds, 'codes': codes});
         return ChildScreen.fromJson(res.data!);
       });
 
@@ -586,14 +595,41 @@ final childApiProvider = Provider<ChildApi>((ref) => DioChildApi(ref.watch(child
 final kidGoalProvider = FutureProvider.autoDispose<FamilyGoalState>((ref) => ref.watch(childApiProvider).goal());
 
 final childHomeProvider = FutureProvider.autoDispose<ChildHome>((ref) async {
+  final api = ref.watch(childApiProvider);
+  final codes = ref.watch(offlineCodesProvider);
   try {
-    return await ref.watch(childApiProvider).home();
+    await _sendCodes(api, codes);
+    final home = await api.home();
+    if (home.offlineKey case final key?) {
+      try {
+        await codes.saveKey(key);
+      } catch (_) {
+        // Without the key only the offline code is missing; the next load tries again.
+      }
+    }
+    return home;
   } on UnpairedException {
     await ref.read(childLockProvider).stop();
     ref.invalidate(childSessionProvider);
     rethrow;
   }
 });
+
+/// Tells the server about codes used without internet before the page loads, so it doesn't show the time as up again.
+/// The lock reports them too; the server counts each once.
+Future<void> _sendCodes(ChildApi api, OfflineCodes codes) async {
+  try {
+    final unsent = await codes.unsent();
+    if (unsent.isEmpty) return;
+    // The server keeps the larger count of the day, so 0 changes nothing.
+    await api.reportScreen(0, codes: unsent);
+    await codes.markSent(unsent.length);
+  } on UnpairedException {
+    rethrow;
+  } catch (_) {
+    // Still offline (the page load says so) or refused: the lock's own report brings them.
+  }
+}
 
 // ─── Parent side ──────────────────────────────────────────────────────────────
 
@@ -667,6 +703,9 @@ abstract interface class ChildModeRepository {
   Future<List<ChildClaim>> decide(String familyId, String claimId, {required bool approve});
   Future<ChildScreen> deviceScreen(String familyId, String childId);
   Future<ChildScreen> grant(String familyId, String childId, int minutes);
+
+  /// A one-time code for the child's device while it has no internet; 422 `screen_code.daily_limit` after ten a day.
+  Future<String> screenCode(String familyId, String childId, int minutes);
 }
 
 class ApiChildModeRepository implements ChildModeRepository {
@@ -741,6 +780,10 @@ class ApiChildModeRepository implements ChildModeRepository {
   @override
   Future<ChildScreen> grant(String familyId, String childId, int minutes) => _call(() async =>
       ChildScreen.fromJson((await _api.dio.post<Map<String, dynamic>>('${_f(familyId)}/children/$childId/screen-bonus', data: {'minutes': minutes})).data!));
+
+  @override
+  Future<String> screenCode(String familyId, String childId, int minutes) => _call(() async =>
+      (await _api.dio.post<Map<String, dynamic>>('${_f(familyId)}/children/$childId/screen-code', data: {'minutes': minutes})).data!['code'] as String);
 }
 
 final childModeRepositoryProvider = Provider<ChildModeRepository>((ref) => ApiChildModeRepository(ref.watch(apiClientProvider)));

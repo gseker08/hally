@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hally/core/auth/auth_repository.dart';
 import 'package:hally/core/design/theme.dart';
@@ -74,6 +75,9 @@ void _phone(WidgetTester tester) {
 }
 
 void main() {
+  // Child mode reads its offline codes from the keystore: an empty one in memory.
+  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+
   testWidgets('the child picks a face and a reason and earns a cherry', (tester) async {
     _phone(tester);
     final api = _KidApi();

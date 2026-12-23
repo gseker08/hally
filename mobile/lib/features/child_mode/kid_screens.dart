@@ -38,6 +38,7 @@ import '../school/school_screens.dart' show KidSchoolCards;
 import '../family/children.dart' show childColor;
 import 'child_mode_repository.dart';
 import 'kid_tree.dart';
+import 'offline_code.dart' show KidOfflinePage;
 import 'parent_exit.dart';
 import '../../core/api/api_error_text.dart';
 import 'package:hally/core/design/icons.dart';
@@ -261,7 +262,8 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
         kid: true,
         child: home.when(
           loading: () => const Scaffold(body: HallyLoading()),
-          error: (e, _) => Scaffold(body: HallyErrorState(error: e, onRetry: () => ref.invalidate(childHomeProvider))),
+          error: (e, _) => Scaffold(
+              body: e is ApiException && e.noAnswer ? KidOfflinePage(error: e) : HallyErrorState(error: e, onRetry: () => ref.invalidate(childHomeProvider))),
           data: (server) {
             final h = server.withScreen(server.screen.withDeviceUsed(ref.watch(childDeviceUsedProvider)));
             if (h.screen.locked && h.screen.bedtime) return KidNightView(home: h);
@@ -936,6 +938,8 @@ class _TimeUpActionsState extends ConsumerState<_TimeUpActions> {
       messenger.showSnackBar(SnackBar(content: Text(l10n.kidLockAsked)));
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
+      // No internet: the offline page takes a parent's code instead.
+      if (e is ApiException && e.noAnswer && mounted) ref.invalidate(childHomeProvider);
     }
   }
 
@@ -1348,6 +1352,7 @@ class _KidLockViewState extends ConsumerState<KidLockView> {
                                 messenger.showSnackBar(SnackBar(content: Text(l10n.kidLockAsked)));
                               } catch (e) {
                                 messenger.showSnackBar(SnackBar(content: Text(apiErrorText(l10n, e))));
+                                if (e is ApiException && e.noAnswer && mounted) ref.invalidate(childHomeProvider);
                               }
                             },
                       child: Text(_asked ? l10n.kidLockAsked : l10n.kidLockAsk),

@@ -40,7 +40,7 @@ class ChildLockStatus {
   /// iOS: a parent approved Hally's Screen Time access (Family Sharing).
   final bool authorized;
 
-  /// iOS: what the lock does right now, with today's minutes.
+  /// What the lock does right now, with today's minutes (limit -1: none).
   final IosLockState state;
   final int usedMinutes;
   final int limitMinutes;
@@ -136,6 +136,10 @@ class ChildLockController {
     final state = await _channel.invokeMethod<String>(method, {'token': token, 'baseUrl': AppConfig.apiBaseUrl});
     return AppPicksState.values.firstWhere((s) => s.name == state?.toLowerCase(), orElse: () => AppPicksState.none);
   }
+
+  /// Extra time from a parent's code that this device checked without internet (offline_code.dart): the lock opens at once
+  /// and tells the server later. False when it can't be given now (no limit, bedtime).
+  Future<bool> addCode(String code, int minutes) async => await _channel.invokeMethod<bool>('code', {'code': code, 'minutes': minutes}) ?? false;
 
   /// iOS: sends today's count and takes the parents' newest limit, bedtime and site rules.
   Future<void> sync() async {

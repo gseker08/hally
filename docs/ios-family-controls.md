@@ -76,3 +76,14 @@ Test on a real device (the Screen Time API doesn't work in the Simulator).
   three hours without an answer (from 10:00, once per silence).
 - `ChildControls.reportAccess()` reports Screen Time access turned off in Settings (`protection-off`, `screen`), the next
   time Hally runs.
+
+## Extra time without internet
+
+A parent's "Ekstra süre ver" can make a six-digit code for a device that is offline (iPad and Android).
+
+- Both sides compute it: HMAC-SHA256 of `day|minutes|serial` with the child's key (`ScreenCodes.cs`, `offline_code.dart`).
+  The key comes with `GET /child/home`, so the device must have been online once with this version.
+- The device tries 15/30/60 minutes and ten serials for today, takes each code once, and waits 15 minutes after five
+  wrong tries. Bedtime isn't opened by a code.
+- `ChildControls.addCode` / `ChildLock.addCode` raise the limit at once and keep the code. The next `POST /child/screen`
+  that gets through carries it with the seconds counted at that moment; the server then records the extra time.

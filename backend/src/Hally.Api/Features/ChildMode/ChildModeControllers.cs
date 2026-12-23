@@ -34,7 +34,8 @@ public record ExitPinRequest(string? Pin, string? CurrentPin = null, bool Reset 
 
 public record ChildExitRequest(string Pin);
 
-public record ScreenReportRequest(int UsedSeconds);
+/// <param name="Codes">Extra-time codes the device accepted while it was offline.</param>
+public record ScreenReportRequest(int UsedSeconds, IReadOnlyList<UsedScreenCode>? Codes = null);
 
 public record MinutesRequest(int Minutes);
 
@@ -120,7 +121,16 @@ public class ChildExitRequestValidator : AbstractValidator<ChildExitRequest>
 
 public class ScreenReportRequestValidator : AbstractValidator<ScreenReportRequest>
 {
-    public ScreenReportRequestValidator() => RuleFor(x => x.UsedSeconds).InclusiveBetween(0, 24 * 3600);
+    public ScreenReportRequestValidator()
+    {
+        RuleFor(x => x.UsedSeconds).InclusiveBetween(0, 24 * 3600);
+        RuleFor(x => x.Codes!.Count).LessThanOrEqualTo(20).When(x => x.Codes is not null);
+        RuleForEach(x => x.Codes).ChildRules(c =>
+        {
+            c.RuleFor(x => x.Code).NotEmpty().Matches("^[0-9]{6}$");
+            c.RuleFor(x => x.UsedSeconds).InclusiveBetween(0, 24 * 3600);
+        });
+    }
 }
 
 public class MinutesRequestValidator : AbstractValidator<MinutesRequest>
@@ -237,6 +247,11 @@ public class ChildModeController(HallyDbContext db, ChildModeService childMode, 
     [HttpPost("children/{childId:guid}/screen-bonus")]
     public Task<ChildScreenDto> Grant(Guid familyId, Guid childId, MinutesRequest request, CancellationToken ct) =>
         childMode.GrantAsync(familyId, childId, request.Minutes, User.UserId(), ct);
+
+    /// <summary>A one-time code for the child's device while it has no internet; it gives time only once it is typed there.</summary>
+    [HttpPost("children/{childId:guid}/screen-code")]
+    public Task<ScreenCodeDto> ScreenCode(Guid familyId, Guid childId, MinutesRequest request, [FromServices] ScreenCodes codes, CancellationToken ct) =>
+        codes.IssueAsync(familyId, childId, request.Minutes, User.UserId(), ct);
 
     private async Task EnsureChild(Guid familyId, Guid childId, CancellationToken ct)
     {
@@ -358,7 +373,7 @@ public class ChildController(HallyDbContext db, ChildModeService childMode, Asks
     [Authorize(Policy = ChildDeviceAuth.ChildOnlyPolicy)]
     [HttpPost("screen")]
     public Task<ChildScreenDto> Report(ScreenReportRequest request, CancellationToken ct) =>
-        childMode.ReportUsageAsync(User.ChildFamilyId(), User.ChildId(), request.UsedSeconds, ct);
+        childMode.ReportUsageAsync(User.ChildFamilyId(), User.ChildId(), request.UsedSeconds, request.Codes ?? [], ct);
 
     [Authorize(Policy = ChildDeviceAuth.ChildOnlyPolicy)]
     [HttpGet("screen")]
