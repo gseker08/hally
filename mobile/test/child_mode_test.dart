@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hally/features/notifications/push.dart';
 import 'package:hally/core/api/api_client.dart';
@@ -215,6 +216,9 @@ void _phone(WidgetTester tester) {
 }
 
 void main() {
+  // Child mode reads its offline codes from the keystore: an empty one in memory.
+  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+
   test('a paired child phone only shows child mode', () {
     const me = Me(id: 'u1', displayName: 'Ayşe', locale: 'tr', families: []);
     expect(resolveRedirect(location: '/today', loading: false, me: null, pendingInviteToken: null, childMode: true), '/kid');

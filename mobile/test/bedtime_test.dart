@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hally/core/design/theme.dart';
 import 'package:hally/features/bedtime/bedtime.dart';
@@ -105,6 +106,9 @@ void _phone(WidgetTester tester) {
 }
 
 void main() {
+  // Child mode reads its offline codes from the keystore: an empty one in memory.
+  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+
   testWidgets('at bedtime the steps open, go in order, and end on the locked night page with a story', (tester) async {
     _phone(tester);
     final api = _KidApi(_home(bedtime: const ChildBedtime(time: '20:30', steps: _steps, open: true, cherries: 3)));

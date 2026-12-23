@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hally/core/api/api_client.dart';
 import 'package:hally/core/design/theme.dart';
@@ -125,6 +126,9 @@ void _phone(WidgetTester tester, {Size size = const Size(1080, 2340)}) {
 }
 
 void main() {
+  // Child mode reads its offline codes from the keystore: an empty one in memory.
+  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+
   testWidgets('the lock page opens the ideas, and "Yaptım" waits for a parent', (tester) async {
     _phone(tester);
     final api = _KidApi();

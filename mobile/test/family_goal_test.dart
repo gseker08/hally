@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hally/core/design/theme.dart';
 import 'package:hally/features/child_mode/child_mode_repository.dart';
@@ -99,6 +100,9 @@ void _phone(WidgetTester tester) {
 }
 
 void main() {
+  // Child mode reads its offline codes from the keystore: an empty one in memory.
+  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+
   test('the goal notification opens the goal', () {
     expect(pushRoute({'kind': 'FamilyGoalReached'}), '/family-goal');
   });
