@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using Hally.Api.Features.ChildMode;
 using Hally.Api.Features.Notifications;
 using Hally.Domain.ChildMode;
 using Hally.Infrastructure.Persistence;
@@ -419,6 +420,56 @@ public class ChildModeTests(HallyApiFactory api)
         var db = scope.ServiceProvider.GetRequiredService<HallyDbContext>();
         var notes = await db.Notifications.Where(n => n.FamilyId == familyId && n.Kind == Domain.Notifications.NotificationKind.ChildProtectionOff).ToListAsync();
         notes.Should().ContainSingle().Which.Title.Should().Be("Ela: site filtresi kapandı");
+    }
+
+    [Fact]
+    public async Task Parents_hear_when_a_locked_device_goes_quiet_or_loses_Hally()
+    {
+        var (parent, familyId, childId, kid, _) = await PairedAsync();
+        var token = $"tok-{Guid.NewGuid():N}";
+        await kid.PutAsJsonAsync("/api/v1/child/push-token", new { token });
+        await kid.PostAsJsonAsync("/api/v1/child/screen", new { usedSeconds = 60 });
+        using var scope = api.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<HallyDbContext>();
+        // Noon for this family, whatever the shared clock says.
+        var now = api.Clock.GetUtcNow();
+        var zone = TimeZoneInfo.GetSystemTimeZones().First(z => z.HasIanaId && TimeZoneInfo.ConvertTime(now, z).Hour == 12).Id;
+        await db.Families.Where(f => f.Id == familyId).ExecuteUpdateAsync(s => s.SetProperty(f => f.TimeZoneId, zone));
+
+        async Task<List<string>> Run(TimeSpan quiet, string? pushToken = null)
+        {
+            await db.ChildDevices.Where(d => d.ChildId == childId).ExecuteUpdateAsync(s => s.SetProperty(d => d.LastSeenAt, now - quiet));
+            if (pushToken != null)
+            {
+                await db.ChildDevices.Where(d => d.ChildId == childId).ExecuteUpdateAsync(s => s.SetProperty(d => d.PushToken, pushToken).SetProperty(d => d.CreatedAt, now - TimeSpan.FromDays(3)));
+            }
+
+            using var run = api.Services.CreateScope();
+            await run.ServiceProvider.GetRequiredService<ChildSilenceJob>().RunAsync(CancellationToken.None);
+            return await db.Notifications.AsNoTracking().Where(n => n.FamilyId == familyId && n.Kind == Domain.Notifications.NotificationKind.ChildDeviceSilent)
+                .OrderBy(n => n.CreatedAt).Select(n => n.Title).ToListAsync();
+        }
+
+        int Asked()
+        {
+            lock (api.Push.Sent)
+            {
+                return api.Push.Sent.Count(s => s.Token == token && s.Message.Silent);
+            }
+        }
+
+        (await Run(TimeSpan.FromMinutes(5))).Should().BeEmpty();
+        Asked().Should().Be(0, "a device heard a moment ago is not asked");
+        (await Run(TimeSpan.FromHours(1))).Should().BeEmpty("an idle iPad is only asked to answer");
+        Asked().Should().Be(1);
+        (await Run(TimeSpan.FromHours(4))).Should().Equal("Ela: cihaza ulaşılamıyor");
+        (await Run(TimeSpan.FromHours(4))).Should().ContainSingle("one notice per silence");
+        (await Run(TimeSpan.FromHours(1), $"dead-{Guid.NewGuid():N}")).Should().HaveCount(2).And.Contain("Ela: Hally silinmiş olabilir");
+        (await Run(TimeSpan.FromHours(5))).Should().HaveCount(2, "the removal was already told");
+
+        // Screen Time access turned off on the iPad.
+        (await kid.PostAsJsonAsync("/api/v1/child/protection-off", new { what = "screen" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await Run(TimeSpan.FromMinutes(1))).Should().HaveCount(3).And.Contain("Ela: Ekran Süresi izni kapandı");
     }
 
     [Fact]
