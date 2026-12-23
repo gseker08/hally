@@ -89,6 +89,30 @@ public class FamilyPhotosController(HallyDbContext db, IDocumentStore store, Tim
         return new PhotoDto(null);
     }
 
+    /// <summary>A parent sets the photo of a caregiver or family member ("Aile üyesi") from that person's page, for
+    /// someone who has not added one themselves. Parents only; another parent's photo stays theirs to choose.</summary>
+    [HttpPut("api/v1/families/{familyId:guid}/members/{userId:guid}/photo")]
+    [Authorize(Policy = Policies.FamilyMember)]
+    [RequestSizeLimit(FamiliesController.MaxChildPhotoBytes + 64 * 1024)]
+    public async Task<ActionResult<PhotoDto>> SetMemberPhoto(Guid familyId, Guid userId, IFormFile? file, CancellationToken ct)
+    {
+        var member = await HelperAsync(familyId, userId, ct);
+        await SaveAsync(familyId, file, (key, type) => member.SetPhoto(key, type, clock.GetUtcNow()), ct);
+        return new PhotoDto(PhotoUrls.Member(familyId, member.UserId, member.PhotoUpdatedAt));
+    }
+
+    /// <summary>Removes a caregiver's or family member's photo. Parents only.</summary>
+    [HttpDelete("api/v1/families/{familyId:guid}/members/{userId:guid}/photo")]
+    [Authorize(Policy = Policies.FamilyMember)]
+    public async Task<ActionResult<PhotoDto>> DeleteMemberPhoto(Guid familyId, Guid userId, CancellationToken ct)
+    {
+        var member = await HelperAsync(familyId, userId, ct);
+        var old = member.RemovePhoto();
+        await db.SaveChangesAsync(ct);
+        await DeleteFileAsync(old);
+        return new PhotoDto(null);
+    }
+
     [CaregiverAllowed]
     [HttpGet("api/v1/families/{familyId:guid}/members/{userId:guid}/photo")]
     [Authorize(Policy = Policies.FamilyMember)]
@@ -121,6 +145,19 @@ public class FamilyPhotosController(HallyDbContext db, IDocumentStore store, Tim
         var me = User.UserId();
         return await db.FamilyMembers.FirstOrDefaultAsync(m => m.FamilyId == familyId && m.UserId == me, ct)
                ?? throw new NotFoundException("member.not_found", "Member not found.");
+    }
+
+    /// <summary>A caregiver or family member in this family; parents are refused (their photo is their own).</summary>
+    private async Task<FamilyMember> HelperAsync(Guid familyId, Guid userId, CancellationToken ct)
+    {
+        var member = await db.FamilyMembers.FirstOrDefaultAsync(m => m.FamilyId == familyId && m.UserId == userId, ct)
+                     ?? throw new NotFoundException("member.not_found", "Member not found.");
+        if (member.Role != FamilyRole.Caregiver)
+        {
+            throw new ForbiddenException("member.photo_own", "Parents choose their own photo.");
+        }
+
+        return member;
     }
 
     private async Task SaveAsync(Guid familyId, IFormFile? file, Func<string, string, string?> set, CancellationToken ct)

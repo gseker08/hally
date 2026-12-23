@@ -428,13 +428,15 @@ public class FamilyMember : Entity
     /// <summary>When the photo last changed; part of the photo URL so apps fetch a new one after a change.</summary>
     public DateTimeOffset? PhotoUpdatedAt { get; private set; }
 
-    /// <summary>Sets the photo and returns the key of the one it replaces (to delete), if any.</summary>
+    /// <summary>Sets the photo and returns the key of the one it replaces (to delete), if any. A new photo replaces a drawn
+    /// look too: the family card and avatars show the look first, so the photo would stay hidden behind it.</summary>
     public string? SetPhoto(string key, string contentType, DateTimeOffset now)
     {
         var old = PhotoKey;
         PhotoKey = key;
         PhotoContentType = contentType;
         PhotoUpdatedAt = now;
+        Look = null;
         return old;
     }
 
@@ -802,13 +804,15 @@ public class Child : Entity
     /// <summary>When the photo last changed; part of the photo URL so apps fetch a new one after a change.</summary>
     public DateTimeOffset? PhotoUpdatedAt { get; private set; }
 
-    /// <summary>Sets the profile photo and returns the key of the one it replaces (to delete), if any.</summary>
+    /// <summary>Sets the profile photo and returns the key of the one it replaces (to delete), if any. A new photo replaces a drawn
+    /// look too, which would otherwise be shown in its place.</summary>
     public string? SetPhoto(string key, string contentType, DateTimeOffset now)
     {
         var old = PhotoKey;
         PhotoKey = key;
         PhotoContentType = contentType;
         PhotoUpdatedAt = now;
+        Look = null;
         return old;
     }
 

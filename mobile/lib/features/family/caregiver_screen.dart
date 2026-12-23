@@ -7,6 +7,7 @@ import '../../core/design/tokens.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../care/departure_screens.dart';
+import 'family_photos.dart';
 import 'family_repository.dart';
 import 'invite_partner_screen.dart';
 import 'kinship.dart';
@@ -142,6 +143,36 @@ class _CaregiverScreenState extends ConsumerState<CaregiverScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(HallySpace.md, HallySpace.sm, HallySpace.md, HallySpace.xl),
           children: [
+            // Their photo: a parent can add one for a caregiver or family member who has not added their own.
+            Padding(
+              padding: const EdgeInsets.only(bottom: HallySpace.md),
+              child: Row(
+                children: [
+                  if (ref.watch(isCaregiverProvider))
+                    MemberAvatar(name: m.displayName, photoUrl: m.photoUrl, size: 72)
+                  else
+                    EditablePhoto(
+                      key: const Key('caregiver.photo'),
+                      size: 72,
+                      label: l10n.memberPhotoChange,
+                      onTap: () => changeMemberPhoto(context, ref, widget.familyId, m),
+                      child: MemberAvatar(name: m.displayName, photoUrl: m.photoUrl, size: 72),
+                    ),
+                  const SizedBox(width: HallySpace.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(m.displayName, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+                        if (!ref.watch(isCaregiverProvider))
+                          Text(m.photoUrl == null ? l10n.memberPhotoAddHint : l10n.memberPhotoHint,
+                              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
             if (m.departing && m.lastDay != null) ...[
               DeparturePlannedCard(familyId: widget.familyId, member: m),
               const SizedBox(height: HallySpace.sm),

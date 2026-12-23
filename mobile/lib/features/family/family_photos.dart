@@ -206,6 +206,15 @@ Future<void> changeMyPhoto(BuildContext context, WidgetRef ref, String familyId,
   await _apply(context, ref, familyId, action, upload: (bytes) => repo.setMyPhoto(familyId, bytes), remove: () => repo.deleteMyPhoto(familyId));
 }
 
+/// Lets a parent take, pick or remove the photo of a caregiver or family member, from that person's page.
+Future<void> changeMemberPhoto(BuildContext context, WidgetRef ref, String familyId, FamilyMember member) async {
+  final action = await askChildPhotoAction(context, hasPhoto: member.photoUrl != null);
+  if (action == null || !context.mounted) return;
+  final repo = ref.read(familyRepositoryProvider);
+  await _apply(context, ref, familyId, action,
+      upload: (bytes) => repo.setMemberPhoto(familyId, member.userId, bytes), remove: () => repo.deleteMemberPhoto(familyId, member.userId));
+}
+
 Future<void> _apply(BuildContext context, WidgetRef ref, String familyId, ChildPhotoAction action,
     {required Future<Object?> Function(Uint8List bytes) upload, required Future<void> Function() remove}) async {
   final messenger = ScaffoldMessenger.of(context);

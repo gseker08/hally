@@ -37,6 +37,15 @@ class _Repo implements FamilyRepository {
   Future<void> deleteMyPhoto(String familyId) async => calls.add('unme $familyId');
 
   @override
+  Future<String?> setMemberPhoto(String familyId, String userId, Uint8List bytes) async {
+    calls.add('member $familyId $userId ${bytes.length}');
+    return '/m/$userId?v=2';
+  }
+
+  @override
+  Future<void> deleteMemberPhoto(String familyId, String userId) async => calls.add('unmember $familyId $userId');
+
+  @override
   Future<void> setMyLook(String familyId, String? look) async => calls.add('look $familyId $look');
 
   @override
@@ -120,6 +129,18 @@ void main() {
     await tester.tap(find.byKey(const Key('child.photo.gallery')));
     await tester.pumpAndSettle();
     expect(repo.calls, ['me f1 ${_png.length}']);
+  });
+
+  testWidgets('a parent adds a photo for the caregiver', (tester) async {
+    final repo = _Repo();
+    final zeynep = _family().members.last;
+    await tester.pumpWidget(_host(repo, (context, ref) => TextButton(onPressed: () => changeMemberPhoto(context, ref, 'f1', zeynep), child: const Text('open'))));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('child.photo.remove')), findsNothing, reason: 'nothing to remove yet');
+    await tester.tap(find.byKey(const Key('child.photo.camera')));
+    await tester.pumpAndSettle();
+    expect(repo.calls, ['member f1 u2 ${_png.length}']);
   });
 
   testWidgets('choosing a drawing saves the look and replaces the photo', (tester) async {
