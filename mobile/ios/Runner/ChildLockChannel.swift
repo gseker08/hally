@@ -214,8 +214,11 @@ enum ChildLockChannel {
       return
     }
     var host: UIViewController?
-    let view = NamedAppsSheet(apps: ChildControls.named) { apps in
-      if let apps { ChildControls.named = apps }
+    let view = NamedAppsSheet(apps: ChildControls.named + ChildControls.unnamed) { apps in
+      if let apps {
+        ChildControls.named = apps.filter { !$0.label.isEmpty }
+        ChildControls.unnamed = apps.filter { $0.label.isEmpty }
+      }
       host?.dismiss(animated: true) { done(apps != nil) }
     }
     host = show(view, on: top)
@@ -309,12 +312,12 @@ private struct NamedAppsSheet: View {
 
   private func clean(_ s: String) -> String { s.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-  /// What Kaydet sends: the apps with a name.
-  private var ready: [ChildControls.NamedApp] {
-    apps.compactMap { app in
+  /// What Kaydet keeps: every app, so those without a name are still in the list next time.
+  private var tidy: [ChildControls.NamedApp] {
+    apps.map { app in
       var a = app
       a.label = String(clean(app.label).prefix(80))
-      return a.label.isEmpty ? nil : a
+      return a
     }
   }
 
@@ -331,7 +334,11 @@ private struct NamedAppsSheet: View {
   var body: some View {
     if picking {
       PickerSheet(selection: chosen, kind: nil) { picked in
-        if let picked { apps = Self.adding(picked.applicationTokens, to: apps) }
+        if let picked {
+          // Unticked apps go, unless they have a name (cleared in the list).
+          let kept = apps.filter { !clean($0.label).isEmpty || picked.applicationTokens.contains($0.token) }
+          apps = Self.adding(picked.applicationTokens, to: kept)
+        }
         if picked == nil && apps.isEmpty { finish(nil) } else { picking = false }
       }
     } else {
@@ -346,7 +353,7 @@ private struct NamedAppsSheet: View {
   }
 
   private var names: some View {
-    let count = ready.count
+    let count = tidy.filter { !$0.label.isEmpty }.count
     let tooMany = count > ChildControls.maxNamed
     return NavigationView {
       List {
@@ -381,7 +388,7 @@ private struct NamedAppsSheet: View {
           Button(turkish ? "Vazgeç" : "Cancel") { finish(nil) }
         }
         ToolbarItem(placement: .confirmationAction) {
-          Button(turkish ? "Kaydet" : "Save") { finish(ready) }
+          Button(turkish ? "Kaydet" : "Save") { finish(tidy) }
             .foregroundColor(tooMany ? .secondary : cherry)
             .disabled(tooMany)
         }

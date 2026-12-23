@@ -3598,6 +3598,7 @@
   "kidLockIosNamed": "Apps shown on your phone",
   "kidLockIosNamedBody": "Pick an app and type its name",
   "kidLockIosNamedSaved": "Saved. The apps now show on your phone.",
+  "kidLockIosNamedNone": "No names typed yet, so no apps show on your phone. Your picks stay in the list.",
   "kidLockIosNamedWaiting": "Saved on this iPad, but not sent to your phone yet. Hally tries again by itself while it's open.",
   "kidLockIosChoose": "Choose",
   "kidLockIosChange": "Change",

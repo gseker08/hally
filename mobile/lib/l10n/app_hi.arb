@@ -3525,6 +3525,7 @@
   "kidLockIosNamed": "आपके फ़ोन पर दिखने वाले ऐप्स",
   "kidLockIosNamedBody": "ऐप चुनें और उसका नाम लिखें",
   "kidLockIosNamedSaved": "सहेजा गया। ऐप्स अब आपके फ़ोन पर दिखेंगे।",
+  "kidLockIosNamedNone": "अभी कोई नाम नहीं लिखा गया, इसलिए आपके फ़ोन पर कोई ऐप नहीं दिखेगा। चुने गए ऐप्स सूची में बने रहेंगे।",
   "kidLockIosNamedWaiting": "इस iPad पर सहेजा गया, पर अभी आपके फ़ोन तक नहीं पहुँचा। Hally खुला रहने पर अपने आप फिर कोशिश करेगा।",
   "kidLockIosChoose": "चुनें",
   "kidLockIosChange": "बदलें",

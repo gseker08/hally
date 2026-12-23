@@ -187,6 +187,15 @@ enum ChildControls {
         }
     }
 
+    /// Picked for the parents' phones but not named yet: only kept here, so the next visit to the list starts with them.
+    static var unnamed: [NamedApp] {
+        get { defaults.data(forKey: "child.unnamed").flatMap { try? JSONDecoder().decode([NamedApp].self, from: $0) } ?? [] }
+        set {
+            let fresh = newValue.map { app in var a = app; a.tellRule = true; return a }
+            defaults.set(try? JSONEncoder().encode(fresh), forKey: "child.unnamed")
+        }
+    }
+
     /// The server has the names and rules as they are now (false while a save waits for the connection).
     static var namedSent: Bool { !defaults.bool(forKey: "child.namedReport") }
 

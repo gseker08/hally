@@ -3525,6 +3525,7 @@
   "kidLockIosNamed": "Aplikasi yang tampil di ponselmu",
   "kidLockIosNamedBody": "Pilih aplikasi dan ketik namanya",
   "kidLockIosNamedSaved": "Tersimpan. Aplikasi kini tampil di ponselmu.",
+  "kidLockIosNamedNone": "Belum ada nama yang ditulis, jadi tidak ada aplikasi yang tampil di ponselmu. Pilihanmu tetap ada di daftar.",
   "kidLockIosNamedWaiting": "Tersimpan di iPad ini, tetapi belum terkirim ke ponselmu. Hally mencoba lagi sendiri selama terbuka.",
   "kidLockIosChoose": "Pilih",
   "kidLockIosChange": "Ubah",

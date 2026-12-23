@@ -7704,6 +7704,7 @@
   "kidLockIosNamed": "Telefonunda görünecek uygulamalar",
   "kidLockIosNamedBody": "Uygulamayı seç, adını yaz",
   "kidLockIosNamedSaved": "Kaydedildi. Uygulamalar artık telefonunda görünür.",
+  "kidLockIosNamedNone": "Henüz ad yazmadın, bu yüzden telefonunda uygulama görünmez. Seçtiklerin listede duruyor.",
   "kidLockIosNamedWaiting": "Bu iPad'e kaydedildi ama henüz telefonuna gönderilemedi. Hally açıkken kendiliğinden tekrar dener.",
   "kidLockIosChoose": "Seç",
   "kidLockIosChange": "Değiştir",

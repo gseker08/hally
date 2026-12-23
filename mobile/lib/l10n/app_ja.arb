@@ -3525,6 +3525,7 @@
   "kidLockIosNamed": "あなたのスマホに表示するアプリ",
   "kidLockIosNamedBody": "アプリを選んで名前を入力",
   "kidLockIosNamedSaved": "保存しました。アプリがあなたのスマホに表示されます。",
+  "kidLockIosNamedNone": "まだ名前が入力されていないため、スマホにはアプリが表示されません。選んだアプリはリストに残ります。",
   "kidLockIosNamedWaiting": "このiPadに保存しましたが、まだスマホに送信できていません。Hallyを開いている間、自動で再試行します。",
   "kidLockIosChoose": "選ぶ",
   "kidLockIosChange": "変更",

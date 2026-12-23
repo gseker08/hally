@@ -1460,15 +1460,12 @@ class _IosLockSetup extends ConsumerWidget {
   }
 
   /// Apple's picker for [kind]: whether the parent saved, or null when a parent has to allow it first (or it failed).
-  Future<bool?> _open(WidgetRef ref, String kind, {VoidCallback? onLocked, VoidCallback? onFailed, ValueChanged<bool>? onNamed}) async {
+  Future<bool?> _open(WidgetRef ref, String kind, {VoidCallback? onLocked, VoidCallback? onFailed}) async {
     final token = (await ref.read(childSessionProvider.future))?.token;
     if (token == null) return null;
     try {
       final saved = await ref.read(childLockProvider).pick(kind, token);
-      if (saved) {
-        ref.invalidate(childLockStatusProvider);
-        if (kind == 'named') onNamed?.call((await ref.read(childLockStatusProvider.future)).namedSent);
-      }
+      if (saved) ref.invalidate(childLockStatusProvider);
       return saved;
     } on PlatformException catch (e) {
       (e.code == 'needsApproval' ? onLocked : onFailed)?.call();
@@ -1476,18 +1473,26 @@ class _IosLockSetup extends ConsumerWidget {
     }
   }
 
-  void _namedSaved(AppLocalizations l10n, bool sent) => hallyMessengerKey.currentState
-      ?.showSnackBar(SnackBar(content: Text(sent ? l10n.kidLockIosNamedSaved : l10n.kidLockIosNamedWaiting)));
-
   Future<void> _pick(BuildContext context, WidgetRef ref, String kind) async {
     final l10n = AppLocalizations.of(context);
-    void named(bool sent) => _namedSaved(l10n, sent);
     void failed() => hallyMessengerKey.currentState?.showSnackBar(SnackBar(content: Text(l10n.kidLockIosUnavailable)));
     var locked = false;
-    await _open(ref, kind, onLocked: () => locked = true, onFailed: failed, onNamed: named);
-    if (!locked || !context.mounted) return;
-    final approved = await showModalBottomSheet<bool>(context: context, showDragHandle: true, isScrollControlled: true, builder: (_) => const _IosApprovalSheet());
-    if (approved == true && context.mounted) await _open(ref, kind, onLocked: failed, onFailed: failed, onNamed: named);
+    var saved = await _open(ref, kind, onLocked: () => locked = true, onFailed: failed);
+    if (locked && context.mounted) {
+      final approved = await showModalBottomSheet<bool>(context: context, showDragHandle: true, isScrollControlled: true, builder: (_) => const _IosApprovalSheet());
+      if (approved == true && context.mounted) saved = await _open(ref, kind, onLocked: failed, onFailed: failed);
+    }
+    if (saved != true || !context.mounted) return;
+    final status = await ref.read(childLockStatusProvider.future);
+    // Saved means done: the choices close too, or it looks like the pick starts over (and they would hide the message).
+    if (context.mounted) Navigator.pop(context);
+    hallyMessengerKey.currentState?.showSnackBar(SnackBar(
+        content: Text(switch (kind) {
+      'named' when status.named == 0 => l10n.kidLockIosNamedNone,
+      'named' when !status.namedSent => l10n.kidLockIosNamedWaiting,
+      'named' => l10n.kidLockIosNamedSaved,
+      _ => l10n.measureSaved,
+    })));
   }
 
   @override

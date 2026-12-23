@@ -3525,6 +3525,7 @@
   "kidLockIosNamed": "Apps que aparecem no seu celular",
   "kidLockIosNamedBody": "Escolha o app e digite o nome",
   "kidLockIosNamedSaved": "Salvo. Os apps agora aparecem no seu celular.",
+  "kidLockIosNamedNone": "Nenhum nome foi digitado ainda, então nenhum app aparece no seu celular. Suas escolhas continuam na lista.",
   "kidLockIosNamedWaiting": "Salvo neste iPad, mas ainda não enviado ao seu celular. O Hally tenta de novo sozinho enquanto estiver aberto.",
   "kidLockIosChoose": "Escolher",
   "kidLockIosChange": "Alterar",

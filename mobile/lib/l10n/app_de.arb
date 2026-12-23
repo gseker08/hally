@@ -3525,6 +3525,7 @@
   "kidLockIosNamed": "Apps auf deinem Handy",
   "kidLockIosNamedBody": "App auswählen und Namen eingeben",
   "kidLockIosNamedSaved": "Gespeichert. Die Apps erscheinen jetzt auf deinem Handy.",
+  "kidLockIosNamedNone": "Noch keine Namen eingegeben, daher erscheinen keine Apps auf deinem Handy. Deine Auswahl bleibt in der Liste.",
   "kidLockIosNamedWaiting": "Auf diesem iPad gespeichert, aber noch nicht an dein Handy gesendet. Hally versucht es von selbst erneut, solange es geöffnet ist.",
   "kidLockIosChoose": "Auswählen",
   "kidLockIosChange": "Ändern",
