@@ -1457,17 +1457,20 @@ class _IosLockSetup extends ConsumerWidget {
     ref.invalidate(childLockStatusProvider);
     // The parent is still holding the device: the app picks follow each other (until one is cancelled).
     for (final kind in const ['counted', 'free', 'blocked', 'named']) {
-      if (!context.mounted || await _open(ref, kind) != true) break;
+      if (!context.mounted || await _open(ref, kind, onNamed: (sent) => _namedSaved(l10n, sent)) != true) break;
     }
   }
 
   /// Apple's picker for [kind]: whether the parent saved, or null when a parent has to allow it first (or it failed).
-  Future<bool?> _open(WidgetRef ref, String kind, {VoidCallback? onLocked, VoidCallback? onFailed}) async {
+  Future<bool?> _open(WidgetRef ref, String kind, {VoidCallback? onLocked, VoidCallback? onFailed, ValueChanged<bool>? onNamed}) async {
     final token = (await ref.read(childSessionProvider.future))?.token;
     if (token == null) return null;
     try {
       final saved = await ref.read(childLockProvider).pick(kind, token);
-      if (saved) ref.invalidate(childLockStatusProvider);
+      if (saved) {
+        ref.invalidate(childLockStatusProvider);
+        if (kind == 'named') onNamed?.call((await ref.read(childLockStatusProvider.future)).namedSent);
+      }
       return saved;
     } on PlatformException catch (e) {
       (e.code == 'needsApproval' ? onLocked : onFailed)?.call();
@@ -1475,14 +1478,18 @@ class _IosLockSetup extends ConsumerWidget {
     }
   }
 
+  void _namedSaved(AppLocalizations l10n, bool sent) => hallyMessengerKey.currentState
+      ?.showSnackBar(SnackBar(content: Text(sent ? l10n.kidLockIosNamedSaved : l10n.kidLockIosNamedWaiting)));
+
   Future<void> _pick(BuildContext context, WidgetRef ref, String kind) async {
     final l10n = AppLocalizations.of(context);
+    void named(bool sent) => _namedSaved(l10n, sent);
     void failed() => hallyMessengerKey.currentState?.showSnackBar(SnackBar(content: Text(l10n.kidLockIosUnavailable)));
     var locked = false;
-    await _open(ref, kind, onLocked: () => locked = true, onFailed: failed);
+    await _open(ref, kind, onLocked: () => locked = true, onFailed: failed, onNamed: named);
     if (!locked || !context.mounted) return;
     final approved = await showModalBottomSheet<bool>(context: context, showDragHandle: true, isScrollControlled: true, builder: (_) => const _IosApprovalSheet());
-    if (approved == true && context.mounted) await _open(ref, kind, onLocked: failed, onFailed: failed);
+    if (approved == true && context.mounted) await _open(ref, kind, onLocked: failed, onFailed: failed, onNamed: named);
   }
 
   @override
@@ -1514,14 +1521,14 @@ class _IosLockSetup extends ConsumerWidget {
             Text(l10n.kidLockSetupBody, style: theme.textTheme.bodySmall),
             _step(context, const Key('kid.lockSetup.ios.access'), l10n.kidLockIosAccess, l10n.kidLockIosAccessBody, status.authorized,
                 l10n.kidLockSetupOpen, () => _authorize(context, ref), changeable: false),
-            if (status.authorized) ..._pickSteps(context, ref),
+            if (status.authorized) ..._pickSteps(context, ref, status),
           ],
         ),
       ),
     );
   }
 
-  List<Widget> _pickSteps(BuildContext context, WidgetRef ref) {
+  List<Widget> _pickSteps(BuildContext context, WidgetRef ref, ChildLockStatus status) {
     final l10n = AppLocalizations.of(context);
     return [
       _step(context, const Key('kid.lockSetup.ios.counted'), l10n.kidLockIosCounted, l10n.kidLockIosCountedBody, status.counted > 0,
@@ -1556,9 +1563,13 @@ class _IosLockSetup extends ConsumerWidget {
       builder: (sheet) => SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(HallySpace.md, 0, HallySpace.md, HallySpace.md),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            for (final step in _pickSteps(sheet, ref)) step,
-          ]),
+          // Follows the status, so a pick saved from here shows its tick at once.
+          child: Consumer(
+            builder: (sheet, live, _) => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: _pickSteps(sheet, ref, live.watch(childLockStatusProvider).value ?? status),
+            ),
+          ),
         ),
       ),
     );

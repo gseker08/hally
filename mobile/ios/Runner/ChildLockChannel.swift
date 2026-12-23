@@ -7,7 +7,7 @@ import UIKit
 /// `hally/child_lock` on iPhone/iPad: the same channel as Android's ChildLock.kt, backed by Apple's Screen Time API
 /// (see HallyChild/ChildControls.swift). Methods:
 /// - `status` → supported, authorized, running, counted/free/blocked (how many apps or categories each pick holds),
-///   named (how many apps show on the parents' phones)
+///   named (how many apps show on the parents' phones), namedSent (the server has the last saved names)
 /// - `authorize` → asks for Screen Time access; on a child account in Family Sharing a parent approves with their
 ///   Apple ID. Errors: `notChild` (the device isn't signed in with a child account),
 ///   `managed` (a school's or company's device management forbids it), `denied`, `unavailable`.
@@ -175,6 +175,7 @@ enum ChildLockChannel {
       "free": count(.free),
       "blocked": count(.blocked),
       "named": ChildControls.named.count,
+      "namedSent": ChildControls.namedSent,
     ]
   }
 
@@ -250,55 +251,114 @@ final class ChildLockPush: NSObject, FlutterPlugin {
   }
 }
 
-/// "Telefonda görünecekler": the parent picks apps and types a name for each. Apple shows the icon and name only here, on
-/// this device (`Label(token)`), so the typed name is what the parents' phones show.
+/// "Telefonda görünecekler": the apps picked on this device, each with a box for the name the parents' phones show. Apple
+/// shows the icon and name only here (`Label(token)`) and never gives the text to Hally, so it can't be filled in. Only
+/// apps with a name go to the phones; the rest stay in the list for later and keep counting in the total.
 @available(iOS 16.0, *)
 private struct NamedAppsSheet: View {
-  @State var apps: [ChildControls.NamedApp]
+  @State private var apps: [ChildControls.NamedApp]
   let finish: ([ChildControls.NamedApp]?) -> Void
-  @State private var picking = false
-  @State private var picked = FamilyActivitySelection(includeEntireCategory: true)
-  @State private var tooMany = false
+  @State private var picking: Bool
+  @FocusState private var focused: String?
 
   private let cherry = Color(red: 0xAD / 255, green: 0x52 / 255, blue: 0x68 / 255)
+  private let orange = Color(red: 0xA3 / 255, green: 0x5A / 255, blue: 0x2E / 255)
   private var turkish: Bool { Locale.preferredLanguages.first?.hasPrefix("tr") ?? false }
+
+  /// Typing help: two letters and a tap for the apps children use most.
+  private static let common = [
+    "Among Us", "Block Blast", "Brawl Stars", "Candy Crush", "Canva", "CapCut", "Clash of Clans", "Clash Royale", "Discord",
+    "Disney+", "Duolingo", "EBA", "eFootball", "Facebook", "FaceTime", "FC Mobile", "Fortnite", "Free Fire", "Geometry Dash",
+    "Gmail", "Google", "Google Chrome", "Google Classroom", "Hay Day", "Instagram", "Kahoot", "Mesajlar", "Messenger",
+    "Minecraft", "Netflix", "Pinterest", "PK XD", "Pokémon GO", "PUBG Mobile", "Roblox", "Royal Match", "Safari", "Snapchat",
+    "Spotify", "Stumble Guys", "Subway Surfers", "Telegram", "Temple Run", "TikTok", "Toca Boca World", "TRT Çocuk", "Twitch",
+    "WhatsApp", "X", "YouTube", "YouTube Kids", "YouTube Music", "Zoom",
+  ]
+
+  /// Starts with every app the parent already picked on this device; Apple's picker opens first only when there is none.
+  init(apps named: [ChildControls.NamedApp], finish: @escaping ([ChildControls.NamedApp]?) -> Void) {
+    let picked = ChildControls.Pick.allCases.reduce(into: Set<ApplicationToken>()) {
+      $0.formUnion(ChildControls.selection($1).applicationTokens)
+    }
+    let all = Self.adding(picked, to: named)
+    _apps = State(initialValue: all)
+    _picking = State(initialValue: all.isEmpty)
+    self.finish = finish
+  }
+
+  private static func adding(_ tokens: Set<ApplicationToken>, to apps: [ChildControls.NamedApp]) -> [ChildControls.NamedApp] {
+    let known = Set(apps.map(\.token))
+    return apps + tokens.subtracting(known).map { token in
+      let id = UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(12).lowercased()
+      return ChildControls.NamedApp(id: String(id), label: "", token: token)
+    }
+  }
 
   private func clean(_ s: String) -> String { s.trimmingCharacters(in: .whitespacesAndNewlines) }
 
+  /// What Kaydet sends: the apps with a name.
+  private var ready: [ChildControls.NamedApp] {
+    apps.compactMap { app in
+      var a = app
+      a.label = String(clean(app.label).prefix(80))
+      return a.label.isEmpty ? nil : a
+    }
+  }
+
+  private func suggestions(for text: String) -> [String] {
+    let typed = clean(text)
+    guard !typed.isEmpty, !Self.common.contains(typed) else { return [] }
+    return Array(Self.common.filter {
+      $0.range(of: typed, options: [.caseInsensitive, .diacriticInsensitive, .anchored]) != nil
+    }.prefix(4))
+  }
+
+  /// Apple's picker takes this sheet's place instead of opening over it: since iOS 18.4 the `familyActivityPicker`
+  /// modifier also closes the sheet below when the parent taps Done.
   var body: some View {
-    NavigationView {
+    if picking {
+      PickerSheet(selection: chosen, kind: nil) { picked in
+        if let picked { apps = Self.adding(picked.applicationTokens, to: apps) }
+        if picked == nil && apps.isEmpty { finish(nil) } else { picking = false }
+      }
+    } else {
+      names
+    }
+  }
+
+  private var chosen: FamilyActivitySelection {
+    var s = FamilyActivitySelection(includeEntireCategory: true)
+    s.applicationTokens = Set(apps.map(\.token))
+    return s
+  }
+
+  private var names: some View {
+    let count = ready.count
+    let tooMany = count > ChildControls.maxNamed
+    return NavigationView {
       List {
         Section {
-          ForEach($apps) { $app in
-            HStack(spacing: 12) {
-              Label(app.token).labelStyle(.iconOnly)
-              VStack(alignment: .leading, spacing: 2) {
-                Label(app.token).labelStyle(.titleOnly).font(.caption).foregroundColor(.secondary)
-                TextField(turkish ? "Telefonda görünecek ad" : "Name on your phone", text: $app.label)
-                  .submitLabel(.done)
-              }
-              Button {
-                apps.removeAll { $0.id == app.id }
-              } label: {
-                Image(systemName: "xmark.circle.fill").foregroundColor(.secondary)
-              }
-              .buttonStyle(.borderless)
-              .accessibilityLabel(turkish ? "Listeden çıkar" : "Remove")
-            }
-          }
+          ForEach($apps) { $app in row($app) }
           Button {
-            var s = FamilyActivitySelection(includeEntireCategory: true)
-            s.applicationTokens = Set(apps.map(\.token))
-            picked = s
             picking = true
           } label: {
-            Label(turkish ? "Uygulama seç" : "Choose apps", systemImage: "plus.circle.fill").foregroundColor(cherry)
+            Label(turkish ? "Uygulama ekle" : "Add apps", systemImage: "plus.circle.fill").foregroundColor(cherry)
           }
-        } footer: {
-          Text(tooMany
-            ? (turkish ? "En fazla \(ChildControls.maxNamed) uygulama eklenebilir." : "Up to \(ChildControls.maxNamed) apps.")
-            : (turkish ? "Apple uygulama adlarını Hally'ye vermiyor. Üstteki gri adı kutuya yaz; telefonunda o ad ve süresi görünür."
-              : "Apple doesn't give Hally app names. Type the grey name into the box; your phone shows that name and its time."))
+        } header: {
+          VStack(alignment: .leading, spacing: 6) {
+            Text(turkish
+              ? "Telefonunda görmek istediklerinin adını yaz. Boş bıraktıkların listede çıkmaz ama toplam süreye sayılmaya devam eder."
+              : "Type a name for the apps you want on your phone. Those left empty don't show there but still count in the total.")
+              .foregroundColor(.secondary)
+            Text(tooMany
+              ? (turkish ? "En fazla \(ChildControls.maxNamed) uygulama olabilir, \(count - ChildControls.maxNamed) adı sil."
+                : "At most \(ChildControls.maxNamed) apps: clear \(count - ChildControls.maxNamed) names.")
+              : (turkish ? "Adı yazılan: \(count) / \(ChildControls.maxNamed)" : "Named: \(count) / \(ChildControls.maxNamed)"))
+              .foregroundColor(tooMany ? orange : .secondary)
+          }
+          .font(.footnote)
+          .textCase(nil)
+          .padding(.bottom, 6)
         }
       }
       .navigationTitle(turkish ? "Telefonda görünecekler" : "Shown on your phone")
@@ -308,34 +368,48 @@ private struct NamedAppsSheet: View {
           Button(turkish ? "Vazgeç" : "Cancel") { finish(nil) }
         }
         ToolbarItem(placement: .confirmationAction) {
-          Button(turkish ? "Kaydet" : "Save") {
-            finish(apps.map { app in
-              var a = app
-              a.label = String(clean(app.label).prefix(80))
-              return a
-            })
-          }
-          .foregroundColor(cherry)
-          .disabled(apps.contains { clean($0.label).isEmpty })
+          Button(turkish ? "Kaydet" : "Save") { finish(ready) }
+            .foregroundColor(tooMany ? .secondary : cherry)
+            .disabled(tooMany)
         }
-      }
-      .familyActivityPicker(isPresented: $picking, selection: $picked)
-      .onChange(of: picking) { open in
-        if !open { take(picked.applicationTokens) }
       }
     }
     .navigationViewStyle(.stack)
   }
 
-  /// Keeps the names of the apps still chosen and adds the new ones without a name.
-  private func take(_ tokens: Set<ApplicationToken>) {
-    var next = apps.filter { tokens.contains($0.token) }
-    for token in tokens where !next.contains(where: { $0.token == token }) {
-      let id = UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(12).lowercased()
-      next.append(ChildControls.NamedApp(id: String(id), label: "", token: token))
+  private func row(_ app: Binding<ChildControls.NamedApp>) -> some View {
+    HStack(spacing: 12) {
+      Label(app.wrappedValue.token).labelStyle(.iconOnly)
+      VStack(alignment: .leading, spacing: 4) {
+        Label(app.wrappedValue.token).labelStyle(.titleOnly).font(.caption).foregroundColor(.secondary)
+        TextField(turkish ? "Adını yaz" : "Type its name", text: app.label)
+          .submitLabel(.done)
+          .focused($focused, equals: app.wrappedValue.id)
+        if focused == app.wrappedValue.id {
+          HStack(spacing: 8) {
+            ForEach(suggestions(for: app.wrappedValue.label), id: \.self) { name in
+              Button(name) {
+                app.wrappedValue.label = name
+                focused = nil
+              }
+              .buttonStyle(.bordered)
+              .tint(cherry)
+              .font(.footnote)
+              .lineLimit(1)
+            }
+          }
+        }
+      }
+      if !app.wrappedValue.label.isEmpty {
+        Button {
+          app.wrappedValue.label = ""
+        } label: {
+          Image(systemName: "xmark.circle.fill").foregroundColor(.secondary)
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(turkish ? "Adı sil" : "Clear name")
+      }
     }
-    tooMany = next.count > ChildControls.maxNamed
-    apps = Array(next.prefix(ChildControls.maxNamed))
   }
 }
 
@@ -343,7 +417,8 @@ private struct NamedAppsSheet: View {
 @available(iOS 16.0, *)
 private struct PickerSheet: View {
   @State var selection: FamilyActivitySelection
-  let kind: ChildControls.Pick
+  /// Nil: the first step of [NamedAppsSheet].
+  let kind: ChildControls.Pick?
   let finish: (FamilyActivitySelection?) -> Void
 
   private var turkish: Bool { Locale.preferredLanguages.first?.hasPrefix("tr") ?? false }
@@ -353,6 +428,7 @@ private struct PickerSheet: View {
     case .counted: return turkish ? "Süreye sayılacaklar" : "Apps that count"
     case .free: return turkish ? "Süre bitince de açık" : "Always open"
     case .blocked: return turkish ? "Her zaman kapalı" : "Always closed"
+    case nil: return turkish ? "Telefonda görünecekler" : "Shown on your phone"
     }
   }
 
@@ -364,6 +440,9 @@ private struct PickerSheet: View {
       return turkish ? "Hally, Telefon, Mesajlar ve okul uygulamaları gibi." : "Like Hally, Phone, Messages and school apps."
     case .blocked:
       return turkish ? "Örneğin YouTube. Web sitelerini Hally'deki Siteler sayfasından engelle." : "For example YouTube. Block websites on Hally's Sites page."
+    case nil:
+      return turkish ? "Uygulamaları seç, sonraki adımda adlarını yaz. Tek tek seçmek için kategoriye dokunup aç."
+        : "Pick the apps; you type their names next. Tap a category to open it and pick single apps."
     }
   }
 
@@ -380,7 +459,7 @@ private struct PickerSheet: View {
           Button(turkish ? "Vazgeç" : "Cancel") { finish(nil) }
         }
         ToolbarItem(placement: .confirmationAction) {
-          Button(turkish ? "Kaydet" : "Save") { finish(selection) }.foregroundColor(Color(red: 0xAD / 255, green: 0x52 / 255, blue: 0x68 / 255))
+          Button(kind == nil ? (turkish ? "Devam" : "Next") : (turkish ? "Kaydet" : "Save")) { finish(selection) }.foregroundColor(Color(red: 0xAD / 255, green: 0x52 / 255, blue: 0x68 / 255))
         }
       }
     }

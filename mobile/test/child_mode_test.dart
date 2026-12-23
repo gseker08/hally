@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hally/core/api/api_client.dart';
 import 'package:hally/core/auth/auth_repository.dart';
+import 'package:hally/core/design/icons.dart';
 import 'package:hally/core/design/theme.dart';
 import 'package:hally/core/security/parent_lock.dart';
 import 'package:hally/features/bedtime/bedtime_screens.dart' show KidNightView;
@@ -172,7 +173,7 @@ class _IpadLock extends ChildLockController {
   Future<AppPicksState> picksState(String token) async => state;
 }
 
-Widget _app(Widget home, {ChildLockController? ipad, ChildApi? kid, ChildModeRepository? parent, ChildLockStatus? lock, DeviceAuthenticator? auth, int? deviceUsed}) => ProviderScope(
+Widget _app(Widget home, {ChildLockController? ipad, ChildApi? kid, ChildModeRepository? parent, ChildLockStatus? lock, ChildLockStatus Function()? liveLock, DeviceAuthenticator? auth, int? deviceUsed}) => ProviderScope(
       overrides: [
         if (deviceUsed != null) childDeviceUsedProvider.overrideWith((ref) => deviceUsed),
         if (auth != null) ...[
@@ -183,6 +184,7 @@ Widget _app(Widget home, {ChildLockController? ipad, ChildApi? kid, ChildModeRep
           childLockProvider.overrideWithValue(ipad),
           childSessionProvider.overrideWith((ref) async => const ChildSession(token: 't', childId: 'c1', firstName: 'Ela', familyId: 'f1')),
         ],
+        if (liveLock != null) childLockStatusProvider.overrideWith((ref) async => liveLock()),
         if (lock != null) childLockStatusProvider.overrideWith((ref) async => lock),
         if (kid != null) childApiProvider.overrideWithValue(kid),
         if (parent != null) ...[
@@ -593,6 +595,24 @@ void main() {
     expect(find.descendant(of: find.byKey(const Key('kid.lockSetup.ios.free')), matching: find.text('Seç')), findsOneWidget);
     expect(find.byKey(const Key('kid.lockSetup.ios.blocked')), findsOneWidget);
     expect(find.byKey(const Key('kid.lockSetup.ios.named')), findsOneWidget);
+  });
+
+  testWidgets('a pick saved from the choices sheet shows its tick there', (tester) async {
+    _phone(tester);
+    final ipad = _IpadLock();
+    await tester.pumpWidget(_app(const KidShell(),
+        kid: _KidApi(_home()),
+        ipad: ipad,
+        liveLock: () => ChildLockStatus(supported: true, ios: true, authorized: true, counted: 3, free: 2, running: true, named: ipad.picked.length)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('kid.lockSetup.ios.edit')));
+    await tester.pumpAndSettle();
+    final row = find.byKey(const Key('kid.lockSetup.ios.named'));
+    expect(find.descendant(of: row, matching: find.byIcon(HallyIcons.circle)), findsOneWidget);
+    await tester.tap(find.descendant(of: row, matching: find.text('Değiştir')));
+    await tester.pumpAndSettle();
+    expect(ipad.picked, ['named']);
+    expect(find.descendant(of: row, matching: find.byIcon(HallyIcons.checkCircle)), findsOneWidget);
   });
 
   testWidgets('a finished iPad setup leaves only the parent link', (tester) async {

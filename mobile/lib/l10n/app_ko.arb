@@ -3520,6 +3520,8 @@
   "kidLockIosBlockedBody": "예: YouTube",
   "kidLockIosNamed": "내 휴대폰에 표시할 앱",
   "kidLockIosNamedBody": "앱을 고르고 이름을 입력하세요",
+  "kidLockIosNamedSaved": "저장했어요. 이제 휴대폰에 앱이 표시돼요.",
+  "kidLockIosNamedWaiting": "이 iPad에 저장했지만 아직 휴대폰으로 보내지 못했어요. Hally가 열려 있는 동안 자동으로 다시 시도해요.",
   "kidLockIosChoose": "선택",
   "kidLockIosChange": "변경",
   "kidLockIosNotChild": "이 iPad는 가족 공유의 자녀 Apple 계정으로 로그인되어 있어야 해요. 부모님 iPhone의 설정 > 가족에서 자녀 계정을 추가한 뒤 이 iPad에서 그 계정으로 로그인하세요.",

@@ -3520,6 +3520,8 @@
   "kidLockIosBlockedBody": "जैसे YouTube",
   "kidLockIosNamed": "आपके फ़ोन पर दिखने वाले ऐप्स",
   "kidLockIosNamedBody": "ऐप चुनें और उसका नाम लिखें",
+  "kidLockIosNamedSaved": "सहेजा गया। ऐप्स अब आपके फ़ोन पर दिखेंगे।",
+  "kidLockIosNamedWaiting": "इस iPad पर सहेजा गया, पर अभी आपके फ़ोन तक नहीं पहुँचा। Hally खुला रहने पर अपने आप फिर कोशिश करेगा।",
   "kidLockIosChoose": "चुनें",
   "kidLockIosChange": "बदलें",
   "kidLockIosNotChild": "इस iPad में फ़ैमिली शेयरिंग के बच्चे वाले Apple अकाउंट से साइन इन होना चाहिए। माता-पिता के iPhone पर सेटिंग्स > परिवार में बच्चे का अकाउंट जोड़ें, फिर इस iPad पर उससे साइन इन करें।",
