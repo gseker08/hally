@@ -3520,6 +3520,8 @@
   "kidLockIosBlockedBody": "Por exemplo, YouTube",
   "kidLockIosNamed": "Apps que aparecem no seu celular",
   "kidLockIosNamedBody": "Escolha o app e digite o nome",
+  "kidLockIosNamedSaved": "Salvo. Os apps agora aparecem no seu celular.",
+  "kidLockIosNamedWaiting": "Salvo neste iPad, mas ainda não enviado ao seu celular. O Hally tenta de novo sozinho enquanto estiver aberto.",
   "kidLockIosChoose": "Escolher",
   "kidLockIosChange": "Alterar",
   "kidLockIosNotChild": "Este iPad precisa estar conectado com uma Conta Apple infantil do Compartilhamento Familiar. No iPhone dos pais, adicione uma conta infantil em Ajustes > Família e entre com ela neste iPad.",

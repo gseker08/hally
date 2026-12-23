@@ -23,6 +23,7 @@ class ChildLockStatus {
     this.free = 0,
     this.blocked = 0,
     this.named = 0,
+    this.namedSent = true,
   });
 
   final bool supported;
@@ -41,6 +42,9 @@ class ChildLockStatus {
 
   /// iOS: apps a parent named here, so they show in "Uygulamalar" on their phone.
   final int named;
+
+  /// iOS: the server has the last saved names (false: saved here, waiting for the connection).
+  final bool namedSent;
   final bool usageAccess;
   final bool overlay;
   final bool running;
@@ -96,6 +100,7 @@ class ChildLockController {
       free: count('free'),
       blocked: count('blocked'),
       named: count('named'),
+      namedSent: s['namedSent'] != false,
     );
   }
 

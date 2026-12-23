@@ -7,7 +7,7 @@ import UIKit
 /// `hally/child_lock` on iPhone/iPad: the same channel as Android's ChildLock.kt, backed by Apple's Screen Time API
 /// (see HallyChild/ChildControls.swift). Methods:
 /// - `status` → supported, authorized, running, counted/free/blocked (how many apps or categories each pick holds),
-///   named (how many apps show on the parents' phones)
+///   named (how many apps show on the parents' phones), namedSent (the server has the last saved names)
 /// - `authorize` → asks for Screen Time access; on a child account in Family Sharing a parent approves with their
 ///   Apple ID. Errors: `notChild` (the device isn't signed in with a child account),
 ///   `managed` (a school's or company's device management forbids it), `denied`, `unavailable`.
@@ -175,6 +175,7 @@ enum ChildLockChannel {
       "free": count(.free),
       "blocked": count(.blocked),
       "named": ChildControls.named.count,
+      "namedSent": ChildControls.namedSent,
     ]
   }
 
@@ -256,16 +257,44 @@ final class ChildLockPush: NSObject, FlutterPlugin {
 private struct NamedAppsSheet: View {
   @State var apps: [ChildControls.NamedApp]
   let finish: ([ChildControls.NamedApp]?) -> Void
-  @State private var picking = false
-  @State private var picked = FamilyActivitySelection(includeEntireCategory: true)
+  @State private var picking: Bool
   @State private var tooMany = false
+  /// Kaydet was tapped while an app had no name yet.
+  @State private var missing = false
+  @FocusState private var focused: String?
 
   private let cherry = Color(red: 0xAD / 255, green: 0x52 / 255, blue: 0x68 / 255)
+  private let orange = Color(red: 0xC4 / 255, green: 0x6A / 255, blue: 0x2B / 255)
   private var turkish: Bool { Locale.preferredLanguages.first?.hasPrefix("tr") ?? false }
+
+  init(apps: [ChildControls.NamedApp], finish: @escaping ([ChildControls.NamedApp]?) -> Void) {
+    _apps = State(initialValue: apps)
+    _picking = State(initialValue: apps.isEmpty)
+    self.finish = finish
+  }
 
   private func clean(_ s: String) -> String { s.trimmingCharacters(in: .whitespacesAndNewlines) }
 
+  /// Apple's picker takes this sheet's place instead of opening over it: since iOS 18.4 the `familyActivityPicker`
+  /// modifier also closes the sheet below when the parent taps Done, and nothing was saved.
   var body: some View {
+    if picking {
+      PickerSheet(selection: chosen, kind: nil) { picked in
+        if let picked { take(picked.applicationTokens) }
+        if picked == nil && apps.isEmpty { finish(nil) } else { picking = false }
+      }
+    } else {
+      names
+    }
+  }
+
+  private var chosen: FamilyActivitySelection {
+    var s = FamilyActivitySelection(includeEntireCategory: true)
+    s.applicationTokens = Set(apps.map(\.token))
+    return s
+  }
+
+  private var names: some View {
     NavigationView {
       List {
         Section {
@@ -276,6 +305,11 @@ private struct NamedAppsSheet: View {
                 Label(app.token).labelStyle(.titleOnly).font(.caption).foregroundColor(.secondary)
                 TextField(turkish ? "Telefonda görünecek ad" : "Name on your phone", text: $app.label)
                   .submitLabel(.done)
+                  .focused($focused, equals: app.id)
+                if missing && clean(app.label).isEmpty {
+                  Label(turkish ? "Adını yaz ya da × ile çıkar" : "Type its name or remove it with ×", systemImage: "exclamationmark.circle")
+                    .font(.caption).foregroundColor(orange)
+                }
               }
               Button {
                 apps.removeAll { $0.id == app.id }
@@ -287,9 +321,6 @@ private struct NamedAppsSheet: View {
             }
           }
           Button {
-            var s = FamilyActivitySelection(includeEntireCategory: true)
-            s.applicationTokens = Set(apps.map(\.token))
-            picked = s
             picking = true
           } label: {
             Label(turkish ? "Uygulama seç" : "Choose apps", systemImage: "plus.circle.fill").foregroundColor(cherry)
@@ -309,6 +340,12 @@ private struct NamedAppsSheet: View {
         }
         ToolbarItem(placement: .confirmationAction) {
           Button(turkish ? "Kaydet" : "Save") {
+            // A greyed-out button didn't say why nothing was saved.
+            if let blank = apps.first(where: { clean($0.label).isEmpty }) {
+              missing = true
+              focused = blank.id
+              return
+            }
             finish(apps.map { app in
               var a = app
               a.label = String(clean(app.label).prefix(80))
@@ -316,12 +353,7 @@ private struct NamedAppsSheet: View {
             })
           }
           .foregroundColor(cherry)
-          .disabled(apps.contains { clean($0.label).isEmpty })
         }
-      }
-      .familyActivityPicker(isPresented: $picking, selection: $picked)
-      .onChange(of: picking) { open in
-        if !open { take(picked.applicationTokens) }
       }
     }
     .navigationViewStyle(.stack)
@@ -343,7 +375,8 @@ private struct NamedAppsSheet: View {
 @available(iOS 16.0, *)
 private struct PickerSheet: View {
   @State var selection: FamilyActivitySelection
-  let kind: ChildControls.Pick
+  /// Nil: the first step of [NamedAppsSheet].
+  let kind: ChildControls.Pick?
   let finish: (FamilyActivitySelection?) -> Void
 
   private var turkish: Bool { Locale.preferredLanguages.first?.hasPrefix("tr") ?? false }
@@ -353,6 +386,7 @@ private struct PickerSheet: View {
     case .counted: return turkish ? "Süreye sayılacaklar" : "Apps that count"
     case .free: return turkish ? "Süre bitince de açık" : "Always open"
     case .blocked: return turkish ? "Her zaman kapalı" : "Always closed"
+    case nil: return turkish ? "Telefonda görünecekler" : "Shown on your phone"
     }
   }
 
@@ -364,6 +398,9 @@ private struct PickerSheet: View {
       return turkish ? "Hally, Telefon, Mesajlar ve okul uygulamaları gibi." : "Like Hally, Phone, Messages and school apps."
     case .blocked:
       return turkish ? "Örneğin YouTube. Web sitelerini Hally'deki Siteler sayfasından engelle." : "For example YouTube. Block websites on Hally's Sites page."
+    case nil:
+      return turkish ? "Uygulamaları seç, sonraki adımda adlarını yaz. Tek tek seçmek için kategoriye dokunup aç."
+        : "Pick the apps; you type their names next. Tap a category to open it and pick single apps."
     }
   }
 
@@ -380,7 +417,7 @@ private struct PickerSheet: View {
           Button(turkish ? "Vazgeç" : "Cancel") { finish(nil) }
         }
         ToolbarItem(placement: .confirmationAction) {
-          Button(turkish ? "Kaydet" : "Save") { finish(selection) }.foregroundColor(Color(red: 0xAD / 255, green: 0x52 / 255, blue: 0x68 / 255))
+          Button(kind == nil ? (turkish ? "Devam" : "Next") : (turkish ? "Kaydet" : "Save")) { finish(selection) }.foregroundColor(Color(red: 0xAD / 255, green: 0x52 / 255, blue: 0x68 / 255))
         }
       }
     }

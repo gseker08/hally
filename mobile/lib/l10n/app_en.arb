@@ -3592,6 +3592,8 @@
   "kidLockIosBlockedBody": "For example YouTube",
   "kidLockIosNamed": "Apps shown on your phone",
   "kidLockIosNamedBody": "Pick an app and type its name",
+  "kidLockIosNamedSaved": "Saved. The apps now show on your phone.",
+  "kidLockIosNamedWaiting": "Saved on this iPad, but not sent to your phone yet. Hally tries again by itself while it's open.",
   "kidLockIosChoose": "Choose",
   "kidLockIosChange": "Change",
   "kidLockIosNotChild": "This iPad must be signed in with a child Apple Account in Family Sharing. On the parent's iPhone, add a child account in Settings > Family, then sign in with it on this iPad.",

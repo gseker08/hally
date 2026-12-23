@@ -170,6 +170,9 @@ enum ChildControls {
         }
     }
 
+    /// The server has the names and rules as they are now (false while a save waits for the connection).
+    static var namedSent: Bool { !defaults.bool(forKey: "child.namedReport") }
+
     /// The picks on this device are the one place a rule lives; the parents' choice on their phone is written into them.
     static func rule(of app: NamedApp) -> String {
         if selection(.blocked).applicationTokens.contains(app.token) { return "Blocked" }

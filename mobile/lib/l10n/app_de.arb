@@ -3520,6 +3520,8 @@
   "kidLockIosBlockedBody": "Zum Beispiel YouTube",
   "kidLockIosNamed": "Apps auf deinem Handy",
   "kidLockIosNamedBody": "App auswählen und Namen eingeben",
+  "kidLockIosNamedSaved": "Gespeichert. Die Apps erscheinen jetzt auf deinem Handy.",
+  "kidLockIosNamedWaiting": "Auf diesem iPad gespeichert, aber noch nicht an dein Handy gesendet. Hally versucht es von selbst erneut, solange es geöffnet ist.",
   "kidLockIosChoose": "Auswählen",
   "kidLockIosChange": "Ändern",
   "kidLockIosNotChild": "Dieses iPad muss mit einem Kinder-Apple-Account aus der Familienfreigabe angemeldet sein. Fügt auf dem iPhone der Eltern unter Einstellungen > Familie ein Kinderkonto hinzu und meldet euch damit auf diesem iPad an.",

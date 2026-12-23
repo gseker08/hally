@@ -7698,6 +7698,8 @@
   "kidLockIosBlockedBody": "Örneğin YouTube",
   "kidLockIosNamed": "Telefonunda görünecek uygulamalar",
   "kidLockIosNamedBody": "Uygulamayı seç, adını yaz",
+  "kidLockIosNamedSaved": "Kaydedildi. Uygulamalar artık telefonunda görünür.",
+  "kidLockIosNamedWaiting": "Bu iPad'e kaydedildi ama henüz telefonuna gönderilemedi. Hally açıkken kendiliğinden tekrar dener.",
   "kidLockIosChoose": "Seç",
   "kidLockIosChange": "Değiştir",
   "kidLockIosNotChild": "Bu iPad'in Aile Paylaşımı'ndaki bir çocuk Apple hesabıyla açık olması gerekiyor. Ebeveynin iPhone'unda Ayarlar > Aile'den çocuk hesabı ekleyin, bu iPad'de o hesapla giriş yapın.",

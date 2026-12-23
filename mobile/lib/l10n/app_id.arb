@@ -3520,6 +3520,8 @@
   "kidLockIosBlockedBody": "Misalnya YouTube",
   "kidLockIosNamed": "Aplikasi yang tampil di ponselmu",
   "kidLockIosNamedBody": "Pilih aplikasi dan ketik namanya",
+  "kidLockIosNamedSaved": "Tersimpan. Aplikasi kini tampil di ponselmu.",
+  "kidLockIosNamedWaiting": "Tersimpan di iPad ini, tetapi belum terkirim ke ponselmu. Hally mencoba lagi sendiri selama terbuka.",
   "kidLockIosChoose": "Pilih",
   "kidLockIosChange": "Ubah",
   "kidLockIosNotChild": "iPad ini harus masuk dengan Akun Apple anak di Berbagi Keluarga. Di iPhone orang tua, tambahkan akun anak di Pengaturan > Keluarga, lalu masuk dengan akun itu di iPad ini.",
