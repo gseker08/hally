@@ -251,36 +251,74 @@ final class ChildLockPush: NSObject, FlutterPlugin {
   }
 }
 
-/// "Telefonda görünecekler": the parent picks apps and types a name for each. Apple shows the icon and name only here, on
-/// this device (`Label(token)`), so the typed name is what the parents' phones show.
+/// "Telefonda görünecekler": the apps picked on this device, each with a box for the name the parents' phones show. Apple
+/// shows the icon and name only here (`Label(token)`) and never gives the text to Hally, so it can't be filled in. Only
+/// apps with a name go to the phones; the rest stay in the list for later and keep counting in the total.
 @available(iOS 16.0, *)
 private struct NamedAppsSheet: View {
-  @State var apps: [ChildControls.NamedApp]
+  @State private var apps: [ChildControls.NamedApp]
   let finish: ([ChildControls.NamedApp]?) -> Void
   @State private var picking: Bool
-  @State private var tooMany = false
-  /// Kaydet was tapped while an app had no name yet.
-  @State private var missing = false
   @FocusState private var focused: String?
 
   private let cherry = Color(red: 0xAD / 255, green: 0x52 / 255, blue: 0x68 / 255)
-  private let orange = Color(red: 0xC4 / 255, green: 0x6A / 255, blue: 0x2B / 255)
+  private let orange = Color(red: 0xA3 / 255, green: 0x5A / 255, blue: 0x2E / 255)
   private var turkish: Bool { Locale.preferredLanguages.first?.hasPrefix("tr") ?? false }
 
-  init(apps: [ChildControls.NamedApp], finish: @escaping ([ChildControls.NamedApp]?) -> Void) {
-    _apps = State(initialValue: apps)
-    _picking = State(initialValue: apps.isEmpty)
+  /// Typing help: two letters and a tap for the apps children use most.
+  private static let common = [
+    "Among Us", "Block Blast", "Brawl Stars", "Candy Crush", "Canva", "CapCut", "Clash of Clans", "Clash Royale", "Discord",
+    "Disney+", "Duolingo", "EBA", "eFootball", "Facebook", "FaceTime", "FC Mobile", "Fortnite", "Free Fire", "Geometry Dash",
+    "Gmail", "Google", "Google Chrome", "Google Classroom", "Hay Day", "Instagram", "Kahoot", "Mesajlar", "Messenger",
+    "Minecraft", "Netflix", "Pinterest", "PK XD", "Pokémon GO", "PUBG Mobile", "Roblox", "Royal Match", "Safari", "Snapchat",
+    "Spotify", "Stumble Guys", "Subway Surfers", "Telegram", "Temple Run", "TikTok", "Toca Boca World", "TRT Çocuk", "Twitch",
+    "WhatsApp", "X", "YouTube", "YouTube Kids", "YouTube Music", "Zoom",
+  ]
+
+  /// Starts with every app the parent already picked on this device; Apple's picker opens first only when there is none.
+  init(apps named: [ChildControls.NamedApp], finish: @escaping ([ChildControls.NamedApp]?) -> Void) {
+    let picked = ChildControls.Pick.allCases.reduce(into: Set<ApplicationToken>()) {
+      $0.formUnion(ChildControls.selection($1).applicationTokens)
+    }
+    let all = Self.adding(picked, to: named)
+    _apps = State(initialValue: all)
+    _picking = State(initialValue: all.isEmpty)
     self.finish = finish
+  }
+
+  private static func adding(_ tokens: Set<ApplicationToken>, to apps: [ChildControls.NamedApp]) -> [ChildControls.NamedApp] {
+    let known = Set(apps.map(\.token))
+    return apps + tokens.subtracting(known).map { token in
+      let id = UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(12).lowercased()
+      return ChildControls.NamedApp(id: String(id), label: "", token: token)
+    }
   }
 
   private func clean(_ s: String) -> String { s.trimmingCharacters(in: .whitespacesAndNewlines) }
 
+  /// What Kaydet sends: the apps with a name.
+  private var ready: [ChildControls.NamedApp] {
+    apps.compactMap { app in
+      var a = app
+      a.label = String(clean(app.label).prefix(80))
+      return a.label.isEmpty ? nil : a
+    }
+  }
+
+  private func suggestions(for text: String) -> [String] {
+    let typed = clean(text)
+    guard !typed.isEmpty, !Self.common.contains(typed) else { return [] }
+    return Array(Self.common.filter {
+      $0.range(of: typed, options: [.caseInsensitive, .diacriticInsensitive, .anchored]) != nil
+    }.prefix(4))
+  }
+
   /// Apple's picker takes this sheet's place instead of opening over it: since iOS 18.4 the `familyActivityPicker`
-  /// modifier also closes the sheet below when the parent taps Done, and nothing was saved.
+  /// modifier also closes the sheet below when the parent taps Done.
   var body: some View {
     if picking {
       PickerSheet(selection: chosen, kind: nil) { picked in
-        if let picked { take(picked.applicationTokens) }
+        if let picked { apps = Self.adding(picked.applicationTokens, to: apps) }
         if picked == nil && apps.isEmpty { finish(nil) } else { picking = false }
       }
     } else {
@@ -295,41 +333,32 @@ private struct NamedAppsSheet: View {
   }
 
   private var names: some View {
-    NavigationView {
+    let count = ready.count
+    let tooMany = count > ChildControls.maxNamed
+    return NavigationView {
       List {
         Section {
-          ForEach($apps) { $app in
-            HStack(spacing: 12) {
-              Label(app.token).labelStyle(.iconOnly)
-              VStack(alignment: .leading, spacing: 2) {
-                Label(app.token).labelStyle(.titleOnly).font(.caption).foregroundColor(.secondary)
-                TextField(turkish ? "Telefonda görünecek ad" : "Name on your phone", text: $app.label)
-                  .submitLabel(.done)
-                  .focused($focused, equals: app.id)
-                if missing && clean(app.label).isEmpty {
-                  Label(turkish ? "Adını yaz ya da × ile çıkar" : "Type its name or remove it with ×", systemImage: "exclamationmark.circle")
-                    .font(.caption).foregroundColor(orange)
-                }
-              }
-              Button {
-                apps.removeAll { $0.id == app.id }
-              } label: {
-                Image(systemName: "xmark.circle.fill").foregroundColor(.secondary)
-              }
-              .buttonStyle(.borderless)
-              .accessibilityLabel(turkish ? "Listeden çıkar" : "Remove")
-            }
-          }
+          ForEach($apps) { $app in row($app) }
           Button {
             picking = true
           } label: {
-            Label(turkish ? "Uygulama seç" : "Choose apps", systemImage: "plus.circle.fill").foregroundColor(cherry)
+            Label(turkish ? "Uygulama ekle" : "Add apps", systemImage: "plus.circle.fill").foregroundColor(cherry)
           }
-        } footer: {
-          Text(tooMany
-            ? (turkish ? "En fazla \(ChildControls.maxNamed) uygulama eklenebilir." : "Up to \(ChildControls.maxNamed) apps.")
-            : (turkish ? "Apple uygulama adlarını Hally'ye vermiyor. Üstteki gri adı kutuya yaz; telefonunda o ad ve süresi görünür."
-              : "Apple doesn't give Hally app names. Type the grey name into the box; your phone shows that name and its time."))
+        } header: {
+          VStack(alignment: .leading, spacing: 6) {
+            Text(turkish
+              ? "Telefonunda görmek istediklerinin adını yaz. Boş bıraktıkların listede çıkmaz ama toplam süreye sayılmaya devam eder."
+              : "Type a name for the apps you want on your phone. Those left empty don't show there but still count in the total.")
+              .foregroundColor(.secondary)
+            Text(tooMany
+              ? (turkish ? "En fazla \(ChildControls.maxNamed) uygulama olabilir, \(count - ChildControls.maxNamed) adı sil."
+                : "At most \(ChildControls.maxNamed) apps: clear \(count - ChildControls.maxNamed) names.")
+              : (turkish ? "Adı yazılan: \(count) / \(ChildControls.maxNamed)" : "Named: \(count) / \(ChildControls.maxNamed)"))
+              .foregroundColor(tooMany ? orange : .secondary)
+          }
+          .font(.footnote)
+          .textCase(nil)
+          .padding(.bottom, 6)
         }
       }
       .navigationTitle(turkish ? "Telefonda görünecekler" : "Shown on your phone")
@@ -339,35 +368,48 @@ private struct NamedAppsSheet: View {
           Button(turkish ? "Vazgeç" : "Cancel") { finish(nil) }
         }
         ToolbarItem(placement: .confirmationAction) {
-          Button(turkish ? "Kaydet" : "Save") {
-            // A greyed-out button didn't say why nothing was saved.
-            if let blank = apps.first(where: { clean($0.label).isEmpty }) {
-              missing = true
-              focused = blank.id
-              return
-            }
-            finish(apps.map { app in
-              var a = app
-              a.label = String(clean(app.label).prefix(80))
-              return a
-            })
-          }
-          .foregroundColor(cherry)
+          Button(turkish ? "Kaydet" : "Save") { finish(ready) }
+            .foregroundColor(tooMany ? .secondary : cherry)
+            .disabled(tooMany)
         }
       }
     }
     .navigationViewStyle(.stack)
   }
 
-  /// Keeps the names of the apps still chosen and adds the new ones without a name.
-  private func take(_ tokens: Set<ApplicationToken>) {
-    var next = apps.filter { tokens.contains($0.token) }
-    for token in tokens where !next.contains(where: { $0.token == token }) {
-      let id = UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(12).lowercased()
-      next.append(ChildControls.NamedApp(id: String(id), label: "", token: token))
+  private func row(_ app: Binding<ChildControls.NamedApp>) -> some View {
+    HStack(spacing: 12) {
+      Label(app.wrappedValue.token).labelStyle(.iconOnly)
+      VStack(alignment: .leading, spacing: 4) {
+        Label(app.wrappedValue.token).labelStyle(.titleOnly).font(.caption).foregroundColor(.secondary)
+        TextField(turkish ? "Adını yaz" : "Type its name", text: app.label)
+          .submitLabel(.done)
+          .focused($focused, equals: app.wrappedValue.id)
+        if focused == app.wrappedValue.id {
+          HStack(spacing: 8) {
+            ForEach(suggestions(for: app.wrappedValue.label), id: \.self) { name in
+              Button(name) {
+                app.wrappedValue.label = name
+                focused = nil
+              }
+              .buttonStyle(.bordered)
+              .tint(cherry)
+              .font(.footnote)
+              .lineLimit(1)
+            }
+          }
+        }
+      }
+      if !app.wrappedValue.label.isEmpty {
+        Button {
+          app.wrappedValue.label = ""
+        } label: {
+          Image(systemName: "xmark.circle.fill").foregroundColor(.secondary)
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(turkish ? "Adı sil" : "Clear name")
+      }
     }
-    tooMany = next.count > ChildControls.maxNamed
-    apps = Array(next.prefix(ChildControls.maxNamed))
   }
 }
 
