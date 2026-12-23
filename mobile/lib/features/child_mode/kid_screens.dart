@@ -1455,8 +1455,8 @@ class _IosLockSetup extends ConsumerWidget {
       return ref.invalidate(childLockStatusProvider);
     }
     ref.invalidate(childLockStatusProvider);
-    // The parent is still holding the device: the three app picks follow each other (until one is cancelled).
-    for (final kind in const ['counted', 'free', 'blocked']) {
+    // The parent is still holding the device: the app picks follow each other (until one is cancelled).
+    for (final kind in const ['counted', 'free', 'blocked', 'named']) {
       if (!context.mounted || await _open(ref, kind) != true) break;
     }
   }
@@ -1530,6 +1530,8 @@ class _IosLockSetup extends ConsumerWidget {
           () => _pick(context, ref, 'free')),
       _step(context, const Key('kid.lockSetup.ios.blocked'), l10n.kidLockIosBlocked, l10n.kidLockIosBlockedBody, status.blocked > 0,
           l10n.kidLockIosChoose, () => _pick(context, ref, 'blocked'), optional: true),
+      _step(context, const Key('kid.lockSetup.ios.named'), l10n.kidLockIosNamed, l10n.kidLockIosNamedBody, status.named > 0,
+          l10n.kidLockIosChoose, () => _pick(context, ref, 'named'), optional: true),
     ];
   }
 
@@ -1550,8 +1552,9 @@ class _IosLockSetup extends ConsumerWidget {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
       builder: (sheet) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(HallySpace.md, 0, HallySpace.md, HallySpace.md),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             for (final step in _pickSteps(sheet, ref)) step,

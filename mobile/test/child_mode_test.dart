@@ -544,14 +544,14 @@ void main() {
     expect(find.text('Site filtresi (VPN)'), findsNothing);
   });
 
-  testWidgets('on an iPad the three app picks open right after the Apple approval, without a PIN', (tester) async {
+  testWidgets('on an iPad the app picks open right after the Apple approval, without a PIN', (tester) async {
     _phone(tester);
     final ipad = _IpadLock();
     await tester.pumpWidget(_app(const KidShell(), kid: _KidApi(_home()), ipad: ipad, lock: const ChildLockStatus(supported: true, ios: true)));
     await tester.pumpAndSettle();
     await tester.tap(find.descendant(of: find.byKey(const Key('kid.lockSetup.ios.access')), matching: find.text('Aç')));
     await tester.pumpAndSettle();
-    expect(ipad.picked, ['counted', 'free', 'blocked']);
+    expect(ipad.picked, ['counted', 'free', 'blocked', 'named']);
     expect(ipad.asked, 0);
   });
 
@@ -592,6 +592,7 @@ void main() {
     expect(find.descendant(of: find.byKey(const Key('kid.lockSetup.ios.counted')), matching: find.text('Değiştir')), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('kid.lockSetup.ios.free')), matching: find.text('Seç')), findsOneWidget);
     expect(find.byKey(const Key('kid.lockSetup.ios.blocked')), findsOneWidget);
+    expect(find.byKey(const Key('kid.lockSetup.ios.named')), findsOneWidget);
   });
 
   testWidgets('a finished iPad setup leaves only the parent link', (tester) async {

@@ -20,6 +20,12 @@ public record AppReport(string Package, string? Label, int Seconds);
 
 public record AppsReportRequest(IReadOnlyList<AppReport>? Apps);
 
+/// <param name="Id">The device's own id for the app (it never learns the bundle id).</param>
+/// <param name="Rule">Only when a parent just decided it on the device; otherwise the parents' last choice stays.</param>
+public record NamedAppReport(string Id, string Label, int Seconds, string? Rule = null);
+
+public record NamedAppsRequest(IReadOnlyList<NamedAppReport>? Apps);
+
 /// <summary>What the device enforces for one app (only apps that are not simply allowed).</summary>
 public record AppRuleDto(string Package, string Rule);
 
@@ -49,6 +55,21 @@ public class AppsReportRequestValidator : AbstractValidator<AppsReportRequest>
     }
 }
 
+public class NamedAppsRequestValidator : AbstractValidator<NamedAppsRequest>
+{
+    public NamedAppsRequestValidator()
+    {
+        RuleFor(x => x.Apps).NotNull().Must(a => a!.Count <= ChildApp.MaxNamed);
+        RuleForEach(x => x.Apps).ChildRules(a =>
+        {
+            a.RuleFor(x => x.Id).NotEmpty().MaximumLength(ChildApp.MaxNamedIdLength).Matches("^[A-Za-z0-9]+$");
+            a.RuleFor(x => x.Label).NotEmpty().MaximumLength(200);
+            a.RuleFor(x => x.Seconds).InclusiveBetween(0, 24 * 3600);
+            a.RuleFor(x => x.Rule).IsEnumName(typeof(AppRule), caseSensitive: false).When(x => x.Rule is not null);
+        });
+    }
+}
+
 public class AppRuleRequestValidator : AbstractValidator<AppRuleRequest>
 {
     public AppRuleRequestValidator() => RuleFor(x => x.Rule).NotEmpty().IsEnumName(typeof(AppRule), caseSensitive: false);
@@ -72,11 +93,13 @@ public class ChildAppService(HallyDbContext db, NotificationPublisher publisher,
         var tz = await db.Families.AsNoTracking().Where(f => f.Id == familyId).Select(f => f.TimeZoneId).FirstAsync(ct);
         var now = clock.GetUtcNow();
         var today = FamilyTimeZone.LocalDate(now, tz);
-        var apps = await db.ChildApps.Where(a => a.ChildId == childId).ToListAsync(ct);
+        // An iPad's named apps (ReportNamedAsync) are not this device's.
+        var apps = await db.ChildApps.Where(a => a.ChildId == childId && !a.Package.StartsWith(ChildApp.IosPrefix)).ToListAsync(ct);
         var first = apps.Count == 0;
         // Plus: a new install stays closed until a parent decides. Free: it opens like the apps found at pairing.
         var strict = (await entitlements.CurrentLimitsAsync(familyId, ct)).StrictDeviceControl;
         var reported = reports.Where(r => !string.IsNullOrWhiteSpace(r.Package))
+            .Where(r => !r.Package.Trim().StartsWith(ChildApp.IosPrefix, StringComparison.Ordinal))
             .GroupBy(r => r.Package.Trim()).Select(g => g.First()).ToList();
         var added = new List<ChildApp>();
         foreach (var r in reported)
@@ -123,8 +146,67 @@ public class ChildAppService(HallyDbContext db, NotificationPublisher publisher,
         return await RulesAsync(childId, apps, ct);
     }
 
+    /// <summary>
+    /// The apps a parent picked and named on this iPad or iPhone: the whole list each time, so an app taken off there
+    /// leaves the parents' list too. The parent chose them, so nothing waits for a decision and nobody is notified.
+    /// Returns this device's rules by its own ids.
+    /// </summary>
+    public async Task<ChildAppsRulesDto> ReportNamedAsync(Guid familyId, Guid childId, Guid deviceId, IReadOnlyList<NamedAppReport> reports, CancellationToken ct)
+    {
+        var tz = await db.Families.AsNoTracking().Where(f => f.Id == familyId).Select(f => f.TimeZoneId).FirstAsync(ct);
+        var now = clock.GetUtcNow();
+        var today = FamilyTimeZone.LocalDate(now, tz);
+        var prefix = ChildApp.IosDevicePrefix(deviceId);
+        var apps = await db.ChildApps.Where(a => a.ChildId == childId && a.Package.StartsWith(prefix)).ToListAsync(ct);
+        var reported = reports.GroupBy(r => prefix + r.Id).ToDictionary(g => g.Key, g => g.First());
+        foreach (var (package, r) in reported)
+        {
+            var app = apps.FirstOrDefault(a => a.Package == package);
+            if (app is null)
+            {
+                app = new ChildApp(familyId, childId, package, r.Label, firstReport: true, now);
+                db.ChildApps.Add(app);
+                apps.Add(app);
+            }
+
+            if (r.Rule is not null)
+            {
+                app.Decide(Enum.Parse<AppRule>(r.Rule, true));
+            }
+
+            app.Seen(r.Label, today, r.Seconds, now);
+        }
+
+        foreach (var gone in apps.Where(a => !reported.ContainsKey(a.Package)).ToList())
+        {
+            db.ChildApps.Remove(gone);
+            apps.Remove(gone);
+        }
+
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            // The app and its extension reported at the same moment; the other report settled it.
+            db.ChangeTracker.Clear();
+            apps = await db.ChildApps.AsNoTracking().Where(a => a.ChildId == childId && a.Package.StartsWith(prefix)).ToListAsync(ct);
+        }
+
+        var rules = await RulesAsync(childId, apps, ct);
+        return rules with { Rules = rules.Rules.Select(r => r with { Package = r.Package[prefix.Length..] }).ToList() };
+    }
+
+    /// <summary>An unpaired iPad's named apps leave the parents' list.</summary>
+    public Task ForgetDeviceAsync(Guid childId, Guid deviceId, CancellationToken ct)
+    {
+        var prefix = ChildApp.IosDevicePrefix(deviceId);
+        return db.ChildApps.Where(a => a.ChildId == childId && a.Package.StartsWith(prefix)).ExecuteDeleteAsync(ct);
+    }
+
     public async Task<ChildAppsRulesDto> RulesAsync(Guid childId, CancellationToken ct) =>
-        await RulesAsync(childId, await db.ChildApps.AsNoTracking().Where(a => a.ChildId == childId).ToListAsync(ct), ct);
+        await RulesAsync(childId, await db.ChildApps.AsNoTracking().Where(a => a.ChildId == childId && !a.Package.StartsWith(ChildApp.IosPrefix)).ToListAsync(ct), ct);
 
     private async Task<ChildAppsRulesDto> RulesAsync(Guid childId, IEnumerable<ChildApp> apps, CancellationToken ct)
     {
@@ -232,6 +314,11 @@ public class ChildDeviceAppsController(ChildAppService apps, AskService asks) : 
     [HttpPost]
     public Task<ChildAppsRulesDto> Report(AppsReportRequest request, CancellationToken ct) =>
         apps.ReportAsync(User.ChildFamilyId(), User.ChildId(), request.Apps!, ct);
+
+    /// <summary>iPad/iPhone: the apps a parent picked and named there, with today's time in each.</summary>
+    [HttpPost("named")]
+    public Task<ChildAppsRulesDto> ReportNamed(NamedAppsRequest request, CancellationToken ct) =>
+        apps.ReportNamedAsync(User.ChildFamilyId(), User.ChildId(), User.ChildDeviceId(), request.Apps!, ct);
 
     [HttpGet]
     public Task<ChildAppsRulesDto> Rules(CancellationToken ct) => apps.RulesAsync(User.ChildId(), ct);

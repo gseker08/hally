@@ -187,9 +187,10 @@ public class FcmPushSender(HttpClient http, IOptions<PushOptions> options, ILogg
     /// reminder on the lock screen (same collapse id), so a dose the other parent gave does not stay open.</summary>
     private static object? Apns(PushMessage message)
     {
-        if (message.Data.GetValueOrDefault("kind") == "CallMissed")
+        if (message.Data.GetValueOrDefault("kind") is "CallMissed" or "ChildScreen")
         {
-            // Also wakes the app (content-available), so an iPhone stops ringing on its call screen (CallKit) at once.
+            // Also wakes the app (content-available), so an iPhone stops ringing on its call screen (CallKit) at once,
+            // and a child's iPad applies the new limit or closed app without opening Hally.
             return new
             {
                 payload = new Dictionary<string, object>

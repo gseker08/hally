@@ -32,6 +32,16 @@ public class FcmMessageTests
     }
 
     [Fact]
+    public void A_changed_limit_or_app_wakes_the_childs_ipad()
+    {
+        var m = JsonSerializer.SerializeToElement(FcmPushSender.BuildMessage("tok",
+            new PushMessage("YouTube kapandı", "b", new Dictionary<string, string> { ["kind"] = "ChildScreen" })));
+        var aps = m.GetProperty("apns").GetProperty("payload").GetProperty("aps");
+        aps.GetProperty("content-available").GetInt32().Should().Be(1);
+        aps.GetProperty("sound").GetString().Should().Be("default");
+    }
+
+    [Fact]
     public void Chat_messages_ring_on_the_messages_channel()
     {
         var m = JsonSerializer.SerializeToElement(FcmPushSender.BuildMessage("tok",

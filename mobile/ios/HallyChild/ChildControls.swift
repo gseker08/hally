@@ -11,7 +11,8 @@ import ManagedSettings
 /// - the parents' daily limit, bedtime and "locked" from `POST /api/v1/child/screen`,
 /// - the site rules from `GET /api/v1/child/apps`,
 /// - three app selections a parent made on this device in Apple's picker (tokens only, Hally never sees app names):
-///   apps that count, apps that stay open when the time is up, apps that are always closed.
+///   apps that count, apps that stay open when the time is up, apps that are always closed,
+/// - the apps a parent named here ([NamedApp]), so their own phone can show the time in each and open or close it.
 @available(iOS 16.0, *)
 enum ChildControls {
     static let group = "group.app.hally"
@@ -32,6 +33,21 @@ enum ChildControls {
         /// Apps that are always closed.
         case blocked
     }
+
+    /// An app a parent picked and typed a name for. `id` is Hally's own; the token only means something on this device.
+    struct NamedApp: Codable, Identifiable {
+        var id: String
+        var label: String
+        var token: ApplicationToken
+        /// A parent chose the rule here (or the device was paired again) and the server hasn't heard it yet.
+        var tellRule = true
+    }
+
+    /// As many as the server takes (ChildApp.MaxNamed); each one runs its own schedule and Apple allows 20.
+    static let maxNamed = 15
+    private static let namedActivityPrefix = "hally.app."
+    /// Minutes at which a named app's time moves on the parents' phone.
+    private static let namedMarks = [1, 5, 10, 15, 20, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300]
 
     static var defaults: UserDefaults { UserDefaults(suiteName: group) ?? .standard }
 
@@ -106,6 +122,8 @@ enum ChildControls {
         defaults.set(today(), forKey: "child.usedDay")
         defaults.set(0, forKey: "child.used")
         defaults.set(0, forKey: "child.countBase")
+        defaults.removeObject(forKey: "child.namedUsed")
+        defaults.removeObject(forKey: "child.namedBase")
         serverLocked = false
     }
 
@@ -126,6 +144,90 @@ enum ChildControls {
     static func save(_ selection: FamilyActivitySelection, for pick: Pick) {
         if let data = try? JSONEncoder().encode(selection) {
             defaults.set(data, forKey: "child.pick.\(pick.rawValue)")
+        }
+    }
+
+    /// A parent saved a pick on this device: named apps it opened, closed or freed tell the server.
+    static func savePick(_ selection: FamilyActivitySelection, for pick: Pick) {
+        let before = named.map(rule(of:))
+        save(selection, for: pick)
+        var apps = named
+        for i in apps.indices where rule(of: apps[i]) != before[i] { apps[i].tellRule = true }
+        named = apps
+    }
+
+    // MARK: - Named apps (the parents' "Uygulamalar" list)
+
+    static var named: [NamedApp] {
+        get {
+            guard let data = defaults.data(forKey: "child.named") else { return [] }
+            return (try? JSONDecoder().decode([NamedApp].self, from: data)) ?? []
+        }
+        set {
+            defaults.set(try? JSONEncoder().encode(newValue), forKey: "child.named")
+            // Also when the last one was taken off: the server must hear the empty list.
+            defaults.set(true, forKey: "child.namedReport")
+        }
+    }
+
+    /// The picks on this device are the one place a rule lives; the parents' choice on their phone is written into them.
+    static func rule(of app: NamedApp) -> String {
+        if selection(.blocked).applicationTokens.contains(app.token) { return "Blocked" }
+        return selection(.free).applicationTokens.contains(app.token) ? "Free" : "Allowed"
+    }
+
+    private static func setRule(_ rule: String, of app: NamedApp) {
+        for (pick, name) in [(Pick.blocked, "Blocked"), (Pick.free, "Free")] {
+            var s = selection(pick)
+            let has = s.applicationTokens.contains(app.token)
+            guard has != (rule == name) else { continue }
+            if has { s.applicationTokens.remove(app.token) } else { s.applicationTokens.insert(app.token) }
+            save(s, for: pick)
+        }
+    }
+
+    private static func namedMinutes(_ key: String) -> [String: Int] {
+        defaults.dictionary(forKey: key) as? [String: Int] ?? [:]
+    }
+
+    static func usedMinutes(of app: NamedApp) -> Int {
+        defaults.string(forKey: "child.usedDay") == today() ? namedMinutes("child.namedUsed")[app.id] ?? 0 : 0
+    }
+
+    /// Records an event of a named app's own schedule; false when the event belongs to the daily one.
+    static func recordNamed(_ event: DeviceActivityEvent.Name, activity: DeviceActivityName) -> Bool {
+        guard activity.rawValue.hasPrefix(namedActivityPrefix) else { return false }
+        guard let mark = Int(event.rawValue.dropFirst()) else { return true }
+        startDayIfNew()
+        let id = String(activity.rawValue.dropFirst(namedActivityPrefix.count))
+        var used = namedMinutes("child.namedUsed")
+        used[id] = max(used[id] ?? 0, mark + (namedMinutes("child.namedBase")[id] ?? 0))
+        defaults.set(used, forKey: "child.namedUsed")
+        return true
+    }
+
+    /// One schedule per named app. Those already running stay, so their count goes on.
+    static func monitorNamed() {
+        let center = DeviceActivityCenter()
+        let running = center.activities.filter { $0.rawValue.hasPrefix(namedActivityPrefix) }
+        let wanted = enabled ? named : []
+        let gone = running.filter { a in !wanted.contains { namedActivityPrefix + $0.id == a.rawValue } }
+        if !gone.isEmpty { center.stopMonitoring(gone) }
+        startDayIfNew()
+        for app in wanted {
+            let name = DeviceActivityName(namedActivityPrefix + app.id)
+            guard !running.contains(name) else { continue }
+            var base = namedMinutes("child.namedBase")
+            if #available(iOS 17.4, *) { base[app.id] = 0 } else { base[app.id] = usedMinutes(of: app) }
+            defaults.set(base, forKey: "child.namedBase")
+            var events: [DeviceActivityEvent.Name: DeviceActivityEvent] = [:]
+            for m in namedMarks { events[DeviceActivityEvent.Name("m\(m)")] = event([app.token], minutes: m) }
+            do {
+                try center.startMonitoring(name, during: wholeDay, events: events)
+            } catch {
+                // The next sync tries again.
+                NSLog("Hally child lock: a named app is not counted: \(error)")
+            }
         }
     }
 
@@ -219,28 +321,32 @@ enum ChildControls {
         if limitMinutes > base { marks.insert(limitMinutes - base) }
         var events: [DeviceActivityEvent.Name: DeviceActivityEvent] = [:]
         for m in marks {
-            let threshold = DateComponents(hour: m / 60, minute: m % 60)
-            let event: DeviceActivityEvent
-            if #available(iOS 17.4, *) {
-                // Counts today's minutes from midnight even when the schedule starts later in the day.
-                event = DeviceActivityEvent(applications: apps, categories: categories,
-                                            webDomains: counted.webDomainTokens, threshold: threshold, includesPastActivity: true)
-            } else {
-                event = DeviceActivityEvent(applications: apps, categories: categories,
-                                            webDomains: counted.webDomainTokens, threshold: threshold)
-            }
-            events[DeviceActivityEvent.Name("m\(m)")] = event
+            events[DeviceActivityEvent.Name("m\(m)")] = event(apps, categories: categories, webDomains: counted.webDomainTokens, minutes: m)
         }
-        let day = DeviceActivitySchedule(intervalStart: DateComponents(hour: 0, minute: 0),
-                                         intervalEnd: DateComponents(hour: 23, minute: 59, second: 59), repeats: true)
         do {
-            try center.startMonitoring(activity, during: day, events: events)
+            try center.startMonitoring(activity, during: wholeDay, events: events)
             monitoredLimit = limitMinutes
         } catch {
             // The next sync (a minute later while Hally is open) tries again.
             monitoredLimit = Int.min
             NSLog("Hally child lock: counting did not start: \(error)")
         }
+    }
+
+    private static var wholeDay: DeviceActivitySchedule {
+        DeviceActivitySchedule(intervalStart: DateComponents(hour: 0, minute: 0),
+                               intervalEnd: DateComponents(hour: 23, minute: 59, second: 59), repeats: true)
+    }
+
+    private static func event(_ apps: Set<ApplicationToken>, categories: Set<ActivityCategoryToken> = [],
+                              webDomains: Set<WebDomainToken> = [], minutes: Int) -> DeviceActivityEvent {
+        let threshold = DateComponents(hour: minutes / 60, minute: minutes % 60)
+        if #available(iOS 17.4, *) {
+            // Counts today's minutes from midnight even when the schedule starts later in the day.
+            return DeviceActivityEvent(applications: apps, categories: categories, webDomains: webDomains,
+                                       threshold: threshold, includesPastActivity: true)
+        }
+        return DeviceActivityEvent(applications: apps, categories: categories, webDomains: webDomains, threshold: threshold)
     }
 
     /// Today's minutes when an event fires ("m25" → 25, plus what was used before the schedule was restarted).
@@ -289,18 +395,65 @@ enum ChildControls {
                 lockPaused = body["lockPaused"] as? Bool ?? false
             }
         }
-        if let r = request("/api/v1/child/apps", method: "GET"), case let (200, body?) = await send(r),
-           let w = body["web"] as? [String: Any] {
+        var body = await reportNamed()
+        if body == nil, let r = request("/api/v1/child/apps", method: "GET"), case let (200, answer?) = await send(r) { body = answer }
+        if let w = body?["web"] as? [String: Any] {
             web = WebRules(safe: w["safe"] as? Bool ?? true, allowListOnly: w["allowListOnly"] as? Bool ?? false,
                            blocked: w["blocked"] as? [String] ?? [], allowed: w["allowed"] as? [String] ?? [])
         }
         if monitoredLimit != limitMinutes { startMonitoring() }
+        monitorNamed()
         apply()
+    }
+
+    /// Sends the named apps with today's time in each and takes the parents' Açık / Kapalı / Serbest for them. The
+    /// answer carries the site rules too; nil when there is nothing to report or the server didn't take it.
+    private static func reportNamed() async -> [String: Any]? {
+        let apps = named
+        guard !apps.isEmpty || defaults.bool(forKey: "child.namedReport") else { return nil }
+        let sent = apps.map(rule(of:))
+        let list: [[String: Any]] = zip(apps, sent).map { app, rule in
+            var item: [String: Any] = ["id": app.id, "label": app.label, "seconds": usedMinutes(of: app) * 60]
+            if app.tellRule { item["rule"] = rule }
+            return item
+        }
+        guard let r = request("/api/v1/child/apps/named", method: "POST", body: ["apps": list]),
+              case let (200, body?) = await send(r) else { return nil }
+        var answer: [String: String] = [:]
+        for r in body["rules"] as? [[String: Any]] ?? [] {
+            if let id = r["package"] as? String { answer[id] = r["rule"] as? String }
+        }
+        // A pick or name saved on the device while the request was under way wins; the next report tells it.
+        var now = named
+        guard now.map(\.id) == apps.map(\.id) else { return body }
+        var freeChanged = false
+        for (i, app) in apps.enumerated() where rule(of: now[i]) == sent[i] {
+            let rule = answer[app.id] ?? "Allowed"
+            if rule != sent[i] {
+                setRule(rule, of: app)
+                freeChanged = freeChanged || rule == "Free" || sent[i] == "Free"
+            }
+            now[i].tellRule = false
+        }
+        named = now
+        defaults.set(false, forKey: "child.namedReport")
+        // "Serbest" apps leave the count.
+        if freeChanged { startMonitoring() }
+        return body
+    }
+
+    /// Pairing: a new token is a new device for the server, which then has to hear every rule again.
+    static func start(token newToken: String?, baseUrl url: String?) {
+        if token != newToken { named = named.map { app in var a = app; a.tellRule = true; return a } }
+        token = newToken
+        baseUrl = url
+        enabled = true
     }
 
     static func stop() {
         enabled = false
         token = nil
+        monitorNamed()
         DeviceActivityCenter().stopMonitoring([activity])
         store.clearAllSettings()
     }
