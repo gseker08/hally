@@ -11,7 +11,7 @@ import '../calls/call_controller.dart';
 import '../family/children.dart';
 import '../family/family_repository.dart';
 import '../elder/elder.dart' show personName;
-import '../kids/kids_screen.dart' show kidsSelectedProvider;
+import '../kids/kids_screen.dart' show openChildPage;
 import '../planning/planning_repository.dart';
 import '../setup/focus.dart';
 import '../shopping/shopping_repository.dart';
@@ -306,8 +306,7 @@ class CaregiverBento extends ConsumerWidget {
           line: share(c).describe(l10n),
           background: HallyColors.softOf(childColor(c.color), b),
           onTap: () {
-            ref.read(kidsSelectedProvider.notifier).state = c.id;
-            context.go('/kids');
+            openChildPage(context, ref, c.id);
           },
         ),
       if (children.isNotEmpty)
