@@ -45,12 +45,34 @@ String feedingSummary(AppLocalizations l10n, FeedingEntry e, {required String la
       _ => '${l10n.feedingSolid} · ${e.food}',
     };
 
+const feedingKinds = ['Breast', 'Bottle', 'Solid'];
+
+/// Which feeding buttons fit a child's age. Babies with a birth date (added with "Bebek doğdu") get exact months:
+/// no "Ek gıda" before 4 months, nothing from 3 years on. Otherwise the birth year gives an approximate age and
+/// children older than 3 get nothing; no birth year at all shows everything, like the Kids tab.
+List<String> feedingKindsFor(ChildProfile c, DateTime now) {
+  final born = c.bornOn;
+  if (born != null) {
+    final months = (now.year - born.year) * 12 + now.month - born.month - (now.day < born.day ? 1 : 0);
+    if (months >= 36) return const [];
+    return months < 4 ? const ['Breast', 'Bottle'] : feedingKinds;
+  }
+  final year = c.birthYear;
+  if (year != null && now.year - year > 3) return const [];
+  return feedingKinds;
+}
+
+String feedingKindLabel(AppLocalizations l10n, String kind) => switch (kind) {
+      'Breast' => l10n.feedingBreast,
+      'Bottle' => l10n.feedingBottle,
+      _ => l10n.feedingSolid,
+    };
+
 IconData feedingIcon(String kind) => switch (kind) {
       'Breast' => HallyIcons.heart,
       'Bottle' => HallyIcons.drop,
       _ => HallyIcons.forkKnife,
     };
-
 
 /// Last feed and today's totals for every child, with quick add buttons. Tapping a child opens the last three days.
 class FeedingScreen extends ConsumerStatefulWidget {
@@ -63,14 +85,17 @@ class FeedingScreen extends ConsumerStatefulWidget {
 class _FeedingScreenState extends ConsumerState<FeedingScreen> {
   late final Timer _tick = Timer.periodic(const Duration(seconds: 30), (_) => setState(() {}));
 
+  /// "Yine de göster": older children too, with every button (a wrong birth year shouldn't lock anyone out).
+  bool _showAll = false;
+
   @override
   void dispose() {
     _tick.cancel();
     super.dispose();
   }
 
-  Future<void> _add(String familyId, String childId, String kind, String? nextSide) async {
-    if (await showAddFeedingSheet(context, familyId: familyId, childId: childId, kind: kind, nextSide: nextSide) == true) {
+  Future<void> _add(String familyId, String childId, String kind, String? nextSide, List<String> kinds) async {
+    if (await showAddFeedingSheet(context, familyId: familyId, childId: childId, kind: kind, nextSide: nextSide, kinds: kinds) == true) {
       ref.invalidate(feedingStatusProvider(familyId));
     }
   }
@@ -81,14 +106,23 @@ class _FeedingScreenState extends ConsumerState<FeedingScreen> {
     final theme = Theme.of(context);
     final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
     if (familyId == null) return const Scaffold(body: HallyLoading());
-    final children = watchChildren(ref, familyId);
+    final allChildren = watchChildren(ref, familyId);
     final status = ref.watch(feedingStatusProvider(familyId));
     final now = DateTime.now();
     final lang = langOf(context);
+    List<String> kindsOf(ChildProfile c) => _showAll ? feedingKinds : feedingKindsFor(c, now);
+    final children = [
+      for (final c in allChildren)
+        if (kindsOf(c).isNotEmpty) c
+    ];
+    final hidden = [
+      for (final c in allChildren)
+        if (kindsOf(c).isEmpty) c
+    ];
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.feedingTitle)),
-      body: children.isEmpty
+      body: allChildren.isEmpty
           ? HallyEmptyState(icon: HallyIcons.forkKnife, title: l10n.feedingTitle, body: l10n.feedingNoChildren)
           : status.when(
               loading: () => const HallyLoading(),
@@ -102,11 +136,13 @@ class _FeedingScreenState extends ConsumerState<FeedingScreen> {
                       Builder(builder: (context) {
                         final s = byChild[c.id];
                         final last = s?.last;
+                        final kinds = kindsOf(c);
                         return Card(
                           child: InkWell(
                             key: Key('feeding.child.${c.id}'),
                             borderRadius: BorderRadius.circular(HallyRadius.lg),
-                            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => FeedingHistoryScreen(familyId: familyId, child: c))),
+                            onTap: () =>
+                                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => FeedingHistoryScreen(familyId: familyId, child: c))),
                             child: Padding(
                               padding: const EdgeInsets.all(HallySpace.md),
                               child: Column(
@@ -136,7 +172,9 @@ class _FeedingScreenState extends ConsumerState<FeedingScreen> {
                                               ),
                                             if (s?.nextSide != null)
                                               Text(l10n.feedingNextSide(feedingSideLabel(l10n, s!.nextSide)),
-                                                  key: Key('feeding.next.${c.id}'), style: theme.textTheme.bodySmall?.copyWith(color: HallyColors.accent(HallyColors.mintDeep, theme.brightness))),
+                                                  key: Key('feeding.next.${c.id}'),
+                                                  style:
+                                                      theme.textTheme.bodySmall?.copyWith(color: HallyColors.accent(HallyColors.mintDeep, theme.brightness))),
                                           ],
                                         ),
                                       ),
@@ -147,13 +185,13 @@ class _FeedingScreenState extends ConsumerState<FeedingScreen> {
                                     spacing: HallySpace.sm,
                                     runSpacing: HallySpace.xs,
                                     children: [
-                                      for (final (kind, label) in [('Breast', l10n.feedingBreast), ('Bottle', l10n.feedingBottle), ('Solid', l10n.feedingSolid)])
+                                      for (final kind in kinds)
                                         OutlinedButton.icon(
                                           key: Key('feeding.add.$kind.${c.id}'),
                                           style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
-                                          onPressed: s == null ? null : () => _add(familyId, c.id, kind, s.nextSide),
+                                          onPressed: s == null ? null : () => _add(familyId, c.id, kind, s.nextSide, kinds),
                                           icon: Icon(feedingIcon(kind), size: 18),
-                                          label: Text(label),
+                                          label: Text(feedingKindLabel(l10n, kind)),
                                         ),
                                     ],
                                   ),
@@ -163,10 +201,52 @@ class _FeedingScreenState extends ConsumerState<FeedingScreen> {
                           ),
                         );
                       }),
+                    if (hidden.isNotEmpty) _HiddenNote(names: [for (final c in hidden) c.firstName], onShowAll: () => setState(() => _showAll = true)),
                   ],
                 ),
               ),
             ),
+    );
+  }
+}
+
+/// "Ela ve Öykü 3 yaşından büyük…" under the list (or alone when nobody fits), with "Yine de göster".
+class _HiddenNote extends StatelessWidget {
+  const _HiddenNote({required this.names, required this.onShowAll});
+
+  final List<String> names;
+  final VoidCallback onShowAll;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final who = names.length == 1 ? names.first : l10n.feedingNamesAnd(names.sublist(0, names.length - 1).join(', '), names.last);
+    return Padding(
+      key: const Key('feeding.hidden'),
+      padding: const EdgeInsets.fromLTRB(HallySpace.sm, HallySpace.md, HallySpace.sm, HallySpace.sm),
+      child: Column(
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(HallyIcons.info, size: 18, color: muted),
+              const SizedBox(width: HallySpace.sm),
+              Expanded(child: Text(l10n.feedingHiddenOlder(names.length, who), style: theme.textTheme.bodySmall?.copyWith(color: muted))),
+            ],
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              key: const Key('feeding.showAll'),
+              style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
+              onPressed: onShowAll,
+              child: Text(l10n.feedingShowAnyway),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -191,7 +271,10 @@ class FeedingHistoryScreen extends ConsumerWidget {
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('feeding.add'),
         onPressed: () async {
-          if (await showAddFeedingSheet(context, familyId: familyId, childId: child.id, kind: 'Bottle') == true) ref.invalidate(feedingHistoryProvider(key));
+          final kinds = feedingKindsFor(child, DateTime.now());
+          if (await showAddFeedingSheet(context, familyId: familyId, childId: child.id, kind: 'Bottle', kinds: kinds.isEmpty ? feedingKinds : kinds) == true) {
+            ref.invalidate(feedingHistoryProvider(key));
+          }
         },
         icon: const Icon(HallyIcons.plus),
         label: Text(l10n.feedingAdd),
@@ -247,29 +330,33 @@ class FeedingHistoryScreen extends ConsumerWidget {
 }
 
 /// Add a feed: kind, then side and minutes, millilitres, or what was eaten; the time defaults to now.
-Future<bool?> showAddFeedingSheet(BuildContext context, {required String familyId, required String childId, required String kind, String? nextSide}) =>
+/// [kinds] are the choices that fit the child's age (see [feedingKindsFor]).
+Future<bool?> showAddFeedingSheet(BuildContext context,
+        {required String familyId, required String childId, required String kind, String? nextSide, List<String> kinds = feedingKinds}) =>
     showModalBottomSheet<bool>(
       context: context,
       useRootNavigator: true,
       showDragHandle: true,
       isScrollControlled: true,
-      builder: (sheetContext) => withSheetClose(sheetContext, _AddFeedingSheet(familyId: familyId, childId: childId, kind: kind, nextSide: nextSide)),
+      builder: (sheetContext) =>
+          withSheetClose(sheetContext, _AddFeedingSheet(familyId: familyId, childId: childId, kind: kind, nextSide: nextSide, kinds: kinds)),
     );
 
 class _AddFeedingSheet extends ConsumerStatefulWidget {
-  const _AddFeedingSheet({required this.familyId, required this.childId, required this.kind, this.nextSide});
+  const _AddFeedingSheet({required this.familyId, required this.childId, required this.kind, this.nextSide, this.kinds = feedingKinds});
 
   final String familyId;
   final String childId;
   final String kind;
   final String? nextSide;
+  final List<String> kinds;
 
   @override
   ConsumerState<_AddFeedingSheet> createState() => _AddFeedingSheetState();
 }
 
 class _AddFeedingSheetState extends ConsumerState<_AddFeedingSheet> {
-  late String _kind = widget.kind;
+  late String _kind = widget.kinds.contains(widget.kind) ? widget.kind : widget.kinds.first;
   late String _side = widget.nextSide ?? 'Left';
   int _minutes = 15;
   int _ml = 120;
@@ -330,7 +417,8 @@ class _AddFeedingSheetState extends ConsumerState<_AddFeedingSheet> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           IconButton.filledTonal(key: Key('feeding.$key.minus'), onPressed: minus, icon: const Icon(HallyIcons.minus)),
-          SizedBox(width: 110, child: Text(value, key: Key('feeding.$key.value'), textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall)),
+          SizedBox(
+              width: 110, child: Text(value, key: Key('feeding.$key.value'), textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall)),
           IconButton.filledTonal(key: Key('feeding.$key.plus'), onPressed: plus, icon: const Icon(HallyIcons.plus)),
         ],
       );
@@ -352,9 +440,7 @@ class _AddFeedingSheetState extends ConsumerState<_AddFeedingSheet> {
             key: const Key('feeding.kind'),
             showSelectedIcon: false,
             segments: [
-              ButtonSegment(value: 'Breast', label: HallySegmentLabel(l10n.feedingBreast), icon: Icon(feedingIcon('Breast'))),
-              ButtonSegment(value: 'Bottle', label: HallySegmentLabel(l10n.feedingBottle), icon: Icon(feedingIcon('Bottle'))),
-              ButtonSegment(value: 'Solid', label: HallySegmentLabel(l10n.feedingSolid), icon: Icon(feedingIcon('Solid'))),
+              for (final k in widget.kinds) ButtonSegment(value: k, label: HallySegmentLabel(feedingKindLabel(l10n, k)), icon: Icon(feedingIcon(k))),
             ],
             selected: {_kind},
             onSelectionChanged: (v) => setState(() => _kind = v.first),

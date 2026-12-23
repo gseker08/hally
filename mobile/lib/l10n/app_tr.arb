@@ -1139,6 +1139,29 @@
   "feedingFoodRequired": "Ne yediğini yazın.",
   "feedingTime": "Saat",
   "feedingNow": "Şimdi",
+  "feedingHiddenOlder": "{count, plural, =1{{who} 3 yaşından büyük olduğu için burada görünmüyor.} other{{who} 3 yaşından büyük oldukları için burada görünmüyor.}}",
+  "@feedingHiddenOlder": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "feedingNamesAnd": "{first} ve {last}",
+  "@feedingNamesAnd": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "feedingShowAnyway": "Yine de göster",
   "studyTitle": "Ödev ve okuma",
   "studyBody": "Ödev/okuma sayacı, günlük en az hedef ve seri",
   "studyNoChildren": "Ödev ve okuma takibi için Aile sekmesinden çocuk ekleyin.",
