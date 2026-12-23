@@ -24,8 +24,8 @@ class HallyActivityMonitor: DeviceActivityMonitor {
             syncNow()
             return
         }
-        guard let minutes = ChildControls.usedMinutes(at: event) else { return }
-        ChildControls.recordUsed(minutes)
+        // A restarted schedule sends its past events again; only a higher count matters.
+        guard ChildControls.recordUsed(at: event) else { return }
         // Close at once, before asking the server (which can be slow or offline).
         ChildControls.apply()
         syncNow()

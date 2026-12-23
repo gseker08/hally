@@ -7,6 +7,9 @@ import 'package:flutter_riverpod/legacy.dart';
 
 import '../../core/config/app_config.dart';
 
+/// The iPad's lock right now: closed at the limit or for the night, open until the limit, or why it won't close.
+enum IosLockState { up, bedtime, open, noLimit, paused, notCounting }
+
 /// What the child lock needs and whether it runs: Android (`ChildLock.kt`) or iPad/iPhone (Apple's Screen Time API,
 /// `ios/Runner/ChildLockChannel.swift`).
 class ChildLockStatus {
@@ -19,7 +22,9 @@ class ChildLockStatus {
     this.admin = false,
     this.ios = false,
     this.authorized = false,
-    this.counted = 0,
+    this.state = IosLockState.open,
+    this.usedMinutes = 0,
+    this.limitMinutes = 0,
     this.free = 0,
     this.blocked = 0,
     this.named = 0,
@@ -35,8 +40,12 @@ class ChildLockStatus {
   /// iOS: a parent approved Hally's Screen Time access (Family Sharing).
   final bool authorized;
 
-  /// iOS: apps or categories picked in Apple's picker (that count / stay open when the time is up / are always closed).
-  final int counted;
+  /// iOS: what the lock does right now, with today's minutes.
+  final IosLockState state;
+  final int usedMinutes;
+  final int limitMinutes;
+
+  /// iOS: apps or categories picked in Apple's picker (that stay open when the time is up / are always closed).
   final int free;
   final int blocked;
 
@@ -55,8 +64,9 @@ class ChildLockStatus {
   /// The uninstall protection (device admin) is on.
   final bool admin;
 
-  /// The two permissions the time lock and app control need (iOS: the Screen Time access and the apps that count).
-  bool get ready => ios ? authorized && counted > 0 : usageAccess && overlay;
+  /// The two permissions the time lock and app control need (iOS: the Screen Time access; everything then counts and
+  /// closes without picking).
+  bool get ready => ios ? authorized : usageAccess && overlay;
 
   /// Everything on: the setup card goes away.
   bool get complete => ios ? ready && running : ready && web && admin;
@@ -96,7 +106,9 @@ class ChildLockController {
       admin: flag('admin'),
       ios: flag('ios'),
       authorized: flag('authorized'),
-      counted: count('counted'),
+      state: IosLockState.values.firstWhere((v) => v.name == s['state'], orElse: () => IosLockState.open),
+      usedMinutes: count('used'),
+      limitMinutes: count('limit'),
       free: count('free'),
       blocked: count('blocked'),
       named: count('named'),
@@ -108,7 +120,7 @@ class ChildLockController {
   /// `notChild` when the device isn't signed in with a child account in Family Sharing, `denied` when cancelled.
   Future<void> authorize() => _channel.invokeMethod<void>('authorize');
 
-  /// iOS: opens Apple's app picker for `counted`, `free` or `blocked`, or with `named` the list of apps the parent
+  /// iOS: opens Apple's app picker for `free` or `blocked`, or with `named` the list of apps the parent
   /// names for their phone; true when the parent saved. Throws
   /// [PlatformException] `needsApproval` unless a parent approved a moment ago (with their Apple ID here, or [askPicks]).
   Future<bool> pick(String kind, String token) async =>

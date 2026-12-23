@@ -11,22 +11,26 @@ import ManagedSettings
 /// - the parents' daily limit, bedtime and "locked" from `POST /api/v1/child/screen`,
 /// - the site rules from `GET /api/v1/child/apps`,
 /// - three app selections a parent made on this device in Apple's picker (tokens only, Hally never sees app names):
-///   apps that count, apps that stay open when the time is up, apps that are always closed,
+///   apps that stay open when the time is up and apps that are always closed (both optional; everything else counts and
+///   closes),
 /// - the apps a parent named here ([NamedApp]), so their own phone can show the time in each and open or close it.
 @available(iOS 16.0, *)
 enum ChildControls {
     static let group = "group.app.hally"
     static let store = ManagedSettingsStore(named: ManagedSettingsStore.Name("hally.child"))
     static let activity = DeviceActivityName("hally.daily")
-    /// Minutes between two "used so far" events; the ring on the child's screen moves in these steps.
-    static let step = 5
-    /// Events up to this many minutes a day (Apple keeps the number of events per schedule small).
-    static let countUpTo = 8 * 60
+    /// Minutes of use that send an event; the ring on the child's screen moves in these steps.
+    private static let countMarks = Array(stride(from: 5, through: 120, by: 5)) + Array(stride(from: 135, through: 480, by: 15))
+    /// Always-open apps a parent may pick. Apple takes 50 exceptions; far fewer keeps "everything" from being picked here.
+    static let maxFree = 20
+    /// Apple's limit for apps in one shield; one more and it closes none of them.
+    static let maxBlocked = 50
     /// Apple's limit for domains in one web filter list.
     static let maxDomains = 50
 
     enum Pick: String, CaseIterable {
-        /// Apps (or whole categories) whose time counts towards the daily limit.
+        /// Only from older builds, where the apps that count were picked. Everything counts now; the naming list still
+        /// starts with these.
         case counted
         /// Apps that stay open when the time is up (Hally, Phone, school apps...).
         case free
@@ -96,8 +100,8 @@ enum ChildControls {
 
     /// The limit the daily schedule was last started with (a new limit restarts it).
     static var monitoredLimit: Int {
-        get { defaults.object(forKey: "child.monitoredLimit") as? Int ?? Int.min }
-        set { defaults.set(newValue, forKey: "child.monitoredLimit") }
+        get { defaults.object(forKey: "child.monitoredLimit2") as? Int ?? Int.min }
+        set { defaults.set(newValue, forKey: "child.monitoredLimit2") }
     }
 
     private static func today(_ date: Date = Date()) -> String {
@@ -105,23 +109,36 @@ enum ChildControls {
         return "\(c.year ?? 0)-\(c.month ?? 0)-\(c.day ?? 0)"
     }
 
-    /// Minutes counted today in the "counted" apps (in steps of [step]).
+    /// Minutes counted today (they move with the events, see [countMarks]).
     static var usedMinutes: Int {
         defaults.string(forKey: "child.usedDay") == today() ? defaults.integer(forKey: "child.used") : 0
     }
 
-    /// A threshold event fired: today's count is at least `minutes`.
-    static func recordUsed(_ minutes: Int) {
-        let used = max(usedMinutes, minutes)
-        defaults.set(today(), forKey: "child.usedDay")
+    /// Minutes in the always-open apps today; they don't count.
+    static var freeMinutes: Int { defaults.integer(forKey: "child.freeUsed") }
+
+    /// An event of the daily schedule: "m25" = the device was used 25 minutes today, "f10" = 10 of them in the always-open
+    /// apps. What counts is the rest without Hally's own time. True when today's count went up.
+    static func recordUsed(at event: DeviceActivityEvent.Name) -> Bool {
+        guard let mark = Int(event.rawValue.dropFirst()) else { return false }
+        startDayIfNew()
+        if event.rawValue.hasPrefix("f") {
+            defaults.set(max(freeMinutes, mark + defaults.integer(forKey: "child.freeBase")), forKey: "child.freeUsed")
+            return false
+        }
+        let raw = mark + defaults.integer(forKey: "child.countBase")
+        defaults.set(max(raw, defaults.integer(forKey: "child.raw")), forKey: "child.raw")
+        let used = raw - ownMinutes - freeMinutes
+        guard used > usedMinutes else { return false }
         defaults.set(used, forKey: "child.used")
+        return true
     }
 
     static func startDayIfNew() {
         guard defaults.string(forKey: "child.usedDay") != today() else { return }
         defaults.set(today(), forKey: "child.usedDay")
         defaults.set(0, forKey: "child.used")
-        defaults.set(0, forKey: "child.countBase")
+        for key in ["child.countBase", "child.freeBase", "child.raw", "child.own", "child.freeUsed"] { defaults.set(0, forKey: key) }
         defaults.removeObject(forKey: "child.namedUsed")
         defaults.removeObject(forKey: "child.namedBase")
         serverLocked = false
@@ -234,8 +251,19 @@ enum ChildControls {
         }
     }
 
-    static func isEmpty(_ s: FamilyActivitySelection) -> Bool {
-        s.applicationTokens.isEmpty && s.categoryTokens.isEmpty && s.webDomainTokens.isEmpty
+    /// So many apps stay open that the lock would close (almost) nothing.
+    static func tooOpen(_ s: FamilyActivitySelection) -> Bool { s.applicationTokens.count > maxFree || s.categoryTokens.count > 4 }
+
+    /// Older builds let "everything" be picked as always open, so nothing closed when the time was up. Checked once.
+    private static func dropOldFreePick() {
+        guard !defaults.bool(forKey: "child.freeChecked") else { return }
+        defaults.set(true, forKey: "child.freeChecked")
+        if tooOpen(selection(.free)) { savePick(FamilyActivitySelection(includeEntireCategory: true), for: .free) }
+    }
+
+    /// Hally stays open for asking for more time. Apple usually gives no token for a bundle id; then this changes nothing.
+    private static var hally: Set<ApplicationToken> {
+        Application(bundleIdentifier: "app.hally").token.map { [$0] } ?? []
     }
 
     // MARK: - Site rules (the parents' "Siteler" page)
@@ -269,14 +297,15 @@ enum ChildControls {
         let free = selection(.free)
         let blocked = selection(.blocked)
         if timeUp {
-            store.shield.applicationCategories = .all(except: free.applicationTokens)
+            store.shield.applicationCategories = .all(except: free.applicationTokens.union(hally))
             store.shield.webDomainCategories = .all(except: free.webDomainTokens)
         } else {
             store.shield.applicationCategories = blocked.categoryTokens.isEmpty
                 ? nil : .specific(blocked.categoryTokens, except: free.applicationTokens)
             store.shield.webDomainCategories = blocked.categoryTokens.isEmpty ? nil : .specific(blocked.categoryTokens)
         }
-        store.shield.applications = blocked.applicationTokens.isEmpty ? nil : blocked.applicationTokens
+        let closed = Set(blocked.applicationTokens.prefix(maxBlocked))
+        store.shield.applications = closed.isEmpty ? nil : closed
         store.shield.webDomains = blocked.webDomainTokens.isEmpty ? nil : blocked.webDomainTokens
 
         store.webContent.blockedByFilter = webPolicy()
@@ -302,38 +331,74 @@ enum ChildControls {
 
     // MARK: - Counting
 
-    /// (Re)starts the daily schedule whose events tell the HallyActivity extension how many minutes the counted apps
-    /// were used. Called when the limit or the counted apps change.
+    /// (Re)starts the daily schedule whose events tell the HallyActivity extension how many minutes the device was used.
+    /// Nothing has to be picked: an event without apps counts everything (Apple's rule). Hally's own minutes and the
+    /// always-open apps' are taken off in [recordUsed]. Called when the limit or the always-open apps change.
     static func startMonitoring() {
         let center = DeviceActivityCenter()
         center.stopMonitoring([activity])
         guard enabled else { return }
-        let counted = selection(.counted)
-        guard !isEmpty(counted) else { return }
         startDayIfNew()
-        // Hally and the other always-open apps never use up screen time. The picker lists the single apps of a chosen
-        // category too (includeEntireCategory), so they can be left out; a category as a whole would count them.
-        let apps = counted.applicationTokens.subtracting(selection(.free).applicationTokens)
-        let categories = counted.applicationTokens.isEmpty ? counted.categoryTokens : []
 
-        // Before iOS 17.4 a restarted schedule counts from zero again, so its events add to what was already used.
+        // Before iOS 17.4 a restarted schedule counts from zero again, so its events add to what was already seen.
         let base: Int
-        if #available(iOS 17.4, *) { base = 0 } else { base = usedMinutes }
+        if #available(iOS 17.4, *) { base = 0 } else { base = defaults.integer(forKey: "child.raw") }
         defaults.set(base, forKey: "child.countBase")
-        var marks = Set(stride(from: step, through: countUpTo, by: step))
-        if limitMinutes > base { marks.insert(limitMinutes - base) }
+        defaults.set(base == 0 ? 0 : freeMinutes, forKey: "child.freeBase")
+        var marks = Set(countMarks)
+        // The limit is reached this much later on the device's own clock.
+        let target = limitMinutes + ownMinutes + freeMinutes - base
+        if limitMinutes >= 0 && target > 0 && target < 24 * 60 { marks.insert(target) }
         var events: [DeviceActivityEvent.Name: DeviceActivityEvent] = [:]
-        for m in marks {
-            events[DeviceActivityEvent.Name("m\(m)")] = event(apps, categories: categories, webDomains: counted.webDomainTokens, minutes: m)
+        for m in marks { events[DeviceActivityEvent.Name("m\(m)")] = event([], minutes: m) }
+        let free = selection(.free).applicationTokens
+        if !free.isEmpty {
+            for m in countMarks { events[DeviceActivityEvent.Name("f\(m)")] = event(free, minutes: m) }
         }
         do {
             try center.startMonitoring(activity, during: wholeDay, events: events)
             monitoredLimit = limitMinutes
+            monitoredOwn = ownMinutes
         } catch {
             // The next sync (a minute later while Hally is open) tries again.
             monitoredLimit = Int.min
             NSLog("Hally child lock: counting did not start: \(error)")
         }
+    }
+
+    /// Whether the daily count runs.
+    static var counting: Bool { DeviceActivityCenter().activities.contains(activity) }
+
+    // MARK: - Hally's own time (never screen time)
+
+    private static var ownSeconds: Double {
+        get { defaults.double(forKey: "child.own") }
+        set { defaults.set(newValue, forKey: "child.own") }
+    }
+
+    /// Minutes Hally itself was in front today. While it is open the app adds them every few seconds ([ownTick]).
+    static var ownMinutes: Int { Int(ownSeconds / 60) }
+
+    private static var monitoredOwn: Int {
+        get { defaults.integer(forKey: "child.monitoredOwn") }
+        set { defaults.set(newValue, forKey: "child.monitoredOwn") }
+    }
+
+    /// Called by the app only while it is in front: adds the time since the last call. A longer gap means Hally was away.
+    static func ownTick(first: Bool = false) {
+        startDayIfNew()
+        let now = Date().timeIntervalSince1970
+        let gap = now - defaults.double(forKey: "child.ownAt")
+        if !first && gap > 0 && gap < 90 { ownSeconds += gap }
+        defaults.set(now, forKey: "child.ownAt")
+    }
+
+    /// Hally left the screen: the limit now comes later on the device's clock, so its event moves.
+    static func ownEnded() {
+        guard enabled else { return }
+        ownTick()
+        // Earlier systems would lose the minutes since the last event; the 5-minute marks still close the apps there.
+        if #available(iOS 17.4, *), limitMinutes >= 0, !timeUp, monitoredOwn != ownMinutes { startMonitoring() }
     }
 
     private static var wholeDay: DeviceActivitySchedule {
@@ -350,11 +415,6 @@ enum ChildControls {
                                        threshold: threshold, includesPastActivity: true)
         }
         return DeviceActivityEvent(applications: apps, categories: categories, webDomains: webDomains, threshold: threshold)
-    }
-
-    /// Today's minutes when an event fires ("m25" → 25, plus what was used before the schedule was restarted).
-    static func usedMinutes(at event: DeviceActivityEvent.Name) -> Int? {
-        Int(event.rawValue.dropFirst()).map { $0 + defaults.integer(forKey: "child.countBase") }
     }
 
     // MARK: - Server
@@ -404,7 +464,8 @@ enum ChildControls {
             web = WebRules(safe: w["safe"] as? Bool ?? true, allowListOnly: w["allowListOnly"] as? Bool ?? false,
                            blocked: w["blocked"] as? [String] ?? [], allowed: w["allowed"] as? [String] ?? [])
         }
-        if monitoredLimit != limitMinutes { startMonitoring() }
+        dropOldFreePick()
+        if monitoredLimit != limitMinutes || !counting { startMonitoring() }
         monitorNamed()
         apply()
     }
@@ -451,6 +512,15 @@ enum ChildControls {
         token = newToken
         baseUrl = url
         enabled = true
+    }
+
+    /// What the lock does right now, for the line on the iPad's "Uygulama seçimi" list.
+    static var state: String {
+        if bedtime && serverLocked { return "bedtime" }
+        if timeUp { return "up" }
+        if limitMinutes < 0 { return "noLimit" }
+        if lockPaused { return "paused" }
+        return counting ? "open" : "notCounting"
     }
 
     static func stop() {

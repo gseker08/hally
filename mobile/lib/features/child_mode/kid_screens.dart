@@ -1434,8 +1434,8 @@ class _LockSetupCard extends ConsumerWidget {
 }
 
 /// iPad/iPhone child lock setup (Apple's Screen Time API): the parent approves Hally's access with their Apple ID, then
-/// picks the apps that count, stay open and are always closed (each behind the family's exit PIN). Once done only a
-/// small "change apps" link stays.
+/// everything counts and closes at the limit. Apps that stay open, are always closed or show on the parents' phones are
+/// optional, behind the small "change apps" link.
 class _IosLockSetup extends ConsumerWidget {
   const _IosLockSetup({required this.status});
 
@@ -1455,10 +1455,8 @@ class _IosLockSetup extends ConsumerWidget {
       return ref.invalidate(childLockStatusProvider);
     }
     ref.invalidate(childLockStatusProvider);
-    // The parent is still holding the device: the app picks follow each other (until one is cancelled).
-    for (final kind in const ['counted', 'free', 'blocked', 'named']) {
-      if (!context.mounted || await _open(ref, kind, onNamed: (sent) => _namedSaved(l10n, sent)) != true) break;
-    }
+    // The parent is still holding the device: show that the lock is on, with the optional choices.
+    if (context.mounted) _showChoices(context, ref);
   }
 
   /// Apple's picker for [kind]: whether the parent saved, or null when a parent has to allow it first (or it failed).
@@ -1496,8 +1494,7 @@ class _IosLockSetup extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final complete = status.complete && status.free > 0;
-    if (complete) {
+    if (status.authorized) {
       return Align(
         alignment: Alignment.centerRight,
         child: TextButton.icon(
@@ -1521,7 +1518,6 @@ class _IosLockSetup extends ConsumerWidget {
             Text(l10n.kidLockSetupBody, style: theme.textTheme.bodySmall),
             _step(context, const Key('kid.lockSetup.ios.access'), l10n.kidLockIosAccess, l10n.kidLockIosAccessBody, status.authorized,
                 l10n.kidLockSetupOpen, () => _authorize(context, ref), changeable: false),
-            if (status.authorized) ..._pickSteps(context, ref, status),
           ],
         ),
       ),
@@ -1531,10 +1527,8 @@ class _IosLockSetup extends ConsumerWidget {
   List<Widget> _pickSteps(BuildContext context, WidgetRef ref, ChildLockStatus status) {
     final l10n = AppLocalizations.of(context);
     return [
-      _step(context, const Key('kid.lockSetup.ios.counted'), l10n.kidLockIosCounted, l10n.kidLockIosCountedBody, status.counted > 0,
-          l10n.kidLockIosChoose, () => _pick(context, ref, 'counted')),
       _step(context, const Key('kid.lockSetup.ios.free'), l10n.kidLockIosFree, l10n.kidLockIosFreeBody, status.free > 0, l10n.kidLockIosChoose,
-          () => _pick(context, ref, 'free')),
+          () => _pick(context, ref, 'free'), optional: true),
       _step(context, const Key('kid.lockSetup.ios.blocked'), l10n.kidLockIosBlocked, l10n.kidLockIosBlockedBody, status.blocked > 0,
           l10n.kidLockIosChoose, () => _pick(context, ref, 'blocked'), optional: true),
       _step(context, const Key('kid.lockSetup.ios.named'), l10n.kidLockIosNamed, l10n.kidLockIosNamedBody, status.named > 0,
@@ -1567,10 +1561,46 @@ class _IosLockSetup extends ConsumerWidget {
           child: Consumer(
             builder: (sheet, live, _) => Column(
               mainAxisSize: MainAxisSize.min,
-              children: _pickSteps(sheet, ref, live.watch(childLockStatusProvider).value ?? status),
+              children: [
+                _IosLockLine(status: live.watch(childLockStatusProvider).value ?? status),
+                ..._pickSteps(sheet, ref, live.watch(childLockStatusProvider).value ?? status),
+              ],
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// What the iPad's lock does right now, and why it stays open when it does.
+class _IosLockLine extends StatelessWidget {
+  const _IosLockLine({required this.status});
+
+  final ChildLockStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final (text, works) = switch (status.state) {
+      IosLockState.up => (l10n.kidLockIosStateUp, true),
+      IosLockState.bedtime => (l10n.kidLockIosStateBedtime, true),
+      IosLockState.open => (l10n.kidLockIosStateOpen(status.usedMinutes, status.limitMinutes), true),
+      IosLockState.noLimit => (l10n.kidLockIosStateNoLimit, false),
+      IosLockState.paused => (l10n.kidLockIosStatePaused, false),
+      IosLockState.notCounting => (l10n.kidLockIosStateNotCounting, false),
+    };
+    final color = HallyColors.accent(works ? HallyColors.sage : HallyColors.apricot, theme.brightness);
+    return Padding(
+      key: Key('kid.lockState.${status.state.name}'),
+      padding: const EdgeInsets.only(bottom: HallySpace.sm),
+      child: Row(
+        children: [
+          HallyIconBadge(icon: works ? HallyIcons.lock : HallyIcons.info, color: color, size: 40),
+          const SizedBox(width: HallySpace.sm),
+          Expanded(child: Text(text, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600))),
+        ],
       ),
     );
   }
