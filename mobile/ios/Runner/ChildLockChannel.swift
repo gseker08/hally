@@ -6,12 +6,12 @@ import UIKit
 
 /// `hally/child_lock` on iPhone/iPad: the same channel as Android's ChildLock.kt, backed by Apple's Screen Time API
 /// (see HallyChild/ChildControls.swift). Methods:
-/// - `status` → supported, authorized, running, counted/free/blocked (how many apps or categories each pick holds),
-///   named (how many apps show on the parents' phones), namedSent (the server has the last saved names)
+/// - `status` → supported, authorized, running, free/blocked (how many apps or categories each pick holds),
+///   state (ChildControls.state) with used/limit minutes, named (how many apps show on the parents' phones), namedSent (the server has the last saved names)
 /// - `authorize` → asks for Screen Time access; on a child account in Family Sharing a parent approves with their
 ///   Apple ID. Errors: `notChild` (the device isn't signed in with a child account),
 ///   `managed` (a school's or company's device management forbids it), `denied`, `unavailable`.
-/// - `pick` {kind: counted|free|blocked|named, token, baseUrl} → Apple's app picker (`named`: the apps with the names a
+/// - `pick` {kind: free|blocked|named, token, baseUrl} → Apple's app picker (`named`: the apps with the names a
 ///   parent types); true when saved. Only opens within minutes
 ///   of the first Apple approval on this device, or after a parent said yes on their phone; otherwise `needsApproval`.
 /// - `askPicks` {token, baseUrl} → asks the parents' phones for that yes; `picksState` → how it stands. Both return
@@ -32,6 +32,14 @@ enum ChildLockChannel {
 
   static func register(with messenger: FlutterBinaryMessenger) {
     let channel = FlutterMethodChannel(name: "hally/child_lock", binaryMessenger: messenger)
+    if #available(iOS 16.0, *), ChildControls.builtIn {
+      NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
+        ChildControls.ownEnded()
+      }
+      NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+        ChildControls.ownTick(first: true)
+      }
+    }
     channel.setMethodCallHandler { call, result in
       guard #available(iOS 16.0, *), ChildControls.builtIn else {
         if call.method == "status" {
@@ -122,6 +130,7 @@ enum ChildLockChannel {
       }
     case "start":
       ChildControls.start(token: args["token"] as? String, baseUrl: args["baseUrl"] as? String)
+      ChildControls.ownTick(first: true)
       Task {
         await ChildControls.sync()
         ChildControls.startMonitoring()
@@ -137,6 +146,8 @@ enum ChildLockChannel {
       ChildControls.stop()
       result(nil)
     case "used":
+      // Read every few seconds while Hally is in front.
+      if ChildControls.enabled && UIApplication.shared.applicationState == .active { ChildControls.ownTick() }
       result(ChildControls.enabled ? ChildControls.usedMinutes * 60 : nil)
     default:
       result(FlutterMethodNotImplemented)
@@ -171,11 +182,13 @@ enum ChildLockChannel {
       "ios": true,
       "authorized": approved,
       "running": ChildControls.enabled,
-      "counted": count(.counted),
       "free": count(.free),
       "blocked": count(.blocked),
       "named": ChildControls.named.count,
       "namedSent": ChildControls.namedSent,
+      "state": ChildControls.state,
+      "used": ChildControls.usedMinutes,
+      "limit": ChildControls.limitMinutes,
     ]
   }
 
@@ -432,6 +445,21 @@ private struct PickerSheet: View {
     }
   }
 
+  private let orange = Color(red: 0xA3 / 255, green: 0x5A / 255, blue: 0x2E / 255)
+
+  /// Why this pick can't be saved as it is.
+  private var warning: String? {
+    if kind == .free && ChildControls.tooOpen(selection) {
+      return turkish ? "Hepsini seçersen süre bitince hiçbir uygulama kapanmaz. Yalnızca gerekli olanları seç (en fazla \(ChildControls.maxFree))."
+        : "If you pick everything, no app closes when the time is up. Pick only what's needed (at most \(ChildControls.maxFree))."
+    }
+    if kind == .blocked && selection.applicationTokens.count > ChildControls.maxBlocked {
+      return turkish ? "En fazla \(ChildControls.maxBlocked) uygulama tek tek kapatılabilir. Daha fazlası için kategoriyi seç."
+        : "At most \(ChildControls.maxBlocked) single apps can be closed. Pick the category for more."
+    }
+    return nil
+  }
+
   private var hint: String {
     switch kind {
     case .counted:
@@ -449,7 +477,8 @@ private struct PickerSheet: View {
   var body: some View {
     NavigationView {
       VStack(spacing: 0) {
-        Text(hint).font(.footnote).foregroundColor(.secondary).padding(.horizontal).padding(.vertical, 8)
+        Text(warning ?? hint).font(.footnote).foregroundColor(warning == nil ? .secondary : orange)
+          .padding(.horizontal).padding(.vertical, 8)
         FamilyActivityPicker(selection: $selection)
       }
       .navigationTitle(title)
@@ -459,7 +488,9 @@ private struct PickerSheet: View {
           Button(turkish ? "Vazgeç" : "Cancel") { finish(nil) }
         }
         ToolbarItem(placement: .confirmationAction) {
-          Button(kind == nil ? (turkish ? "Devam" : "Next") : (turkish ? "Kaydet" : "Save")) { finish(selection) }.foregroundColor(Color(red: 0xAD / 255, green: 0x52 / 255, blue: 0x68 / 255))
+          Button(kind == nil ? (turkish ? "Devam" : "Next") : (turkish ? "Kaydet" : "Save")) { finish(selection) }
+            .foregroundColor(warning == nil ? Color(red: 0xAD / 255, green: 0x52 / 255, blue: 0x68 / 255) : .secondary)
+            .disabled(warning != nil)
         }
       }
     }

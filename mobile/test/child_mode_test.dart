@@ -536,24 +536,28 @@ void main() {
     expect(find.byKey(const Key('kid.lockSetup')), findsNothing);
   });
 
-  testWidgets('on an iPad the card first asks for Screen Time access, then the app picks', (tester) async {
+  testWidgets('on an iPad the card first asks only for Screen Time access', (tester) async {
     _phone(tester);
     await tester.pumpWidget(_app(const KidShell(), kid: _KidApi(_home()), lock: const ChildLockStatus(supported: true, ios: true)));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('kid.lockSetup.ios.access')), findsOneWidget);
-    expect(find.byKey(const Key('kid.lockSetup.ios.counted')), findsNothing);
+    expect(find.byKey(const Key('kid.lockSetup.ios.free')), findsNothing);
     expect(find.text('Kullanım erişimi'), findsNothing);
     expect(find.text('Site filtresi (VPN)'), findsNothing);
   });
 
-  testWidgets('on an iPad the app picks open right after the Apple approval, without a PIN', (tester) async {
+  testWidgets('on an iPad the Apple approval is the whole setup; the choices that open are optional', (tester) async {
     _phone(tester);
     final ipad = _IpadLock();
     await tester.pumpWidget(_app(const KidShell(), kid: _KidApi(_home()), ipad: ipad, lock: const ChildLockStatus(supported: true, ios: true)));
     await tester.pumpAndSettle();
     await tester.tap(find.descendant(of: find.byKey(const Key('kid.lockSetup.ios.access')), matching: find.text('Aç')));
     await tester.pumpAndSettle();
-    expect(ipad.picked, ['counted', 'free', 'blocked', 'named']);
+    expect(ipad.picked, isEmpty);
+    expect(find.byKey(const Key('kid.lockState.open')), findsOneWidget);
+    await tester.tap(find.descendant(of: find.byKey(const Key('kid.lockSetup.ios.free')), matching: find.text('Değiştir')));
+    await tester.pumpAndSettle();
+    expect(ipad.picked, ['free']);
     expect(ipad.asked, 0);
   });
 
@@ -562,9 +566,9 @@ void main() {
     final ipad = _IpadLock(fresh: false);
     await tester.pumpWidget(_app(const KidShell(), kid: _KidApi(_home()), ipad: ipad, lock: const ChildLockStatus(supported: true, ios: true, authorized: true)));
     await tester.pumpAndSettle();
-    await tester.drag(find.byKey(const Key('kid.lockSetup.ios.access')), const Offset(0, -250));
+    await tester.tap(find.byKey(const Key('kid.lockSetup.ios.edit')));
     await tester.pumpAndSettle();
-    await tester.tap(find.descendant(of: find.byKey(const Key('kid.lockSetup.ios.counted')), matching: find.text('Seç')));
+    await tester.tap(find.descendant(of: find.byKey(const Key('kid.lockSetup.ios.free')), matching: find.text('Değiştir')));
     await tester.pumpAndSettle();
     expect(find.text('Telefonundan onayla'), findsOneWidget);
     expect(ipad.asked, 1);
@@ -583,18 +587,20 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('kid.approval')), findsNothing);
-    expect(ipad.picked, ['counted']);
+    expect(ipad.picked, ['free']);
   });
 
-  testWidgets('on an iPad with access the parent picks the apps that count and stay open', (tester) async {
+  testWidgets('the iPad says why its lock would not close the apps', (tester) async {
     _phone(tester);
-    await tester.pumpWidget(_app(const KidShell(), kid: _KidApi(_home()), lock: const ChildLockStatus(supported: true, ios: true, authorized: true, counted: 3)));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('kid.lockSetup')), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const Key('kid.lockSetup.ios.counted')), matching: find.text('Değiştir')), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const Key('kid.lockSetup.ios.free')), matching: find.text('Seç')), findsOneWidget);
-    expect(find.byKey(const Key('kid.lockSetup.ios.blocked')), findsOneWidget);
-    expect(find.byKey(const Key('kid.lockSetup.ios.named')), findsOneWidget);
+    for (final (state, text) in [(IosLockState.noLimit, 'Günlük süre sınırı yok'), (IosLockState.paused, 'Ücretsiz planda'), (IosLockState.up, 'Süre doldu')]) {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(_app(const KidShell(), kid: _KidApi(_home()), lock: ChildLockStatus(supported: true, ios: true, authorized: true, running: true, state: state)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('kid.lockSetup.ios.edit')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(Key('kid.lockState.${state.name}')), findsOneWidget);
+      expect(find.textContaining(text), findsOneWidget);
+    }
   });
 
   testWidgets('a pick saved from the choices sheet shows its tick there', (tester) async {
@@ -603,7 +609,7 @@ void main() {
     await tester.pumpWidget(_app(const KidShell(),
         kid: _KidApi(_home()),
         ipad: ipad,
-        liveLock: () => ChildLockStatus(supported: true, ios: true, authorized: true, counted: 3, free: 2, running: true, named: ipad.picked.length)));
+        liveLock: () => ChildLockStatus(supported: true, ios: true, authorized: true, free: 2, running: true, named: ipad.picked.length)));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('kid.lockSetup.ios.edit')));
     await tester.pumpAndSettle();
@@ -618,7 +624,7 @@ void main() {
   testWidgets('a finished iPad setup leaves only the parent link', (tester) async {
     _phone(tester);
     await tester.pumpWidget(
-        _app(const KidShell(), kid: _KidApi(_home()), lock: const ChildLockStatus(supported: true, ios: true, authorized: true, counted: 3, free: 2, running: true)));
+        _app(const KidShell(), kid: _KidApi(_home()), lock: const ChildLockStatus(supported: true, ios: true, authorized: true, free: 2, running: true)));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('kid.lockSetup')), findsNothing);
     expect(find.byKey(const Key('kid.lockSetup.ios.edit')), findsOneWidget);
