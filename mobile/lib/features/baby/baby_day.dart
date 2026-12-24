@@ -10,7 +10,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../family/children.dart';
 import '../family/family_repository.dart';
 import '../feeding/feeding_repository.dart';
-import '../feeding/feeding_screen.dart' show feedingAgo, feedingSideLabel, showAddFeedingSheet;
+import '../feeding/feeding_screen.dart' show feedingAgo, feedingKindsFor, feedingSideLabel, showAddFeedingSheet;
 import '../sleep/sleep_repository.dart';
 import 'diaper.dart';
 import 'night_rota.dart' show NightTonightCard;
@@ -71,7 +71,7 @@ class BabyDayCard extends ConsumerWidget {
     final woke = sleep?.lastSleep?.endedAt;
 
     Future<void> feed(String kind) async {
-      if (await showAddFeedingSheet(context, familyId: familyId, childId: c.id, kind: kind, nextSide: feeding?.nextSide) == true) {
+      if (await showAddFeedingSheet(context, familyId: familyId, childId: c.id, kind: kind, nextSide: feeding?.nextSide, kinds: feedingKindsFor(c, t)) == true) {
         ref.invalidate(feedingStatusProvider(familyId));
       }
     }

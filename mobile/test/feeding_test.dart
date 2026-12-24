@@ -39,8 +39,14 @@ class _FakeFeeding implements FeedingRepository {
   Future<ChildFeedingStatus> add(String familyId, String childId,
       {required String kind, DateTime? at, String? side, int? minutes, int? amountMl, String? food, String? note}) async {
     calls.add([kind, side, minutes, amountMl, food].whereType<Object>().join(' '));
-    entries.insert(0, FeedingEntry(id: 'e${entries.length}', childId: childId, kind: kind, at: DateTime.now(), side: side, minutes: minutes, amountMl: amountMl, food: food));
-    if (kind == 'Breast') nextSide = side == 'Left' ? 'Right' : side == 'Right' ? 'Left' : null;
+    entries.insert(0,
+        FeedingEntry(id: 'e${entries.length}', childId: childId, kind: kind, at: DateTime.now(), side: side, minutes: minutes, amountMl: amountMl, food: food));
+    if (kind == 'Breast')
+      nextSide = side == 'Left'
+          ? 'Right'
+          : side == 'Right'
+              ? 'Left'
+              : null;
     return _status;
   }
 
@@ -51,12 +57,12 @@ class _FakeFeeding implements FeedingRepository {
   }
 }
 
-Widget _app(_FakeFeeding repo) => ProviderScope(
+Widget _app(_FakeFeeding repo, {List<ChildProfile> children = const [_can]}) => ProviderScope(
       overrides: [
         meProvider.overrideWith((ref) async => _me),
         feedingRepositoryProvider.overrideWithValue(repo),
         chatRealtimeProvider.overrideWithValue(NoChatRealtime()),
-        familyProvider.overrideWith((ref, id) async => const FamilyDetails(id: 'f1', name: 'Yılmaz', timeZoneId: 'Europe/Istanbul', members: [], children: [_can])),
+        familyProvider.overrideWith((ref, id) async => FamilyDetails(id: 'f1', name: 'Yılmaz', timeZoneId: 'Europe/Istanbul', members: [], children: children)),
       ],
       child: MaterialApp(
         theme: buildHallyTheme(Brightness.light),
@@ -84,6 +90,42 @@ void main() {
     expect(feedingAgo(now.subtract(const Duration(minutes: 45)), now, lang: 'tr'), '45 dk');
     expect(feedingAgo(now.subtract(const Duration(minutes: 130)), now, lang: 'en'), '2 h 10 min');
     expect(feedingAgo(now.subtract(const Duration(hours: 291, minutes: 33)), now, lang: 'tr'), '12 gün 3 sa');
+  });
+
+  test('feeding buttons follow the child\'s age', () {
+    final now = DateTime(2026, 12, 23);
+    // Exact months for babies with a birth date: no solids before 4 months, no breastfeeding from 2 years, nothing from 3.
+    expect(feedingKindsFor(ChildProfile(id: 'b', firstName: 'B', bornOn: DateTime(2026, 10, 1)), now), ['Breast', 'Bottle']);
+    expect(feedingKindsFor(ChildProfile(id: 'b', firstName: 'B', bornOn: DateTime(2026, 8, 23)), now), ['Breast', 'Bottle', 'Solid']);
+    expect(feedingKindsFor(ChildProfile(id: 'b', firstName: 'B', bornOn: DateTime(2024, 12, 24)), now), ['Breast', 'Bottle', 'Solid']);
+    expect(feedingKindsFor(ChildProfile(id: 'b', firstName: 'B', bornOn: DateTime(2024, 12, 23)), now), ['Bottle', 'Solid']);
+    expect(feedingKindsFor(ChildProfile(id: 'b', firstName: 'B', bornOn: DateTime(2023, 12, 24)), now), ['Bottle', 'Solid']);
+    expect(feedingKindsFor(ChildProfile(id: 'b', firstName: 'B', bornOn: DateTime(2023, 12, 23)), now), isEmpty);
+    // Birth year only: older than 3 by year gets nothing; no birth year shows everything.
+    expect(feedingKindsFor(const ChildProfile(id: 'c', firstName: 'C', birthYear: 2024), now), ['Breast', 'Bottle', 'Solid']);
+    expect(feedingKindsFor(const ChildProfile(id: 'c', firstName: 'C', birthYear: 2023), now), ['Bottle', 'Solid']);
+    expect(feedingKindsFor(const ChildProfile(id: 'c', firstName: 'C', birthYear: 2022), now), isEmpty);
+    expect(feedingKindsFor(const ChildProfile(id: 'c', firstName: 'C'), now), ['Breast', 'Bottle', 'Solid']);
+  });
+
+  testWidgets('children older than 3 are hidden, with "Yine de göster"', (tester) async {
+    _phone(tester);
+    final year = DateTime.now().year;
+    await tester.pumpWidget(_app(_FakeFeeding(), children: [
+      _can,
+      ChildProfile(id: 'ela', firstName: 'Ela', birthYear: year - 6),
+      ChildProfile(id: 'oyku', firstName: 'Öykü', birthYear: year - 9),
+    ]));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('feeding.add.Breast.c1')), findsOneWidget);
+    expect(find.byKey(const Key('feeding.add.Breast.ela')), findsNothing);
+    expect(find.text('Ela ve Öykü 3 yaşından büyük oldukları için burada görünmüyor.'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('feeding.showAll')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('feeding.add.Solid.oyku')), findsOneWidget);
+    expect(find.byKey(const Key('feeding.hidden')), findsNothing);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('a breast feed then a bottle show the last feed, next side and today', (tester) async {
