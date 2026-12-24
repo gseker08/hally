@@ -3586,6 +3586,7 @@
   "kidCodeNote": "Setelah 5 kali salah, tunggu 15 menit.",
   "kidCodeWrong": "Kode salah atau sudah dipakai. Sisa percobaan: {count}",
   "kidCodeWait": "Terlalu banyak kode salah. Coba lagi {minutes} menit lagi.",
+  "kidCodeNeedsInternet": "Terlalu banyak kode salah. Kamu bisa coba lagi saat tersambung ke internet; orang tuamu juga bisa memberimu waktu dari sana.",
   "kidCodeAdded": "{duration} ditambahkan",
   "kidCodeAddedBody": "Aplikasi terbuka lagi. Ayah dan ibu akan melihatnya saat ada internet."
 }

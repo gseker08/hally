@@ -172,23 +172,26 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
             ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        key: const Key('expenses.add'),
-        onPressed: () async {
-          final m = data.value;
-          final added = await showAddExpenseSheet(context,
-              familyId: familyId,
-              meId: me.id,
-              adults: m?.balances ?? const [],
-              elders: elders,
-              personId: elder?.id,
-              initialDate: isThisMonth ? DateTime(now.year, now.month, now.day) : _month);
-          if (added != null && mounted) setState(() => _month = DateTime(added.year, added.month));
-          ref.invalidate(expenseMonthProvider((familyId, expenseMonthKey(_month), person)));
-        },
-        icon: const Icon(HallyIcons.plus),
-        label: Text(l10n.expensesAdd),
-      ),
+      // Someone this page is closed to (a caregiver, a relative) gets no add button.
+      floatingActionButton: data.error is ApiException && (data.error! as ApiException).status == 403
+          ? null
+          : FloatingActionButton.extended(
+            key: const Key('expenses.add'),
+            onPressed: () async {
+              final m = data.value;
+              final added = await showAddExpenseSheet(context,
+                  familyId: familyId,
+                  meId: me.id,
+                  adults: m?.balances ?? const [],
+                  elders: elders,
+                  personId: elder?.id,
+                  initialDate: isThisMonth ? DateTime(now.year, now.month, now.day) : _month);
+              if (added != null && mounted) setState(() => _month = DateTime(added.year, added.month));
+              ref.invalidate(expenseMonthProvider((familyId, expenseMonthKey(_month), person)));
+            },
+            icon: const Icon(HallyIcons.plus),
+            label: Text(l10n.expensesAdd),
+          ),
       body: Column(
         children: [
           if (elders.isNotEmpty)

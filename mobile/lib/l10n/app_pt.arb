@@ -3586,6 +3586,7 @@
   "kidCodeNote": "Depois de 5 erros, é preciso esperar 15 minutos.",
   "kidCodeWrong": "Código errado ou já usado. Tentativas restantes: {count}",
   "kidCodeWait": "Muitos códigos errados. Tente de novo em {minutes} min.",
+  "kidCodeNeedsInternet": "Muitos códigos errados. Você pode tentar de novo quando estiver online; seus pais também podem te dar tempo por lá.",
   "kidCodeAdded": "{duration} a mais",
   "kidCodeAddedBody": "Os aplicativos abriram de novo. A mãe e o pai vão ver quando houver internet."
 }

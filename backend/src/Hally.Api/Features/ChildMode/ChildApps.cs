@@ -219,6 +219,11 @@ public class ChildAppService(HallyDbContext db, NotificationPublisher publisher,
 
     public async Task<IReadOnlyList<ChildAppDto>> ListAsync(Guid familyId, Guid childId, CancellationToken ct)
     {
+        if (!await db.Children.AnyAsync(c => c.Id == childId && c.FamilyId == familyId, ct))
+        {
+            throw new NotFoundException("child.not_found", "Child not found.");
+        }
+
         var tz = await db.Families.AsNoTracking().Where(f => f.Id == familyId).Select(f => f.TimeZoneId).FirstAsync(ct);
         var today = FamilyTimeZone.LocalDate(clock.GetUtcNow(), tz);
         var apps = await db.ChildApps.AsNoTracking().Where(a => a.FamilyId == familyId && a.ChildId == childId).ToListAsync(ct);

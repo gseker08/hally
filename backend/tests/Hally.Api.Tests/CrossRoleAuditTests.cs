@@ -203,6 +203,19 @@ public class CrossRoleAuditTests(HallyApiFactory api)
     }
 
     [Fact]
+    public async Task Another_familys_child_through_ones_own_family_is_not_found()
+    {
+        // Go-live check of 2026-12-24: these lists answered an empty 200 instead of 404 (nothing leaked, but they hid the mistake).
+        var (_, _, _, ela, _, _) = await FamilyWithCaregiverOfElaAsync();
+        var stranger = await api.SignInAsync(Email(), "Yabancı");
+        var own = (await (await stranger.PostIdempotentAsync("/api/v1/families", new { name = "Kaya" })).Content.ReadFromJsonAsync<FamilyBody>())!;
+        foreach (var path in new[] { "apps", "caregiver-notes" })
+        {
+            (await stranger.GetAsync($"/api/v1/families/{own.Id}/children/{ela.Id}/{path}")).StatusCode.Should().Be(HttpStatusCode.NotFound, path);
+        }
+    }
+
+    [Fact]
     public async Task A_person_creates_one_family_but_can_still_join_another()
     {
         var anne = await api.SignInAsync(Email(), "Ayşe");

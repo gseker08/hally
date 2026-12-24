@@ -7808,6 +7808,7 @@
   "@kidCodeWrong": {"placeholders": {"count": {"type": "int"}}},
   "kidCodeWait": "Çok fazla yanlış kod yazıldı. {minutes} dakika sonra yeniden dene.",
   "@kidCodeWait": {"placeholders": {"minutes": {"type": "int"}}},
+  "kidCodeNeedsInternet": "Çok fazla yanlış kod yazıldı. İnternete bağlanınca yeniden deneyebilirsin; annen ya da baban da sana oradan süre verebilir.",
   "kidCodeAdded": "{duration} eklendi",
   "@kidCodeAdded": {"placeholders": {"duration": {"type": "String"}}},
   "kidCodeAddedBody": "Uygulamalar yeniden açıldı. İnternet gelince annenle baban da görür."

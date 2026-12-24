@@ -21,23 +21,33 @@ import 'kid_screens.dart' show PairingCodeFormatter;
 const _codeMinutes = [15, 30, 60];
 const _codesPerDay = 10;
 
-/// What typing a code led to: the minutes it carries, or how many tries are left, or how long to wait.
+/// What typing a code led to: the minutes it carries (and the day it was made for), or how many tries are left, or how
+/// long to wait, or that only going online helps now.
 class CodeResult {
-  const CodeResult({this.minutes, this.triesLeft = 0, this.wait});
+  const CodeResult({this.minutes, this.day, this.triesLeft = 0, this.wait, this.needsInternet = false});
 
   final int? minutes;
+  final String? day;
   final int triesLeft;
   final Duration? wait;
+
+  /// Too many wrong codes since the device was last online: no more tries until it is (the clock can't undo that).
+  final bool needsInternet;
 }
 
 /// Extra time without internet: a parent reads out a six-digit code from their phone and this device checks it alone, with
-/// the key it got the last time it was online. A code counts once, on its own day. What was used waits here until the
-/// server hears it.
+/// the key it got the last time it was online. A code counts once. It is made for the family's day, which can differ from
+/// this device's (another time zone, a code made just before midnight), so yesterday's and tomorrow's codes count too.
+/// What was used waits here until the server hears it.
 class OfflineCodes {
   OfflineCodes([FlutterSecureStorage? storage]) : _storage = storage ?? hallySecureStorage;
 
   static const maxTries = 5;
   static const wait = Duration(minutes: 15);
+
+  /// Wrong codes allowed between two times online. The wait above goes by the device's clock, which a child can change;
+  /// this count can't be changed, so guessing stays hopeless.
+  static const maxMisses = 15;
   static const _name = 'hally.offline_code';
 
   final FlutterSecureStorage _storage;
@@ -60,12 +70,26 @@ class OfflineCodes {
     return (number % 1000000).toString().padLeft(6, '0');
   }
 
-  static String _day(DateTime d) => '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}';
+  static String _day(DateTime d, [int offset = 0]) {
+    final x = DateTime(d.year, d.month, d.day + offset);
+    return '${x.year}-${'${x.month}'.padLeft(2, '0')}-${'${x.day}'.padLeft(2, '0')}';
+  }
 
-  /// The key came with the child's home page. Another child's key (paired again) starts over.
+  /// Used codes as "day|code" (an older version kept one day's codes in `used`).
+  static List<String> _used(Map<String, dynamic> s) => [
+        ...(s['usedCodes'] as List? ?? const []).cast<String>(),
+        if (s['usedDay'] case final String day) for (final c in (s['used'] as List? ?? const [])) '$day|$c',
+      ];
+
+  /// The key came with the child's home page. Another child's key (paired again) starts over; being online again gives
+  /// back the tries.
   Future<void> saveKey(String key) async {
     final s = await _read();
-    if (s['key'] != key) await _write({'key': key});
+    if (s['key'] != key) {
+      await _write({'key': key});
+    } else if ((s['misses'] as int? ?? 0) > 0 || (s['tries'] as int? ?? 0) > 0 || s['waitUntil'] != null) {
+      await _write({...s, 'misses': 0, 'tries': 0, 'waitUntil': null});
+    }
   }
 
   Future<bool> hasKey() async => (await _read())['key'] != null;
@@ -74,32 +98,51 @@ class OfflineCodes {
   Future<CodeResult> check(String code, {DateTime? at}) async {
     final now = at ?? DateTime.now();
     final s = await _read();
+    final misses = s['misses'] as int? ?? 0;
+    if (misses >= maxMisses) return const CodeResult(needsInternet: true);
     final until = DateTime.tryParse(s['waitUntil'] as String? ?? '');
-    if (until != null && now.isBefore(until)) return CodeResult(wait: until.difference(now));
-    final day = _day(now);
+    // A clock set back waits no longer than [wait].
+    if (until != null && now.isBefore(until)) {
+      final left = until.difference(now);
+      return CodeResult(wait: left > wait ? wait : left);
+    }
     final key = s['key'] as String?;
-    final used = s['usedDay'] == day ? (s['used'] as List? ?? const []) : const [];
-    if (key != null && !used.contains(code)) {
-      for (final minutes in _codeMinutes) {
-        for (var serial = 0; serial < _codesPerDay; serial++) {
-          if (compute(key, day, minutes, serial) == code) return CodeResult(minutes: minutes);
+    if (key != null) {
+      final used = _used(s);
+      for (final offset in const [0, -1, 1]) {
+        final day = _day(now, offset);
+        if (used.contains('$day|$code')) continue;
+        for (final minutes in _codeMinutes) {
+          for (var serial = 0; serial < _codesPerDay; serial++) {
+            if (compute(key, day, minutes, serial) == code) return CodeResult(minutes: minutes, day: day);
+          }
         }
       }
     }
     final tries = (s['tries'] as int? ?? 0) + 1;
     final blocked = tries >= maxTries;
-    await _write({...s, 'tries': blocked ? 0 : tries, 'waitUntil': blocked ? now.add(wait).toIso8601String() : null});
+    await _write({
+      ...s,
+      'tries': blocked ? 0 : tries,
+      'misses': misses + 1,
+      'waitUntil': blocked ? now.add(wait).toIso8601String() : null,
+    });
+    if (misses + 1 >= maxMisses) return const CodeResult(needsInternet: true);
     return blocked ? const CodeResult(wait: wait) : CodeResult(triesLeft: maxTries - tries);
   }
 
-  Future<void> markUsed(String code, int usedSeconds, {DateTime? at}) async {
-    final day = _day(at ?? DateTime.now());
+  /// [day] is the one [check] found the code for (default: [at]'s day).
+  Future<void> markUsed(String code, int usedSeconds, {String? day, DateTime? at}) async {
+    final now = at ?? DateTime.now();
     final s = await _read();
+    final oldest = _day(now, -3);
     await _write({
       ...s,
       'tries': 0,
-      'usedDay': day,
-      'used': [if (s['usedDay'] == day) ...(s['used'] as List? ?? const []), code],
+      'usedDay': null,
+      'used': null,
+      // Kept for a few days: a code counts on the day before and after its own.
+      'usedCodes': [..._used(s).where((u) => u.compareTo(oldest) >= 0), '${day ?? _day(now)}|$code'],
       'unsent': [...(s['unsent'] as List? ?? const []), {'code': code, 'usedSeconds': usedSeconds}],
     });
   }
@@ -171,13 +214,17 @@ class _KidOfflinePageState extends ConsumerState<KidOfflinePage> {
       if (r.minutes case final minutes?) {
         final used = await lock.usedToday() ?? 0;
         if (await lock.addCode(code, minutes)) {
-          await codes.markUsed(code, used);
+          await codes.markUsed(code, used, day: r.day);
           added = minutes;
         } else {
           message = l10n.errorGeneric;
         }
       } else {
-        message = r.wait != null ? l10n.kidCodeWait((r.wait!.inSeconds / 60).ceil()) : l10n.kidCodeWrong(r.triesLeft);
+        message = r.needsInternet
+            ? l10n.kidCodeNeedsInternet
+            : r.wait != null
+                ? l10n.kidCodeWait((r.wait!.inSeconds / 60).ceil())
+                : l10n.kidCodeWrong(r.triesLeft);
       }
     } catch (_) {
       message = l10n.errorGeneric;
