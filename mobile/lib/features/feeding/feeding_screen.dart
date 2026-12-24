@@ -48,18 +48,21 @@ String feedingSummary(AppLocalizations l10n, FeedingEntry e, {required String la
 const feedingKinds = ['Breast', 'Bottle', 'Solid'];
 
 /// Which feeding buttons fit a child's age. Babies with a birth date (added with "Bebek doğdu") get exact months:
-/// no "Ek gıda" before 4 months, nothing from 3 years on. Otherwise the birth year gives an approximate age and
-/// children older than 3 get nothing; no birth year at all shows everything, like the Kids tab.
+/// no "Ek gıda" before 4 months, no "Emzirme" from 2 years, nothing from 3 years on. Otherwise the birth year gives
+/// an approximate age: no "Emzirme" from 3 by year, nothing when older than 3; no birth year shows everything.
 List<String> feedingKindsFor(ChildProfile c, DateTime now) {
   final born = c.bornOn;
   if (born != null) {
     final months = (now.year - born.year) * 12 + now.month - born.month - (now.day < born.day ? 1 : 0);
     if (months >= 36) return const [];
+    if (months >= 24) return const ['Bottle', 'Solid'];
     return months < 4 ? const ['Breast', 'Bottle'] : feedingKinds;
   }
   final year = c.birthYear;
-  if (year != null && now.year - year > 3) return const [];
-  return feedingKinds;
+  if (year == null) return feedingKinds;
+  final age = now.year - year;
+  if (age > 3) return const [];
+  return age >= 3 ? const ['Bottle', 'Solid'] : feedingKinds;
 }
 
 String feedingKindLabel(AppLocalizations l10n, String kind) => switch (kind) {

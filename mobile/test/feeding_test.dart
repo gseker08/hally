@@ -94,13 +94,16 @@ void main() {
 
   test('feeding buttons follow the child\'s age', () {
     final now = DateTime(2026, 12, 23);
-    // Exact months for babies with a birth date: no solids before 4 months, nothing from 3 years.
+    // Exact months for babies with a birth date: no solids before 4 months, no breastfeeding from 2 years, nothing from 3.
     expect(feedingKindsFor(ChildProfile(id: 'b', firstName: 'B', bornOn: DateTime(2026, 10, 1)), now), ['Breast', 'Bottle']);
     expect(feedingKindsFor(ChildProfile(id: 'b', firstName: 'B', bornOn: DateTime(2026, 8, 23)), now), ['Breast', 'Bottle', 'Solid']);
-    expect(feedingKindsFor(ChildProfile(id: 'b', firstName: 'B', bornOn: DateTime(2023, 12, 24)), now), ['Breast', 'Bottle', 'Solid']);
+    expect(feedingKindsFor(ChildProfile(id: 'b', firstName: 'B', bornOn: DateTime(2024, 12, 24)), now), ['Breast', 'Bottle', 'Solid']);
+    expect(feedingKindsFor(ChildProfile(id: 'b', firstName: 'B', bornOn: DateTime(2024, 12, 23)), now), ['Bottle', 'Solid']);
+    expect(feedingKindsFor(ChildProfile(id: 'b', firstName: 'B', bornOn: DateTime(2023, 12, 24)), now), ['Bottle', 'Solid']);
     expect(feedingKindsFor(ChildProfile(id: 'b', firstName: 'B', bornOn: DateTime(2023, 12, 23)), now), isEmpty);
     // Birth year only: older than 3 by year gets nothing; no birth year shows everything.
-    expect(feedingKindsFor(const ChildProfile(id: 'c', firstName: 'C', birthYear: 2023), now), ['Breast', 'Bottle', 'Solid']);
+    expect(feedingKindsFor(const ChildProfile(id: 'c', firstName: 'C', birthYear: 2024), now), ['Breast', 'Bottle', 'Solid']);
+    expect(feedingKindsFor(const ChildProfile(id: 'c', firstName: 'C', birthYear: 2023), now), ['Bottle', 'Solid']);
     expect(feedingKindsFor(const ChildProfile(id: 'c', firstName: 'C', birthYear: 2022), now), isEmpty);
     expect(feedingKindsFor(const ChildProfile(id: 'c', firstName: 'C'), now), ['Breast', 'Bottle', 'Solid']);
   });
