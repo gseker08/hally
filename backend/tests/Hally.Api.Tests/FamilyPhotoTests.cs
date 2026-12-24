@@ -105,6 +105,45 @@ public class FamilyPhotoTests(HallyApiFactory api)
     }
 
     [Fact]
+    public async Task A_parent_adds_the_caregivers_photo_but_not_another_parents()
+    {
+        var (parent, caregiver, familyId) = await FamilyAsync();
+        var f = $"/api/v1/families/{familyId}";
+        var zeynep = (await parent.GetFromJsonAsync<PhotoFamilyBody>(f))!.Members.Single(m => m.DisplayName == "Zeynep");
+        var url = $"{f}/members/{zeynep.UserId}/photo";
+
+        var res = await Upload(parent, url, Jpeg);
+        res.StatusCode.Should().Be(HttpStatusCode.OK);
+        var photoUrl = (await res.Content.ReadFromJsonAsync<PhotoBody>())!.PhotoUrl;
+        photoUrl.Should().StartWith($"{url}?v=");
+        (await caregiver.GetFromJsonAsync<PhotoFamilyBody>(f))!.Members.Single(m => m.DisplayName == "Zeynep").PhotoUrl.Should().Be(photoUrl);
+        (await (await caregiver.GetAsync(photoUrl)).Content.ReadAsByteArrayAsync()).Should().Equal(Jpeg);
+
+        // The caregiver cannot set someone else's photo, and a parent's photo is the parent's own.
+        var ayse = (await parent.GetFromJsonAsync<PhotoFamilyBody>(f))!.Members.Single(m => m.DisplayName == "Ayşe");
+        (await Upload(caregiver, $"{f}/members/{ayse.UserId}/photo", Png)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await Upload(parent, $"{f}/members/{ayse.UserId}/photo", Png)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        var stranger = await api.SignInAsync(Email(), "Yabancı");
+        (await Upload(stranger, url, Png)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        (await (await parent.DeleteAsync(url)).Content.ReadFromJsonAsync<PhotoBody>())!.PhotoUrl.Should().BeNull();
+        StoredFiles(familyId).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_new_photo_replaces_a_drawn_look_so_it_shows()
+    {
+        var (_, caregiver, familyId) = await FamilyAsync();
+        var f = $"/api/v1/families/{familyId}";
+        (await caregiver.PutAsJsonAsync($"{f}/members/me/look", new { look = "grandma:lavender" })).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        (await Upload(caregiver, $"{f}/members/me/photo", Jpeg)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var me = (await caregiver.GetFromJsonAsync<LookFamilyBody>(f))!.Members.Single(m => m.DisplayName == "Zeynep");
+        me.Look.Should().BeNull();
+    }
+
+    [Fact]
     public async Task The_invited_person_sees_the_family_photo_while_the_invitation_is_pending()
     {
         var (parent, _, familyId) = await FamilyAsync();

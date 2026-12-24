@@ -352,6 +352,10 @@ abstract interface class FamilyRepository {
   Future<String?> setMyPhoto(String familyId, Uint8List bytes);
   Future<void> deleteMyPhoto(String familyId);
 
+  /// A parent sets or removes a caregiver's or family member's photo (from that person's page) and gets its new URL.
+  Future<String?> setMemberPhoto(String familyId, String userId, Uint8List bytes);
+  Future<void> deleteMemberPhoto(String familyId, String userId);
+
   /// "Profil görünümü": the signed-in member's drawn avatar, or null for the initial.
   Future<void> setMyLook(String familyId, String? look);
 
@@ -483,6 +487,14 @@ class ApiFamilyRepository implements FamilyRepository {
 
   @override
   Future<void> deleteMyPhoto(String familyId) => _call(() => _api.dio.delete<dynamic>('/api/v1/families/$familyId/members/me/photo'));
+
+  @override
+  Future<String?> setMemberPhoto(String familyId, String userId, Uint8List bytes) =>
+      _putPhoto('/api/v1/families/$familyId/members/$userId/photo', bytes);
+
+  @override
+  Future<void> deleteMemberPhoto(String familyId, String userId) =>
+      _call(() => _api.dio.delete<dynamic>('/api/v1/families/$familyId/members/$userId/photo'));
 
   @override
   Future<void> setMyLook(String familyId, String? look) =>
