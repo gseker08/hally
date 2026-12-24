@@ -209,7 +209,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       photo = await ref.read(photoPickerProvider)(source);
     } catch (_) {
       // No permission for the camera or photos, or no camera at all.
-      _showError(AppLocalizations.of(context).chatPhotoPickFailed);
+      if (mounted) _showError(AppLocalizations.of(context).chatPhotoPickFailed);
       return;
     }
     if (photo == null || !mounted) return;
@@ -318,7 +318,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final siblings = isSiblingChatKey(widget.chatKey);
     final title = widget.title ?? (isFamily ? l10n.chatFamily : l10n.chatsTitle);
     final familyId = ref.watch(meProvider).value?.primaryFamily?.id;
-    final callsKey = familyId == null ? null : (familyId: familyId, chatKey: widget.chatKey);
+    // The children's chats with each other have no calls.
+    final callsKey = familyId == null || siblings ? null : (familyId: familyId, chatKey: widget.chatKey);
     final calls = callsKey == null ? const <CallInfo>[] : ref.watch(chatCallsProvider(callsKey)).value ?? const <CallInfo>[];
     // A call that just ended gets its card.
     ref.listen(callControllerProvider.select((s) => s.phase), (prev, next) {

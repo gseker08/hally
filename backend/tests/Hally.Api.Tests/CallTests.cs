@@ -117,6 +117,9 @@ public class CallTests(HallyApiFactory api)
         var history = await s.Partner.GetFromJsonAsync<List<CallBody>>($"/api/v1/families/{s.FamilyId}/calls?with={s.OwnerId}");
         history!.Should().ContainSingle(c => c.Id == start.Call.Id && c.Status == "Ended");
         (await s.Partner.GetFromJsonAsync<List<CallBody>>($"/api/v1/families/{s.FamilyId}/calls?with=family"))!.Should().BeEmpty();
+        // The children's chats with each other have no call cards (they listed all of the parent's calls before).
+        (await s.Partner.GetFromJsonAsync<List<CallBody>>($"/api/v1/families/{s.FamilyId}/calls?with=sib:all"))!.Should().BeEmpty();
+        (await s.Partner.GetFromJsonAsync<List<CallBody>>($"/api/v1/families/{s.FamilyId}/calls?with=sib:{Guid.NewGuid()}:{Guid.NewGuid()}"))!.Should().BeEmpty();
     }
 
     [Fact]
