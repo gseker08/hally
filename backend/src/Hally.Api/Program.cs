@@ -238,7 +238,8 @@ if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
     await scope.ServiceProvider.GetRequiredService<HallyDbContext>().Database.MigrateAsync();
 }
 
-if (!app.Environment.IsProduction())
+// Only on a developer's machine and in tests: a staging server is as public as production.
+if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
 {
     app.UseSwagger();
     app.UseSwaggerUI();

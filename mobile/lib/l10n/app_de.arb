@@ -3586,6 +3586,7 @@
   "kidCodeNote": "Nach 5 falschen Versuchen wartest du 15 Minuten.",
   "kidCodeWrong": "Der Code ist falsch oder schon benutzt. Versuche übrig: {count}",
   "kidCodeWait": "Zu viele falsche Codes. Versuch es in {minutes} Min. noch einmal.",
+  "kidCodeNeedsInternet": "Zu viele falsche Codes. Sobald du online bist, kannst du es noch einmal versuchen; deine Eltern können dir dann auch Zeit geben.",
   "kidCodeAdded": "{duration} dazu",
   "kidCodeAddedBody": "Deine Apps sind wieder offen. Mama und Papa sehen es, sobald es Internet gibt."
 }

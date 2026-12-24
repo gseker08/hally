@@ -231,7 +231,7 @@ public class CallService(HallyDbContext db, LiveKitTokens tokens, IPushSender pu
     }
 
     /// <summary>The caller's calls, newest first. <c>with</c> narrows to the family calls ("family") or the direct
-    /// calls with one adult (their user id): the call cards of a chat.</summary>
+    /// calls with one adult (their user id) or child ("child:{id}"): the call cards of a chat. Any other key has none.</summary>
     public async Task<IReadOnlyList<CallDto>> HistoryAsync(Party me, string? with, int limit, CancellationToken ct)
     {
         limit = Math.Clamp(limit, 1, 100);
@@ -249,6 +249,11 @@ public class CallService(HallyDbContext db, LiveKitTokens tokens, IPushSender pu
         {
             var o = CallIdentity.Child(child);
             query = query.Where(c => c.Kind == CallKind.Direct && (c.CallerIdentity == o || c.CalleeIdentity == o));
+        }
+        else if (!string.IsNullOrEmpty(with))
+        {
+            // A chat without calls (the children's chats with each other) or an unknown key: no call cards.
+            return [];
         }
 
         var calls = await query.OrderByDescending(c => c.CreatedAt).Take(limit).ToListAsync(ct);

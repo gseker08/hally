@@ -91,14 +91,19 @@ void main() {
     expect(OfflineCodes.compute(_key, '2026-12-23', 15, 3), '323242');
   });
 
-  test('a code counts once and only on its day', () async {
+  test('a code counts once, on its day or the day before or after', () async {
     final codes = OfflineCodes();
     expect((await codes.check('141175', at: _day)).minutes, isNull, reason: 'no key yet');
     await codes.saveKey(_key);
     expect((await codes.check('141175', at: _day)).minutes, 30);
-    expect((await codes.check('141175', at: _day.add(const Duration(days: 1)))).minutes, isNull);
-    await codes.markUsed('141175', 3600, at: _day);
+    // The family's day can differ from the device's (another time zone, a code made just before midnight).
+    final next = await codes.check('141175', at: _day.add(const Duration(days: 1)));
+    expect((next.minutes, next.day), (30, '2026-12-23'));
+    expect((await codes.check('141175', at: _day.add(const Duration(days: -1)))).minutes, 30);
+    expect((await codes.check('141175', at: _day.add(const Duration(days: 2)))).minutes, isNull);
+    await codes.markUsed('141175', 3600, day: '2026-12-23', at: _day);
     expect((await codes.check('141175', at: _day)).minutes, isNull);
+    expect((await codes.check('141175', at: _day.add(const Duration(days: 1)))).minutes, isNull);
     expect((await codes.check('323242', at: _day)).minutes, 15);
     // Loading the child's page again keeps what was used and what the server hasn't heard.
     await codes.saveKey(_key);
@@ -117,6 +122,31 @@ void main() {
     expect((await codes.check('000000', at: _day)).wait, const Duration(minutes: 15));
     expect((await codes.check('141175', at: _day.add(const Duration(minutes: 14)))).minutes, isNull);
     expect((await codes.check('141175', at: _day.add(const Duration(minutes: 15)))).minutes, 30);
+  });
+
+  test('a changed clock does not give more tries: fifteen wrong codes wait for the internet', () async {
+    final codes = OfflineCodes();
+    await codes.saveKey(_key);
+    var at = _day;
+    for (var i = 1; i < OfflineCodes.maxMisses; i++) {
+      final r = await codes.check('000000', at: at);
+      expect(r.needsInternet, isFalse);
+      // The child moves the clock past each wait.
+      if (r.wait != null) at = at.add(const Duration(hours: 1));
+    }
+    expect((await codes.check('000000', at: at)).needsInternet, isTrue);
+    expect((await codes.check('141175', at: _day.add(const Duration(days: 1)))).needsInternet, isTrue, reason: 'even a right one');
+    await codes.saveKey(_key);
+    expect((await codes.check('141175', at: _day)).minutes, 30, reason: 'online again: the tries are back');
+  });
+
+  test('a clock set back during the wait waits fifteen minutes at most', () async {
+    final codes = OfflineCodes();
+    await codes.saveKey(_key);
+    for (var i = 0; i < OfflineCodes.maxTries; i++) {
+      await codes.check('000000', at: _day);
+    }
+    expect((await codes.check('141175', at: _day.add(const Duration(days: -1)))).wait, const Duration(minutes: 15));
   });
 
   test('the used code reaches the server before the page loads', () async {

@@ -173,6 +173,11 @@ public class DepartureController(HallyDbContext db, TimeProvider clock) : Contro
     [HttpGet("children/{childId:guid}/caregiver-notes")]
     public async Task<List<CaregiverNoteDto>> Notes(Guid familyId, Guid childId, CancellationToken ct)
     {
+        if (!await db.Children.AnyAsync(c => c.Id == childId && c.FamilyId == familyId, ct))
+        {
+            throw new NotFoundException("child.not_found", "Child not found.");
+        }
+
         var me = User.UserId();
         return await db.CaregiverNotes.AsNoTracking().Where(n => n.FamilyId == familyId && n.ChildId == childId)
             .OrderByDescending(n => n.UpdatedAt)

@@ -3586,6 +3586,7 @@
   "kidCodeNote": "5번 틀리면 15분 기다려야 해.",
   "kidCodeWrong": "코드가 틀렸거나 이미 사용했어. 남은 횟수: {count}",
   "kidCodeWait": "너무 많이 틀렸어. {minutes}분 뒤에 다시 해 봐.",
+  "kidCodeNeedsInternet": "너무 많이 틀렸어. 인터넷에 연결되면 다시 해 볼 수 있어. 그때 엄마 아빠가 시간을 줄 수도 있어.",
   "kidCodeAdded": "{duration} 추가됐어",
   "kidCodeAddedBody": "앱이 다시 열렸어. 인터넷이 연결되면 엄마 아빠도 볼 수 있어."
 }

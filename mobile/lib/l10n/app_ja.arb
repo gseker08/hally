@@ -3586,6 +3586,7 @@
   "kidCodeNote": "5回まちがえると15分待つよ。",
   "kidCodeWrong": "コードがちがうか、もう使われているよ。あと{count}回ためせるよ。",
   "kidCodeWait": "まちがいが多すぎたよ。{minutes}分後にもう一度ためしてね。",
+  "kidCodeNeedsInternet": "まちがいが多すぎたよ。インターネットにつながったら、もう一度ためせるよ。おうちの人もそこから時間をくれるよ。",
   "kidCodeAdded": "{duration}追加したよ",
   "kidCodeAddedBody": "アプリがまた開いたよ。インターネットにつながると、お父さんとお母さんにも見えるよ。"
 }

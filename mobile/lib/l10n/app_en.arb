@@ -3673,6 +3673,7 @@
   "kidCodeNote": "After 5 wrong tries you wait 15 minutes.",
   "kidCodeWrong": "This code is wrong or already used. Tries left: {count}",
   "kidCodeWait": "Too many wrong codes. Try again in {minutes} min.",
+  "kidCodeNeedsInternet": "Too many wrong codes. You can try again once you're online; your parents can also give you time from there.",
   "kidCodeAdded": "{duration} added",
   "kidCodeAddedBody": "Your apps are open again. Mum and dad will see it once there's internet."
 }

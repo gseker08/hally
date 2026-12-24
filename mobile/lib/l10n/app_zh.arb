@@ -3586,6 +3586,7 @@
   "kidCodeNote": "输错 5 次后需要等 15 分钟。",
   "kidCodeWrong": "代码不对或已经用过。还可以试 {count} 次。",
   "kidCodeWait": "输错太多次了，请 {minutes} 分钟后再试。",
+  "kidCodeNeedsInternet": "输错太多次了。连上网络后可以再试，爸爸妈妈也可以在那里给你加时间。",
   "kidCodeAdded": "已增加 {duration}",
   "kidCodeAddedBody": "应用重新打开了。有网络后爸爸妈妈也会看到。"
 }

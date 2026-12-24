@@ -288,7 +288,7 @@ class _VisitsScreenState extends ConsumerState<VisitsScreen> {
     final family = familyId == null ? null : ref.watch(familyProvider(familyId)).value;
     if (family == null || me == null) return const Scaffold(body: HallyLoading());
     final person = _person(ref, family, widget.personId);
-    if (person == null) return Scaffold(appBar: AppBar(), body: HallyEmptyState(icon: HallyIcons.heart, title: l10n.elderEmptyTitle, body: l10n.elderEmptyBody));
+    if (person == null) return Scaffold(appBar: AppBar(), body: _noPerson(l10n, caregiver: ref.watch(isCaregiverProvider)));
     final name = elderName(l10n, person);
     final parent = !ref.watch(isCaregiverProvider);
     final key = (family.id, person.id);
@@ -593,7 +593,7 @@ class _EmergencyCardScreenState extends ConsumerState<EmergencyCardScreen> {
     final family = familyId == null ? null : ref.watch(familyProvider(familyId)).value;
     if (family == null) return const Scaffold(body: HallyLoading());
     final person = _person(ref, family, widget.personId);
-    if (person == null) return Scaffold(appBar: AppBar(), body: HallyEmptyState(icon: HallyIcons.heart, title: l10n.elderEmptyTitle, body: l10n.elderEmptyBody));
+    if (person == null) return Scaffold(appBar: AppBar(), body: _noPerson(l10n, caregiver: ref.watch(isCaregiverProvider)));
     final parent = !ref.watch(isCaregiverProvider);
     final key = (family.id, person.id);
 
@@ -842,3 +842,8 @@ class _EmergencyContactsSheetState extends ConsumerState<EmergencyContactsSheet>
     );
   }
 }
+
+/// No loved one to show: a parent can add one; a caregiver or relative only sees that this page isn't theirs.
+Widget _noPerson(AppLocalizations l10n, {required bool caregiver}) => caregiver
+    ? HallyEmptyState(key: const Key('error.closed'), icon: HallyIcons.lock, title: l10n.errorClosedTitle, body: l10n.errorClosedBody)
+    : HallyEmptyState(icon: HallyIcons.heart, title: l10n.elderEmptyTitle, body: l10n.elderEmptyBody);
