@@ -3,23 +3,359 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hally</title>
-<link rel="stylesheet" href="style.css">
+<title>Hally: Aile planlayıcı | Ailenin aklındaki her şey, tek uygulamada</title>
+<meta name="description" content="Hally; aile takvimini, görevleri, çocukları, bakıcıyı ve yakınlarının bakımını tek yerde toplayan aile asistanıdır. Okul duyurusunu çek, Hally plana çevirsin.">
+<meta name="theme-color" content="#fbf8f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b2120" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://hally.lusnikaapps.com/">
+<link rel="alternate" hreflang="tr" href="https://hally.lusnikaapps.com/">
+<link rel="alternate" hreflang="en" href="https://hally.lusnikaapps.com/en.html">
+<link rel="alternate" hreflang="x-default" href="https://hally.lusnikaapps.com/en.html">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Hally">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:title" content="Hally: Ailenin aklındaki her şey, tek uygulamada">
+<meta property="og:description" content="Aile takvimi, görevler, çocuklar, bakıcı ve yakınların bakımı tek yerde. Daha az telaş, daha çok hayat.">
+<meta property="og:url" content="https://hally.lusnikaapps.com/">
+<meta property="og:image" content="https://hally.lusnikaapps.com/assets/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="assets/fonts/figtree-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/figtree-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/landing.css">
 </head>
 <body>
-<main>
-<header><span class="brand">hally</span></header>
-<h1>Ailenin işi, tek daldan.</h1>
-<p>Hally; takvimi, görevleri, çocuk takipçilerini ve aile sohbetini tek yerde toplayan bir aile asistanıdır. Okul duyurusunun fotoğrafını çek, Hally görevleri ve etkinlikleri önersin; sen onayla.</p>
-<div class="card">
-<ul>
-<li><a href="gizlilik.html">Gizlilik Politikası</a> · <a href="privacy.html">Privacy Policy</a></li>
-<li><a href="kosullar.html">Kullanım Koşulları</a> · <a href="terms.html">Terms of Use</a></li>
-<li><a href="kvkk.html">KVKK Aydınlatma Metni</a></li>
-<li><a href="hesap-silme.html">Hesap silme</a> · <a href="hesap-silme.html#english">Account deletion</a></li>
-</ul>
-<p>İletişim: gulerseker08@gmail.com</p>
-</div>
+<a class="skip" href="#icerik">İçeriğe geç</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="Hally ana sayfa"><img src="assets/mark.svg" alt="" width="36" height="36"><span>hally</span></a>
+    <nav aria-label="Sayfa içi">
+      <a href="#ozellikler">Özellikler</a>
+      <a href="#gizlilik">Gizlilik</a>
+      <a href="#plus">Plus</a>
+      <a href="#sss">SSS</a>
+      <a class="lang" href="en.html" hreflang="en" lang="en">English</a>
+    </nav>
+  </div>
+</header>
+
+<main id="icerik">
+
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow">Aile asistanı · iPhone, iPad ve Android</span>
+      <h1>Ailenin aklındaki her şey, <em>tek uygulamada.</em></h1>
+      <p class="lead">Okul duyurusu, kurs saati, ilaç, alışveriş ve “bugün kim alacak?” sorusu. Hally hepsini tek yerde toplar, herkes aynı planı görür. Daha az telaş, daha çok hayat.</p>
+      <!-- Mağazada yayınlanınca: .soon sınıfını kaldır, <span> yerine mağaza bağlantılı <a href="..."> kullan. -->
+      <div class="stores">
+        <span class="store soon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.5 18.5h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span><small>Çok yakında</small><b>App Store</b></span></span>
+        <span class="store soon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5v17l9-8.5z M5 3.5l11.5 6.3L14 12.5 M5 20.5l11.5-6.3L14 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M16.5 9.8l2.8 1.5c.6.4.6 1 0 1.4l-2.8 1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span><small>Çok yakında</small><b>Google Play</b></span></span>
+      </div>
+      <ul class="trust">
+        <li>Reklam yok</li>
+        <li>Verilerin satılmaz</li>
+        <li>9 dil</li>
+      </ul>
+    </div>
+    <div class="hero-phones" aria-hidden="true">
+      <div class="phone"><img src="assets/img/bugun.webp" alt="" width="720" height="1560" fetchpriority="high"></div>
+      <div class="phone"><img src="assets/img/yakala.webp" alt="" width="720" height="1560"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="section-head">
+      <span class="kicker">Çek, söyle, paylaş</span>
+      <h2>Aklında tutma, Hally’ye bırak.</h2>
+      <p>Yazmakla uğraşmazsın. Fotoğrafını çekersin ya da söylersin; Hally plana çevirir, sen onaylarsın.</p>
+    </div>
+    <div class="moments">
+      <article class="moment">
+        <div class="ico" style="background:var(--lavender);color:var(--lavender-ink)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.7l1.3-2h5l1.3 2h1.7A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12.5" r="3.4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></div>
+        <h3>Çek</h3>
+        <p>Okul duyurusunun ya da davetiyenin fotoğrafını çek. Hally tarihi, saati ve yeri bulur, etkinlik ve görev önerir.</p>
+        <q>Senin onayın olmadan hiçbir şey eklenmez.</q>
+      </article>
+      <article class="moment">
+        <div class="ico" style="background:var(--sage);color:var(--sage-ink)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+        <h3>Söyle</h3>
+        <p>Elin doluyken bile ekleyebilirsin. “Bugün ne var?” diye sor, günün özetini sesli dinle.</p>
+        <q>Yarın 17:00’de Öykü’nün yüzme kursu var.</q>
+      </article>
+      <article class="moment">
+        <div class="ico" style="background:var(--peach);color:var(--peach-ink)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="8.5" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="16.5" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 19c.6-3 2.6-4.8 5-4.8s4.4 1.8 5 4.8M14 14.6c.8-.5 1.6-.7 2.5-.7 2 0 3.5 1.5 4 4.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+        <h3>Paylaş</h3>
+        <p>Eşin, bakıcın, anneannen aynı planı görür. Görev kimdeyse ona hatırlatılır, iş tek kişinin omzunda kalmaz.</p>
+        <q>Bugün Öykü’yü ben alırım.</q>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="ozellikler" style="padding-top:0">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="kicker">Neler yapabilirsin?</span>
+      <h2>Bir ailenin bütün hâli.</h2>
+      <p>Takvimden ekran süresine, bebek beklemekten annenin ilaçlarına kadar.</p>
+    </div>
+
+    <div class="feature f-lavender">
+      <div class="text">
+        <span class="tag">Takvim ve görevler</span>
+        <h2>Herkes aynı takvimde.</h2>
+        <p>Etkinlikler, görevler ve hatırlatmalar tek akışta. Kimin neyi, ne zaman yapacağı belli.</p>
+        <ul>
+          <li>Haftalık ve aylık görünüm, tekrar eden etkinlikler</li>
+          <li>Kim götürecek, kim alacak: okul ve kurs nöbetleri</li>
+          <li>Ders programı, sınav takvimi, “Yarın çantaya” listesi</li>
+          <li>Telefondaki Google, iCloud ve Outlook takvimleriyle senkron</li>
+        </ul>
+      </div>
+      <div class="shots">
+        <div class="phone"><img src="assets/img/takvim.webp" alt="Hally takvim ekranı: haftalık görünüm ve günün etkinlikleri" width="720" height="1560" loading="lazy"></div>
+        <div class="phone"><img src="assets/img/gorevler.webp" alt="Hally görevler ekranı: kiraz görevleri ve aile görevleri" width="720" height="1560" loading="lazy"></div>
+      </div>
+    </div>
+
+    <div class="feature f-peach flip">
+      <div class="text">
+        <span class="tag">Çocuklar</span>
+        <h2>Ekran süresi kontrolü sende.</h2>
+        <p>Çocuğun telefonu ya da tableti seninkiyle eşleşir. Süre dolunca kilitlenir, istersen ek süre verirsin.</p>
+        <ul>
+          <li>Günlük sınır, uyku saati, uygulama ve site kısıtlaması</li>
+          <li>Çocuğa özel sade ekran: ruh hâli, görevler, ödüller</li>
+          <li>Kiraz ödülleri, harçlık, birikim ve alışkanlıklar</li>
+          <li>Uyku, beslenme, aşı, sağlık kartı, ödev ve okuma süresi</li>
+        </ul>
+      </div>
+      <div class="shots">
+        <div class="phone"><img src="assets/img/ekran-suresi.webp" alt="Hally ekran süresi ekranı: iki çocuğun günlük süreleri" width="720" height="1560" loading="lazy"></div>
+        <div class="phone"><img src="assets/img/cocuk.webp" alt="Çocuk modu: Bugün nasılsın sorusu ve kiraz ödülleri" width="720" height="1560" loading="lazy"></div>
+      </div>
+    </div>
+
+    <div class="feature f-sage">
+      <div class="text">
+        <span class="tag">Bakıcı</span>
+        <h2>Bakıcıya sadece gerekeni aç.</h2>
+        <p>Hangi çocuğa bakacağını, ne kadar süreyle ve neler yapabileceğini sen seçersin. Erişim süresi bitince kendiliğinden kapanır.</p>
+        <ul>
+          <li>Bakıcı yalnızca kendine ve çocuklara atanan işleri görür</li>
+          <li>Gün sonunda tek dokunuşla devir teslim raporu</li>
+          <li>Yemek, uyku, ilaç ve ekran süresi kaydı</li>
+        </ul>
+      </div>
+      <div class="shots">
+        <div class="phone"><img src="assets/img/bakici.webp" alt="Bakıcının Bugün ekranı" width="720" height="1560" loading="lazy"></div>
+        <div class="phone"><img src="assets/img/devir-teslim.webp" alt="Günü bitir: bakıcının ebeveynlere devir teslim raporu" width="720" height="1560" loading="lazy"></div>
+      </div>
+    </div>
+
+    <div class="feature f-powder flip">
+      <div class="text">
+        <span class="tag">Yakınım</span>
+        <h2>Annenin ilaçları, uzaktan da yakın.</h2>
+        <p>Annene, babana ya da büyüklerine bakıyorsan Hally kardeşlerle yükü paylaştırır. Onların telefonunda büyük düğmeli Kolay mod açılır.</p>
+        <ul>
+          <li>İlaç planı ve “Verdim” kaydı, tansiyon ve şeker ölçümleri</li>
+          <li>Günlük “İyiyim” kontrolü, basılı tutarak “Yardım” çağrısı</li>
+          <li>Ziyaret sırası, ortak ihtiyaç listesi, bakım masrafları</li>
+        </ul>
+      </div>
+      <div class="shots">
+        <div class="phone"><img src="assets/img/kolay-mod.webp" alt="Kolay mod: büyük düğmeler, Bugün nasılsın sorusu ve ilaçlar" width="720" height="1560" loading="lazy"></div>
+        <div class="phone"><img src="assets/img/ilac.webp" alt="İlaç takibi: saatler ve Verdim kayıtları" width="720" height="1560" loading="lazy"></div>
+      </div>
+    </div>
+
+    <div class="feature f-butter">
+      <div class="text">
+        <span class="tag">Bebek bekliyorum</span>
+        <h2>Bebek bekliyorsanız, hafta hafta yanınızda.</h2>
+        <p>Bebeğin ve annenin bu haftaki değişimleri, kontroller ve hazırlık listeleri. Eşinle birlikte takip edersin.</p>
+        <ul>
+          <li>Hafta hafta gelişim ve kontrol hatırlatmaları</li>
+          <li>Kıpırtı defteri</li>
+          <li>Birlikte isim bulma: ikiniz de beğenince eşleşir</li>
+        </ul>
+      </div>
+      <div class="shots">
+        <div class="phone"><img src="assets/img/bebek.webp" alt="Hafta hafta ekranı: 24. hafta, bebeğin boyu ve bu haftanın notları" width="720" height="1560" loading="lazy"></div>
+      </div>
+    </div>
+
+    <div class="feature f-mist flip">
+      <div class="text">
+        <span class="tag">Aile iletişimi</span>
+        <h2>Tek dokunuşla aile görüşmesi.</h2>
+        <p>Aile sohbeti, birebir mesaj ve görüntülü arama; hepsi yalnızca ailen arasında.</p>
+        <ul>
+          <li>Sesli mesaj, fotoğraf ve “Metne çevir”</li>
+          <li>Aile içi sesli ve görüntülü arama</li>
+          <li>Aile haritası: isteyen konumunu paylaşır, eve varınca haber gelir</li>
+        </ul>
+      </div>
+      <div class="shots">
+        <div class="phone"><img src="assets/img/sohbet.webp" alt="Aile sohbeti ekranı" width="720" height="1560" loading="lazy"></div>
+        <div class="phone"><img src="assets/img/arama.webp" alt="Dört kişilik aile görüntülü görüşmesi" width="720" height="1560" loading="lazy"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:24px">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="kicker">Herkes kendi ekranında</span>
+      <h2>Aynı aile, herkese uygun bir Hally.</h2>
+      <p>Her kişi yalnızca kendisini ilgilendireni görür. Yetkileri ebeveyn belirler.</p>
+    </div>
+    <div class="roles">
+      <div class="role"><i style="background:var(--cherry-soft);color:var(--cherry-strong)">E</i><b>Ebeveyn</b><span>Her şeyi görür, aileyi ve izinleri yönetir.</span></div>
+      <div class="role"><i style="background:var(--sage);color:var(--sage-ink)">B</i><b>Bakıcı</b><span>Sadece ona açılan çocukları ve işleri, belirlenen süre boyunca.</span></div>
+      <div class="role"><i style="background:var(--lavender);color:var(--lavender-ink)">A</i><b>Aile üyesi</b><span>Anneanne, dede, teyze: takvimi görür, işi üstlenir, sohbete katılır.</span></div>
+      <div class="role"><i style="background:var(--peach);color:var(--peach-ink)">Ç</i><b>Çocuk</b><span>Kendi görevleri, ödülleri ve ailesiyle sade bir ekran.</span></div>
+      <div class="role"><i style="background:var(--powder);color:var(--powder-ink)">Y</i><b>Yakınım</b><span>Büyük düğmeli Kolay mod: İyiyim, ilacım, Yardım.</span></div>
+      <div class="role"><i style="background:var(--butter);color:var(--butter-ink)">B</i><b>Bebeğimiz</b><span>Hamilelik haftaları ve doğuma hazırlık, çocuklarla yan yana.</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="gizlilik" style="padding-top:24px">
+  <div class="wrap">
+    <div class="privacy">
+      <div>
+        <span class="kicker" style="color:#fff;opacity:.8">Gizlilik</span>
+        <h2>Ailenin bilgisi, ailende kalır.</h2>
+        <p class="intro">Hally yalnızca davet ettiğin kişiler arasında çalışır. Ayrıntılar <a href="gizlilik.html">Gizlilik Politikası</a> ve <a href="kvkk.html">KVKK Aydınlatma Metni</a>’nde.</p>
+      </div>
+      <ul>
+        <li><b>Herkese açık alan yok</b><span>Paylaşım yalnızca aile içinde.</span></li>
+        <li><b>Reklam yok</b><span>Verilerin satılmaz, reklam için kullanılmaz.</span></li>
+        <li><b>Şifreli saklama</b><span>Fotoğraflar ve belgeler şifrelenerek saklanır.</span></li>
+        <li><b>Silmek senin elinde</b><span>Hesabını ve verilerini uygulamadan istediğin an silebilirsin.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="plus">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="kicker">Hally Plus</span>
+      <h2>Ücretsiz başla, aileyle büyüt.</h2>
+      <p>Tek abonelik bütün aileye yeter: bir kişi öder, herkes Plus olur.</p>
+    </div>
+    <div class="plans">
+      <div class="plan">
+        <h3>Ücretsiz</h3>
+        <p class="sub">Ailenin günlük düzeni için</p>
+        <ul>
+          <li>Aile takvimi, görevler ve hatırlatmalar</li>
+          <li>Çocuklar, bakıcı, aile üyeleri ve yakınlar</li>
+          <li>Aile sohbeti ve görüntülü arama</li>
+          <li>Fotoğraftan ve sesle ekleme (haftalık sınırla)</li>
+        </ul>
+      </div>
+      <div class="plan plus">
+        <span class="badge">7 gün ücretsiz dene</span>
+        <h3>Hally Plus</h3>
+        <p class="sub">Aylık ya da yıllık, aile başına tek abonelik</p>
+        <ul>
+          <li>Ücretsizdeki her şey</li>
+          <li>Daha geniş asistan, fotoğraf ve ses kullanımı</li>
+          <li>Haftalık aile raporu ve takvim senkronu</li>
+          <li>Haftanın her günü ekran kilidi, daha fazla uygulama ve site kısıtlaması</li>
+          <li>Daha büyük aile albümü ve belge kasası</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="sss" style="padding-top:0">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="kicker">Sık sorulanlar</span>
+      <h2>Aklına takılanlar</h2>
+    </div>
+    <div class="faq">
+      <details>
+        <summary>Hally ücretli mi?</summary>
+        <p>Hayır, ücretsiz kullanabilirsin. Daha fazlası için Hally Plus var: aile başına tek abonelik, ilk 7 gün ücretsiz.</p>
+      </details>
+      <details>
+        <summary>Hangi cihazlarda çalışır?</summary>
+        <p>iPhone, iPad ve Android telefon ve tabletlerde. Ailedeki herkes kendi telefonundan katılır.</p>
+      </details>
+      <details>
+        <summary>Fotoğraftan ekleme nasıl çalışır?</summary>
+        <p>Duyurunun ya da davetiyenin fotoğrafını çekersin, Hally tarihi, saati ve yeri bulup öneri olarak gösterir. Sen “Kabul et” demeden hiçbir şey takvime eklenmez.</p>
+      </details>
+      <details>
+        <summary>Bakıcı neleri görür?</summary>
+        <p>Yalnızca senin açtığın çocukları ve ona ya da çocuklara atanan işleri. Erişimi süresiz, 1 ay, 3 ay ya da seçtiğin tarihe kadar verirsin; süre bitince kendiliğinden kapanır.</p>
+      </details>
+      <details>
+        <summary>Çocuğumun telefonunu nasıl yönetirim?</summary>
+        <p>Çocuğun cihazını Hally’de eşleştirirsin. Android’de süre dolunca Hally kilitler; iPhone ve iPad’de Apple’ın Ekran Süresi altyapısı kullanılır ve onayı kendi Apple Kimliğinle verirsin.</p>
+      </details>
+      <details>
+        <summary>Hally sağlık tavsiyesi verir mi?</summary>
+        <p>Hayır. İlaç, ölçüm ve gebelik bilgileri yalnızca ailenin takibi içindir; tıbbi tavsiye yerine geçmez.</p>
+      </details>
+      <details>
+        <summary>Hangi dillerde kullanılabilir?</summary>
+        <p>Türkçe, İngilizce, Almanca, Japonca, Korece, Çince, Portekizce (Brezilya), Hintçe ve Endonezce.</p>
+      </details>
+      <details>
+        <summary>Hesabımı nasıl silerim?</summary>
+        <p>Uygulamada Profil bölümünden ya da <a href="hesap-silme.html">hesap silme sayfasındaki</a> adımlarla.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="closing">
+  <div class="wrap">
+    <img class="mark" src="assets/mark.svg" alt="" width="84" height="84">
+    <h2>Zamanınız işlere değil, sevdiklerinize kalsın.</h2>
+    <p>Siz ailenize odaklanın, gerisini Hally düşünsün.</p>
+    <p class="slogan"><b>Hally</b> ile halledersin.</p>
+    <div class="stores">
+      <span class="store soon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.5 18.5h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span><small>Çok yakında</small><b>App Store</b></span></span>
+      <span class="store soon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5v17l9-8.5z M5 3.5l11.5 6.3L14 12.5 M5 20.5l11.5-6.3L14 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M16.5 9.8l2.8 1.5c.6.4.6 1 0 1.4l-2.8 1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span><small>Çok yakında</small><b>Google Play</b></span></span>
+    </div>
+  </div>
+</section>
+
 </main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="./"><img src="assets/mark.svg" alt="" width="30" height="30"><span>hally</span></a>
+      <p class="who">Hally, Lusnika Apps uygulamasıdır.<br>© 2026 Güler Şeker</p>
+    </div>
+    <ul>
+      <li><a href="gizlilik.html">Gizlilik Politikası</a></li>
+      <li><a href="kvkk.html">KVKK Aydınlatma Metni</a></li>
+      <li><a href="kosullar.html">Kullanım Koşulları</a></li>
+      <li><a href="hesap-silme.html">Hesap silme</a></li>
+    </ul>
+    <ul>
+      <li>Destek ve iletişim:</li>
+      <li><a href="mailto:gulerseker08@gmail.com">gulerseker08@gmail.com</a></li>
+      <li><a href="en.html" hreflang="en" lang="en">English</a></li>
+    </ul>
+  </div>
+</footer>
 </body>
 </html>

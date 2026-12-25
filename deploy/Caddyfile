@@ -29,14 +29,15 @@
 	reverse_proxy api:8080
 }
 
-# The web pages in site/ (privacy policy, KVKK text, account deletion), e.g. hally.example.com.
+# The web pages in site/ (landing page, privacy policy, KVKK text, account deletion), e.g. hally.example.com.
+# The landing page uses its own fonts from site/assets/fonts (font-src 'self'), no scripts and nothing from other sites.
 # Its DNS A record must point at this server too. Unset: served only on an internal port, no certificate.
 {$SITE_DOMAIN} {
 	encode gzip
 	root * /srv/site
 	file_server
 	import security_headers
-	header Content-Security-Policy "default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+	header Content-Security-Policy "default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
 }
 
 # Calls: the LiveKit signalling WebSocket, e.g. rtc.example.com (docs/calls.md). Its DNS A record must point at this
