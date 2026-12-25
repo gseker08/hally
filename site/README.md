@@ -8,8 +8,9 @@ subsets of the app's own Figtree and Bricolage Grotesque in `assets/fonts` (OFL 
 are real app screenshots in `assets/img` (720 px WebP). The colours are the app's Soft Cherry tokens, with a dark palette
 for `prefers-color-scheme: dark`.
 
-The store buttons link to Google Play (`details?id=app.hally`) and the App Store (`apps.apple.com/tr/app/id<Apple ID>`,
-the Apple ID from App Store Connect > App Information), top and bottom of both pages. The legal pages keep `style.css`.
+The Google Play buttons link to `details?id=app.hally`. The App Store buttons say "Çok yakında" / "Coming soon" until the
+Apple ID is known: then make them `<a class="store" href="https://apps.apple.com/tr/app/id<Apple ID>">` like the Play
+ones (Apple ID = App Store Connect > App Information), top and bottom of both pages. The legal pages keep `style.css`.
 
 Static pages served by the API server's Caddy (`SITE_DOMAIN`, see below). Both stores ask for these links:
 

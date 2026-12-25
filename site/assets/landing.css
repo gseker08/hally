@@ -100,7 +100,8 @@ p { margin: 0; }
 .store svg { width: 26px; height: 26px; flex: none; }
 .store small { display: block; font-size: 12px; opacity: .75; line-height: 1.2; }
 .store b { display: block; font-size: 17px; line-height: 1.25; }
-.store:hover { background: var(--cherry-strong); color: #fff; }
+a.store:hover { background: var(--cherry-strong); color: #fff; }
+.store.soon { cursor: default; opacity: .85; }
 .note { color: var(--muted); font-size: 14px; margin-top: 14px; }
 
 /* Giriş */
@@ -263,7 +264,7 @@ footer .who { margin-top: 12px; max-width: 320px; }
   .moment:nth-child(1) .ico svg { animation: flash 3.2s var(--ease) infinite; }
   .moment:nth-child(2) .ico { animation: pulse 2.4s ease-out infinite; }
   .moment:nth-child(3) .ico svg { animation: nudge 3.6s var(--ease) infinite; }
-  .store { transition: background-color .2s, transform .2s var(--ease); } .store:hover { transform: translateY(-2px); }
+  .store { transition: background-color .2s, transform .2s var(--ease); } a.store:hover { transform: translateY(-2px); }
   .moment, .role, .plan { transition: transform .3s var(--ease), box-shadow .3s; }
   .moment:hover, .role:hover, .plan:hover { transform: translateY(-4px); box-shadow: 0 18px 40px -24px rgba(55, 75, 69, .35); }
 }
