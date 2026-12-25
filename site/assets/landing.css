@@ -100,7 +100,7 @@ p { margin: 0; }
 .store svg { width: 26px; height: 26px; flex: none; }
 .store small { display: block; font-size: 12px; opacity: .75; line-height: 1.2; }
 .store b { display: block; font-size: 17px; line-height: 1.25; }
-.store.soon { cursor: default; }
+.store:hover { background: var(--cherry-strong); color: #fff; }
 .note { color: var(--muted); font-size: 14px; margin-top: 14px; }
 
 /* Giriş */
