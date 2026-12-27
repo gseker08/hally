@@ -246,6 +246,7 @@ if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
 }
 
 app.UseAuthentication();
+app.UseDeviceRateLimitKey(); // a paired child/Kolay mod device gets its own bucket, not the shared address's
 app.UseRateLimiter(); // after authentication so the assistant limit is per user
 app.UseAuthorization();
 app.MapControllers();
