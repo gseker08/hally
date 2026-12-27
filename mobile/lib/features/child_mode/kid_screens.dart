@@ -33,6 +33,7 @@ import '../special_days/special_days_screen.dart' show SpecialDayCountdownBox, s
 import '../goal/goal_widgets.dart' show GoalBody, GoalMiniCard;
 import '../mood/mood.dart' show moodSkippedProvider;
 import '../mood/mood_widgets.dart' show KidMoodCard;
+import '../../router.dart' show routerProvider;
 import '../notifications/push.dart' show PushEvent, hallyMessengerKey, pushMessagingProvider;
 import '../school/school_screens.dart' show KidSchoolCards;
 import '../family/children.dart' show childColor;
@@ -1446,10 +1447,12 @@ class _IosLockSetup extends ConsumerWidget {
 
   final ChildLockStatus status;
 
-  Future<void> _authorize(BuildContext context, WidgetRef ref) async {
+  // Apple's approval sheet sends the app to the background, and coming back rebuilds the child home, so this card can be
+  // gone by the time the approval returns. Everything after an await goes through the container, never this card's ref.
+  Future<void> _authorize(BuildContext context, ProviderContainer container) async {
     final l10n = AppLocalizations.of(context);
     try {
-      await ref.read(childLockProvider).authorize();
+      await container.read(childLockProvider).authorize();
     } on PlatformException catch (e) {
       if (e.code == 'denied') return;
       hallyMessengerKey.currentState?.showSnackBar(SnackBar(content: Text(switch (e.code) {
@@ -1457,15 +1460,16 @@ class _IosLockSetup extends ConsumerWidget {
         'managed' => l10n.kidLockIosManaged,
         _ => l10n.kidLockIosUnavailable,
       })));
-      return ref.invalidate(childLockStatusProvider);
+      return container.invalidate(childLockStatusProvider);
     }
-    ref.invalidate(childLockStatusProvider);
+    container.invalidate(childLockStatusProvider);
     // The parent is still holding the device: show that the lock is on, with the optional choices.
-    if (context.mounted) _showChoices(context, ref);
+    final here = context.mounted ? context : container.read(routerProvider).routerDelegate.navigatorKey.currentContext;
+    if (here != null && here.mounted) _showChoices(here, container, status);
   }
 
   /// Apple's picker for [kind]: whether the parent saved, or null when a parent has to allow it first (or it failed).
-  Future<bool?> _open(WidgetRef ref, String kind, {VoidCallback? onLocked, VoidCallback? onFailed}) async {
+  Future<bool?> _open(ProviderContainer ref, String kind, {VoidCallback? onLocked, VoidCallback? onFailed}) async {
     final token = (await ref.read(childSessionProvider.future))?.token;
     if (token == null) return null;
     try {
@@ -1478,7 +1482,7 @@ class _IosLockSetup extends ConsumerWidget {
     }
   }
 
-  Future<void> _pick(BuildContext context, WidgetRef ref, String kind) async {
+  Future<void> _pick(BuildContext context, ProviderContainer ref, String kind) async {
     final l10n = AppLocalizations.of(context);
     void failed() => hallyMessengerKey.currentState?.showSnackBar(SnackBar(content: Text(l10n.kidLockIosUnavailable)));
     var locked = false;
@@ -1509,7 +1513,7 @@ class _IosLockSetup extends ConsumerWidget {
         alignment: Alignment.centerRight,
         child: TextButton.icon(
           key: const Key('kid.lockSetup.ios.edit'),
-          onPressed: () => _showChoices(context, ref),
+          onPressed: () => _showChoices(context, ProviderScope.containerOf(context, listen: false), status),
           icon: const Icon(HallyIcons.lock, size: 18),
           label: Text(l10n.kidLockIosEdit),
         ),
@@ -1527,14 +1531,14 @@ class _IosLockSetup extends ConsumerWidget {
             const SizedBox(height: 4),
             Text(l10n.kidLockSetupBody, style: theme.textTheme.bodySmall),
             _step(context, const Key('kid.lockSetup.ios.access'), l10n.kidLockIosAccess, l10n.kidLockIosAccessBody, status.authorized,
-                l10n.kidLockSetupOpen, () => _authorize(context, ref), changeable: false),
+                l10n.kidLockSetupOpen, () => _authorize(context, ProviderScope.containerOf(context, listen: false)), changeable: false),
           ],
         ),
       ),
     );
   }
 
-  List<Widget> _pickSteps(BuildContext context, WidgetRef ref, ChildLockStatus status) {
+  List<Widget> _pickSteps(BuildContext context, ProviderContainer ref, ChildLockStatus status) {
     final l10n = AppLocalizations.of(context);
     return [
       _step(context, const Key('kid.lockSetup.ios.free'), l10n.kidLockIosFree, l10n.kidLockIosFreeBody, status.free > 0, l10n.kidLockIosChoose,
@@ -1559,7 +1563,7 @@ class _IosLockSetup extends ConsumerWidget {
     );
   }
 
-  void _showChoices(BuildContext context, WidgetRef ref) {
+  void _showChoices(BuildContext context, ProviderContainer ref, ChildLockStatus status) {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
