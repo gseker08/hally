@@ -72,6 +72,62 @@ public class RateLimitTests(HallyApiFactory api)
         (await Authed(people, other).GetAsync("/api/v1/me")).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
+    [Fact]
+    public async Task Each_paired_child_or_easy_mode_device_has_its_own_bucket_not_the_shared_address()
+    {
+        // Pair two devices on the unlimited host; their tokens live in the same database.
+        var owner = await api.SignInAsync($"{Guid.NewGuid():N}@example.com", "Elif");
+        var family = (await (await owner.PostIdempotentAsync("/api/v1/families", new { name = "Ev", timeZoneId = "Etc/GMT" }))
+            .Content.ReadFromJsonAsync<FamilyBody>())!;
+        async Task<string> PairAsync(string name)
+        {
+            var child = (await (await owner.PostIdempotentAsync($"/api/v1/families/{family.Id}/children", new { firstName = name }))
+                .Content.ReadFromJsonAsync<ChildBody>())!;
+            var code = (await (await owner.PostAsync($"/api/v1/families/{family.Id}/children/{child.Id}/pairing-code", null))
+                .Content.ReadFromJsonAsync<PairingCodeBody>())!;
+            return (await (await api.CreateClient().PostAsJsonAsync("/api/v1/child/pair", new { code = code.Code }))
+                .Content.ReadFromJsonAsync<PairResultBody>())!.Token;
+        }
+
+        var deniz = await PairAsync("Deniz");
+        var ela = await PairAsync("Ela");
+
+        // Home Wi-Fi: every client below shares one address, and the address bucket is already used up.
+        using var home = api.WithWebHostBuilder(b =>
+        {
+            b.UseSetting("RateLimit:Enabled", "true");
+            b.UseSetting("RateLimit:AddressPerMinute", "2");
+            b.UseSetting("RateLimit:UserPerMinute", "4");
+            b.UseSetting("RateLimit:AuthPerMinute", "100");
+        });
+        HttpClient Device(string token)
+        {
+            var client = home.CreateClient();
+            client.DefaultRequestHeaders.Add("X-Hally-Child", token);
+            return client;
+        }
+
+        var stranger = home.CreateClient();
+        for (var i = 0; i < 2; i++)
+        {
+            (await stranger.GetAsync("/api/v1/privacy")).StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+
+        (await stranger.GetAsync("/api/v1/privacy")).StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+
+        var denizTablet = Device(deniz);
+        for (var i = 0; i < 4; i++)
+        {
+            (await denizTablet.GetAsync("/api/v1/child/home")).StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+
+        (await denizTablet.GetAsync("/api/v1/child/home")).StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+        (await Device(ela).GetAsync("/api/v1/child/home")).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // A made-up token does not get a bucket of its own: it counts against the (used up) address.
+        (await Device($"made-up-{Guid.NewGuid():N}").GetAsync("/api/v1/child/home")).StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+    }
+
     private static async Task<string> SignInAsync(Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program> host, string email)
     {
         var res = await host.CreateClient().PostAsJsonAsync("/api/v1/auth/dev", new { idToken = $"dev:{email}:Test", locale = "tr" });
