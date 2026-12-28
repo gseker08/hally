@@ -80,7 +80,8 @@ class EasyMessagesCard extends ConsumerWidget {
     final unread = list.totalUnread;
     Future<void> open() => openEasyMessages(context, ref, list);
     if (unread == 0) {
-      return Material(
+      return MergeSemantics(
+          child: Material(
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(HallyRadius.lg),
         child: InkWell(
@@ -102,12 +103,17 @@ class EasyMessagesCard extends ConsumerWidget {
             ]),
           ),
         ),
-      );
+      ));
     }
-    final senders = [for (final c in list.chats) if (c.unread > 0) (c.otherName ?? '').split(' ').first];
+    final senders = [
+      for (final c in list.chats)
+        if (c.unread > 0) (c.otherName ?? '').split(' ').first
+    ];
     final dark = theme.brightness == Brightness.dark;
     final fg = dark ? HallyColors.cherryStrongDark : HallyColors.cherryStrong;
-    return Material(
+    // One node for screen readers ("2 yeni mesaj, Güler'den"), with the count badge inside it.
+    return MergeSemantics(
+        child: Material(
       color: HallyColors.softOf(HallyColors.cherry, theme.brightness),
       borderRadius: BorderRadius.circular(HallyRadius.lg),
       child: InkWell(
@@ -140,7 +146,7 @@ class EasyMessagesCard extends ConsumerWidget {
           ]),
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -456,7 +462,8 @@ class _EasyChatScreenState extends ConsumerState<EasyChatScreen> {
                       ? Center(
                           child: Padding(
                             padding: const EdgeInsets.all(HallySpace.lg),
-                            child: Text(l10n.easyChatEmpty(first), textAlign: TextAlign.center, style: theme.textTheme.titleLarge?.copyWith(fontFamily: HallyFonts.body)),
+                            child: Text(l10n.easyChatEmpty(first),
+                                textAlign: TextAlign.center, style: theme.textTheme.titleLarge?.copyWith(fontFamily: HallyFonts.body)),
                           ),
                         )
                       : ListView.builder(
@@ -771,7 +778,9 @@ class EasyPhotoPreview extends StatelessWidget {
                 borderRadius: BorderRadius.circular(HallyRadius.lg),
                 child: ColoredBox(
                   color: Colors.black,
-                  child: Image.memory(photo.bytes, key: const Key('easy.photo.preview'), fit: BoxFit.contain,
+                  child: Image.memory(photo.bytes,
+                      key: const Key('easy.photo.preview'),
+                      fit: BoxFit.contain,
                       errorBuilder: (_, __, ___) => const Center(child: Icon(HallyIcons.image, size: 64, color: Colors.white54))),
                 ),
               ),
@@ -857,8 +866,8 @@ class _EasyPhotoState extends State<_EasyPhoto> {
               label: l10n.chatPhoto,
               child: GestureDetector(
                 key: Key('easy.photo.${widget.message.id}.open'),
-                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                    fullscreenDialog: true, builder: (_) => PhotoViewerPage(bytes: bytes, tag: 'easy.${widget.message.id}'))),
+                onTap: () => Navigator.of(context)
+                    .push(MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => PhotoViewerPage(bytes: bytes, tag: 'easy.${widget.message.id}'))),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(18),
                   // A fixed frame, so the bubble does not jump while the picture decodes; full screen shows all of it.
@@ -988,8 +997,7 @@ Future<ChatSummary?> _askWho(BuildContext context, List<ChatSummary> chats) {
                         HallyAvatar(name: c.otherName ?? '', size: 56),
                         const SizedBox(width: 14),
                         Expanded(
-                          child: Text((c.otherName ?? '').split(' ').first,
-                              style: _easyText.copyWith(fontSize: 23, color: theme.colorScheme.onSurface)),
+                          child: Text((c.otherName ?? '').split(' ').first, style: _easyText.copyWith(fontSize: 23, color: theme.colorScheme.onSurface)),
                         ),
                         const Icon(HallyIcons.caretRight, size: 30),
                       ]),

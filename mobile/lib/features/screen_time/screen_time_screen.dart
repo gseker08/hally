@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../insights/insights_repository.dart' show childInsightsProvider;
 import '../../core/api/api_client.dart';
 import '../../core/auth/auth_repository.dart';
 import '../../core/design/tokens.dart';
@@ -223,8 +224,11 @@ class ScreenTimeScreen extends ConsumerWidget {
     final children = watchChildren(ref, familyId);
     final today = ref.watch(screenTimeProvider(familyId));
     final week = ref.watch(screenTimeWeekProvider(familyId));
-    // A start/stop changes this week's numbers too.
-    ref.listen(screenTimeProvider(familyId), (_, __) => ref.invalidate(screenTimeWeekProvider(familyId)));
+    // A start/stop or an added entry also changes the child's day on the Çocuklar tab (kept alive behind this page).
+    ref.listen(screenTimeProvider(familyId), (_, __) {
+      ref.invalidate(screenTimeWeekProvider(familyId));
+      ref.invalidate(childInsightsProvider);
+    });
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.screenTimeTitle)),

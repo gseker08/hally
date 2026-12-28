@@ -167,7 +167,7 @@ class FamilyScreen extends ConsumerWidget {
                             children: [
                               Text(l10n.familyInviteMore, style: Theme.of(context).textTheme.titleMedium),
                               const SizedBox(height: 2),
-                              Text(l10n.familyInviteBody, style: Theme.of(context).textTheme.bodySmall),
+                              Text(f.caresOnlyForElders ? l10n.familyInviteBodyElder : l10n.familyInviteBody, style: Theme.of(context).textTheme.bodySmall),
                             ],
                           ),
                         ),
@@ -181,7 +181,9 @@ class FamilyScreen extends ConsumerWidget {
                   children: [
                     HallyModuleRow(key: const Key('family.map'), icon: HallyIcons.mapPin, color: HallyColors.cherry, title: l10n.locTitle, subtitle: l10n.locTileBody, onTap: () => context.push('/map')),
                     HallyModuleRow(key: const Key('family.shopping'), icon: HallyIcons.basket, color: HallyModule.shopping, title: l10n.shoppingTitle, subtitle: l10n.shoppingBody, onTap: () => context.push('/shopping')),
-                    HallyModuleRow(key: const Key('family.schoolRun'), icon: HallyIcons.car, color: HallyModule.duties, title: l10n.dutiesTitle, subtitle: l10n.dutiesBody, onTap: () => context.push('/school-run')),
+                    // A family that only looks after an elderly relative has no school run or children's cherry goal.
+                    if (!f.caresOnlyForElders)
+                      HallyModuleRow(key: const Key('family.schoolRun'), icon: HallyIcons.car, color: HallyModule.duties, title: l10n.dutiesTitle, subtitle: l10n.dutiesBody, onTap: () => context.push('/school-run')),
                     HallyModuleRow(key: const Key('family.specialDays'), icon: HallyIcons.cake, color: HallyColors.cherry, title: l10n.specialDaysTitle, subtitle: l10n.specialDaysTileBody, onTap: () => context.push('/special-days')),
                     HallyModuleRow(key: const Key('family.album'), icon: HallyIcons.images, color: HallyColors.mint, title: l10n.albumTitle, subtitle: l10n.albumTileBody, onTap: () => context.push('/album')),
                     HallyModuleRow(key: const Key('family.prep'), icon: HallyIcons.backpack, color: HallyColors.apricot, title: l10n.prepTitle, subtitle: l10n.prepTileBody, onTap: () => context.push('/prep')),
@@ -189,7 +191,8 @@ class FamilyScreen extends ConsumerWidget {
                       HallyModuleRow(key: const Key('family.vault'), icon: HallyIcons.lock, color: HallyColors.cherry, title: l10n.vaultTitle, subtitle: l10n.vaultTileBody, onTap: () => context.push('/vault')),
                     HallyModuleRow(key: const Key('family.expenses'), icon: HallyIcons.wallet, color: HallyModule.expenses, title: l10n.expensesTitle, subtitle: l10n.expensesBody, onTap: () => context.push('/expenses')),
                     HallyModuleRow(key: const Key('family.balance'), icon: HallyIcons.scales, color: HallyColors.lavender, title: l10n.balanceTileTitle, subtitle: l10n.balanceTileBody, onTap: () => context.push('/balance')),
-                    HallyModuleRow(key: const Key('family.goal'), icon: HallyIcons.flag, color: HallyColors.cherry, title: l10n.goalTitle, subtitle: l10n.goalTileBody, onTap: () => context.push('/family-goal?familyId=${f.id}')),
+                    if (!f.caresOnlyForElders)
+                      HallyModuleRow(key: const Key('family.goal'), icon: HallyIcons.flag, color: HallyColors.cherry, title: l10n.goalTitle, subtitle: l10n.goalTileBody, onTap: () => context.push('/family-goal?familyId=${f.id}')),
                   ],
                 ),
                 const SizedBox(height: HallySpace.sm),

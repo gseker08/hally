@@ -1,7 +1,7 @@
 import 'dart:io' show HttpException, SocketException;
 
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
+import 'package:flutter/foundation.dart' show TargetPlatform, debugPrint, defaultTargetPlatform, kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
@@ -183,7 +183,9 @@ class ApiClient {
     bool again;
     try {
       again = await prompt(ask, bare);
-    } catch (_) {
+    } catch (e, stack) {
+      // The original answer goes back to the screen; say why the consent sheet did not open.
+      debugPrint('consent prompt failed: $e\n$stack');
       again = false;
     }
     if (!again) return handler.next(error);

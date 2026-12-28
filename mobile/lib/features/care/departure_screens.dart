@@ -639,7 +639,8 @@ class ChildNotesTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notes = ref.watch(caregiverNotesProvider((familyId, childId))).value ?? const [];
-    final caregiver = ref.watch(isCaregiverProvider);
+    // Notes for the next caregiver are written by a hired caregiver, not by a relative ("Aile üyesi").
+    final caregiver = ref.watch(isCaregiverProvider) && !ref.watch(isRelativeProvider);
     if (notes.isEmpty && !caregiver) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final b = Theme.of(context).brightness;

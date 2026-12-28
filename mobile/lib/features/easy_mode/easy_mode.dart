@@ -10,6 +10,7 @@ import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/auth/token_storage.dart' show hallySecureStorage;
 import '../../core/api/api_client.dart';
 import '../../core/design/glow.dart';
 import '../../core/design/tokens.dart';
@@ -346,8 +347,13 @@ class _EasyShellState extends ConsumerState<EasyShell> with WidgetsBindingObserv
       // Next start tries again.
     }
     try {
-      // Asked once up front, so "Yardım" can send the location at once.
-      if (await Geolocator.checkPermission() == LocationPermission.denied) await Geolocator.requestPermission();
+      // Asked once up front, so "Yardım" can send the location at once. Only once: Android reports "denied" again after
+      // a "no", and asking on every start would nag the relative each time the phone opens Hally.
+      const asked = 'hally.easy.locationAsked';
+      if (await Geolocator.checkPermission() == LocationPermission.denied && await hallySecureStorage.read(key: asked) == null) {
+        await hallySecureStorage.write(key: asked, value: '1');
+        await Geolocator.requestPermission();
+      }
     } catch (_) {}
   }
 
