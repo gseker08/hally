@@ -27,6 +27,18 @@ enum ChildLockChannel {
 
   private static let picksPath = "/api/v1/child/asks/app-picks"
 
+  /// Apple's Screen Time calls (DeviceActivityCenter, ManagedSettingsStore) are synchronous trips to system services
+  /// that can take many seconds; on the main thread they froze the iPad (Sentry "App Hang", 2026-12-28). They run here,
+  /// one at a time, and the answer goes back to Flutter on the main thread.
+  private static let work = DispatchQueue(label: "app.hally.childlock", qos: .userInitiated)
+
+  private static func offMain(_ result: @escaping FlutterResult, _ body: @escaping () -> Any?) {
+    work.async {
+      let value = body()
+      DispatchQueue.main.async { result(value) }
+    }
+  }
+
   private static var freshlyApproved: Bool {
     approvedAt.map { Date().timeIntervalSince($0) < setupWindow } ?? false
   }
@@ -35,7 +47,21 @@ enum ChildLockChannel {
     let channel = FlutterMethodChannel(name: "hally/child_lock", binaryMessenger: messenger)
     if #available(iOS 16.0, *), ChildControls.builtIn {
       NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
-        ChildControls.ownEnded()
+        // May restart the daily schedule: off the main thread, with a little background time to finish.
+        let app = UIApplication.shared
+        var task = UIBackgroundTaskIdentifier.invalid
+        let end = {
+          DispatchQueue.main.async {
+            guard task != .invalid else { return }
+            app.endBackgroundTask(task)
+            task = .invalid
+          }
+        }
+        task = app.beginBackgroundTask(withName: "hally.childlock.own", expirationHandler: end)
+        work.async {
+          ChildControls.ownEnded()
+          end()
+        }
       }
       NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
         ChildControls.ownTick(first: true)
@@ -59,7 +85,8 @@ enum ChildLockChannel {
     let args = call.arguments as? [String: Any] ?? [:]
     switch call.method {
     case "status":
-      result(status())
+      let approved = AuthorizationCenter.shared.authorizationStatus == .approved
+      offMain(result) { status(approved: approved) }
     case "authorize":
       Task { @MainActor in
         do {
@@ -122,11 +149,12 @@ enum ChildLockChannel {
           return
         }
         present(kind) { saved in
-          if saved {
+          guard saved else { return result(false) }
+          offMain(result) {
             if kind != .blocked { ChildControls.startMonitoring() }
             ChildControls.apply()
+            return true
           }
-          result(saved)
         }
       }
     case "start":
@@ -144,11 +172,14 @@ enum ChildLockChannel {
         await MainActor.run { result(nil) }
       }
     case "code":
-      let args = call.arguments as? [String: Any]
-      result(ChildControls.addCode(args?["code"] as? String ?? "", minutes: args?["minutes"] as? Int ?? 0))
+      let code = args["code"] as? String ?? ""
+      let minutes = args["minutes"] as? Int ?? 0
+      offMain(result) { ChildControls.addCode(code, minutes: minutes) }
     case "stop":
-      ChildControls.stop()
-      result(nil)
+      offMain(result) {
+        ChildControls.stop()
+        return nil
+      }
     case "used":
       // Read every few seconds while Hally is in front.
       if ChildControls.enabled && UIApplication.shared.applicationState == .active { ChildControls.ownTick() }
@@ -174,12 +205,11 @@ enum ChildLockChannel {
   }
 
   @available(iOS 16.0, *)
-  private static func status() -> [String: Any] {
+  private static func status(approved: Bool) -> [String: Any] {
     func count(_ p: ChildControls.Pick) -> Int {
       let s = ChildControls.selection(p)
       return s.applicationTokens.count + s.categoryTokens.count + s.webDomainTokens.count
     }
-    let approved = AuthorizationCenter.shared.authorizationStatus == .approved
     if approved { ChildControls.defaults.set(true, forKey: approvedKey) }
     return [
       "supported": true,
