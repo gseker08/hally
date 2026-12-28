@@ -170,8 +170,9 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
       if (!_foreground) return;
       ref.read(callControllerProvider.notifier).poll();
       unawaited(_readDeviceUsed());
-      // iPad/iPhone: extra minutes, bedtime and new site rules from the parents (Android's lock asks every 30 s itself).
-      if (t.tick % 15 == 0) unawaited(ref.read(childLockProvider).sync());
+      // iPad/iPhone: extra minutes, bedtime and new site rules from the parents, also when no push gets through
+      // (Android's lock asks every 5 s itself while closed).
+      if (t.tick % 5 == 0) unawaited(_syncLock());
       // New messages without push (no Google services, or push not allowed): check now and then.
       if (t.tick % 5 == 0) ref.invalidate(kidChatListProvider);
       // Something waits for a parent's approval: its cherries show up without pulling the page down.
@@ -180,7 +181,16 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
       }
     });
     unawaited(_registerPush());
-    unawaited(_readDeviceUsed());
+    // Opened from the "extra time" notification: take the new limit now, not at the next round.
+    unawaited(_syncLock().then((_) => _readDeviceUsed()));
+  }
+
+  /// iPad/iPhone: asks the server for the newest limit and puts it on the device; Today loads again when it changed, so
+  /// "Süren doldu" goes away together with Apple's lock page.
+  Future<void> _syncLock() async {
+    if (!ChildLockController.isIos) return;
+    final changed = await ref.read(childLockProvider).sync();
+    if (changed && mounted) ref.invalidate(childHomeProvider);
   }
 
   /// The ring follows the phone's own count (other apps; Hally and the home screen don't count).
@@ -211,6 +221,8 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
         }
         if (e.data['kind'] != 'ChildScreen') return;
         ref.invalidate(childHomeProvider);
+        // iPad/iPhone: lift (or put on) the lock at once instead of at the next round.
+        unawaited(_syncLock());
         final text = [e.title, e.body].whereType<String>().join(' · ');
         if (text.isNotEmpty) hallyMessengerKey.currentState?.showSnackBar(SnackBar(content: Text(text)));
       });
@@ -235,7 +247,7 @@ class _KidShellState extends ConsumerState<KidShell> with WidgetsBindingObserver
     _foreground = state == AppLifecycleState.resumed;
     if (state == AppLifecycleState.resumed) {
       ref.read(callControllerProvider.notifier).poll();
-      unawaited(ref.read(childLockProvider).sync().then((_) => _readDeviceUsed()));
+      unawaited(_syncLock().then((_) => _readDeviceUsed()));
       ref.invalidate(childHomeProvider);
       ref.invalidate(kidChatListProvider);
       // Bedtime steps open again each time the app comes back while they wait.
@@ -417,6 +429,8 @@ Future<void> _act(BuildContext context, WidgetRef ref, Future<ChildHome> Functio
     onDone?.call(home);
     messenger.showSnackBar(SnackBar(content: Text(message(home))));
     ref.invalidate(childHomeProvider);
+    // iPad/iPhone: time bought with cherries opens Apple's lock now, not at the next round.
+    unawaited(ref.read(childLockProvider).sync());
   } on UnpairedException {
     ref.invalidate(childSessionProvider);
   } on ApiException catch (e) {
