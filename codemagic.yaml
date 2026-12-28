@@ -74,6 +74,18 @@ workflows:
             --build-number=$((BUILD_NUMBER + 100)) \
             --dart-define-from-file=release.json \
             --export-options-plist=/Users/builder/export_options.plist
+      - name: Symbols to Sentry
+        script: |
+          # Sentry shows "?" instead of file and line in crashes and app hangs without the build's dSYM files. Runs only
+          # when SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT are in the hally_ios group (docs/mobile/codemagic.md).
+          if [ -z "${SENTRY_AUTH_TOKEN:-}" ] || [ -z "${SENTRY_ORG:-}" ] || [ -z "${SENTRY_PROJECT:-}" ]; then
+            echo "Sentry symbols skipped (SENTRY_AUTH_TOKEN / SENTRY_ORG / SENTRY_PROJECT not set)"; exit 0
+          fi
+          curl -sL https://sentry.io/get-cli/ | INSTALL_DIR="$HOME/bin" bash
+          "$HOME/bin/sentry-cli" debug-files upload --include-sources \
+            --org "$SENTRY_ORG" --project "$SENTRY_PROJECT" \
+            mobile/build/ios/archive/Runner.xcarchive/dSYMs \
+            || echo "Sentry symbol upload failed; the app itself is fine"
     artifacts:
       - mobile/build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
