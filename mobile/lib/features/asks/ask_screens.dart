@@ -513,13 +513,30 @@ class ParentAsksCard extends ConsumerWidget {
 }
 
 /// `/asks`: open requests to answer and today's answers.
-class AsksScreen extends ConsumerWidget {
+class AsksScreen extends ConsumerStatefulWidget {
   const AsksScreen({super.key, this.familyId});
 
   final String? familyId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AsksScreen> createState() => _AsksScreenState();
+}
+
+class _AsksScreenState extends ConsumerState<AsksScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Opened from a notification, the list Today kept may be older than the request: load it again.
+    Future.microtask(() {
+      if (!mounted) return;
+      final id = widget.familyId ?? ref.read(meProvider).value?.primaryFamily?.id;
+      if (id != null) ref.invalidate(familyAsksProvider(id));
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final familyId = widget.familyId;
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final id = familyId ?? ref.watch(meProvider).value?.primaryFamily?.id;
