@@ -301,25 +301,52 @@ public class MedicationScheduleJob(HallyDbContext db, NotificationPublisher publ
     {
         var now = clock.GetUtcNow();
         var meds = await db.Medications.AsNoTracking().Where(m => m.Active && m.ScheduleTimes != null && db.Children.Any(c => c.Id == m.ChildId && c.PausedAt == null)).ToListAsync(ct);
-        var added = 0;
+        if (meds.Count == 0)
+        {
+            return 0;
+        }
+
+        // Runs every minute: work out in memory which medicines have a slot or a refill now, then load what they need
+        // in a few queries instead of a handful per medicine.
+        var familyIds = meds.Select(m => m.FamilyId).Distinct().ToList();
+        var zones = await db.Families.AsNoTracking().Where(f => familyIds.Contains(f.Id)).ToDictionaryAsync(f => f.Id, f => f.TimeZoneId, ct);
+        var from = now - Window;
+        var due = new List<(Medication Med, string Tz, List<DateTimeOffset> Slots, bool Refill)>();
         foreach (var med in meds)
         {
-            var family = await db.Families.AsNoTracking().FirstAsync(f => f.Id == med.FamilyId, ct);
-            var tz = family.TimeZoneId;
+            var tz = zones[med.FamilyId];
             var today = FamilyTimeZone.LocalDate(now, tz);
             var slots = med.SlotsOn(today.AddDays(-1), tz).Concat(med.SlotsOn(today, tz)).Where(s => s <= now && now - s < Window).ToList();
             var refill = med.DaysLeft is { } days && days <= Medication.RefillWarnDays && med.StockUpdatedAt is not null;
-            if (slots.Count == 0 && !refill)
+            if (slots.Count > 0 || refill)
             {
-                continue;
+                due.Add((med, tz, slots, refill));
             }
+        }
 
-            var from = now - Window;
-            var given = await db.MedicationDoses.AsNoTracking().Where(d => d.MedicationId == med.Id && d.ScheduledFor >= from)
-                .Select(d => d.ScheduledFor).ToListAsync(ct);
-            var person = await db.Children.AsNoTracking().Where(c => c.Id == med.ChildId).Select(c => c.FirstName).FirstAsync(ct);
-            var adults = await FamilyAudience.MedicationUsersAsync(db, med.FamilyId, med.ChildId, now, ct);
-            foreach (var slot in slots.Where(s => !given.Contains(s)))
+        if (due.Count == 0)
+        {
+            return 0;
+        }
+
+        var medIds = due.Select(d => d.Med.Id).ToList();
+        var given = (await db.MedicationDoses.AsNoTracking().Where(d => medIds.Contains(d.MedicationId) && d.ScheduledFor >= from)
+            .Select(d => new { d.MedicationId, d.ScheduledFor }).ToListAsync(ct)).ToLookup(d => d.MedicationId, d => d.ScheduledFor);
+        var personIds = due.Select(d => d.Med.ChildId).Distinct().ToList();
+        var names = await db.Children.AsNoTracking().Where(c => personIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => c.FirstName, ct);
+        var dueFamilies = due.Select(d => d.Med.FamilyId).Distinct().ToList();
+        var members = (await db.FamilyMembers.AsNoTracking().Where(m => dueFamilies.Contains(m.FamilyId)).ToListAsync(ct)).ToLookup(m => m.FamilyId);
+        var memberIds = members.SelectMany(g => g.Select(m => m.UserId)).Distinct().ToList();
+        var locales = await db.Users.AsNoTracking().Where(u => memberIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Locale, ct);
+        var wanted = new List<(Guid UserId, Guid FamilyId, NotificationKind Kind, string Title, string Body, Guid MedId, string Key)>();
+        foreach (var (med, tz, slots, refill) in due)
+        {
+            // Same rule as FamilyAudience.MedicationUsersAsync, for every family at once.
+            var adults = members[med.FamilyId].Where(m => FamilyAudience.HearsMedication(m, med.ChildId, now) && locales.ContainsKey(m.UserId))
+                .Select(m => (Id: m.UserId, Locale: locales[m.UserId])).ToList();
+
+            var person = names[med.ChildId];
+            foreach (var slot in slots.Where(s => !given[med.Id].Contains(s)))
             {
                 var time = FamilyTimeZone.ToFamilyTime(slot, tz).ToString("HH:mm");
                 var missed = now - slot >= Medication.MissedAfter;
@@ -333,12 +360,8 @@ public class MedicationScheduleJob(HallyDbContext db, NotificationPublisher publ
                     var (title, body) = missed
                         ? MedicationTexts.Missed(adult.Locale, person, med.Name, time)
                         : MedicationTexts.Slot(adult.Locale, person, med.Name, time);
-                    var key = $"med:{(missed ? "missed" : "slot")}:{med.Id:N}:{slot.UtcDateTime:yyyyMMddHHmm}:{adult.Id:N}";
-                    if (await publisher.AddAsync(adult.Id, med.FamilyId, missed ? NotificationKind.MedicationMissed : NotificationKind.MedicationDue,
-                            title, body, null, med.Id, key, ct))
-                    {
-                        added++;
-                    }
+                    wanted.Add((adult.Id, med.FamilyId, missed ? NotificationKind.MedicationMissed : NotificationKind.MedicationDue, title, body, med.Id,
+                        $"med:{(missed ? "missed" : "slot")}:{med.Id:N}:{slot.UtcDateTime:yyyyMMddHHmm}:{adult.Id:N}"));
                 }
             }
 
@@ -347,12 +370,21 @@ public class MedicationScheduleJob(HallyDbContext db, NotificationPublisher publ
                 foreach (var adult in adults)
                 {
                     var (title, body) = MedicationTexts.Refill(adult.Locale, person, med.Name, med.DaysLeft!.Value);
-                    if (await publisher.AddAsync(adult.Id, med.FamilyId, NotificationKind.MedicationRefill, title, body, null, med.Id,
-                            $"med:refill:{med.Id:N}:{med.StockUpdatedAt!.Value.UtcTicks}:{adult.Id:N}", ct))
-                    {
-                        added++;
-                    }
+                    wanted.Add((adult.Id, med.FamilyId, NotificationKind.MedicationRefill, title, body, med.Id,
+                        $"med:refill:{med.Id:N}:{med.StockUpdatedAt!.Value.UtcTicks}:{adult.Id:N}"));
                 }
+            }
+        }
+
+        // Most of these were sent on an earlier run: one query finds them.
+        var keys = wanted.Select(w => w.Key).ToList();
+        var sent = (await db.Notifications.AsNoTracking().Where(n => keys.Contains(n.DedupKey)).Select(n => n.DedupKey).ToListAsync(ct)).ToHashSet();
+        var added = 0;
+        foreach (var w in wanted.Where(w => !sent.Contains(w.Key)))
+        {
+            if (await publisher.AddAsync(w.UserId, w.FamilyId, w.Kind, w.Title, w.Body, null, w.MedId, w.Key, ct))
+            {
+                added++;
             }
         }
 
