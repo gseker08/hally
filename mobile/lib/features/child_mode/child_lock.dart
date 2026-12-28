@@ -141,16 +141,21 @@ class ChildLockController {
   /// and tells the server later. False when it can't be given now (no limit, bedtime).
   Future<bool> addCode(String code, int minutes) async => await _channel.invokeMethod<bool>('code', {'code': code, 'minutes': minutes}) ?? false;
 
-  /// iOS: sends today's count and takes the parents' newest limit, bedtime and site rules.
-  Future<void> sync() async {
-    if (!isIos) return;
+  /// iOS: sends today's count and takes the parents' newest limit, bedtime and site rules. True when the limit or the
+  /// lock changed (extra minutes, bedtime), so the child's Today has to load again.
+  Future<bool> sync() async {
+    if (!isIos) return false;
     try {
+      final before = await status();
       await _channel.invokeMethod<void>('sync');
+      final after = await status();
+      return before.limitMinutes != after.limitMinutes || before.state != after.state;
     } on PlatformException {
       // Builds without the Screen Time approval.
     } on MissingPluginException {
       // Tests.
     }
+    return false;
   }
 
   /// Today's screen time as this phone's lock counted it (seconds); null when the lock doesn't run here.

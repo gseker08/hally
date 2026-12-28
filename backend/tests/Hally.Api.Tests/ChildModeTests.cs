@@ -583,6 +583,19 @@ public class ChildModeTests(HallyApiFactory api)
         var home = (await (await kid.PostAsync($"/api/v1/child/rewards/{reward.Id}/redeem", null)).Content.ReadFromJsonAsync<ChildHomeBody>())!;
         home.Balance.Should().Be(0);
         home.Screen.LimitMinutes.Should().Be(61);
+
+        // A parent can spend them for the child on their own phone: the minutes count too, and the child's device hears it.
+        var token = $"kid-{Guid.NewGuid():N}";
+        await kid.PutAsJsonAsync("/api/v1/child/push-token", new { token });
+        var extra = (await (await parent.PostAsJsonAsync($"{f}/chores", new { title = "Çiçekleri sula", points = 20 })).Content.ReadFromJsonAsync<ChoreBody>())!;
+        await parent.PostAsync($"{f}/children/{childId}/chores/{extra.Id}/done", null);
+        (await parent.PostAsync($"{f}/children/{childId}/rewards/{reward.Id}/redeem", null)).StatusCode.Should().Be(HttpStatusCode.OK);
+        screen = (await kid.GetFromJsonAsync<ChildScreenStatusBody>("/api/v1/child/screen"))!;
+        screen.LimitMinutes.Should().Be(76);
+        lock (api.Push.Sent)
+        {
+            api.Push.Sent.Where(p => p.Token == token).Should().ContainSingle().Which.Message.Data["kind"].Should().Be("ChildScreen");
+        }
     }
 
     [Fact]

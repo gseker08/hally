@@ -193,18 +193,35 @@ public class PointsController(HallyDbContext db, IHubContext<ChatHub, IChatClien
         return await Board(familyId, ct);
     }
 
-    /// <summary>Spends stars on a reward; 422 when the child does not have enough.</summary>
+    /// <summary>Spends stars on a reward; 422 when the child does not have enough. An extra-screen-time reward adds its
+    /// minutes to today's limit, as when the child buys it, and the child's device hears it at once.</summary>
     [HttpPost("children/{childId:guid}/rewards/{rewardId:guid}/redeem")]
-    public async Task<PointsBoardDto> Redeem(Guid familyId, Guid childId, Guid rewardId, CancellationToken ct)
+    public async Task<PointsBoardDto> Redeem(Guid familyId, Guid childId, Guid rewardId,
+        [FromServices] ChildMode.ExtraTime extraTime, [FromServices] ChildMode.ChildDevicePush devicePush, CancellationToken ct)
     {
         await EnsureChild(familyId, childId, ct);
         var reward = await db.Rewards.FirstOrDefaultAsync(r => r.Id == rewardId && r.FamilyId == familyId, ct)
                      ?? throw new NotFoundException("reward.not_found", "Reward not found.");
-        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
-        var balance = await db.PointEntries.Where(p => p.ChildId == childId).SumAsync(p => p.Points, ct);
-        db.PointEntries.Add(PointEntry.ForReward(reward, childId, balance, User.UserId(), await Today(familyId, ct), clock.GetUtcNow()));
-        await db.SaveChangesAsync(ct);
-        await tx.CommitAsync(ct);
+        var today = await Today(familyId, ct);
+        var now = clock.GetUtcNow();
+        await using (var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct))
+        {
+            var balance = await db.PointEntries.Where(p => p.ChildId == childId).SumAsync(p => p.Points, ct);
+            db.PointEntries.Add(PointEntry.ForReward(reward, childId, balance, User.UserId(), today, now));
+            if (reward.ScreenMinutes is { } minutes)
+            {
+                await extraTime.AddAsync(familyId, childId, today, minutes, Hally.Domain.ChildMode.BonusSource.Reward, User.UserId(), now, ct);
+            }
+
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+        }
+
+        if (reward.ScreenMinutes is { } given)
+        {
+            await devicePush.BonusGivenAsync(familyId, childId, User.UserId(), given, ct);
+        }
+
         await Announce(familyId, ct);
         return await Board(familyId, ct);
     }
