@@ -50,31 +50,33 @@ class EasyVoiceButton extends StatelessWidget {
     final radius = BorderRadius.circular(HallyRadius.lg + 4);
     return DecoratedBox(
       decoration: BoxDecoration(borderRadius: radius, boxShadow: HallyShadows.button(b)),
-      child: Material(
-        color: fill,
-        borderRadius: radius,
-        child: InkWell(
-          key: const Key('easy.voice'),
+      // One node for screen readers: "Söyle, …" read as a button, not the button and its texts apart.
+      child: MergeSemantics(
+        child: Material(
+          color: fill,
           borderRadius: radius,
-          onTap: () => openEasyVoice(context, home: home, onHelp: onHelp),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: HallySpace.md, vertical: HallySpace.md),
-            child: Row(children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(color: on.withValues(alpha: dark ? 0.12 : 0.18), shape: BoxShape.circle),
-                child: Icon(HallyIcons.microphone, size: 34, color: on),
-              ),
-              const SizedBox(width: HallySpace.sm + 6),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(l10n.easyVoiceButton, style: _easyText.copyWith(fontSize: 28, color: on)),
-                  Text(l10n.easyVoiceButtonHint,
-                      style: theme.textTheme.bodyLarge?.copyWith(fontFamily: HallyFonts.body, color: on.withValues(alpha: 0.9))),
-                ]),
-              ),
-            ]),
+          child: InkWell(
+            key: const Key('easy.voice'),
+            borderRadius: radius,
+            onTap: () => openEasyVoice(context, home: home, onHelp: onHelp),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: HallySpace.md, vertical: HallySpace.md),
+              child: Row(children: [
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(color: on.withValues(alpha: dark ? 0.12 : 0.18), shape: BoxShape.circle),
+                  child: Icon(HallyIcons.microphone, size: 34, color: on),
+                ),
+                const SizedBox(width: HallySpace.sm + 6),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(l10n.easyVoiceButton, style: _easyText.copyWith(fontSize: 28, color: on)),
+                    Text(l10n.easyVoiceButtonHint, style: theme.textTheme.bodyLarge?.copyWith(fontFamily: HallyFonts.body, color: on.withValues(alpha: 0.9))),
+                  ]),
+                ),
+              ]),
+            ),
           ),
         ),
       ),
@@ -319,8 +321,14 @@ class _EasyVoiceScreenState extends ConsumerState<EasyVoiceScreen> {
     final l10n = AppLocalizations.of(context);
     if (widget.home.consent == 'declined') return _tell(l10n.easyVoiceHealthOff);
     final now = DateTime.now();
-    final open = [for (final m in widget.home.medications) if (m.openSlot(now) != null) m];
-    final openNamed = [for (final m in named) if (m.openSlot(now) != null) m];
+    final open = [
+      for (final m in widget.home.medications)
+        if (m.openSlot(now) != null) m
+    ];
+    final openNamed = [
+      for (final m in named)
+        if (m.openSlot(now) != null) m
+    ];
     if (openNamed.isNotEmpty) return _confirmMeds(openNamed);
     if (open.isEmpty) return _tell(l10n.easyVoiceNoMedNow);
     if (open.length == 1 || all) return _confirmMeds(open);
@@ -394,7 +402,10 @@ class _EasyVoiceScreenState extends ConsumerState<EasyVoiceScreen> {
 
   List<CallContact> _messageable(bool forMessage) {
     final all = ref.read(kidCallContactsProvider).value ?? const <CallContact>[];
-    return [for (final c in all) if (!forMessage || c.party.userId != null) c];
+    return [
+      for (final c in all)
+        if (!forMessage || c.party.userId != null) c
+    ];
   }
 
   static String _first(CallContact c) => c.party.name.split(' ').first;
@@ -578,8 +589,7 @@ class _EasyVoiceScreenState extends ConsumerState<EasyVoiceScreen> {
           child: SizedBox(
             height: 72,
             child: outline
-                ? OutlinedButton(
-                    key: key, onPressed: onTap, child: Text(label, textAlign: TextAlign.center, style: _easyText.copyWith(fontSize: 24)))
+                ? OutlinedButton(key: key, onPressed: onTap, child: Text(label, textAlign: TextAlign.center, style: _easyText.copyWith(fontSize: 24)))
                 : FilledButton.icon(
                     key: key,
                     onPressed: onTap,
@@ -601,8 +611,7 @@ class _EasyVoiceScreenState extends ConsumerState<EasyVoiceScreen> {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: HallySpace.md, vertical: HallySpace.sm + 2),
                 child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Icon(_yesNoListening ? HallyIcons.microphone : HallyIcons.microphoneSlash,
-                      size: 22, color: HallyColors.readableOn(HallyColors.cherry, b)),
+                  Icon(_yesNoListening ? HallyIcons.microphone : HallyIcons.microphoneSlash, size: 22, color: HallyColors.readableOn(HallyColors.cherry, b)),
                   const SizedBox(width: HallySpace.sm),
                   Flexible(
                     child: Text(_yesNoListening ? l10n.easyVoiceListening : text,
@@ -683,12 +692,14 @@ class _EasyVoiceScreenState extends ConsumerState<EasyVoiceScreen> {
         ];
       case _Stage.chooseMed:
         final now = DateTime.now();
-        final open = [for (final m in widget.home.medications) if (m.openSlot(now) != null) m];
+        final open = [
+          for (final m in widget.home.medications)
+            if (m.openSlot(now) != null) m
+        ];
         top = [
           big(l10n.easyVoiceWhichMed),
           const SizedBox(height: HallySpace.md),
-          for (final m in open)
-            button(Key('easy.voice.med.${m.id}'), m.name, () => _confirmMeds([m]), outline: true),
+          for (final m in open) button(Key('easy.voice.med.${m.id}'), m.name, () => _confirmMeds([m]), outline: true),
           button(const Key('easy.voice.med.all'), l10n.easyVoiceAllMeds, () => _confirmMeds(open)),
         ];
         bottom = [button(const Key('easy.voice.cancel'), l10n.easyVoiceCancel, _close, outline: true)];

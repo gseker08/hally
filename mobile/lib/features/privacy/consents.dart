@@ -212,17 +212,22 @@ class _HealthConsentSheetState extends ConsumerState<HealthConsentSheet> {
 }
 
 /// What the server asked for: health.consent_required / health.consent_declined (with the person) or ai.consent_required.
+///
+/// Reads through the container, not through [ref]: [ref] belongs to the consent prompt, which the API client depends
+/// on, and the router depends on the API client, so `ref.read(routerProvider)` is a loop (a CircularDependencyError in
+/// debug builds, which hid the sheet).
 Future<bool> promptConsent(Ref ref, ConsentAsk ask, Dio bare) async {
-  final context = ref.read(routerProvider).routerDelegate.navigatorKey.currentContext;
+  final container = ref.container;
+  final context = container.read(routerProvider).routerDelegate.navigatorKey.currentContext;
   if (context == null || !context.mounted) return false;
   final l10n = AppLocalizations.of(context);
   final repo = ConsentsRepository(bare);
 
   if (ask.code == 'ai.consent_required') {
     // The server has no record (an answer kept only on this phone, or given on another account).
-    if (!await askAiConsent(context, ref.read)) return false;
+    if (!await askAiConsent(context, container.read)) return false;
     await repo.setAi(true);
-    ref.invalidate(aiConsentProvider);
+    container.invalidate(aiConsentProvider);
     return true;
   }
 

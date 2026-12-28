@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/auth/auth_repository.dart';
 import '../../core/design/tokens.dart';
+import '../../core/text/locale_case.dart';
 import '../../core/design/widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../family/children.dart';
@@ -127,7 +128,7 @@ class HandoffReportCard extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(color: HallyColors.softOf(color, b), borderRadius: BorderRadius.circular(14)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(label.toUpperCase(), style: theme.textTheme.labelSmall?.copyWith(color: HallyColors.readableOn(color, b), fontWeight: FontWeight.w700)),
+              Text(upperCaseFor(label, Localizations.localeOf(context)), style: theme.textTheme.labelSmall?.copyWith(color: HallyColors.readableOn(color, b), fontWeight: FontWeight.w700)),
               const SizedBox(height: 2),
               Text(value ?? '–', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
             ]),
@@ -172,7 +173,8 @@ class HandoffReportCard extends ConsumerWidget {
             Row(children: [
               tile(l10n.handoffFood, food, HallyColors.peach),
               const SizedBox(width: HallySpace.sm),
-              tile(l10n.handoffSleep, s.sleepMinutes > 0 ? formatSleep(s.sleepMinutes, lang) : null, HallyColors.lavender),
+              // A logged sleep shows even when it was under a minute (the "Günü bitir" screen listed it too).
+              tile(l10n.handoffSleep, s.sleeps.isEmpty && s.sleepMinutes == 0 ? null : formatSleep(s.sleepMinutes, lang), HallyColors.lavender),
             ]),
             const SizedBox(height: HallySpace.sm),
             Row(children: [

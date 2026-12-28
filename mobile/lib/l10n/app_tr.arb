@@ -249,6 +249,7 @@
     }
   },
   "familyInviteBody": "Eşini, bakıcını ya da çocuğunun telefonunu ekle.",
+  "familyInviteBodyElder": "Kardeşini, bakıcıyı ya da yakınının telefonunu ekle.",
   "demoTitle": "Hadi bir deneyelim",
   "demoBody": "Bu örnek okul duyurusunu tara, Hally görevleri çıkarsın. Hesap gerekmez.",
   "demoSampleLabel": "Örnek duyuru",
@@ -6789,6 +6790,7 @@
   "pregnancyDueHint": "Doktorunun verdiği tarih",
   "pregnancyLmpHint": "Son adetinin ilk günü",
   "pregnancyDatePick": "Tarih seç",
+  "pregnancyWeekPick": "Hafta seç",
   "pregnancyComputed": "Tahmini doğum: {date} · {week}. hafta",
   "@pregnancyComputed": {
     "placeholders": {

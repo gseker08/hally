@@ -433,7 +433,7 @@ class _WeekFields extends StatelessWidget {
                 key: const Key('pregnancy.week'),
                 initialValue: draft.week,
                 isExpanded: true,
-                hint: Text(l10n.pregnancyDatePick),
+                hint: Text(l10n.pregnancyWeekPick),
                 items: [
                   for (var w = 1; w <= maxPregnancyWeekStart; w++) DropdownMenuItem(value: w, child: Text(l10n.pregnancyWeek(w))),
                 ],
