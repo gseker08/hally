@@ -19,6 +19,10 @@ TestFlight. You start each build by hand from the Codemagic dashboard.
    as base64. PowerShell:
    `[Convert]::ToBase64String([IO.File]::ReadAllBytes('C:\src\keys\GoogleService-Info.plist')) | Set-Clipboard`
 
+7. Optional, so Sentry shows real file names and lines (not "?") in crashes and app hangs: in group `hally_ios` add
+   `SENTRY_AUTH_TOKEN` (Secret; Sentry → Settings → Auth Tokens, scope `project:releases` / org token), `SENTRY_ORG`
+   and `SENTRY_PROJECT` (the slugs in the Sentry project URL). The "Symbols to Sentry" step then uploads the dSYMs.
+
 The Google iOS client id and its URL scheme are not secret and sit in `codemagic.yaml` itself.
 
 ## Each build
