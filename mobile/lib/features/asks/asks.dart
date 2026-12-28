@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_client.dart';
@@ -173,5 +174,9 @@ final asksRepositoryProvider = Provider<AsksRepository>((ref) => ApiAsksReposito
 final familyAsksProvider = FutureProvider.autoDispose.family<List<ChildAskItem>, String>((ref, familyId) async {
   final live = ref.watch(chatRealtimeProvider).pointsEvents.where((e) => e['familyId'] == familyId).listen((_) => ref.invalidateSelf());
   ref.onDispose(live.cancel);
+  // Today keeps this list alive; while the phone slept the live event can be missed, so a request that came in then
+  // (its notification tapped to open the app) must not stay hidden behind the old list.
+  final lifecycle = AppLifecycleListener(onResume: ref.invalidateSelf);
+  ref.onDispose(lifecycle.dispose);
   return ref.watch(asksRepositoryProvider).list(familyId);
 });

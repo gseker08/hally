@@ -170,6 +170,51 @@ void main() {
     expect(find.text('Diğer ebeveyn bu isteği zaten yanıtladı.'), findsOneWidget);
   });
 
+  testWidgets('a request that came while Today showed the old list appears on the requests page', (tester) async {
+    // Today keeps the list alive; the live event for the new request was missed (phone asleep).
+    final repo = _Repo()..items = [_item('a1', status: AskStatus.yes, by: 'Güler')];
+    final open = ValueNotifier(false);
+    await tester.pumpWidget(_app(
+      ValueListenableBuilder<bool>(
+        valueListenable: open,
+        builder: (_, page, _) => Stack(children: [
+          const Scaffold(body: SingleChildScrollView(child: ParentAsksCard(familyId: 'f1'))),
+          if (page) const AsksScreen(familyId: 'f1'),
+        ]),
+      ),
+      repo: repo,
+    ));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('ask.yes.a2')), findsNothing);
+
+    repo.items = [_item('a2', title: '15 dk daha ekran'), ...repo.items];
+    // The notification is tapped: the page loads the list again instead of showing Today's old copy.
+    open.value = true;
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('ask.yes.a2')), findsWidgets);
+  });
+
+  testWidgets('coming back to the app reloads the requests', (tester) async {
+    final repo = _Repo()..items = [];
+    await tester.pumpWidget(_app(const Scaffold(body: SingleChildScrollView(child: ParentAsksCard(familyId: 'f1'))), repo: repo));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('ask.yes.a2')), findsNothing);
+
+    repo.items = [_item('a2', title: '15 dk daha ekran')];
+    for (final state in const [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('ask.yes.a2')), findsOneWidget);
+  });
+
   testWidgets('parents edit the ready-made list', (tester) async {
     final repo = _Repo();
     await tester.pumpWidget(_app(const AskPresetsScreen(familyId: 'f1'), repo: repo));
