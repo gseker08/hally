@@ -24,8 +24,8 @@ Future<void> main() async {
   final themeChoice = await SecureThemeChoiceStorage().read();
   void run() => runApp(_SessionRoot(initialLanguage: language, initialTheme: themeChoice));
 
-  // Crash and error reports only when a DSN is passed (--dart-define=SENTRY_DSN=...). No PII is sent:
-  // no user identity, IP or request bodies, and no screenshots or view hierarchy.
+  // Crash and error reports only when a DSN is passed (--dart-define=SENTRY_DSN=...). Only the code error is sent:
+  // no user identity, IP, request bodies, breadcrumbs, performance traces, screenshots or view hierarchy.
   if (AppConfig.sentryDsn.isEmpty) {
     run();
     return;
@@ -38,10 +38,10 @@ Future<void> main() async {
       o.sendDefaultPii = false;
       o.attachScreenshot = false;
       o.attachViewHierarchy = false;
-      o.tracesSampleRate = 0.1;
-      // Tokens, e-mails, phone numbers and locations are masked in messages and breadcrumbs (docs/logging.md).
+      o.maxBreadcrumbs = 0;
+      // Tokens, e-mails, phone numbers, ids and locations are masked in what is sent (docs/logging.md).
       o.beforeSend = scrubEvent;
-      o.beforeBreadcrumb = scrubBreadcrumb;
+      o.beforeBreadcrumb = dropBreadcrumb;
     },
     appRunner: run,
   );

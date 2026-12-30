@@ -3,8 +3,10 @@ using Sentry.Serilog;
 
 namespace Hally.Api.Common;
 
-/// <summary>Sentry error monitoring, on only when <c>Sentry:Dsn</c> is set. Events never carry PII:
-/// no request bodies, cookies or auth headers, no user identity, and link tokens in URLs are masked.</summary>
+/// <summary>Sentry error monitoring, on only when <c>Sentry:Dsn</c> is set. Only the code error leaves the server: the
+/// exception type, stack trace and the log line's template (never its values). No user, family or child ids, no
+/// request bodies, cookies, auth headers or query strings, no breadcrumbs (what happened before) and no performance
+/// traces; e-mails, phone numbers, link tokens and ids in what is left are masked.</summary>
 public static class ErrorMonitoring
 {
     public static void AddHallyErrorMonitoring(this WebApplicationBuilder builder)
@@ -22,41 +24,60 @@ public static class ErrorMonitoring
             o.Release = builder.Configuration["Sentry:Release"];
             o.SendDefaultPii = false;
             o.MaxRequestBodySize = Sentry.Extensibility.RequestSize.None;
-            o.TracesSampleRate = builder.Configuration.GetValue("Sentry:TracesSampleRate", 0.1);
+            // No performance traces: their spans carry URLs and ids of the requests.
+            o.TracesSampleRate = 0;
             o.MinimumEventLevel = LogLevel.Error;
             o.SetBeforeSend(Scrub);
             o.SetBeforeSendTransaction(ScrubTransaction);
-            o.SetBeforeBreadcrumb(ScrubBreadcrumb);
+            o.SetBeforeBreadcrumb((_, _) => null); // No breadcrumbs: they describe what the user did before the error.
+            o.MaxBreadcrumbs = 0;
             o.UseSerilog(); // LogContext properties on events from the first one
         });
     }
 
-    /// <summary>Strips anything personal before an event leaves the server.</summary>
+    /// <summary>Keeps only the code error: who, which family and what was typed never leave the server.</summary>
     public static SentryEvent Scrub(SentryEvent e, SentryHint _)
     {
         e.User = new SentryUser();
+        e.ServerName = null;
         ScrubRequest(e.Request);
         if (e.Message is { } message)
         {
-            e.Message = new SentryMessage { Formatted = LogScrubber.Mask(message.Formatted ?? message.Message) };
+            // The template ("Push failed for family {FamilyId}"), not the rendered line with its values.
+            var text = string.IsNullOrEmpty(message.Message) ? message.Formatted : message.Message;
+            e.Message = new SentryMessage { Formatted = LogScrubber.MaskIds(LogScrubber.Mask(text)) };
+        }
+
+        foreach (var ex in e.SentryExceptions ?? [])
+        {
+            if (ex.Value is { } value)
+            {
+                ex.Value = LogScrubber.MaskIds(LogScrubber.Mask(value));
+            }
+        }
+
+        // Log properties (UserId, FamilyId, ChildId, ...) arrive as extras and tags; none of them is the error.
+        if (e.Extra is IDictionary<string, object?> extra)
+        {
+            extra.Clear();
+        }
+
+        foreach (var tag in e.Tags.Keys.Where(k => !SafeTags.Contains(k)).ToList())
+        {
+            e.UnsetTag(tag);
         }
 
         return e;
     }
+
+    /// <summary>Tags that say where the error happened, not who had it.</summary>
+    private static readonly HashSet<string> SafeTags = new(StringComparer.OrdinalIgnoreCase) { "correlation_id", "logger", "level", "environment", "release", "SourceContext" };
 
     public static SentryTransaction ScrubTransaction(SentryTransaction t, SentryHint _)
     {
         t.User = new SentryUser();
         ScrubRequest(t.Request);
         return t;
-    }
-
-    /// <summary>Outgoing HTTP calls are breadcrumbs too: their query strings can hold coordinates (weather) or keys,
-    /// so only the scheme, host and masked path are kept.</summary>
-    public static Breadcrumb? ScrubBreadcrumb(Breadcrumb b, SentryHint _)
-    {
-        var data = b.Data?.ToDictionary(kv => kv.Key, kv => kv.Key == "url" ? StripQuery(kv.Value) : LogScrubber.Mask(kv.Value));
-        return new Breadcrumb(LogScrubber.Mask(b.Message), b.Type!, data, b.Category, b.Level);
     }
 
     private static void ScrubRequest(SentryRequest request)

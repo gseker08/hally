@@ -55,7 +55,7 @@ public static partial class Logging
                 cfg.WriteTo.Sentry(o =>
                 {
                     o.MinimumEventLevel = LogEventLevel.Error;
-                    o.MinimumBreadcrumbLevel = LogEventLevel.Information;
+                    o.MinimumBreadcrumbLevel = LogEventLevel.Fatal; // breadcrumbs are dropped anyway (ErrorMonitoring)
                 });
                 cfg.WriteTo.Logger(lc => lc
                     .Filter.ByIncludingOnly(e => e.Level == LogEventLevel.Warning && IsAlertSource(e))
@@ -176,6 +176,12 @@ public static partial class LogScrubber
 
     /// <summary>Only the path-token rule, for URLs (Sentry requests and breadcrumbs).</summary>
     public static string MaskTokens(string url) => TokenSegment().Replace(url, "$1/[token]");
+
+    /// <summary>User, family, child and record ids (GUIDs): fine in our own logs, not in error reports sent abroad.</summary>
+    public static string MaskIds(string? text) => string.IsNullOrEmpty(text) ? text ?? string.Empty : Guid().Replace(text, "[id]");
+
+    [GeneratedRegex(@"\b[0-9a-fA-F]{8}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{12}\b")]
+    private static partial Regex Guid();
 
     [GeneratedRegex(@"(/(?:s|i|invitations|ics))/[^/?#\s""]+", RegexOptions.IgnoreCase)]
     private static partial Regex TokenSegment();
