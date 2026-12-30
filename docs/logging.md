@@ -30,9 +30,12 @@ logger.LogInformation("Reminder for {ChildName}: {Title}", child.Name, ev.Title)
 Never log names, messages, notes, locations, health or medication details, photos, or request bodies. Ids (GUIDs)
 are fine.
 
-Sentry events lose the user, cookies, headers other than `User-Agent`/`Accept*`/`Content-Type`, request bodies and
-query strings; outgoing HTTP breadcrumbs keep only scheme, host and path. The app sends no user, IP, screenshot or
-view hierarchy.
+Sentry gets only the code error: exception type, stack trace and the log line's template (not its values), with
+e-mails, phone numbers, link tokens and ids (GUIDs) masked. No user, family or child ids, no extras or tags other
+than `correlation_id`, no server name, cookies, headers other than `User-Agent`/`Accept*`/`Content-Type`, request
+bodies or query strings, no breadcrumbs and no performance traces. The app sends the same: no user, IP,
+breadcrumbs, traces, screenshot or view hierarchy. Ids stay in our own logs (console, Seq), which never leave the
+server.
 
 ## Finding one request
 
@@ -54,7 +57,7 @@ In Seq: `CorrelationId = 'abc…'`, or `UserId = '…' and @Level = 'Error'`.
 
 - Turn on by setting `SENTRY_DSN` in `deploy/.env` (API) and `SENTRY_DSN` in `mobile/release.json` (app; Codemagic
   reads `SENTRY_DSN_MOBILE`, GitHub beta builds the `SENTRY_DSN_MOBILE` variable). The app masks tokens, e-mails,
-  phone numbers and coordinates in crash messages and breadcrumbs (`mobile/lib/core/monitoring/error_scrubber.dart`).
+  phone numbers, ids and coordinates in crash messages and drops breadcrumbs (`mobile/lib/core/monitoring/error_scrubber.dart`).
 - Errors (`Error` and above) are sent from every source, including background jobs: a Hangfire job that fails after
   all its retries logs `Background job … failed after all retries`.
 - Warnings are sent only from the code that talks to outside services: push (`Features.Notifications`), AI

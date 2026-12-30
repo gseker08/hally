@@ -11,9 +11,10 @@ void main() {
     expect(maskPersonalData('call +90 532 123 45 67'), 'call [phone]');
     expect(maskPersonalData('fix 41.01234, 28.97654 lost'), 'fix [location] lost');
     expect(maskPersonalData('push: device registration failed (503)'), 'push: device registration failed (503)');
+    expect(maskPersonalData('/api/v1/families/0b6e3c1d-2f4a-5b6c-8d7e-9f0a1b2c3d4e/tasks'), '/api/v1/families/[id]/tasks');
   });
 
-  test('events lose the user, query strings and private headers', () {
+  test('events keep only the code error: no user, breadcrumbs, tags, query strings or private headers', () {
     final event = SentryEvent(
       user: SentryUser(id: 'u1', email: 'a@b.co'),
       message: SentryMessage('Failed for a@b.co'),
@@ -24,6 +25,8 @@ void main() {
       ),
       exceptions: [SentryException(type: 'DioException', value: 'GET https://api.hally.app/i/SECRET 404')],
       breadcrumbs: [Breadcrumb(message: 'location: report failed (41.01234, 28.97654)')],
+      tags: {'familyId': '0b6e3c1d-2f4a-5b6c-8d7e-9f0a1b2c3d4e', 'correlation_id': 'abc12345'},
+      serverName: 'Ayşe phone',
     );
 
     final scrubbed = scrubEvent(event, Hint());
@@ -33,16 +36,17 @@ void main() {
     expect(scrubbed.request!.url, 'https://api.hally.app/s/[token]/tasks');
     expect(scrubbed.request!.headers.keys, ['User-Agent']);
     expect(scrubbed.exceptions!.single.value, 'GET https://api.hally.app/i/[token] 404');
-    expect(scrubbed.breadcrumbs!.single.message, 'location: report failed ([location])');
+    expect(scrubbed.breadcrumbs, isNull);
+    expect(scrubbed.tags, {'correlation_id': 'abc12345'});
+    expect(scrubbed.serverName, isNull);
   });
 
-  test('http breadcrumbs keep only scheme, host and path', () {
-    final crumb = Breadcrumb(
-      type: 'http',
-      data: {'url': 'https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=41.0&lon=29.0', 'status_code': 200},
-    );
-    final clean = scrubBreadcrumb(crumb, Hint())!;
-    expect(clean.data!['url'], 'https://api.met.no/weatherapi/locationforecast/2.0/compact');
-    expect(clean.data!['status_code'], 200);
+  test('a message keeps its template, not the values', () {
+    final event = SentryEvent(message: SentryMessage('Reminder for Ayşe failed', template: 'Reminder for %s failed'));
+    expect(scrubEvent(event, Hint()).message!.formatted, 'Reminder for %s failed');
+  });
+
+  test('breadcrumbs are dropped', () {
+    expect(dropBreadcrumb(Breadcrumb(type: 'navigation', message: '/child/1'), Hint()), isNull);
   });
 }

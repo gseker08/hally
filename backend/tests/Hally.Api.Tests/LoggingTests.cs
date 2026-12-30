@@ -56,22 +56,42 @@ public class LogScrubberTests
         Logging.CorrelationIdFrom(header).Should().Be(expected);
 
     [Fact]
-    public void Error_reports_mask_calendar_feeds_and_outgoing_query_strings()
+    public void Error_reports_mask_calendar_feeds_and_query_strings()
     {
         var e = new SentryEvent { Message = new SentryMessage { Formatted = "Failed for x@y.com" } };
         e.Request.Url = "https://api.hally.app/ics/AbC123.ics?x=1";
         var scrubbed = ErrorMonitoring.Scrub(e, new SentryHint());
         scrubbed.Request.Url.Should().Be("https://api.hally.app/ics/[token]");
         scrubbed.Message!.Formatted.Should().Be("Failed for [email]");
+    }
 
-        var crumb = new Breadcrumb("GET", "http", new Dictionary<string, string>
+    [Fact]
+    public void Error_reports_carry_only_the_code_error_not_who_had_it()
+    {
+        var family = Guid.NewGuid();
+        var e = new SentryEvent(new InvalidOperationException($"Family {family} has no owner"))
         {
-            ["url"] = "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=41.0&lon=29.0",
-            ["method"] = "GET",
-        });
-        var clean = ErrorMonitoring.ScrubBreadcrumb(crumb, new SentryHint())!;
-        clean.Data!["url"].Should().Be("https://api.met.no/weatherapi/locationforecast/2.0/compact");
-        clean.Data["method"].Should().Be("GET");
+            Message = new SentryMessage { Message = "Push failed for {Name} in family {FamilyId}", Formatted = $"Push failed for \"Ayşe\" in family {family}" },
+            User = new SentryUser { Id = "u1", Email = "a@b.com", IpAddress = "1.2.3.4" },
+            ServerName = "ns1",
+            SentryExceptions = [new Sentry.Protocol.SentryException { Type = "System.InvalidOperationException", Value = $"Family {family} has no owner" }],
+        };
+        e.SetExtra("UserId", Guid.NewGuid().ToString());
+        e.SetExtra("Name", "Ayşe");
+        e.SetTag("FamilyId", family.ToString());
+        e.SetTag("correlation_id", "abc12345");
+
+        var s = ErrorMonitoring.Scrub(e, new SentryHint());
+
+        s.Message!.Formatted.Should().Be("Push failed for {Name} in family {FamilyId}");
+        s.SentryExceptions!.Single().Value.Should().Be("Family [id] has no owner");
+        s.SentryExceptions!.Single().Type.Should().Be("System.InvalidOperationException");
+        s.User.Id.Should().BeNull();
+        s.User.Email.Should().BeNull();
+        s.User.IpAddress.Should().BeNull();
+        s.ServerName.Should().BeNull();
+        s.Extra.Should().BeEmpty();
+        s.Tags.Keys.Should().BeEquivalentTo(["correlation_id"]);
     }
 }
 

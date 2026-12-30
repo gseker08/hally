@@ -44,7 +44,7 @@ Needs an Apple Developer account. Then:
 ## Error monitoring
 
 Sentry is optional and off without a DSN.
-- API: `Sentry__Dsn` (plus optional `Sentry__Environment`, `Sentry__Release`, `Sentry__TracesSampleRate`).
+- API: `Sentry__Dsn` (plus optional `Sentry__Environment`, `Sentry__Release`).
 - App: `--dart-define=SENTRY_DSN=...`.
 
 Reports carry no PII. There is no user identity, no request bodies, cookies or auth headers, and no screenshots. Helper and invite tokens in URLs are masked.
