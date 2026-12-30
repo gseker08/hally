@@ -214,6 +214,12 @@ public class CallService(HallyDbContext db, LiveKitTokens tokens, IPushSender pu
                                               && (c.Status == CallStatus.Ringing || c.Status == CallStatus.Active)
                                               && (c.CallerIdentity == me.Identity || c.Invited.Contains(me.Identity)))
             .OrderByDescending(c => c.CreatedAt).ToListAsync(ct);
+        if (calls.Count == 0)
+        {
+            // Children's and Kolay mod phones ask every few seconds and almost never have a call: skip the roster.
+            return [];
+        }
+
         var now = clock.GetUtcNow();
         var changed = calls.Where(c => c.Expire(now)).ToList();
         if (changed.Count > 0)
