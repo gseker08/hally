@@ -4,3 +4,5 @@
 "NSMicrophoneUsageDescription" = "Hally memakai mikrofon saat Anda bertanya dengan suara, merekam pesan suara di obrolan, dan untuk panggilan suara dan video keluarga. Panggilan tidak pernah direkam.";
 "NSSpeechRecognitionUsageDescription" = "Hally memakai pengenalan suara iPhone untuk mengubah ucapan Anda menjadi teks untuk Hally.";
 "NSFaceIDUsageDescription" = "Kunci orang tua: sebelum menyetujui ceri, memberi waktu layar tambahan, atau mengubah pengaturan mode anak, Face ID memastikan itu kamu.";
+"NSLocationWhenInUseUsageDescription" = "Saat kamu menyalakan berbagi lokasi, kami mengirim lokasimu ke peta keluarga selama aplikasi terbuka. Riwayat rute tidak disimpan.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Hally hanya memakai lokasimu saat aplikasi terbuka: untuk peta keluarga saat kamu menyalakan berbagi lokasi, dan untuk mengirimkannya ke keluargamu saat kamu mengetuk Bantuan. Lokasimu tidak dilacak di latar belakang dan riwayat rute tidak disimpan.";

@@ -6,3 +6,5 @@
 "NSCalendarsUsageDescription" = "Wir nutzen deine Kalender, um die ausgewählten (Google, iCloud, Outlook) in Hally anzuzeigen und Familientermine in einen Kalender „Hally“ einzutragen.";
 "NSCalendarsFullAccessUsageDescription" = "Wir nutzen deine Kalender, um die ausgewählten (Google, iCloud, Outlook) in Hally anzuzeigen und Familientermine in einen Kalender „Hally“ einzutragen.";
 "NSFaceIDUsageDescription" = "Elternsperre: Bevor Kirschen bestätigt, Extra-Bildschirmzeit gegeben oder Kindermodus-Einstellungen geändert werden, bestätigt Face ID, dass du es bist.";
+"NSLocationWhenInUseUsageDescription" = "Wenn du die Standortfreigabe einschaltest, senden wir deinen Standort an eure Familienkarte, solange die App geöffnet ist. Es wird kein Routenverlauf gespeichert.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Hally nutzt deinen Standort nur, solange die App geöffnet ist: für die Familienkarte, wenn du die Standortfreigabe einschaltest, und um ihn an deine Familie zu senden, wenn du auf Hilfe tippst. Dein Standort wird nicht im Hintergrund verfolgt und es wird kein Routenverlauf gespeichert.";
