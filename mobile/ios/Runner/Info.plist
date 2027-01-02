@@ -87,6 +87,8 @@
 	<string>Okul duyurusunu çekmek ve aile içi görüntülü görüşmelerde seni göstermek için kamerayı kullanırız.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Konumunu paylaşmayı açtığında, uygulama açıkken konumunu aile haritana göndermek için kullanırız. Rota geçmişi tutulmaz.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Hally konumunu yalnızca uygulama açıkken kullanır: konum paylaşımını açtığında aile haritası için ve Yardım'a bastığında ailene göndermek için. Arka planda konum izlenmez, rota geçmişi tutulmaz.</string>
 	<key>HallyMapsApiKey</key>
 	<string>$(HALLY_MAPS_API_KEY)</string>
 	<key>NSMicrophoneUsageDescription</key>

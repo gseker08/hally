@@ -4,3 +4,5 @@
 "NSMicrophoneUsageDescription" = "O Hally usa o microfone quando você pergunta falando, grava uma mensagem de voz no chat e nas chamadas de voz e vídeo da família. As chamadas nunca são gravadas.";
 "NSSpeechRecognitionUsageDescription" = "O Hally usa o reconhecimento de fala do iPhone para transformar o que você diz em texto para o Hally.";
 "NSFaceIDUsageDescription" = "Bloqueio dos pais: antes de aprovar cerejas, dar tempo extra de tela ou mudar o modo criança, o Face ID confirma que é você.";
+"NSLocationWhenInUseUsageDescription" = "Quando você ativa o compartilhamento de localização, enviamos sua localização ao mapa da família enquanto o app está aberto. Nenhum histórico de trajeto é guardado.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "O Hally só usa sua localização enquanto o app está aberto: para o mapa da família quando você ativa o compartilhamento e para enviá-la à sua família quando você toca em Ajuda. Sua localização não é rastreada em segundo plano e nenhum histórico de trajeto é guardado.";

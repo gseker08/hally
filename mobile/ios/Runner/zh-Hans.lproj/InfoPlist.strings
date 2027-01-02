@@ -6,3 +6,5 @@
 "NSCalendarsUsageDescription" = "我们使用你的日历，在 Hally 中显示你选择的日历（Google、iCloud、Outlook），并将家庭活动添加到“Hally”日历。";
 "NSCalendarsFullAccessUsageDescription" = "我们使用你的日历，在 Hally 中显示你选择的日历（Google、iCloud、Outlook），并将家庭活动添加到“Hally”日历。";
 "NSFaceIDUsageDescription" = "家长锁：在批准樱桃、给予额外屏幕时间或更改儿童模式设置之前，用 Face ID 确认是你本人。";
+"NSLocationWhenInUseUsageDescription" = "开启位置共享后，我们仅在应用打开时将你的位置发送到家庭地图。不保存路线记录。";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Hally 仅在应用打开时使用你的位置：开启位置共享时用于家庭地图，点按“求助”时发送给家人。不会在后台跟踪位置，也不保存路线记录。";

@@ -6,3 +6,5 @@
 "NSCalendarsUsageDescription" = "選んだカレンダー（Google・iCloud・Outlook）をHallyに表示し、家族の予定を「Hally」カレンダーに追加するために使います。";
 "NSCalendarsFullAccessUsageDescription" = "選んだカレンダー（Google・iCloud・Outlook）をHallyに表示し、家族の予定を「Hally」カレンダーに追加するために使います。";
 "NSFaceIDUsageDescription" = "保護者ロック：さくらんぼの承認、追加の画面時間、子どもモードの設定変更の前に、Face IDで本人確認をします。";
+"NSLocationWhenInUseUsageDescription" = "位置情報の共有をオンにすると、アプリを開いている間だけ家族マップに位置情報を送信します。移動履歴は保存しません。";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Hallyはアプリを開いている間だけ位置情報を使います。位置情報の共有をオンにしたときの家族マップと、「助けて」をタップしたときに家族へ送るためです。バックグラウンドで追跡せず、移動履歴も保存しません。";

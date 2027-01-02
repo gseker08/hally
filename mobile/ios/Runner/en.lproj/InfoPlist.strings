@@ -6,3 +6,5 @@
 "NSCalendarsUsageDescription" = "We use your calendars to show the ones you pick (Google, iCloud, Outlook) in Hally and to add family events to a \"Hally\" calendar.";
 "NSCalendarsFullAccessUsageDescription" = "We use your calendars to show the ones you pick (Google, iCloud, Outlook) in Hally and to add family events to a \"Hally\" calendar.";
 "NSFaceIDUsageDescription" = "Parent lock: before approving cherries, giving extra screen time or changing child mode settings, Face ID confirms it is you.";
+"NSLocationWhenInUseUsageDescription" = "When you turn on location sharing, we send your location to your family map while the app is open. No route history is kept.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Hally only uses your location while the app is open: for the family map when you turn on location sharing, and to send it to your family when you tap Help. Your location is not tracked in the background and no route history is kept.";
