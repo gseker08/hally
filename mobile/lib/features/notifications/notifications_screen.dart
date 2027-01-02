@@ -48,8 +48,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   void _toggle(String id) => setState(() => _selected.contains(id) ? _selected.remove(id) : _selected.add(id));
 
   /// Hides [ids] at once and shows "Geri al"; [commit] runs on the server only if the user lets the snackbar go.
-  void _deleteWithUndo(Set<String> ids, Future<void> Function() commit) {
+  /// The repository is read now: the snackbar can close after this screen is gone, and `ref` may not be used then.
+  void _deleteWithUndo(Set<String> ids, Future<void> Function(NotificationsRepository repo) commit) {
     final l10n = AppLocalizations.of(context);
+    final repo = ref.read(notificationsRepositoryProvider);
     setState(() {
       _hidden.addAll(ids);
       _selecting = false;
@@ -69,12 +71,12 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       if (reason == SnackBarClosedReason.action) {
         if (mounted) setState(() => _hidden.removeAll(ids));
       } else {
-        commit().ignore();
+        commit(repo).ignore();
       }
     });
   }
 
-  void _swiped(InboxItem n) => _deleteWithUndo({n.id}, () => ref.read(notificationsRepositoryProvider).delete(n.id));
+  void _swiped(InboxItem n) => _deleteWithUndo({n.id}, (repo) => repo.delete(n.id));
 
   void _deleteSelected(List<InboxItem> visible) {
     final ids = _selected.where((id) => visible.any((n) => n.id == id)).toSet();
@@ -83,7 +85,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       _confirmDeleteAll(visible);
       return;
     }
-    _deleteWithUndo(ids, () => ref.read(notificationsRepositoryProvider).deleteMany(ids.toList()));
+    _deleteWithUndo(ids, (repo) => repo.deleteMany(ids.toList()));
   }
 
   /// "Tümünü sil": asks first, unread ones go too; still undoable for a few seconds.
@@ -101,7 +103,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       ),
     );
     if (ok != true || !mounted) return;
-    _deleteWithUndo({for (final n in visible) n.id}, () => ref.read(notificationsRepositoryProvider).deleteAll());
+    _deleteWithUndo({for (final n in visible) n.id}, (repo) => repo.deleteAll());
   }
 
   @override
