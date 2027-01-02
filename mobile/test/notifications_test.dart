@@ -270,6 +270,44 @@ void main() {
     expect(repo.deleted, ['a']);
   });
 
+  testWidgets('leaving the screen before the undo bar closes still deletes, without a crash', (tester) async {
+    // Sentry HALLY-APP-6: the bar closed after the screen was gone and `ref` was used after dispose.
+    final repo = _FakeNotifications()..items = unreadInbox();
+    final router = GoRouter(routes: [
+      GoRoute(path: '/', builder: (_, __) => const Scaffold(body: Text('Bugün'))),
+      GoRoute(path: '/notifications', builder: (_, __) => const NotificationsScreen()),
+    ]);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [meProvider.overrideWith((ref) async => _me), notificationsRepositoryProvider.overrideWithValue(repo)],
+      child: MaterialApp.router(
+        routerConfig: router,
+        locale: const Locale('tr'),
+        localizationsDelegates: const [AppLocalizations.delegate, GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
+        supportedLocales: AppLocalizations.supportedLocales,
+      ),
+    ));
+    router.push('/notifications');
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('notifications.select')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('notifications.selectAll')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('notifications.deleteSelectedTop')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('notifications.deleteAllConfirm')));
+    await tester.pumpAndSettle();
+
+    // Back to Bugün while "Geri al" is still up; the bar then times out there.
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(NotificationsScreen), findsNothing);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(repo.deleteAllCalls, 1);
+  });
+
   testWidgets('long-press starts choosing; the chosen ones are deleted together', (tester) async {
     final repo = _FakeNotifications()..items = unreadInbox();
     await tester.pumpWidget(_app(const NotificationsScreen(), [notificationsRepositoryProvider.overrideWithValue(repo)]));
